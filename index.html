@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Ball Out &bull; Arcade Dodgeball</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#101431">
-<meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon192.png"><link rel="icon" href="logo.svg"><link rel="stylesheet" href="site.css?v=092b"><link rel="stylesheet" href="court.css?v=092b"><link rel="stylesheet" href="menu.css?v=092b">
+<meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon192.png"><link rel="icon" href="logo.svg"><link rel="stylesheet" href="site.css?v=093"><link rel="stylesheet" href="court.css?v=093"><link rel="stylesheet" href="menu.css?v=093"><link rel="stylesheet" href="teams.css?v=093">
 <style>
 .actions{display:grid;grid-template-columns:1fr 1.15fr 1.55fr;width:min(100%,680px)}
 .actions .cta{display:grid;color:#101431;margin:0;border:0;place-items:center;width:100%;padding:0;min-height:clamp(48px,4.8vw,74px);font-size:clamp(16px,1.65vw,26px);clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
@@ -18,7 +18,7 @@
 <p>Get hit and you become the ball. If a teammate throws you and hits a rival, you’re back in play.</p>
 <div class="actions">
 <button class="cta" id="play">PLAY NOW</button>
-<a class="cta alt" href="Ball-Out.apk?v=092" download>ANDROID APK</a>
+<a class="cta alt" href="Ball-Out.apk?v=093" download>ANDROID APK</a>
 <a class="cta iphone" href="#install">INSTALL ON IPHONE</a>
 </div></div>
 <div class="select"><button class="prev" aria-label="Previous character">&#8249;</button><div><b class="name">KAI</b><small class="skill">SKIP</small></div><button class="next" aria-label="Next character">&#8250;</button></div></section>
@@ -49,34 +49,45 @@
 <ol><li>Open this page in Safari and tap <b>Share</b>.</li><li>Choose <b>Add to Home Screen</b>. Turn on <b>Open as Web App</b> if you see it.</li><li>Tap <b>Add</b>. Launch Ball Out and turn your phone sideways.</li></ol></details>
 <details id="android"><summary>Android</summary>
 <p>Open the APK on your phone to install the playtest. For a local match, open Friends on both phones on the same Wi-Fi.</p>
-<a class="apk" href="Ball-Out.apk?v=092" download>Download Ball Out 0.9.2 for Android</a></details>
-<p class="fine">Play Practice matches after your first download. Sign in to play friends, casual matches or ranked. Your online locker is shared with Android.</p>
+<a class="apk" href="Ball-Out.apk?v=093" download>Download Ball Out 0.9.3 for Android</a></details>
+<p class="fine">Open Quick Play and choose Practice to play offline. Sign in to join friends or play ranked. Your online Locker Room carries over to Android.</p>
 </div></section></main>
 <section id="menu" hidden aria-label="Ball Out home">
  <div class="menuLayout">
   <button id="menuLogo" aria-label="Ball Out, back to the site" title="Back to the site">
    <img src="logo.svg" alt=""><span>BALL <em>OUT</em></span>
   </button>
-  <span id="homeIdentity"></span><button id="homeOnline"><span>GO ONLINE</span></button>
+  <span id="homeIdentity"></span>
   <div class="menuMain" role="group" aria-label="Main menu">
-   <button id="homePlay" data-room="match" class="menuCut"><span>PLAY</span></button>
-   <button id="homeCharacters" data-room="characters" class="menuCut"><span>CHARACTERS</span></button>
-   <button id="homeSettings" data-room="settings" class="menuCut"><span>SETTINGS</span></button>
-   <button id="homeCircuit" data-room="circuit" class="menuCut"><span>CIRCUIT</span><small>Modes, tour and missions</small></button>
+   <button id="homePlay" data-room="match" class="menuCut"><span>QUICK PLAY</span></button>
+   <button id="homeCharacters" data-room="kit" class="menuCut"><span>LOCKER ROOM</span></button>
+   <button id="homeBag" data-room="bag" title="Sport bag" aria-label="Sport bag">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 24V17A14 14 0 0 1 46 17V24" fill="none" stroke="#101431" stroke-width="6"/><path fill="#101431" d="M7 19H57L62 58H2Z"/><path fill="var(--fill)" d="M30 25H44L34 36H44L22 54L27 42H17Z"/></svg>
+    <b></b>
+   </button>
+   <button id="homeShop" data-room="store" class="menuCut"><span>SHOP</span></button>
   </div>
   <div class="menuSide" role="group" aria-label="Player menu">
-   <button id="homeProfile" data-room="profile" class="menuCut"><span>PROFILE</span><b hidden></b></button>
-   <button id="homeShop" data-room="store" class="menuCut"><span>SHOP</span></button>
-   <button id="homeLeague" data-room="leaders" class="menuCut"><span>LEAGUE</span></button>
+   <button id="homeTeam" data-room="team"><span>TEAM LOBBY</span></button>
    <button id="homeFriends" data-room="friends"><span>FRIENDS</span></button>
-   <button id="homeBag" data-room="bag"><span>SPORT BAG</span><b></b></button>
-   <button id="homeMissions" data-room="missions"><span>MISSIONS</span></button>
-   <button id="homeCourt" title="Next court"><span aria-live="polite"></span></button>
+   <div id="recentFriends"></div>
+   <button id="homeMissions" class="menuCut" data-room="missions"><svg viewBox="0 0 50 50" aria-hidden="true" fill="none" stroke-width="4"><circle cx="23" cy="25" r="19" stroke="currentColor"/><path d="M12 24L22 34L45 10" stroke="#fffaec"/></svg><span>MISSIONS</span></button>
   </div>
-  <div id="homeWallet" role="group" aria-label="Locker">
+  <button id="homeSettings" title="Settings" aria-label="Settings" data-room="settings">
+   <svg viewBox="0 0 64 64" aria-hidden="true" fill="#fffbed"><path fill-rule="evenodd" d="M25 3H39L41 10L46 12L53 9L61 20L55 26L56 31L62 35L58 49L50 48L46 53L46 60L32 63L28 56L23 54L16 58L6 48L10 41L8 36L1 33L4 19L12 19L17 13L16 7ZM32 20A12 12 0 1 0 32 44A12 12 0 1 0 32 20Z"/></svg>
+  </button>
+  <button id="homeLeague" data-room="leaders" title="Leaderboard" aria-label="Leaderboard">
+   <svg viewBox="0 0 76 58" aria-hidden="true">
+    <path d="M8 33H28L24 53H4Z" fill="#fffaec"/><path d="M55 38H74L71 53H52Z" fill="#38f3ff"/>
+    <path d="M33 21H54L48 53H27ZM33 16L30 5L38 10L44 2L49 10L58 5L53 16Z" fill="#ffdb39"/>
+    <path d="M38 30L43 27H46L42 46H37L40 33L36 35Z M12 38H21L20 41L14 46H19L18 49H9L10 46L16 41H11Z M59 40H68L66 50H57L58 48H63L64 46H60L61 44H65V42H59Z" fill="#101431"/>
+   </svg>
+  </button>
+  <button id="homeProfile" data-room="profile" class="menuCut"><i></i><span>MY PROFILE</span><small></small><b hidden></b></button>
+  <div id="homeWallet" role="group" aria-label="Wallet">
    <button data-room="leaders" data-currency="trophy"></button>
    <button data-room="store" data-currency="coin"></button>
-   <button data-room="kit" data-currency="diamond"></button>
+   <button data-room="store" data-currency="diamond"></button>
   </div>
  </div>
  <div id="courtStatus" role="status"></div>
@@ -97,11 +108,12 @@
 <section id="setup" hidden aria-label="Game room">
  <div class="gameBar">
   <button id="back" class="slice">BACK</button>
-  <div class="accountSwitch"><button id="soloMode" aria-pressed="true">PRACTICE</button><button id="liveMode">ONLINE</button></div>
+  <strong id="screenTitle" hidden></strong><button id="editHero" hidden>EDIT HERO</button>
+  <div class="accountSwitch" role="group" aria-label="Quick Play"><button id="liveMode">ONLINE</button><button id="soloMode" aria-pressed="true">PRACTICE</button></div>
   <div id="wallet">
    <button id="trophy" title="Trophies" aria-label="Trophies and leaderboard"></button>
    <button id="coin" title="Coins" aria-label="Coin shop"></button>
-   <button id="diamond" title="Diamonds" aria-label="Ability shop"></button>
+   <button id="diamond" title="Diamonds" aria-label="Diamond shop"></button>
   </div>
   <button id="prefs" class="slice" aria-label="Settings"></button>
  </div>
@@ -118,11 +130,12 @@
  </div>
  <section id="book">
   <div id="sections" role="group" aria-label="Game sections">
-   <button data-page="match">PLAY</button><button data-page="tour">TOUR</button><button data-page="missions">GOALS</button>
-   <button data-page="store">SHOP</button><button id="miniBag" data-page="bag">BAGS <span></span></button>
+   <button data-page="match">QUICK PLAY</button><button data-page="team" hidden>TEAM LOBBY</button><button data-page="tour">TOUR</button><button data-page="missions">GOALS</button>
+   <button data-page="store">SHOP</button><button id="miniBag" data-page="bag" aria-label="Sport bag"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 24V17A14 14 0 0 1 46 17V24" fill="none" stroke="currentColor" stroke-width="6"/><path fill="currentColor" d="M7 19H57L62 58H2Z"/><path fill="#101431" d="M30 25H44L34 36H44L22 54L27 42H17Z"/></svg><span></span></button>
   </div>
   <div id="sheet" tabindex="-1"></div>
  </section>
+ <section id="teamCourt" aria-label="Team lobby" hidden></section>
  <div id="tip" role="status"></div>
 </section>
 <section id="game" hidden aria-label="Court">
@@ -147,5 +160,5 @@
  <p id="turnHelp">Rotate your device or widen this window.</p><button type="button">GO BACK</button>
 </dialog>
 <div id="error" hidden></div>
-<script src="math.js"></script><script src="engine.js?v=092b"></script><script src="shaders.js?v=092b"></script><script src="render.js?v=092b"></script>
-<script src="live.js?v=092b"></script><script src="circuit.js?v=092b"></script><script src="prize.js?v=092b"></script><script src="controls.js?v=092b"></script><script src="court.js?v=092b"></script><script src="menu.js?v=092b"></script><script src="social.js?v=092b"></script><script src="app.js?v=092b"></script></body></html>
+<script src="math.js"></script><script src="engine.js?v=093"></script><script src="shaders.js?v=093"></script><script src="render.js?v=093"></script>
+<script src="live.js?v=093"></script><script src="circuit.js?v=093"></script><script src="prize.js?v=093"></script><script src="controls.js?v=093"></script><script src="court.js?v=093"></script><script src="menu.js?v=093"></script><script src="social.js?v=093"></script><script src="teams.js?v=093"></script><script src="app.js?v=093"></script></body></html>

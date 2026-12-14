@@ -136,7 +136,8 @@ function personFx(a,h){
  if(!pos)return
  const [x,y]=pos,color=round.kind===5&&a.id?red:sideColor(a.side)
  if(a.up>0)ribbon(a.id===0?'YOU':color===red?'RIVAL':'ALLY',x,y-17*scale,18*scale,ink,color)
- if(a.shield>0)ghostRing(a,h)
+ if(a.daze>0)ribbon('STUN  '+a.daze.toFixed(1),x,y-20*scale,18*scale,ink,gold)
+ else if(a.shield>0)ghostRing(a,h)
  if(a.power>.01){
   const charged=a.power>.98,sz=clamp(1020*scale/pos[2],16*scale,48*scale)
   const fill=charged?'#fff25f':a.power>.75?'#ff6e45':gold
@@ -263,7 +264,7 @@ function ballFx(b,h){
    const ready=status.ready&&(cue.actions&can.catch)
    ring(p,Math.max(9,size)+Math.max(6,28*cue.eta),ready?'#53ff91':'#fff9ed',false,Math.max(2,h*.006))
   }
- }else if(b.state===0&&b.id!==2)arrowAt(point(b,.94),b.hot||round.kind===5&&b.side!==0?red:sideColor(b.side),clamp(160/p[2],5,15))
+ }else if(b.state===0&&!b.fall&&b.id!==2)arrowAt(point(b,.94),b.hot||round.kind===5&&b.side!==0?red:sideColor(b.side),clamp(160/p[2],5,15))
  if(b.state===2||b.state===1&&(b.side||actors[b.owner]?.power)){
   const k=h/720,r=clamp((b.side?.51:.414)*vp[5]*h/(2*p[2]),9*k,145*k)
   const superShot=b.flash||b.power>=.99
@@ -346,7 +347,7 @@ function overlay(){
  const score=k.kind===7?'TARGETS   '+k.hits+' / '+k.tosses+'   '+Math.round(100*k.hits/Math.max(1,k.tosses))+'%':
   k.kind===5?(s.blue+s.red)+' STANDING   '+clock:s.blue+'     '+clock+'     '+s.red
  textOf('#score',k.mode===8?'':score)
- const sub=k.kind===4?cap(k.tag)+'   '+Math.ceil(20-k.now%20)+'s':k.kind===1&&k.chain?'OVERDRIVE   ×'+k.chain:k.kind===6?'SERIES   '+k.blue+' – '+k.red:''
+ const sub=k.kind===meteorKind?(a.daze>0?'STUNNED   '+a.daze.toFixed(1):'EVERY HIT SCORES A POINT'):k.kind===breachKind?(k.gap>0?'HOLE OPEN':'FULL POWER BREAKS THE WALL'):k.kind===gateKind?'REVIVE THROUGH THE ENEMY GATE':k.kind===4?cap(k.tag)+'   '+Math.ceil(20-k.now%20)+'s':k.kind===1&&k.chain?'OVERDRIVE   ×'+k.chain:k.kind===6?'SERIES   '+k.blue+' – '+k.red:''
  const note=s.charging?(cancel?'CANCEL':Math.round(a.power*100)+'%   '+(a.power>=1?'SUPER':s.curve?'CURVE':'POWER')):s.notice||(s.ready&&s.held>=0?'DROP TO CATCH':k.ballHint||sub)
  textOf('#notice',k.mode===8?'':note);$('#notice').style.color=!s.charging&&s.notice?rgb(cue.warnings):note==='ROLL AWAY!'?red:gold
  if(!allowed)return

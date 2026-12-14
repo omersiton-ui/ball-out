@@ -2,7 +2,7 @@
 #stage{overflow:hidden}
 #scene{top:auto;bottom:0;right:auto;left:0}
 body[data-view=menu] #stage{position:fixed;inset:0;width:100%;height:100dvh;background:#162747}
-body[data-view=menu] #stage:not(.live){background:#182341 url(rally.webp?v=092) center/cover no-repeat}
+body[data-view=menu] #stage:not(.live){background:#182341 url(rally.webp?v=093) center/cover no-repeat}
 body[data-view=menu] #stage.live{background:none}
 #menu{
  --top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px);
@@ -11,6 +11,9 @@ body[data-view=menu] #stage.live{background:none}
  --ink:#101431;--white:#fffaec;
  font:min(calc(var(--height)/720),calc(var(--width)/1230))/1 Sport,sans-serif;
  position:fixed;z-index:3;inset:0;overflow:hidden;isolation:isolate;color:var(--white);
+ -webkit-tap-highlight-color:transparent
+}
+#menu{
  background:linear-gradient(90deg,rgba(6,12,36,.92),rgba(6,12,36,0) 52%);
  -webkit-tap-highlight-color:transparent
 }
@@ -43,42 +46,61 @@ body[data-view=menu] #stage.live{background:none}
 .menuSide{right:48em;top:86em;gap:14em}
 #menu .menuCut{--edge:var(--aqua);height:72em;width:285em;padding-right:20em}
 #menu .menuCut:before{inset-inline:7em;background:linear-gradient(90deg,var(--edge) 0 11em,var(--fill,var(--ink)) 11em)}
-#menu :is(.menuCut,#homeCourt):after,#homeWallet [data-currency=trophy] i:after{
+#homeWallet [data-currency=trophy] i:after{
  content:"";position:absolute;right:38em;top:50%;width:15em;height:15em;
  border:solid var(--arrow,var(--edge));border-width:6em 6em 0 0;transform:translateY(-50%) rotate(45deg)
 }
-#menu .menuMain button{--fill:#111938f2;width:384em;height:83em;padding-right:27em}
+#menu .menuMain button{--fill:#111938f2;width:384em;height:83em;padding-right:0}
 #menu .menuMain span{font-size:34em}
 #menu .menuMain #homePlay{--fill:var(--gold);--edge:white;--arrow:var(--ink);color:var(--ink)}
 #menu #homePlay span{font-size:48em}
-#homeCharacters{left:-9em}
-#homeSettings{left:-18em}
-#menu #homeCircuit{left:-27em;height:77em;flex-direction:column;gap:6em;--edge:var(--gold);--arrow:white;--fill:#0b1735f5}
-#menu #homeCircuit span{font-size:28em;color:var(--gold)}
-#homeCircuit small{font:18em/1.05 Body,sans-serif}
-#menu #homeCircuit:after{right:31em}
-#menu #homeProfile{--edge:var(--frame,var(--aqua))}
-#menu #homeLeague{--edge:var(--gold)}
-#menu #homeFriends,#menu #homeBag{width:286em;height:69em;color:var(--ink)}
-#menu #homeFriends{margin-top:4em;left:-12em;--fill:var(--aqua)}
-#menu #homeBag{margin-top:7em;left:-18em;--fill:var(--gold)}
-#menu #homeFriends span,#menu #homeBag span{font-size:28em}
-#menu #homeBag.empty{--fill:#bcccec}
-#menu #homeBag.large b{font-size:19em;min-width:2.85em;height:2.85em;border-radius:50%}
+#menu #homeCharacters{left:-9em;--edge:var(--aqua);width:calc(var(--wide,384em) - 108em)}
+#menu #homeBag{position:absolute;left:calc(var(--wide,384em) - 108em);top:103em;width:108em;--fill:var(--aqua)}
+#homeBag svg{width:60em;height:60em}
+#menu #homeSettings,#menu #homeLeague{position:absolute;top:calc(378em - var(--height)*.5);width:103em;height:62em}
+#menu #homeSettings{left:23em}
+#homeSettings svg{width:49em;height:49em}
+#menu #homeLeague{left:132em}
+#homeLeague svg{width:73em;height:56em;transform:translateY(-4em)}
+#menu #homeProfile{position:absolute;top:calc(375em - var(--height)*.5);left:242em;--edge:var(--frame,var(--aqua));width:263em;height:68em;flex-direction:column;padding:0;gap:2em}
+#homeProfile small{font:17em Body,sans-serif;color:var(--white)}
+#menu #homeProfile.ranked{padding-left:53em}
+#homeProfile i{position:absolute;left:16em;top:5em;width:65em;height:58em}
+#homeProfile i svg{width:100%;height:100%}
+#menu #homeProfile span{font-size:24em}
+#menu #homeFriends{margin-top:4em;left:-12em;--fill:var(--aqua);width:308em;height:69em;color:var(--ink)}
+#menu #homeFriends span{font-size:28em}
+#menu #homeBag.empty{--fill:#909db0}
+#homeBag b:empty{display:none}
+#menu #homeBag.large b{font-size:19em;min-width:2.85em;height:2.85em}
 #homeBag b{
- display:grid;place-items:center;position:absolute;right:.1em;top:-.6em;min-width:2.14em;height:2.14em;
- border-radius:1.1em;padding:0 .2em .06em;border:.16em solid var(--ink);background:var(--aqua);font:26em/1 Sport,sans-serif
+ display:grid;place-items:center;position:absolute;right:-.49em;top:-.6em;min-width:2.15em;height:2.15em;
+ border-radius:1.2em;padding:.04em .17em;border:.2em solid var(--ink);color:var(--ink);background:var(--gold);font:26em/1 Sport,sans-serif
 }
 #homeProfile b{position:absolute;left:-.68em;top:.15em;font:28em/1 Sport,sans-serif;width:1.8em;height:2.1em;color:var(--ink);padding-top:.83em}
 #homeProfile b svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
-#menu #homeMissions{height:70em;margin-top:-14em;left:-18em;text-shadow:0 2em 4em #020722}
-#menu #homeMissions:before{inset:10em 53em;box-shadow:none;background:#071635a3}
-#menu #homeMissions span{font-size:23em}
-#menu #homeCourt{--fill:#0b1230ef;width:309em;height:72em;position:absolute;top:520em;right:-1em;padding:0 0 9em}
-#menu #homeCourt:after{right:25em}
-#homeCourt span:after{content:"";position:absolute;left:50%;transform:translateX(-50%) skewX(-13deg);width:5.2em;bottom:-.36em;height:.16em;background:var(--edge)}
-#menu #homeCourt span{font-size:28em}
-#menu #homeWallet{top:8em;right:44em;gap:7em}
+#menu #homeShop{left:-18em;--edge:var(--gold)}
+#menu #homeMissions{position:absolute;right:0;top:510em;width:309em;height:81em;--edge:#ff9863;gap:17em;padding:0}
+#homeMissions svg{color:var(--edge);width:52em;height:52em}
+#menu #homeTeam{--fill:var(--gold);width:309em;height:79em;color:var(--ink)}
+#menu #homeTeam span{font-size:29em}
+#menu #homeMissions span{font-size:32em}
+#recentFriends{position:absolute;top:178em;right:9em;display:grid;gap:7em;width:322em}
+#recentFriends>small{background:#101431e8;font:17em Sport;color:var(--white);padding:.4em;clip-path:var(--cut);text-align:center}
+#recentFriends .recent{display:flex;align-items:center;background:#0c1635f0;height:70em;clip-path:polygon(3% 0,100% 0,97% 100%,0 100%);padding:0 14em;gap:12em}
+#recentFriends .recent strong{flex:1;min-width:0;font:20em Body,sans-serif;text-align:center;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#recentFriends .rankArt{width:56em;height:47em}
+#recentFriends .recent small{font:18em Sport;width:3.8em;text-align:center;color:#bac8e6}
+#menu #recentFriends .recent button{width:70em;height:57em;--fill:var(--gold)}
+#recentFriends .recent svg.plus{width:30em;height:30em}
+#menu #recentFriends>button{height:66em}
+#menu #recentFriends>button span{font-size:23em}
+#menu #googleHome{--fill:#fffbed;color:var(--rink)}
+#friendList .rankArt{width:2.8em;height:2.45em;flex:none}
+#friendList .offline{padding:0 .75em;color:var(--pale);font:1em Sport}
+#friendList .plusInvite{min-width:3.2em}
+#friendList .plusInvite svg{width:1.1em;height:1.1em}
+#menu #homeWallet{top:calc(368em - var(--height)*.5);right:44em;gap:7em}
 #menu #homeWallet button{width:200em;height:56em;--ticker:var(--gold);gap:4em}
 #menu #homeWallet button[data-currency=trophy]{--ticker:#ffad35}
 #menu #homeWallet button[data-currency=diamond]{--ticker:var(--aqua)}
@@ -94,11 +116,11 @@ body[data-view=menu] #stage.live{background:none}
 #courtStatus:not(:empty){position:absolute;bottom:max(4%,var(--bottom));left:50%;transform:translateX(-50%);padding:.6em 1.4em;font:clamp(12px,20em,24px)/1.2 Body,sans-serif;background:#0b1533e8;text-align:center}
 @media(hover:hover){
  #menu button:hover{filter:brightness(1.11)}
- #menu .menuMain button:hover{translate:9em 0}
- #menu .menuSide button:hover{translate:-7em 0}
+ #menu .menuMain button:not(#homeBag):hover{translate:4em 0}
+ #menu .menuSide>button:hover{translate:-7em 0}
  #menu #homeWallet button:hover{translate:0 3em}
  #menu .menuCut:not(#homePlay):hover{--fill:#21325b}
- #menu #homeMissions:hover{color:var(--gold)}
+ #menu #homeShop:hover,#menu #homeMissions:hover{color:var(--edge)}
 }
 @media(prefers-reduced-motion:no-preference){
  #menu:not([hidden]) .menuLayout{animation:benchIn .24s cubic-bezier(.16,1,.3,1)}
@@ -136,12 +158,26 @@ body[data-view=menu] #stage.live{background:none}
 #sheet .roster button small{margin:0;font-size:.66em;opacity:1}
 .headshot{width:2.75em;aspect-ratio:1;position:relative;background:#152143;border:2px solid var(--tint);border-radius:50%;overflow:hidden}
 .headshot canvas{display:block}
-#sheet .eventGrid button{min-height:3.62em;padding:.52em;font-size:1.02em;line-height:1.07;text-wrap:balance}
+#sheet .teams,#sheet .featured{display:grid;gap:.32em}
+#sheet .teams{grid-template-columns:repeat(5,minmax(0,1fr))}
+#sheet .teams button{padding:.25em .08em;min-height:2.08em}
+#sheet .teams button[aria-pressed=true]{background:var(--gold);color:var(--panel)}
+#sheet .featured{grid-template-columns:.64fr 1fr 1fr;margin-inline:-.54em;gap:.24em}
+#sheet .featured button{min-height:4.05em;padding:.29em .5em;font-size:1.04em;line-height:1.05;display:grid;align-content:center;justify-items:center;gap:.21em}
+#sheet .featured small{font:400 .77em/1.04 Sport;letter-spacing:.018em;color:#ffad72;margin:0;opacity:1}
+#sheet .featured button:last-child small{color:var(--gold)}
+#sheet .featured button[aria-pressed=true] small{color:var(--panel)}
+#sheet .featured strong{font:inherit;text-wrap:balance}
+#sheet .modeRule{display:flex;gap:.58em;align-items:center;justify-content:space-between;min-height:2.54em}
+#sheet .modeRule .helper{flex:1;line-height:1.16}
+#sheet .modeRule strong{color:var(--aqua)}
+#sheet .modeRule button{flex:none;min-height:2.6em;font-size:1em}
+#sheet:is([data-page=match],[data-page=circuit]):has(.teams){gap:calc(.99 * var(--u));padding-block:calc(1.25 * var(--u))}
+#sheet .eventGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#sheet .eventGrid button{min-height:2.5em;padding:.36em;font-size:1.02em;line-height:1.07;text-wrap:balance}
 #sheet .eventGrid button[aria-pressed=true],#sheet .roster button[aria-pressed=true]{background:var(--gold);color:var(--panel)}
 #sheet .roster button:focus-visible,#sheet .eventGrid button:focus-visible{outline-color:#fff}
 @media(orientation:landscape) and (max-height:560px){
- #menu #homeMissions span{font-size:25em}
- #homeCircuit small{font-size:19em}
  #homeWallet small{font-size:16em}
  #homeWallet b{font-size:27em}
  #menu #homeWallet button{height:64em}
@@ -153,13 +189,18 @@ body[data-view=menu] #stage.live{background:none}
  .menuMain{left:calc(var(--axis) - var(--wide)*.48)}
  #menu .menuMain button{width:var(--wide)}
  .menuSide{right:2.55vw}
- #menu .menuSide button:not(#homeCourt){width:var(--narrow)}
- #menu #homeCourt{width:calc(var(--narrow) + 24em)}
+ #menu .menuSide>button{width:var(--narrow)}
+ #recentFriends{right:0;width:calc(var(--narrow) + 16em)}
+ #recentFriends .recent{gap:7em;padding:0 12em}
+ #recentFriends .recent strong{font-size:19em}
+ #menu #homeProfile.ranked{padding-left:67em}
+ #homeProfile i{left:18em}
+ #menu #homeTeam span{font-size:26em}
+ #homeMissions svg{width:43em;height:43em}
  #menu #homePlay span{font-size:45em}
  #menu .menuMain span{font-size:32em}
- #menu #homeCharacters span,#menu #homeCircuit span{transform:scaleX(1.03)}
- #menu :is(.menuCut,#homeCourt):after,#menu #homeCircuit:after{right:28em}
- #menu #homeBag span{transform:translateX(-.18em) translateY(-.06em)}
+ #menu #homeCharacters span{font-size:30em;transform:scaleX(1.03)}
+
 }
 /* The whole jersey strip opens one fitting, including the name and the selected move. */
 #setup .heroName #characterName{
@@ -176,6 +217,7 @@ body[data-view=menu] #stage.live{background:none}
 #kitAbility b{font:1.09em/1.1 Sport;color:white}
 #kitAbility small{font:.72em/1.35 Sport}
 #setup #openKit{background:var(--rink);color:var(--hero);font-size:1.05em}
+#setup button#openKit:hover:not(:disabled),#setup button#openKit:focus-visible{background:var(--hero);color:var(--rink)}
 #sheet[data-page=fit]{gap:.4em;padding-top:.57em;padding-bottom:.72em;justify-content:safe center}
 .fitTop,.fitRule{display:flex;align-items:center;justify-content:space-between;gap:.58em}
 .fitTop>b,.fitRule>b{font:1.04em Sport;color:var(--hero)}
@@ -197,16 +239,10 @@ body[data-view=menu] #stage.live{background:none}
  #setup .heroName #characterName{font-size:.9em}
 }
 /* The same ink, tucked name strips and focus line as the native court forms. */
-#menu #homeOnline{position:absolute;top:22em;left:32em;width:233em;height:60em;--fill:var(--aqua);color:var(--ink)}
-#menu #homeOnline[hidden]{display:none}
-#homeOnline span{font-size:26em}
-#homeIdentity{position:absolute;top:1em;left:2em;font-size:26em;color:var(--aqua);letter-spacing:.035em;text-shadow:0 .09em .14em #07112b}
-#menu.online #homePlay span{font-size:41em}
-#menu.online #homeProfile span{font-size:24em}
-#menu.online #homeCircuit{--edge:var(--aqua);left:-28em;width:333em}
-#menu.online #homeCircuit span{color:var(--aqua)}
-#menu.online #homeCircuit:after{display:none}
-#menu.online #homeMissions{visibility:hidden}
+#homeIdentity{position:absolute;top:10.65em;left:var(--axis);transform:translateX(-50%);background:#101431;color:var(--aqua);font-size:22em;letter-spacing:.035em;padding:.32em 1em;clip-path:polygon(6% 0,100% 0,94% 100%,0 100%)}
+#menu #homeWallet button:not([data-currency=trophy]) b{font-size:30em}
+#menu #homeWallet button:not([data-currency=trophy]) .large b{font-size:21em}
+
 #menu [hidden]{display:none!important}
 #setup .accountSwitch button{padding-inline:1em}
 #sheet input:not([type=range]),#friendsPanel input{

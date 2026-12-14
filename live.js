@@ -13,7 +13,7 @@ const giveTime=ms=>new Promise(ok=>setTimeout(ok,ms))
 function loadSDK(part){
  return new Promise((resolve,reject)=>{
   const script=document.createElement('script')
-  script.src='firebase-'+part+'-compat.js?v=092'
+  script.src='firebase-'+part+'-compat.js?v=093'
   script.onload=resolve;script.onerror=reject
   document.head.append(script)
  })
@@ -26,11 +26,11 @@ function detach(list){for(const off of list.splice(0))off()}
 function onlineNote(){
  if(live.error)return live.error
  if(live.loading)return 'Connecting to Ball Out Live…'
- if(!live.user)return 'Playing as '+playerName()+' on first sign-in. Change your name in Settings.'
+ if(!live.user)return 'Playing as '+playerName()+' on first sign-in. Change your name in My Profile.'
  if(!live.ready)return 'Connecting…'
  if(live.referee?.version&&live.referee.version!==4)return 'Game update available. Reload this page.'
  if(!fresh())return 'Waiting for the referee. Practice is available.'
- if(live.busy||!live.account?.inventory)return 'Syncing your live locker…'
+ if(live.busy||!live.account?.inventory)return 'Syncing your locker…'
  return live.account.name+'   /   Season '+live.account.season+'   /   '+live.account.tier
 }
 function liveChanged(force=false){
@@ -42,6 +42,7 @@ function liveChanged(force=false){
  const go=document.querySelector('#find')
  if(go)go.disabled=!loaded||!fresh()||!live.account?.inventory||live.busy
  if(live.account?.inventory)updateWallet()
+ if(tab==='team'&&!hall.room)draft.request()
 }
 function ensureLocker(){
  if(!fresh()||live.busy||live.queue||live.account?.inventory||live.inflight)return
@@ -51,7 +52,7 @@ async function initLive(){
  if(live.app||live.loading)return
  live.loading=true;live.error=''
  try{
-  const config=await fetch('court-config.json?v=092',{cache:'no-store'}).then(r=>r.json())
+  const config=await fetch('court-config.json?v=093',{cache:'no-store'}).then(r=>r.json())
   if(!config.databaseURL)throw Error('Online is unavailable in this build.')
   if(!globalThis.firebase)await loadSDK('app')
   await Promise.all(['auth','database'].map(part=>firebase[part]?null:loadSDK(part)))
@@ -68,13 +69,27 @@ async function initLive(){
     const refresh=()=>{liveChanged();if(generation===live.generation)ensureLocker()}
     watch('.info/serverTimeOffset',x=>{live.delta=x||0;refresh()})
     watch('.info/connected',x=>{live.ready=!!x;refresh()})
-    watch('referee',x=>{live.referee=x;refresh()})
+    watch('referee',x=>{
+     const old=picks()
+     live.referee=x
+     const now=picks()
+     if(casualEvent&&casualEvent!==now.rotation&&casualEvent!==now.favorite&&!live.queue){
+      casualEvent=0
+      if(view==='setup'&&live.active&&tab==='match')tip('Events changed. Choose a mode.')
+     }
+     refresh()
+     if(old.rotation!==now.rotation||old.favorite!==now.favorite||old.popular!==now.popular)liveChanged(true)
+    })
     watch('leaders',x=>{live.leaders=x?Object.values(x):[];if(tab==='leaders')liveChanged(true)})
     watch('accounts/'+user.uid,x=>{
      if(!x||generation!==live.generation)return
      if(x.inventory&&!restore(x.inventory,0,true)){live.error='Update the game to sync this locker.';liveChanged();return}
      const first=!live.account?.inventory,rev=live.account?.revision
      live.account=x
+     if(first&&view==='setup'&&live.active&&tab==='match'&&entryPage!=='match'&&!live.queue){
+      if(entryPage==='bag'&&!playerBook().bags&&!playerBook().pending)entryPage='missions'
+      openSheet(entryPage)
+     }
      if(first||rev!==x.revision)liveChanged(!live.busy&&first)
      if(view==='menu')refreshMenu()
      socialReady()
@@ -118,7 +133,7 @@ async function signOut(){
  tab='match';liveChanged(true)
 }
 async function liveAction(command,item,person=hero){
- if(live.queue||live.busy||!fresh()||!live.user)throw Error('Wait for the live locker to connect.')
+ if(live.queue||live.busy||!fresh()||!live.user)throw Error('Wait for the locker to connect.')
  const uid=live.user.uid,nonce=randomKey(),generation=live.generation,revision=live.account?.revision||0
  const job=live.pending={nonce};live.busy=true;live.error='';liveChanged()
  try{
@@ -164,20 +179,26 @@ function liveQueueNote(text){
  const label=document.querySelector('#searchLabel')
  if(label)label.textContent=text
 }
-async function findMatch(){
+async function findMatch(party=null){
  if(!loaded||live.queue||!fresh()||live.busy||!live.account?.inventory)return
  unlock()
  const team=Number(localStorage.size||3),ranked=live.kind==='ranked'
- const group=live.kind==='private'?live.group:'PUBLIC'
+ const group=party?.group||(live.kind==='private'?live.group:'PUBLIC')
  if(live.kind==='private'&&!/^[A-HJ-NP-Z2-9]{6}$/.test(group))return tip('Enter the six-character code from a friend.')
  const person=hero,book=playerBook(),uid=live.user.uid
+ const event=party?party.event:live.kind==='casual'?casualEvent:0
+ const offered=picks()
+ if(event&&!party&&(!offersEvents()||event!==offered.rotation&&event!==offered.favorite||team===1&&needsTeam(event))){
+  return tip('Select an available event or Classic.')
+ }
  const nonce=randomKey(),wait=live.db.ref('queue/'+uid),feed=live.db.ref('feed/'+uid)
- const search=live.queue={nonce,wait,feed,group,at:Date.now(),team,ranked,last:Date.now(),pending:0}
+ const search=live.queue={party,nonce,wait,feed,group,at:Date.now(),team,event,ranked,last:Date.now(),pending:0}
  live.error='';live.lastMatch=null;openSheet('match');music()
  const current=()=>live.queue===search
  const error=msg=>{if(current())onlineLost(msg)}
  search.watchdog=setInterval(()=>{
   if(!current())return
+  if(search.stream&&Date.now()-search.last>(search.heard?1300:5400))search.relay()
   if(live.slot&&Date.now()-search.last>16000)error('Match interrupted. Rejoin from Live.')
   if(!live.slot&&Date.now()-search.at>190000)error('No match found. Try a different team size.')
  },1500)
@@ -185,7 +206,7 @@ async function findMatch(){
   search.note=q=>{
    if(!current()||q?.nonce!==nonce)return
    if(q.exit){error(q.note);return}
-   if(!live.slot)liveQueueNote(q.note+'   /   '+(q.count||1)+' OF '+team*2)
+   if(!live.slot)liveQueueNote(party?q.note:q.note+'   /   '+(q.count||1)+' OF '+team*2)
   }
   search.seat=async q=>{
    if(!current()||live.slot||q?.nonce!==nonce||!q.session)return
@@ -197,11 +218,20 @@ async function findMatch(){
     const venue=setup%100,chosen=Math.floor(setup/100)%10
     const loading=loadCourt(venue)
     let buffered=false
-    watch('games/'+q.session,frame=>{
+    search.stream=!!(search.socket&&q.stream===1&&hall.ready)
+    search.frame=frame=>{
      if(!current()||typeof frame!=='string')return
-     search.last=Date.now();receive(atob(frame),aimGain(),ranked)
+     search.last=Date.now();search.heard=true
+     receive(atob(frame),aimGain(),q.ranked)
      buffered=true
-    },live.playing,()=>error('Match closed. Return to Live to reconnect.'))
+    }
+    search.relay=()=>{
+     if(!current()||search.listening)return
+     search.stream=false;search.listening=true
+     if(search.socket&&q.stream===1)sendLobby('relay',{session:q.session,nonce})
+     watch('games/'+q.session,search.frame,live.playing,()=>error('Match closed. Return to Live to reconnect.'))
+    }
+    if(!search.stream)search.relay()
     await loading
     if(!current())return
     court=venue;hero=chosen
@@ -214,8 +244,11 @@ async function findMatch(){
   const entry={nonce,nick:live.account?.name||playerName(),hero:person,move:book.move,style:ranked?rankStyle:book.style,team,arena:court,ranked,group,version:4}
   if(hall.ready){
    search.socket=true
-   if(!sendLobby('queue',entry))throw Error('Lobby unavailable')
+   if(event)entry.event=event
+   if(party)entry.squad=party.squad
+   if(!sendLobby('queue',{...entry,stream:1}))throw Error('Lobby unavailable')
   }else{
+   if(event||party)throw Error('Lobby unavailable')
    watch('messages/'+uid,search.note,live.playing)
    watch('seats/'+uid,search.seat,live.playing)
    await wait.onDisconnect().remove()
@@ -231,7 +264,12 @@ function actionFrame(text){
 }
 window.courtPacket=text=>{
  const q=live.queue
- if(!live.slot||!q||!live.ready||q.pending>=16||q.pending>=6&&!actionFrame(text))return
+ if(!live.slot||!q)return
+ if(q.stream){
+  if(hall.socket?.bufferedAmount<8192&&sendLobby('input',{nonce:q.nonce,session:live.slot,data:btoa(text)}))return
+  q.relay()
+ }
+ if(!live.ready||q.pending>=16||q.pending>=6&&!actionFrame(text))return
  q.pending++
  q.feed.set({session:live.slot,data:btoa(text)}).catch(()=>{}).finally(()=>{q.pending--})
 }

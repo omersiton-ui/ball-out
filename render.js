@@ -3,7 +3,7 @@ const heroes=['ZOE','KAI','RIN','MAX','LUNA','LEO','FLUX'],skills=['CURVE','SKIP
 const {mat4:M,vec4:V}=glMatrix
 const stage=$('#stage'),canvas=$('#scene'),gl=canvas.getContext('webgl2',{alpha:true,antialias:true})
 const actors=[],balls=[],guide=[],parts=heroes.map(()=>[]),spheres=[],courts=[]
-let status={},court=0,hero=1,view='home',time=0,cam,vp,fan,ground,program,sky,uniform,loaded=false
+let status={},court=0,hero=1,view='home',time=0,cam,vp,fan,ground,gatePost,gateKind,breachKind,meteorKind,fire,program,sky,uniform,loaded=false
 window.actor=(id,h,x,y,z,yaw,f,g,w,side,shield,power,orb,morph,up,hits,falls,vx,vy)=>actors[id]={id,h,x,y,z,yaw,f,g,w,side,shield,power,orb,morph,up,hits,falls,vx,vy}
 window.ball=(id,h,x,y,z,spin,state,power,side,owner)=>balls[id]={id,h,x,y,z,spin,state,power,side,owner}
 let cue={}
@@ -29,12 +29,13 @@ function mesh(points,idx){
  return {vao,n:idx.length}
 }
 async function read(file,rig=false){
- const r=await fetch(file+'?v=092');if(!r.ok)throw Error(file)
+ const r=await fetch(file+'?v=093');if(!r.ok)throw Error(file)
  const b=await r.arrayBuffer(),v=new DataView(b);let offset=0
  function int(){let n=v.getUint32(offset,true);offset+=4;return n}
  function bytes(n){let p=offset;offset+=n;return b.slice(p,offset)}
  function model(){let n=int(),k=int();return mesh(new Float32Array(bytes(n*36)),new Uint16Array(bytes(k*2)))}
  if(!rig)return model()
+ if(rig==='meteor'){spheres[9]=model();fire=model();return}
  if(rig==='wear'){const n=int();for(let i=1;i<=n;i++)wear[i]=model();return}
  let total=int(),poses=int()
  for(let i=0;i<total;i++){
@@ -53,11 +54,11 @@ const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),unit=x=>clamp(x,0,1),smooth=x=>un
 const mix=(a,b,q)=>a+(b-a)*q,deg=Math.PI/180
 const team=(h,side)=>h>=3&&side===1?1:h<3&&side===-1?2:0
 let round={},frameProgram,framed,posePreview=null,frontTime=0,camKey=''
-window.motion=(id,out,armor,move,held,outs,catches,shatter,sx,sy,sz,emote,skin,gear,trail,lean,turn,stride,across,plant,brake,lift,hitX,hitY,impact,captain,name,frame,echo,echoX,echoY,title,crest,fromX,fromY,honors,armorPulse)=>
- Object.assign(actors[id],{out,armor,move,held,outs,catches,shatter,sx,sy,sz,emote,skin,gear,trail,lean,turn,stride,across,plant,brake,lift,hitX,hitY,impact,captain,name,frame,echo,echoX,echoY,title,crest,fromX,fromY,honors,armorPulse})
-window.flight=(id,source,attack,chain,buddy,hot,flash,ability,signature)=>Object.assign(balls[id],{source,attack,chain,buddy,hot,flash,ability,signature})
-window.roundState=(mode,kind,stage,viewer,now,intro,go,twist,edge,barrier,fuse,chain,crowd,groan,mvp,lab,hits,tosses,blue,red,next,angle,cursor,paused,complete,tag,precision,extra,stars,finish,impact,strength,pickSide,pickHint,ballHint,canCall)=>
- round={mode,kind,stage,viewer,now,intro,go,twist,edge,barrier,fuse,chain,crowd,groan,mvp,lab,hits,tosses,blue,red,next,angle,cursor,paused,complete,tag,precision,extra,stars,finish,impact,strength,pickSide,pickHint,ballHint,canCall}
+window.motion=(id,out,armor,move,held,outs,catches,shatter,sx,sy,sz,emote,skin,gear,trail,lean,turn,stride,across,plant,brake,lift,hitX,hitY,impact,captain,name,frame,echo,echoX,echoY,title,crest,fromX,fromY,honors,armorPulse,daze)=>
+ Object.assign(actors[id],{out,armor,move,held,outs,catches,shatter,sx,sy,sz,emote,skin,gear,trail,lean,turn,stride,across,plant,brake,lift,hitX,hitY,impact,captain,name,frame,echo,echoX,echoY,title,crest,fromX,fromY,honors,armorPulse,daze})
+window.flight=(id,source,attack,chain,buddy,hot,flash,ability,signature,fall,ground)=>Object.assign(balls[id],{source,attack,chain,buddy,hot,flash,ability,signature,fall,ground})
+window.roundState=(mode,kind,stage,viewer,now,intro,go,twist,edge,barrier,fuse,chain,crowd,groan,mvp,lab,hits,tosses,blue,red,next,angle,cursor,paused,complete,tag,precision,extra,stars,finish,impact,strength,pickSide,pickHint,ballHint,canCall,holeX,gap)=>
+ round={mode,kind,stage,viewer,now,intro,go,twist,edge,barrier,fuse,chain,crowd,groan,mvp,lab,hits,tosses,blue,red,next,angle,cursor,paused,complete,tag,precision,extra,stars,finish,impact,strength,pickSide,pickHint,ballHint,canCall,holeX,gap}
 const ident=M.create(),tmp=M.create(),joint=M.create()
 function transform(x,y,z,a=0,k=1){
  const m=M.create();M.translate(m,m,[x,y,z]);M.rotateZ(m,m,a);M.scale(m,m,[k,k,k]);return m
@@ -172,6 +173,18 @@ function matchBall(b){
   z+=(.41+.4*Math.abs(Math.sin(Math.PI*u*1.8)))*(1-u);spin-=4.8*(1-u)**2
  }
  b.pin=b.state===1?[x,y,z]:null
+ if(round.kind===meteorKind&&!b.buddy&&b.h===8){
+  if(b.fall>0){
+   const radius=.66+.61*b.fall,ring=transform(x,y,b.ground+.06)
+   draw(ground,M.scale(ring,ring,[radius/12,radius/34,1]),10)
+   const plume=transform(x,y,z,(165*round.now+53*b.id)*deg,s)
+   draw(fire,M.scale(plume,plume,[1,1,.43+.7*unit(b.fall*4)]),9)
+  }
+  const heat=b.state===1?actors[b.owner].power:b.state===2?b.power:b.fall>0?1:.18
+  const root=transform(x,y,z,53*b.id*deg,s)
+  draw(spheres[9],M.rotate(root,root,spin,[1,0,.11]),8,0,heat)
+  return
+ }
  const root=transform(x,y,z,b.side===1?Math.PI:0,s)
  M.rotate(root,root,b.state===0&&b.buddy?spin*.6:spin,[1,0,.11])
  draw(spheres[b.h],root,3,b.h<7?team(b.h,b.side):0,Math.max(b.power,.17*(b.chain||0)),b.buddy&&actors[b.id-2]?.honors&1?9:0)
@@ -306,6 +319,23 @@ function backdrop(ratio,pitch){
  gl.uniform1i(gl.getUniformLocation(sky,'theme'),court);gl.uniform1f(gl.getUniformLocation(sky,'ratio'),ratio)
  gl.uniform1f(gl.getUniformLocation(sky,'pitch'),pitch);gl.drawArrays(gl.TRIANGLES,0,3)
 }
+const goalTransforms=[],wallTransforms=[]
+function prepareGates(){
+ const vertices=[]
+ for(let v=0;v<8;v++)vertices.push((v&1)-.5,((v>>1)&1)-.5,((v>>2)&1)-.5,0,0,1,1,1,1)
+ gatePost=mesh(new Float32Array(vertices),new Uint16Array([0,1,2,2,1,3,4,6,5,6,7,5,0,4,1,1,4,5,2,3,6,3,7,6,0,2,4,4,2,6,1,5,3,3,5,7]))
+ const [kind,w,breach,height,meteor]=catalog('gate',0,0,false)[0],k=.32,tall=2.6
+ gateKind=kind;breachKind=breach;meteorKind=meteor
+ for(const end of [34,42]){
+  const wall=transform(0,0,height/2)
+  wallTransforms[end]=M.scale(wall,wall,[end===42?32:24,.5,height])
+  const list=goalTransforms[end]=[]
+  for(const side of [-1,1]){
+   const goal=transform(0,side*(end-k/2),(tall+k)/2)
+   list.push(M.scale(goal,goal,[2*(w+k),k,tall+k]))
+  }
+ }
+}
 function drawArena(clearance,home=false){
  gl.uniform4fv(uniform.feet,feet)
  if(home){
@@ -316,6 +346,11 @@ function drawArena(clearance,home=false){
  draw(ground,floor,0);gl.uniform1f(uniform.clearance,clearance)
  if(courts[court])draw(courts[court],ident,1)
  gl.uniform1f(uniform.clearance,0)
+ if(!home&&round.kind===breachKind){
+  gl.uniform2f(uniform.opening,round.holeX,round.gap)
+  draw(gatePost,wallTransforms[court===5?42:34],7)
+ }
+ if(!home&&round.kind===gateKind)for(const goal of goalTransforms[court===5?42:34])draw(gatePost,goal,4)
  audience(home?0:round.crowd,home?0:round.groan)
 }
 const sideline=[17,-11,9.4]
@@ -405,8 +440,9 @@ async function initScene(){
  program=link(shaders.VS,shaders.FS);sky=link(shaders.SKYV,shaders.SKYF);frameProgram=link(shaders.SKYV,shaders.WINDOW)
  const locate=(shader,keys)=>Object.fromEntries(keys.map(k=>[k,gl.getUniformLocation(shader,k)]))
  framed=locate(frameProgram,['edge','clock','pattern'])
- uniform=locate(program,['vp','model','eye','kind','team','theme','power','clock','feet','clearance','skin','limits','badge'])
+ uniform=locate(program,['vp','model','eye','kind','team','theme','power','clock','feet','clearance','skin','limits','opening','badge'])
  ground=mesh(new Float32Array([[-12,-34],[12,-34],[-12,34],[12,34]].flatMap(p=>[...p,0,0,0,1,1,1,1])),new Uint16Array([0,1,2,1,3,2]))
- const results=await Promise.all([read('fans.bin'),read('players.bin',true),read('gear.bin','wear')])
+ prepareGates()
+ const results=await Promise.all([read('fans.bin'),read('players.bin',true),read('gear.bin','wear'),read('meteor.bin','meteor')])
  fan=results[0];makePortraits();loaded=true
 }

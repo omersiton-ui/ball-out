@@ -1,16 +1,21 @@
 // The website, the game's home and the room are independent navigation stops.
 const courtTints=['#ff9451','#47ebf7','#b8f767','#a9dcff','#ff7fea','#b4ff56','#ff8042','#b4f4ff','#ffcb27']
+const roomTrail=[]
 let entryPage='match',lastButton=null,roomEpoch=0
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||!!navigator.standalone
 function homeWallet(){
  const b=playerBook()
- const bagCount=b.bags+Number(b.pending)
- $('#homeBag b').textContent=bagCount>999?'999+':bagCount
+ const waiting=onlineHome()&&!liveLevel()
+ const bagCount=waiting?0:b.bags+Number(b.pending)
+ $('#homeBag b').textContent=bagCount>999?'999+':bagCount||''
  $('#homeBag').classList.toggle('empty',bagCount===0)
  $('#homeBag').classList.toggle('large',bagCount>99)
- $('#homeBag span').textContent=b.pending?'VIEW REWARD':'SPORT BAG'
- $('#homeBag').setAttribute('aria-label',b.pending?'Sport bag, view reward':'Sport bag, '+bagCount+' available')
+ $('#homeBag').title=waiting?'Sign in to see your bags':b.pending?'View reward':'Sport bag'
+ $('#homeBag').setAttribute('aria-label',waiting?$('#homeBag').title:b.pending?'Sport bag, view reward':'Sport bag, '+bagCount+' available')
  $('#homeProfile').style.setProperty('--frame',frameTints[b.frame])
+ const crest=$('#homeProfile i')
+ crest.innerHTML=waiting?'':rankFor(b.cups).art
+ $('#homeProfile').classList.toggle('ranked',!waiting)
  const streak=$('#homeProfile b')
  streak.hidden=b.streak<2
  if(!streak.hidden){
@@ -18,18 +23,15 @@ function homeWallet(){
   streak.setAttribute('aria-label',b.streak+' wins in a row')
  }
  for(const [key,title,value,action] of [
-  ['trophy','Trophies',b.cups,'League'],['coin','Coins',b.coins,'Shop'],['diamond','Diamonds',b.gems,'Abilities']
+  ['trophy','Trophies',b.cups,'League'],['coin','Coins',b.coins,'Shop'],['diamond','Diamonds',b.gems,'Shop']
  ]){
   const btn=$('#homeWallet [data-currency='+key+']')
-  btn.innerHTML=symbol(key)+'<strong class="'+(value>999999?'large':'')+'"><small>'+cap(title)+'</small><b>'+value+'</b></strong><i aria-hidden="true"></i>'
-  btn.setAttribute('aria-label',value+' '+title+', open '+action)
+  btn.innerHTML=symbol(key)+'<strong class="'+(value>999999?'large':'')+'">'+(key==='trophy'?'<small>'+cap(title)+'</small>':'')+'<b>'+(waiting?'–':value)+'</b></strong><i aria-hidden="true"></i>'
+  btn.setAttribute('aria-label',waiting?'Sign in for '+title:value+' '+title+', open '+action)
  }
 }
 function previewCourt(){
- const id=court,btn=$('#homeCourt'),message=$('#courtStatus')
- btn.querySelector('span').textContent=venues[id]
- btn.setAttribute('aria-label',venues[id]+', next court')
- btn.style.setProperty('--edge',courtTints[id])
+ const id=court,message=$('#courtStatus')
  message.textContent=''
  if(!gl||courts[id])return
  const current=()=>view==='menu'&&court===id
@@ -43,9 +45,10 @@ function previewCourt(){
 function showMenu(){
  if(live.queue)leaveQueue()
  running=paused=played=resultsOpen=false
- posePreview=null;roomEpoch++
+ posePreview=null;roomEpoch++;draft.reset()
  viewAs('menu')
- hall.pending=false
+ hall.pending=hall.friendsFromHome=false
+ if(panel.open)panel.close()
  refreshMenu();previewCourt();checkCourt()
  welcomePending=true
  welcome()
@@ -76,22 +79,23 @@ function leaveMenu(){
 function menuRoom(page,remember=true){
  if(view!=='menu')return
  unlock();fx(14)
- if(page==='bag'&&!playerBook().bags&&!playerBook().pending)page='missions'
+ if(page==='bag'&&(!live.active||liveLevel())&&!playerBook().bags&&!playerBook().pending)page='missions'
  const friends=page==='friends'
- if(page==='circuit'&&onlineHome()){hall.practice=true;refreshMenu();return}
- if(page==='characters'&&onlineHome())page='kit'
- if(page==='profile'&&onlineHome()&&!live.user){
-  page='match'
-  if(live.auth)googleLogin()
+ if(page==='team'){
+  hall.practice=false
+  if(!live.active)switchAccount(true)
  }
+ if(page==='profile')profileTab='overview'
+ hall.friendsFromHome=friends
+ roomTrail.length=0;allModes=false
  entryPage=friends?'match':page
  if(remember)history.pushState({ballOut:'room',page},'','#court')
- if(page==='kit'){chosenSkill=-1;subtab='ability'}
+ if(page==='kit'){chosenSkill=-1;subtab='look';lookMode='skin'}
  if(page==='missions')goalsMode='goals'
  if(page==='store')shopMode='shelf'
  if(friends){
   hall.pending=true
-  live.kind='private';live.group=live.group||roomKey()
+  live.kind='casual';live.group=live.group||roomKey()
   switchAccount(true)
  }
  showRoom(entryPage)
@@ -106,9 +110,12 @@ function backToMenu(){
 function roomBack(){
  if(working||zipBusy||awardActive)return
  if(live.queue){leaveQueue();openSheet();music();return}
- if(tab==='fit')return openSheet(fit.back)
- if(tab==='guide')return navigate('settings')
- if(tab!==entryPage)return navigate(entryPage)
+ if(live.active&&!liveLevel()&&tab==='match')return backToMenu()
+ if(tab==='team')return draft.back()
+ if(tab==='fit')return cancelFit()
+ if(allModes){allModes=false;return openSheet()}
+ if(roomTrail.length)return openSheet(roomTrail.pop())
+ if(tab!==entryPage)return openSheet(entryPage)
  backToMenu()
 }
 function historyChanged(){
@@ -119,7 +126,7 @@ function historyChanged(){
   return
  }
  // A phone back gesture must not discard a reward, active game or edited controls.
- if(view==='game'||view==='setup'&&(working||zipBusy||awardActive||live.queue||tab!==entryPage||$('#question').open)){
+ if(view==='game'||view==='setup'&&(working||zipBusy||awardActive||live.queue||tab==='team'||allModes||tab!==entryPage&&!(live.active&&!liveLevel()&&tab==='match')||$('#question').open)){
   history.pushState({ballOut:'room',page:entryPage},'','#court')
   if($('#question').open)$('#question').close('cancel')
   else if(editing)leavePads(false)
@@ -167,18 +174,7 @@ function bindMenu(){
  document.addEventListener('pointerdown',()=>keyboardMenu=false,true)
  document.addEventListener('keydown',e=>{if(['Tab','Enter','Escape','Space'].includes(e.code))keyboardMenu=true},true)
  $('#play').onclick=openHome
- $('#homeOnline').onclick=()=>{
-  hall.practice=false
-  if(hall.menuOnline)refreshMenu()
-  else{switchAccount(true);menuRoom('match')}
- }
  $('#menuLogo').onclick=leaveMenu
- $('#homeCourt').onclick=()=>{
-  unlock();fx(14)
-  court=(court+1)%venues.length
-  if(hero===6&&court!==5)hero=0
-  choose(0);previewCourt()
- }
  $('#menu').addEventListener('click',event=>{
   const button=event.target.closest('[data-room]')
   if(!button)return
@@ -214,18 +210,14 @@ function characterSheet(){
    return button('character',h,portrait+'<strong>'+name+'</strong><small>LV '+playerBook(h).level+'</small>',hero===h)
   }).join('')+'</div>'+
   helper(hero===6?'Flux plays on Playground. Choosing a different court switches to Zoe.':'Your pick stays selected for the next match.')+
-  strip(button('goto','kit','LOADOUT')+primary('confirmHero',0,'SELECT '+heroes[hero]))
+  primary('confirmHero',0,'SELECT '+heroes[hero])
 }
-function mountPortraits(){
- for(const el of all('.headshot')){
+function mountPortraits(parent=document){
+ for(const el of parent.querySelectorAll('.headshot')){
   const head=avatars[+el.dataset.portrait]
-  if(head)el.replaceChildren(head)
+  if(!head||el.firstChild?.dataset?.id===el.dataset.portrait)continue
+  const copy=document.createElement('canvas')
+  copy.width=copy.height=96;copy.dataset.id=el.dataset.portrait
+  copy.getContext('2d').drawImage(head,0,0);el.replaceChildren(copy)
  }
-}
-function circuitSheet(){
- return heading('The','Circuit')+
-  '<div class="eventGrid">'+modes.map(([id,name])=>button('event',id,cap(name),id===kind)).join('')+'</div>'+
-  helper(safe(modes[kind][2]))+
-  strip(button('goto','tour','WORLD TOUR')+button('goto','missions','MISSIONS'))+
-  primary('goto','match','PLAY '+cap(modes[kind][1]))
 }

@@ -1,0 +1,102 @@
+/* The home shortcuts stay in the same order and colors as the Android HUD. */
+#menu #homeCharacters span{font-size:31em}
+#setup #editHero{background:var(--gold);color:var(--rink);font-size:1em;min-height:90%}
+#setup #sections [data-page=match],#setup #sections [data-page=team]{flex-grow:1.55}
+#setup .accountSwitch button[aria-pressed=true]{background:var(--aqua)}
+.squadQueue>div{display:flex;justify-content:center;flex-wrap:wrap;gap:.25em .7em;max-width:100%}
+.squadQueue span{font:1.06em Sport;color:var(--aqua)}
+.squadQueue span.you{color:var(--gold)}
+#setup.inLobby{background:linear-gradient(105deg,#071633e8,#080e28da),url(rally.webp?v=093) center/cover}
+#setup.inLobby :is(.character,#book,#prefs){display:none}
+#setup.inLobby #wallet{pointer-events:none}
+#teamCourt{
+ --cyan:#32eff4;--red:#ff7969;--team:var(--cyan);--stamp:#91f9ae;--edge:#24385f;
+ position:fixed;inset:max(12.3dvh,env(safe-area-inset-top)) var(--safe) max(4dvh,env(safe-area-inset-bottom));
+ margin:auto;width:min(100% - 2 * var(--safe), 177dvh);height:min(82dvh,56vw);
+ color:var(--fg);font-size:calc(2.84 * var(--u));font-family:Body,sans-serif
+}
+#teamCourt .coral{--team:var(--red)}
+#teamCourt button{min-width:0;font-size:1.19em;line-height:1;padding:.26em .4em}
+#teamCourt button:is(.blue,[aria-pressed=true]){background:var(--cyan);color:var(--rink)}
+#teamCourt button.gold{background:var(--gold);color:var(--rink)}
+#teamCourt button.red{background:var(--red);color:var(--rink)}
+#teamCourt button.waiting{background:var(--pale);color:var(--rink)}
+#teamCourt .draftBoard{height:100%;display:grid;grid-template-rows:10.7% 63% 7.6% 14.5%;gap:1.4%}
+.draftBoard header,.draftBoard footer,.draftBoard main{display:flex;min-height:0;gap:.6em}
+.draftBoard header,.draftBoard footer,.teamOverlay footer{
+ height:auto;position:static;z-index:auto;background:none;padding:0;align-items:stretch
+}
+#teamCourt figure{transform:none;position:static;width:auto}
+#teamCourt figure:before{display:none}
+.draftBoard>header>button{flex:1}
+#teamCourt .ruleSummary{flex:2.12;display:flex;align-items:center;justify-content:space-around;gap:.7em;background:var(--rink)}
+.ruleSummary b{color:var(--cyan);font-size:1.21em}
+.ruleSummary strong{font-weight:normal;line-height:1}
+.ruleSummary small{font-size:.91em;color:var(--pale)}
+.draftBoard main{justify-content:space-between;gap:.2em}
+.draftBoard main>b{align-self:center;font:1.7em Sport;color:var(--gold)}
+.draftBoard .side{width:46.5%;min-width:0;display:grid;gap:1.65%;grid-template-rows:12% repeat(5,15.9%)}
+.draftBoard .side h3{display:grid;place-items:center;font:1.23em/1 Sport;margin:0;clip-path:var(--cut);background:var(--team);color:var(--rink)}
+.draftBoard .rivals{grid-row:2/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#101c3bee;clip-path:var(--cut);gap:.6em}
+.draftBoard .rivals b{font:1.77em Sport;color:var(--team)}
+#teamCourt p{margin:0;line-height:1.24;color:var(--pale);font-size:.99em;text-align:center}
+#teamCourt .draftBoard>p{display:grid;place-items:center;line-height:1.07;color:var(--fg)}
+#teamCourt .squadSeat,#teamCourt .emptySeat{
+ display:grid;grid-template-columns:16% 42% 15% 27%;place-items:center;min-height:0;
+ font:1em/1 Body,sans-serif;color:var(--fg);
+ padding:0 2.7%;background:linear-gradient(90deg,var(--team) 0 4%,#101e3d 4%);position:relative
+}
+#teamCourt .squadSeat.isMe{background:linear-gradient(90deg,var(--team) 0 4%,#284978 4%)}
+#teamCourt .squadSeat.isMe strong{color:var(--gold)}
+#teamCourt .squadSeat strong{font-weight:400;max-width:98%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#teamCourt .squadSeat span{font:1em/1 Sport;color:var(--pale)}
+#teamCourt .squadSeat.ready span{color:var(--stamp)}
+#teamCourt .squadSeat.swapTo,#teamCourt .squadSeat:focus-visible{background:#604523}
+#teamCourt .squadSeat .headshot{width:auto;height:min(7.32dvh,4.68vw);border-color:var(--team)}
+#teamCourt .headshot canvas{width:100%;height:100%}
+#teamCourt .squadSeat .rankArt{width:min(7.7dvh,4.8vw);height:min(7.15dvh,4.5vw)}
+#teamCourt .emptySeat{display:flex;gap:.62em;justify-content:center;font:1em Sport;background:#1b2e53cc;clip-path:var(--cut);color:var(--pale)}
+#teamCourt .emptySeat i{font:1.55em/1 Body;color:var(--gold)}
+#teamCourt .draftBoard footer button{flex:1 1 20%}
+#teamCourt .draftBoard footer button:last-child{flex-grow:1.65;flex-basis:34%;font-size:1.54em}
+@media(max-aspect-ratio:3/2){
+ #teamCourt{font-size:1.8vw;width:92vw}
+ #teamCourt .squadSeat strong{font-size:.93em}
+ #menu #homeCharacters span{font-size:29em}
+}
+#teamCourt .teamOverlay{
+ position:fixed;inset:0;display:grid;place-items:center;z-index:5;background:#03091ed9;
+}
+#teamCourt .teamOverlay section,.teamMessage{
+ width:min(90vw,112dvh);background:var(--rink);
+ display:grid;gap:.75em;justify-items:stretch;text-align:center;padding:1.75em;
+ box-shadow:0 .57em #02071787
+}
+#teamCourt .teamOverlay .setup{width:min(91vw,123dvh);gap:.64em;padding:.7em 1.7em 1.13em}
+#teamCourt .teamOverlay h3{font:1.72em Sport;margin:-1.1em -.12em .1em;
+ background:var(--team);color:var(--rink);clip-path:var(--cut);padding:.3em}
+#teamCourt .teamOverlay .setup h3{background:transparent;margin:0;color:var(--fg);padding:0}
+#teamCourt .teamOverlay :is(footer,.setup>div){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.48em}
+#teamCourt .teamOverlay footer{display:flex;justify-content:center;gap:.5em}
+#teamCourt .teamOverlay footer button{flex:1;min-height:2.7em}
+#teamCourt .teamOverlay .setup .sizes{grid-template-columns:repeat(5,minmax(0,1fr))}
+#teamCourt .teamOverlay .setup button{padding:.5em .2em;font-size:1.04em;min-height:2.52em}
+#teamCourt .teamOverlay .setup button[data-party=court]{min-height:2.13em}
+#teamCourt .teamOverlay button.gold[data-party=close]{width:42%;justify-self:center;font-size:1.23em;padding:.44em}
+#teamCourt .memberInfo{display:flex;justify-content:space-evenly;align-items:center;padding:1.4em .6em}
+#teamCourt .memberInfo figure{margin:0;color:var(--team);font:1.45em Sport}
+#teamCourt .memberInfo .headshot{display:block;width:4.7em;border-color:var(--team);margin-bottom:.42em}
+#teamCourt .memberInfo b{font:1.45em Sport;color:var(--fg)}
+#teamCourt .memberInfo strong{display:block;font:1.1em Sport;color:var(--gold)}
+#teamCourt .memberInfo .rankArt{width:4.5em;height:4em;float:left;margin-right:1em}
+#teamCourt .memberInfo p{clear:both;padding-top:.55em}
+#teamCourt .teamMessage{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);gap:1em;padding:2.5em}
+#teamCourt .teamMessage button{padding:.75em}
+@media(max-aspect-ratio:4/3){
+ #setup #editHero{font-size:.95em;padding-inline:.45em}
+ #setup #screenTitle{font-size:1.35em}
+}
+@media(prefers-reduced-motion:no-preference){
+ .teamOverlay>section{animation:dress .16s ease-out both}
+ @keyframes dress{from{opacity:.18;transform:translateY(.5em)}}
+}
