@@ -9,19 +9,63 @@ function unlock(){
  if(!enabled)return
  if(!ctx){
   ctx=new AudioContext()
-  Promise.all([0,1,2].map(i=>decode('m'+i+'.mp3'+(i===0?'?v=8':'')))).then(buf=>{
+  menuAudio=new Audio()
+  menuGain=ctx.createGain()
+  ctx.createMediaElementSource(menuAudio).connect(menuGain).connect(ctx.destination)
+  menuAudio.onended=()=>{if(track===0)menuSong(0)}
+  for(const key of ['victory','defeated']){
+   resultAudio[key]=Promise.all([decode(key+'.wav'),decode(key+'Voice.mp3')])
+  }
+  Promise.all([1,2].map(i=>decode('m'+i+'.mp3'))).then(buf=>{
    let when=ctx.currentTime+.1
-   buf.forEach((b,i)=>{const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=true;s.connect(g).connect(ctx.destination);g.gain.value=0;levels[i]=g.gain;s.start(when)})
-   track=-1;music()
+   buf.forEach((b,i)=>{const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=true;s.connect(g).connect(ctx.destination);g.gain.value=0;levels[i+1]=g.gain;s.start(when)})
+   levels.forEach((g,i)=>g.setTargetAtTime(i===track?.32:0,ctx.currentTime,.08))
   }).catch(console.warn)
   for(let i=0;i<52;i++)decode('fx'+i+'.wav').then(b=>samples[i]=b).catch(console.warn)
  }
  ctx.resume()
 }
+let menuAudio,menuGain,previous=-1,loopSource,callSource,played=false
+const resultAudio={}
+function menuSong(next){
+ let file='overtime'
+ if(next===0){
+  let n=Math.floor(Math.random()*(previous<0?3:2))
+  if(previous>=0&&n>=previous)n++
+  previous=n;file='home'+n
+ }
+ menuAudio.loop=next===3
+ menuAudio.src=file+'.mp3'
+ menuGain.gain.value=next===3?.3:.28
+ menuAudio.play().catch(console.warn)
+}
+async function resultSong(won){
+ const key=won>0?'victory':'defeated'
+ const [bed,voice]=await resultAudio[key]
+ if(track!==4||view!=='end'||status.won!==won||loopSource)return
+ const announce=!played
+ played=true
+ const g=ctx.createGain(),now=ctx.currentTime
+ loopSource=ctx.createBufferSource();loopSource.buffer=bed;loopSource.loop=true
+ loopSource.connect(g).connect(ctx.destination)
+ g.gain.value=.5;loopSource.start(now)
+ if(!announce)return
+ g.gain.setTargetAtTime(.24,now+.32,.035);g.gain.setTargetAtTime(.5,now+1.8,.12)
+ callSource=ctx.createBufferSource();callSource.buffer=voice
+ const v=ctx.createGain();v.gain.value=.8
+ callSource.connect(v).connect(ctx.destination);callSource.start(now+.42)
+}
 function music(){
- const next=!enabled||paused||document.hidden?-1:view!=='game'?0:status.pressure?2:1
+ if(!ctx)return
+ const next=!enabled||paused||document.hidden?-1:view==='end'?(status.won?4:-1):
+  view==='game'?(status.countdown>0?3:status.pressure?2:1):view==='setup'?3:0
  if(next===track)return
- track=next;levels.forEach((g,i)=>g.setTargetAtTime(i===next?(i===0?.26:.32):0,ctx.currentTime,.13))
+ if(track===0||track===3)menuAudio.pause()
+ if(track===4){loopSource?.stop();callSource?.stop();loopSource=callSource=null}
+ track=next
+ levels.forEach((g,i)=>g.setTargetAtTime(i===next?.32:0,ctx.currentTime,.08))
+ if(next===0||next===3)menuSong(next)
+ if(next===4)resultSong(status.won).catch(console.warn)
 }
 function soundLabel(){$('#sound').textContent=enabled?'Sound on':'Sound off'}
 soundLabel();$('#sound').onclick=()=>{enabled=!enabled;localStorage.sound=enabled?'yes':'no';soundLabel();if(enabled)unlock();else ctx?.suspend();music()}
@@ -65,14 +109,20 @@ async function begin(){
   actors.length=balls.length=tails.length=0;cam=null;last=performance.now();stepTime=0
   localStorage.size=$('#teams').value;localStorage.hero=hero;localStorage.court=court
   startMatch(hero,+localStorage.size,court,+$('#gain').value);paused=false;running=true
-  viewAs('game');frame(0);fx(0)
+  frame(0);viewAs('game');fx(0)
  }catch(e){fail(e)}finally{$('#go').disabled=false;$('#go').textContent='START MATCH'}
 }
 $('#go').onclick=begin
 function stopInputs(){stickTouch=false;keys.clear();input(4,0,0);input(0,0,0);$('#stick i').style.transform='';wind?.stop();wind=null}
 function finish(pause){
- paused=pause;stopInputs();viewAs('end')
- $('#result').textContent=pause?'TIME OUT':status.won===1?'VICTORY':status.won===-1?'DEFEAT':'DRAW'
+ paused=pause;stopInputs();played=false;viewAs('end')
+ pen.clearRect(0,0,effects.width,effects.height)
+ const end=$('#end')
+ end.classList.toggle('celebrate',!pause&&status.won!==0)
+ end.classList.toggle('loss',status.won<0)
+ $('#outcome strong').textContent=status.won>0?'VICTORY':'DEFEATED'
+ $('#outcome small').textContent=venues[court].toUpperCase()+'   /   '+actors.length/2+'v'+actors.length/2
+ $('#result').textContent=pause?'TIME OUT':status.won===1?'VICTORY':status.won===-1?'DEFEATED':'DRAW'
  $('#again').textContent=pause?'RESUME':'REMATCH'
  $('#stats').replaceChildren()
  if(!pause)for(let a of actors){
@@ -85,7 +135,13 @@ function finish(pause){
 }
 $('#pause').onclick=()=>finish(true)
 $('#again').onclick=()=>{if(!paused)return begin();paused=false;last=performance.now();viewAs('game')}
-document.onvisibilitychange=()=>{if(document.hidden&&view==='game')finish(true);music()}
+document.onvisibilitychange=()=>{
+ if(document.hidden&&view==='game')finish(true)
+ if(view==='end'&&!paused){
+  if(document.hidden)ctx?.suspend()
+  else if(enabled)ctx?.resume()
+ }else music()
+}
 const cmd=(n,x=0,y=0)=>{if(view==='game'&&!paused)input(n,x,y)}
 function pad(selector,start,drag,up){
  const el=$(selector);let id=null

@@ -55,3 +55,21 @@ button:disabled{filter:grayscale(.7);cursor:wait}
 
 #game #pickup.ready{background:#5aff9d;color:#101431}
 @media(hover:hover) and (pointer:fine){#game button[data-key]:after{content:attr(data-key);position:absolute;left:50%;bottom:-1.6dvh;transform:translateX(-50%);padding:.2dvh 1.1dvh;background:#101431;color:white;border:1px solid #8eacc8;font:2.6dvh Body}}
+
+#outcome{display:none}
+#end.celebrate{animation:revealScore 3.1s both}
+#end.celebrate>div:last-child{animation:statIn 3.1s both}
+#end.celebrate #outcome{--ink:#10132e;--accent:var(--gold);position:absolute;inset:0;display:grid;place-content:center;justify-items:center;pointer-events:none;animation:outcome 3.1s both;background:repeating-conic-gradient(from 3deg,#ffe07617 0 3deg,transparent 3deg 12deg),radial-gradient(#b6771a88,transparent 68%)}
+#end.loss #outcome{--accent:#ff7479;background:repeating-linear-gradient(105deg,#a9c1fa09 0 2px,transparent 2px 8vw),radial-gradient(#42558888,transparent 65%)}
+#outcome strong,#outcome small{transform:rotate(-4deg) skewX(-9deg);font:italic 17dvh/1 Sport;background:var(--accent);color:var(--ink);padding:1vh 8vh;box-shadow:-1.4vh 1.4vh var(--ink);animation:bannerIn .48s both}
+#outcome small{font-size:3.6dvh;margin-top:4vh;background:var(--ink);color:#fff;box-shadow:none;animation-delay:.15s}
+#outcome .medal{width:25dvh;height:29dvh;display:grid;place-items:center;background:var(--accent);clip-path:polygon(0 0,100% 0,81% 59%,55% 80%,55% 90%,80% 94%,80% 100%,20% 100%,20% 94%,45% 90%,45% 80%,19% 59%);animation:medalIn .52s both}
+#outcome img{width:14dvh;clip-path:circle(45%);margin-bottom:6dvh}
+.loss #outcome .medal{clip-path:polygon(50% 0,96% 18%,82% 68%,50% 96%,57% 52%,47% 50%,58% 20%,38% 55%,46% 57%,43% 93%,18% 68%,4% 18%);animation:dropBadge 1.2s both}
+@keyframes bannerIn{0%,30%{translate:-110vw}80%{translate:4vw}100%{translate:0}}
+@keyframes medalIn{0%{scale:0;rotate:-18deg}70%{scale:1.15}100%{scale:1}}
+@keyframes dropBadge{0%{translate:0 -60vh}40%{translate:0 -4vh}100%{translate:0 2vh;rotate:10deg}}
+@keyframes revealScore{0%{background:#10132e00}20%,90%{background:#10132ec9}100%{background:#0b1130e8}}
+@keyframes outcome{0%,100%{opacity:0}12%,88%{opacity:1}}
+@keyframes statIn{0%,92%{visibility:hidden;opacity:0}100%{visibility:visible;opacity:1}}
+@media(prefers-reduced-motion:reduce){#end.celebrate,#end.celebrate *{animation:none!important}#end.celebrate #outcome{display:none}}
