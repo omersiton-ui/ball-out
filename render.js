@@ -1,7 +1,7 @@
 const $=s=>document.querySelector(s),all=s=>document.querySelectorAll(s)
 const heroes=['ZOE','KAI','RIN','MAX','LUNA','LEO','FLUX'],skills=['CURVE','SKIP','DECOY','BOOST','PARRY','DASH','PHASE']
 const {mat4:M,vec4:V}=glMatrix
-const canvas=document.querySelector('#scene'),gl=canvas.getContext('webgl2',{alpha:true,antialias:true})
+const stage=$('#stage'),canvas=$('#scene'),gl=canvas.getContext('webgl2',{alpha:true,antialias:true})
 const actors=[],balls=[],guide=[],parts=heroes.map(()=>[]),spheres=[],courts=[]
 let status={},court=0,hero=1,view='home',time=0,cam,vp,fan,ground,program,sky,uniform,loaded=false
 window.actor=(id,h,x,y,z,yaw,f,g,w,side,shield,power,orb,morph,up,hits,falls,vx,vy)=>actors[id]={id,h,x,y,z,yaw,f,g,w,side,shield,power,orb,morph,up,hits,falls,vx,vy}
@@ -116,27 +116,27 @@ function athlete(a,show=false,ghost=false){
 }
 function project(pt){
  const p=V.transformMat4([], [...pt,1],vp)
- return p[3]>.1?[(p[0]/p[3]+1)*canvas.clientWidth/2,(1-p[1]/p[3])*canvas.clientHeight/2,p[3]]:null
+ return p[3]>.1?[(p[0]/p[3]+1)*stage.clientWidth/2,(1-p[1]/p[3])*stage.clientHeight/2,p[3]]:null
 }
-function audience(){
+function audience(crowd,groan){
  const n=court===5?42:34,w=court===5?16:12
  function show(x,y,z,angle,color,tilt){
   const d=vp[3]*x+vp[7]*y+vp[11]*z+vp[15]
-  if(d<2.6||Math.abs(vp[0]*x+vp[4]*y+vp[8]*z+vp[12])>d+.9)return
+  if(d<(view==='menu'?10:2.6)||Math.abs(vp[0]*x+vp[4]*y+vp[8]*z+vp[12])>d+.9)return
   const root=transform(x,y,z,angle)
   if(tilt)M.rotateY(root,root,tilt)
   draw(fan,root,2,color)
  }
  for(let side of [-1,1]){
   for(let row=0;row<2;row++)for(let j=-7;j<=7;j++){
-   const beat=time*5.2+j*.74+row*1.8+side,sad=(j+row+9)%2?round.groan:0
-   const z=1.52+row*1.36+Math.abs(Math.sin(beat))*(.18+.57*round.crowd)*(1-sad)-.22*sad
+   const beat=time*5.2+j*.74+row*1.8+side,sad=(j+row+9)%2?groan:0
+   const z=1.52+row*1.36+Math.abs(Math.sin(beat))*(.18+.57*crowd)*(1-sad)-.22*sad
    show(j*1.58+row*.56,side*(n+1.48+row*1.55),z,side===1?0:Math.PI,(j+row+9)%2,.18*Math.sin(beat))
   }
   for(let i=-Math.floor(n/2.55);i<=Math.floor(n/2.55);i++){
    const y=i*2.55
    if(court===5&&Math.abs(Math.abs(y)-16)<4)continue
-   show(side*(w+1.6),y,1.54+(.24+.58*round.crowd)*Math.abs(Math.sin(time*5+i*.83))*(i%2?1-round.groan:1),-side*Math.PI/2,i%2?0:1)
+   show(side*(w+1.6),y,1.54+(.24+.58*crowd)*Math.abs(Math.sin(time*5+i*.83))*(i%2?1-groan:1),-side*Math.PI/2,i%2?0:1)
   }
  }
 }
@@ -219,7 +219,10 @@ function previewActor(ratio){
  const t=(frontTime*(h===3?14:h===4?22:18))%(data.podium?32:48)
  const f=Math.floor(t),eye=[0,view==='setup'&&!posePreview?-5.25:-6.3,1.95]
  const podium=data.podium
- vp=M.perspective(M.create(),(ratio<.85?48:41)*deg,ratio,.12,200)
+ const narrow=view==='setup'&&!posePreview&&matchMedia('(orientation: portrait)').matches
+ const fov=narrow?2*Math.atan(Math.tan(21*deg)*Math.max(1,1.08/ratio)):(ratio<.85?48:41)*deg
+ vp=M.perspective(M.create(),fov,ratio,.12,200)
+ if(narrow)vp[8]=-.15
  M.multiply(vp,vp,M.lookAt(M.create(),eye,[0,0,1.54],[0,0,1]))
  projection(eye)
  const base=podium?315:98,cycle=podium?32:48
@@ -268,31 +271,114 @@ function camera(dt,ratio){
  vp=M.perspective(M.create(),fov*deg,ratio,.12,200)
  const look=M.lookAt(M.create(),eye,target,[0,0,1])
  M.multiply(vp,vp,look)
- gl.disable(gl.DEPTH_TEST);gl.useProgram(sky);gl.bindVertexArray(null)
- gl.uniform1i(gl.getUniformLocation(sky,'theme'),court);gl.uniform1f(gl.getUniformLocation(sky,'ratio'),ratio)
- gl.uniform1f(gl.getUniformLocation(sky,'pitch'),clamp(look[10],0,1));gl.drawArrays(gl.TRIANGLES,0,3)
+ backdrop(ratio,clamp(look[10],0,1))
  projection(eye)
  const depth=-(look[2]*subject[0]+look[6]*subject[1]+look[10]*subject[2]+look[14])
  return round.angle>0||round.kind===5?0:Math.max(.8,depth-(onBall?.32:.65))
 }
+// The Android six-pass loop lives apart from the live actors, inputs, stats and replay.
+const rallyPlayers=[],pass={},courtRequests=new Map()
+function loadCourt(id){
+ if(courts[id])return Promise.resolve(courts[id])
+ if(!courtRequests.has(id)){
+  courtRequests.set(id,read('court'+id+'.bin').then(mesh=>courts[id]=mesh).finally(()=>courtRequests.delete(id)))
+ }
+ return courtRequests.get(id)
+}
+window.rallyBall=(x,y,z,spin)=>Object.assign(pass,{x,y,z,spin})
+window.rallyPlayer=(id,x,y,yaw,t,cycle,stride,lean,turn)=>{
+ const p=rallyPlayers[id]??={id,h:id,z:0,side:id<3?1:-1,held:-1,skin:0,gear:0,lift:0,plant:0,brake:0}
+ let f=0,g=0,w=0,run=0
+ // Catch, gather, wind-up, release and follow through use the same keys as Stage.
+ if(t>5.78){g=20;w=smooth((t-5.78)/.22)}
+ else if(t<.18){f=20;g=13;w=smooth(t/.18)}
+ else if(t<.39){f=13;g=14;w=smooth((t-.18)/.21)}
+ else if(t<.49){f=14;g=15;w=smooth((t-.39)/.10)}
+ else if(t<.68){f=15;w=smooth((t-.49)/.19)}
+ else if(stride>.015){
+  const step=Math.min(23.999,cycle*24)
+  f=146+Math.floor(step);g=146+(Math.floor(step)+1)%24;w=step%1;run=stride
+ }
+ const across=Math.abs(lean)/(Math.abs(lean)+Math.abs(turn)+.001)
+ Object.assign(p,{x,y,yaw,f,g,w,lean,turn,stride:run,across})
+}
+function backdrop(ratio,pitch){
+ gl.disable(gl.DEPTH_TEST);gl.useProgram(sky);gl.bindVertexArray(null)
+ gl.uniform1i(gl.getUniformLocation(sky,'theme'),court);gl.uniform1f(gl.getUniformLocation(sky,'ratio'),ratio)
+ gl.uniform1f(gl.getUniformLocation(sky,'pitch'),pitch);gl.drawArrays(gl.TRIANGLES,0,3)
+}
+function drawArena(clearance,home=false){
+ gl.uniform4fv(uniform.feet,feet)
+ if(home){
+  const base=transform(0,0,-1.65)
+  M.scale(base,base,[28,14,1]);draw(ground,base,5)
+ }else draw(ground,transform(0,0,-.04,0,16),5)
+ const floor=M.create();if(court===5)M.scale(floor,floor,[16/12,42/34,1])
+ draw(ground,floor,0);gl.uniform1f(uniform.clearance,clearance)
+ if(courts[court])draw(courts[court],ident,1)
+ gl.uniform1f(uniform.clearance,0)
+ audience(home?0:round.crowd,home?0:round.groan)
+}
+const sideline=[17,-11,9.4]
+let framing=null
+function homeCamera(ratio){
+ const w=stage.clientWidth,h=stage.clientHeight
+ if(framing?.w===w&&framing.h===h)return framing
+ const portrait=matchMedia('(orientation: portrait)').matches
+ let shift=0,scale=1.29/ratio
+ if(!portrait){
+  // Fit all six running lanes inside the safe area, including phones with a notch.
+  const left=$('.menuMain').getBoundingClientRect().right,right=$('.menuSide').getBoundingClientRect().left
+  scale=Math.max(1,1.07*h/Math.max(w*.28,right-left))
+  shift=1-(left+right)/w
+ }
+ const matrix=M.perspective(M.create(),2*Math.atan(Math.tan(21*deg)*scale),ratio,.13,300)
+ const pitch=matrix[5]*(9.4-1.45)/Math.hypot(17,11)
+ matrix[8]=shift;matrix[9]=portrait?.025:.04
+ M.multiply(matrix,matrix,M.lookAt(M.create(),sideline,[0,0,1.45],[0,0,1]))
+ return framing={w,h,matrix,pitch}
+}
+function renderHome(ratio){
+ const shot=homeCamera(ratio)
+ vp=shot.matrix;backdrop(ratio,shot.pitch);projection(sideline)
+ gl.uniform1f(uniform.clock,time);gl.uniform2f(uniform.limits,court===5?16:12,12)
+ homeRally(reduced.matches?1.36:time)
+ feet.fill(0)
+ for(const p of rallyPlayers)feet.set([p.x,p.y,1,1],4*p.id)
+ drawArena(0,true)
+ for(const p of rallyPlayers)athlete(p)
+ draw(spheres[8],transform(pass.x,pass.y,pass.z,pass.spin,1.18),3,0,.55)
+}
+// WebKit can lose the composited image if the drawing buffer is reallocated
+// after its first frame. Resize only the viewport, anchored at the GL origin.
+// The stage clips the unused pixels. Projection and touch stay in CSS pixels.
+function allocateStage(){
+ const long=Math.max(innerWidth,innerHeight,screen.width,screen.height)
+ const short=Math.max(Math.min(innerWidth,innerHeight),Math.min(screen.width,screen.height))
+ const density=Math.min(devicePixelRatio,1.65)
+ canvas.width=Math.round(clamp(long*density,960,1750))
+ canvas.height=Math.round(clamp(short*density,720,1152))
+}
+let drawnWidth=0,drawnHeight=0
 function render(dt){
  time+=dt;frontTime+=dt
- const ratio=canvas.clientWidth/canvas.clientHeight,scale=Math.min(devicePixelRatio,1.65,1750/canvas.clientWidth)
- const width=Math.round(canvas.clientWidth*scale),height=Math.round(canvas.clientHeight*scale)
- if(!width||!height)return
- if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
+ const w=stage.clientWidth,h=stage.clientHeight
+ if(!w||!h)return
+ const ratio=w/h,scale=Math.min(devicePixelRatio,1.65,canvas.width/w,canvas.height/h)
+ const width=Math.round(w*scale),height=Math.round(h*scale)
+ if(width!==drawnWidth||height!==drawnHeight){
+  canvas.style.width=(100*canvas.width/width)+'%';canvas.style.height=(100*canvas.height/height)+'%'
+  drawnWidth=width;drawnHeight=height
+ }
  gl.viewport(0,0,width,height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+ if(view==='menu'){renderHome(ratio);return}
  if(view!=='game'&&view!=='break'){previewActor(ratio);return}
  if(!actors.length)return
  if(round.mode===8&&status.countdown>2){lineup(width,height);return}
  const clearance=camera(dt,ratio)
  feet.fill(0);wrists.length=0
  for(const p of actors)feet.set([p.x,p.y,p.out?0:p.orb?.26:1,p.orb?0:1],4*p.id)
- gl.uniform4fv(uniform.feet,feet)
- draw(ground,transform(0,0,-.04,0,16),5)
- const floor=M.create();if(court===5)M.scale(floor,floor,[16/12,42/34,1])
- draw(ground,floor,0);gl.uniform1f(uniform.clearance,clearance);draw(courts[court],ident,1);gl.uniform1f(uniform.clearance,0)
- audience()
+ drawArena(clearance)
  for(const p of actors){if(p.up>0)rescueTrail(p);athlete(p)}
  balls.forEach(matchBall)
  for(const p of actors)if(p.echo>0&&!p.orb){
@@ -302,7 +388,7 @@ function render(dt){
  }
 }
 function makePortraits(){
- canvas.width=canvas.height=96;gl.viewport(0,0,96,96)
+ gl.viewport(0,0,96,96)
  vp=M.ortho(M.create(),-.97,.97,-.97,.97,.1,22)
  M.multiply(vp,vp,M.lookAt(M.create(),[0,-10,0],[0,0,0],[0,0,1]))
  projection([0,-10,0])
@@ -314,11 +400,12 @@ function makePortraits(){
    M.multiply(tmp,root,p.anim.subarray(0,16));draw(p,tmp,2)
   }
   const icon=document.createElement('canvas')
-  icon.width=icon.height=96;icon.getContext('2d').drawImage(canvas,0,0);avatars[h]=icon
+  icon.width=icon.height=96;icon.getContext('2d').drawImage(canvas,0,canvas.height-96,96,96,0,0,96,96);avatars[h]=icon
  }
 }
 async function initScene(){
  if(!gl)throw Error('WebGL 2 required')
+ allocateStage()
  program=link(shaders.VS,shaders.FS);sky=link(shaders.SKYV,shaders.SKYF);frameProgram=link(shaders.SKYV,shaders.WINDOW)
  const locate=(shader,keys)=>Object.fromEntries(keys.map(k=>[k,gl.getUniformLocation(shader,k)]))
  framed=locate(frameProgram,['edge','clock','pattern'])

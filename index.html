@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Ball Out &bull; Arcade Dodgeball</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#101431">
-<meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon192.png"><link rel="icon" href="logo.svg"><link rel="stylesheet" href="site.css?v=090"><link rel="stylesheet" href="court.css?v=090">
+<meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon192.png"><link rel="icon" href="logo.svg"><link rel="stylesheet" href="site.css?v=090h"><link rel="stylesheet" href="court.css?v=090h"><link rel="stylesheet" href="menu.css?v=090h">
 <style>
 .actions{display:grid;grid-template-columns:1fr 1.15fr 1.55fr;width:min(100%,680px)}
 .actions .cta{display:grid;color:#101431;margin:0;border:0;place-items:center;width:100%;padding:0;min-height:clamp(48px,4.8vw,74px);font-size:clamp(16px,1.65vw,26px);clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
@@ -52,6 +52,34 @@
 <a class="apk" href="Ball-Out.apk?v=090" download>Download Ball Out 0.9.0 for Android</a></details>
 <p class="fine">Play offline after the first download. Sign in to play friends, casual matches or ranked. Your online locker is shared with Android.</p>
 </div></section></main>
+<section id="menu" hidden aria-label="Ball Out home">
+ <div class="menuLayout">
+  <button id="menuLogo" aria-label="Ball Out, back to the site" title="Back to the site">
+   <img src="logo.svg" alt=""><span>BALL <em>OUT</em></span>
+  </button>
+  <div class="menuMain" role="group" aria-label="Main menu">
+   <button id="homePlay" data-room="match" class="menuCut"><span>PLAY</span></button>
+   <button id="homeCharacters" data-room="characters" class="menuCut"><span>CHARACTERS</span></button>
+   <button id="homeSettings" data-room="settings" class="menuCut"><span>SETTINGS</span></button>
+   <button id="homeCircuit" data-room="circuit" class="menuCut"><span>CIRCUIT</span><small>Modes, tour and missions</small></button>
+  </div>
+  <div class="menuSide" role="group" aria-label="Player menu">
+   <button id="homeProfile" data-room="profile" class="menuCut"><span>PROFILE</span><b hidden></b></button>
+   <button id="homeShop" data-room="store" class="menuCut"><span>SHOP</span></button>
+   <button id="homeLeague" data-room="leaders" class="menuCut"><span>LEAGUE</span></button>
+   <button id="homeFriends" data-room="friends"><span>FRIENDS</span></button>
+   <button id="homeBag" data-room="bag"><span>SPORT BAG</span><b></b></button>
+   <button id="homeMissions" data-room="missions"><span>MISSIONS</span></button>
+   <button id="homeCourt" title="Next court"><span aria-live="polite"></span></button>
+  </div>
+  <div id="homeWallet" role="group" aria-label="Locker">
+   <button data-room="leaders" data-currency="trophy"></button>
+   <button data-room="store" data-currency="coin"></button>
+   <button data-room="kit" data-currency="diamond"></button>
+  </div>
+ </div>
+ <div id="courtStatus" role="status"></div>
+</section>
 <section id="setup" hidden aria-label="Game room">
  <div class="gameBar">
   <button id="back" class="slice">BACK</button>
@@ -97,6 +125,10 @@
 </section>
 <dialog id="question"><form method="dialog"><h2></h2><p></p><button value="cancel">CANCEL</button><button value="yes">CONFIRM</button></form></dialog>
 <section id="reward" hidden aria-label="Reward" role="dialog" aria-modal="true"></section>
+<dialog id="turn"><form method="dialog">
+ <img src="logo.svg" alt=""><h2>TURN TO <em>PLAY</em></h2>
+ <p>Turn your phone sideways to continue.</p><button>GO BACK</button>
+</form></dialog>
 <div id="rotate">Turn your phone sideways to play</div><div id="error" hidden></div>
-<script src="math.js"></script><script src="engine.js?v=090"></script><script src="shaders.js?v=090"></script><script src="render.js?v=090"></script>
-<script src="live.js?v=090"></script><script src="circuit.js?v=090"></script><script src="prize.js?v=090"></script><script src="controls.js?v=090"></script><script src="court.js?v=090"></script><script src="app.js?v=090"></script></body></html>
+<script src="math.js"></script><script src="engine.js?v=090h"></script><script src="shaders.js?v=090h"></script><script src="render.js?v=090h"></script>
+<script src="live.js?v=090h"></script><script src="circuit.js?v=090h"></script><script src="prize.js?v=090h"></script><script src="controls.js?v=090h"></script><script src="court.js?v=090h"></script><script src="menu.js?v=090h"></script><script src="app.js?v=090h"></script></body></html>

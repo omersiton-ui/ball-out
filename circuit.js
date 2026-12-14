@@ -117,7 +117,7 @@ const loginPrompt=()=>!live.loading&&!live.app?primary('connect',0,'RETRY'):live
  '<div class="strip"><button type="submit" value="new">CREATE ACCOUNT</button><button type="submit" class="primary" value="sign">SIGN IN</button></div></form>'
 function matchSheet(b){
  const team=clamp(+localStorage.size||3,1,5)
- if(live.active&&!live.user)return heading('Ball Out','Live')+'<p id="connection" role="status"></p>'+loginPrompt()+
+ if(live.active&&!live.user)return (live.kind==='private'?heading('Play with','friends')+helper('Sign in to share a private room code or enter one from a friend.'):heading('Ball Out','Live'))+'<p id="connection" role="status"></p>'+loginPrompt()+
   helper('Your live name will be '+safe(playerName())+'. Change it in Settings before you join.')
  if(live.queue){
   const q=live.queue
@@ -145,7 +145,7 @@ function tourSheet(){
  return '<label>WORLD<select id="world">'+venues.map(([i,name,info,stars])=>option(i,(i+1)+'   '+name+'   /   '+stars+' of 45')).join('')+'</select></label>'+
   '<div class="stages">'+stages.map(([i,label,ok,stars])=>button('stage',i,'<strong>'+label+'</strong><span>'+(ok?[1,2,4].map(bit=>stars&bit?'★':'☆').join(''):'LOCKED')+'</span>',i===id,!ok)).join('')+'</div>'+
   '<div class="passLine"><strong>'+(fin?'BOSS   /   '+cap(venues[w][4]):'STAGE '+num+'   /   '+n+'v'+n)+'</strong><span>'+cap(venues[w][7])+(fin?'':' at '+(w+1)+'-15')+'</span></div>'+
-  helper('Win the match. '+a+'. '+b+'.')+primary('play',1,open?'PLAY STAGE '+num:'FINISH THE PREVIOUS STAGE',!open)
+  helper('Win the match. '+a+'. '+b+'.')+primary('play',1,!open?'FINISH THE PREVIOUS STAGE':loaded?'PLAY STAGE '+num:'LOADING…',!open||!loaded)
 }
 function gearSheet(b){
  let text=selectors([['level','LEVEL'],['ability','ABILITIES'],['style','STYLE'],['mastery','MASTERY'],['look','LOOK']],subtab)
@@ -240,6 +240,7 @@ function goalsSheet(){
 function switchAccount(use){
  if(live.queue||working||zipBusy)return
  live.active=use;chosenSkill=-1;rankStyle=0;tab='match';lookMode='skin';subtab='ability';live.error=''
+ if(view==='setup')entryPage='match'
  if(use){initLive();ensureLocker()}
  openSheet(tab)
 }
@@ -248,6 +249,7 @@ function openSheet(page=tab){
  if(live.queue)page='match'
  if(live.active&&!live.account?.inventory&&page!=='settings'&&page!=='guide')page='match'
  const old=tab
+ if(old!==page)roomEpoch++
  tab=page
  updateWallet()
  const b=bookData,empty=live.active&&!live.account?.inventory,sheet=$('#sheet')
@@ -262,7 +264,7 @@ function openSheet(page=tab){
  $('#sections [data-page=tour]').hidden=live.active
  $('#openKit').disabled=$('#characterName').disabled=empty||!!live.queue
  const panels={match:matchSheet,kit:gearSheet,tour:tourSheet,settings:settingsSheet,missions:goalsSheet,profile:profileSheet,
-   store:storeSheet,leaders:rankSheet,bag:bagSheet,guide:guideSheet}
+   store:storeSheet,leaders:rankSheet,bag:bagSheet,guide:guideSheet,characters:characterSheet,circuit:circuitSheet}
  sheet.innerHTML=panels[page](b)
  sheet.dataset.page=page
  if(old!==tab){sheet.scrollTop=0;sheet.animate?.([{opacity:.32,transform:'translateX(10px)'},{opacity:1,transform:'none'}],{duration:reduced.matches?0:150})}
@@ -271,7 +273,8 @@ function openSheet(page=tab){
   const node=$('#'+key);if(node)node.value=value
  }
  if($('#connection')){$('#connection').textContent=onlineNote();$('#connection').classList.toggle('online',fresh())}
- if($('#find'))$('#find').disabled=!fresh()||!live.account?.inventory||live.busy
+ if($('#find'))$('#find').disabled=!loaded||!fresh()||!live.account?.inventory||live.busy
+ if(page==='characters')mountPortraits()
  if(page==='bag')bindZip()
  if(page==='guide')bindGuide()
  if(!live.active)saveLocal()
@@ -341,12 +344,7 @@ function bindGuide(){
 function roomEvents(){
  $('#prefs').innerHTML=symbol('prefs');$('#prefs').onclick=()=>navigate('settings')
  $('#soloMode').onclick=()=>switchAccount(false);$('#liveMode').onclick=()=>switchAccount(true)
- $('#back').onclick=()=>{
-  if(working||zipBusy)return
-  if(live.queue){leaveQueue();openSheet();return}
-  if(tab==='match'){switchAccount(false);viewAs('home');return}
-  navigate(tab==='guide'?'settings':'match')
- }
+ $('#back').onclick=roomBack
  for(const id of ['openKit','characterName'])$('#'+id).onclick=()=>navigate('kit')
  $('#trophy').onclick=()=>navigate('leaders');$('#coin').onclick=()=>navigate('store');$('#diamond').onclick=()=>navigate('kit')
  $('.character .prev').onclick=()=>choose(-1);$('.character .next').onclick=()=>choose(1)
@@ -373,9 +371,13 @@ function roomEvents(){
   const node=e.target.closest('[data-do]')
   if(!node||node.disabled||working||zipBusy)return
   const cmd=node.dataset.do,key=node.dataset.id,id=+key
+  if(vertical.matches&&['play','find','pads'].includes(cmd))return waitForLandscape(node)
   if(!['open','cancel','connect'].includes(cmd))fx(14)
   switch(cmd){
    case 'goto':return navigate(key)
+   case 'character':return choose(id-hero)
+   case 'confirmHero':return backToMenu()
+   case 'event':kind=id;break
    case 'play':return begin(id===1)
    case 'find':return findMatch()
    case 'connect':return switchAccount(true)

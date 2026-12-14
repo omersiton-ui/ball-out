@@ -1,0 +1,246 @@
+/* Android's 720-high HUD in safe-area coordinates. One em in the layout is one court unit. */
+#stage{overflow:hidden}
+#scene{top:auto;bottom:0;right:auto;left:0}
+body[data-view=menu] #stage{position:fixed;inset:0;width:100%;height:100dvh;background:#162747}
+body[data-view=menu] #stage:not(.live){background:#182341 url(rally.webp?v=090h) center/cover no-repeat}
+body[data-view=menu] #stage.live{background:none}
+#menu{
+ --top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px);
+ --left:env(safe-area-inset-left,0px);--right:env(safe-area-inset-right,0px);
+ --height:calc(100dvh - var(--top) - var(--bottom));--width:calc(100vw - var(--left) - var(--right));
+ --ink:#101431;--white:#fffaec;
+ font:min(calc(var(--height)/720),calc(var(--width)/1230))/1 Sport,sans-serif;
+ position:fixed;z-index:3;inset:0;overflow:hidden;isolation:isolate;color:var(--white);
+ background:linear-gradient(90deg,rgba(6,12,36,.92),rgba(6,12,36,0) 52%);
+ -webkit-tap-highlight-color:transparent
+}
+.menuLayout{width:var(--width);height:720em;position:absolute;left:var(--left);top:calc(var(--top) + var(--height)/2 - 360em);--axis:20.5%}
+#menu button{
+ display:flex;align-items:center;justify-content:center;position:relative;
+ font:inherit;color:inherit;padding:0;outline-offset:3em;isolation:isolate;touch-action:manipulation;
+ background:transparent;white-space:nowrap;transition:translate .14s ease-out,scale .14s ease-out
+}
+#menu button:before{
+ content:"";position:absolute;inset:0 6em;z-index:-1;background:var(--fill,var(--ink));
+ transform:skewX(-11deg);box-shadow:3em 6em 5em #06113061
+}
+#menu button:focus-visible{outline:3px solid white;box-shadow:0 0 0 4px #15254a}
+#menu button>span{font-size:30em;transform:scaleX(1.13) translateY(-.06em)}
+#menu button:active{scale:.96}
+#menu #menuLogo{
+ position:absolute;left:calc(var(--axis) - 191em);top:116em;
+ width:389em;height:104em;cursor:pointer
+}
+#menuLogo img{
+ position:absolute;width:96em;height:96em;left:-50em;top:-1em;padding:0;object-fit:cover;border-radius:50%;background:#111535;
+ border:4em solid var(--ink);transform:rotate(-8deg)
+}
+#menu #menuLogo span{display:block;font-size:70em;margin:-.28em .16em 0 0;letter-spacing:.005em;word-spacing:.11em;transform:scaleX(1.14)}
+#menu #menuLogo:after{content:"";position:absolute;background:var(--aqua);width:162em;height:9em;bottom:1em;right:31em;transform:skewX(-13deg)}
+.menuMain,.menuSide,#homeWallet{position:absolute;display:flex}
+.menuMain,.menuSide{flex-direction:column}
+.menuMain{left:calc(var(--axis) - 185em);top:285em;gap:20em}
+.menuSide{right:48em;top:86em;gap:14em}
+#menu .menuCut{--edge:var(--aqua);height:72em;width:285em;padding-right:20em}
+#menu .menuCut:before{inset-inline:7em;background:linear-gradient(90deg,var(--edge) 0 11em,var(--fill,var(--ink)) 11em)}
+#menu :is(.menuCut,#homeCourt):after,#homeWallet [data-currency=trophy] i:after{
+ content:"";position:absolute;right:38em;top:50%;width:15em;height:15em;
+ border:solid var(--arrow,var(--edge));border-width:6em 6em 0 0;transform:translateY(-50%) rotate(45deg)
+}
+#menu .menuMain button{--fill:#111938f2;width:384em;height:83em;padding-right:27em}
+#menu .menuMain span{font-size:34em}
+#menu .menuMain #homePlay{--fill:var(--gold);--edge:white;--arrow:var(--ink);color:var(--ink)}
+#menu #homePlay span{font-size:48em}
+#homeCharacters{left:-9em}
+#homeSettings{left:-18em}
+#menu #homeCircuit{left:-27em;height:77em;flex-direction:column;gap:6em;--edge:var(--gold);--arrow:white;--fill:#0b1735f5}
+#menu #homeCircuit span{font-size:28em;color:var(--gold)}
+#homeCircuit small{font:18em/1.05 Body,sans-serif}
+#menu #homeCircuit:after{right:31em}
+#menu #homeProfile{--edge:var(--frame,var(--aqua))}
+#menu #homeLeague{--edge:var(--gold)}
+#menu #homeFriends,#menu #homeBag{width:286em;height:69em;color:var(--ink)}
+#menu #homeFriends{margin-top:4em;left:-12em;--fill:var(--aqua)}
+#menu #homeBag{margin-top:7em;left:-18em;--fill:var(--gold)}
+#menu #homeFriends span,#menu #homeBag span{font-size:28em}
+#menu #homeBag.empty{--fill:#bcccec}
+#menu #homeBag.large b{font-size:19em;min-width:2.85em;height:2.85em;border-radius:50%}
+#homeBag b{
+ display:grid;place-items:center;position:absolute;right:.1em;top:-.6em;min-width:2.14em;height:2.14em;
+ border-radius:1.1em;padding:0 .2em .06em;border:.16em solid var(--ink);background:var(--aqua);font:26em/1 Sport,sans-serif
+}
+#homeProfile b{position:absolute;left:-.68em;top:.15em;font:28em/1 Sport,sans-serif;width:1.8em;height:2.1em;color:var(--ink);padding-top:.83em}
+#homeProfile b svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+#menu #homeMissions{height:70em;margin-top:-14em;left:-18em;text-shadow:0 2em 4em #020722}
+#menu #homeMissions:before{inset:10em 53em;box-shadow:none;background:#071635a3}
+#menu #homeMissions span{font-size:23em}
+#menu #homeCourt{--fill:#0b1230ef;width:309em;height:72em;position:absolute;top:520em;right:-1em;padding:0 0 9em}
+#menu #homeCourt:after{right:25em}
+#homeCourt span:after{content:"";position:absolute;left:50%;transform:translateX(-50%) skewX(-13deg);width:5.2em;bottom:-.36em;height:.16em;background:var(--edge)}
+#menu #homeCourt span{font-size:28em}
+#menu #homeWallet{top:8em;right:44em;gap:7em}
+#menu #homeWallet button{width:200em;height:56em;--ticker:var(--gold);gap:4em}
+#menu #homeWallet button[data-currency=trophy]{--ticker:#ffad35}
+#menu #homeWallet button[data-currency=diamond]{--ticker:var(--aqua)}
+#homeWallet svg{width:43em;height:43em;flex:none}
+#homeWallet strong{display:grid;gap:1em;place-items:center;width:88em;font-weight:400;font-variant-numeric:tabular-nums}
+#homeWallet small{color:var(--ticker);font:14em/1.1 Body,sans-serif}
+#homeWallet b{font:26em/1 Sport,sans-serif}
+#homeWallet .large b{font-size:20em}
+#homeWallet i{width:35em;height:38em;transform:skewX(-10deg);background:var(--ticker);position:relative}
+#homeWallet [data-currency=trophy] i:after{--arrow:var(--ink);right:11em}
+#homeWallet button:not([data-currency=trophy]) i:before,#homeWallet button:not([data-currency=trophy]) i:after{content:"";position:absolute;left:50%;top:50%;width:20em;height:5em;background:var(--ink);transform:translate(-50%,-50%)}
+#homeWallet button:not([data-currency=trophy]) i:after{width:5em;height:20em}
+#courtStatus:not(:empty){position:absolute;bottom:max(4%,var(--bottom));left:50%;transform:translateX(-50%);padding:.6em 1.4em;font:clamp(12px,20em,24px)/1.2 Body,sans-serif;background:#0b1533e8;text-align:center}
+@media(hover:hover){
+ #menu button:hover{filter:brightness(1.11)}
+ #menu .menuMain button:hover{translate:9em 0}
+ #menu .menuSide button:hover{translate:-7em 0}
+ #menu #homeWallet button:hover{translate:0 3em}
+ #menu .menuCut:not(#homePlay):hover{--fill:#21325b}
+ #menu #homeMissions:hover{color:var(--gold)}
+}
+@media(prefers-reduced-motion:no-preference){
+ #menu:not([hidden]) .menuLayout{animation:benchIn .24s cubic-bezier(.16,1,.3,1)}
+ body[data-view=menu] #stage.live{animation:lightsUp .25s ease-out}
+ @keyframes benchIn{from{transform:translateY(12em);opacity:.42}to{transform:none;opacity:1}}
+ @keyframes lightsUp{from{opacity:.6}to{opacity:1}}
+}
+@media(prefers-reduced-motion:reduce){#menu button{transition:none}}
+
+#turn{
+ border:0;color:var(--fg);background:#101939;text-align:center;max-width:min(85vw,420px);
+ padding:1.6em 1.3em 1.45em;font:clamp(14px,4vw,18px) Body,sans-serif
+}
+#turn::backdrop{background:#030923e6}
+#turn img{width:4em}
+#turn h2{font:2.34em/1 Sport,sans-serif;margin-top:.17em}
+#turn p{margin:.83em 0 1.2em;text-wrap:pretty}
+#turn button{background:var(--aqua);color:var(--ink,#101431);font:1.2em Sport,sans-serif;clip-path:var(--cut);padding:.5em 2em}
+#turn button:focus-visible{outline:2px solid #142b58;outline-offset:-.28em}
+/* The roster and Circuit use the same loadout preview and room controls. */
+/* Native mobile select chrome can cover the form with a light fill. */
+#sheet select,#roundInfo select{
+ appearance:none;-webkit-appearance:none;border-radius:0;color-scheme:dark;background-color:#20315c;color:#fff;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 16' fill='none'%3E%3Cpath d='M3 3l9 9 9-9' stroke='%2332eff4' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+ background-size:.95em .64em;background-repeat:no-repeat;background-position:right .95em center;padding-right:2.25em
+}
+#sheet select option{background:#20315c;color:white}
+#sheet .roster,#sheet .eventGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:.45em}
+#sheet .roster button{padding:.5em .2em;display:grid;justify-items:center;align-content:center;gap:.14em}
+#sheet .roster button strong{font:1.04em/1 Sport,sans-serif}
+#sheet .roster button small{margin:0;font-size:.66em;opacity:1}
+.headshot{width:2.75em;aspect-ratio:1;position:relative;background:#152143;border:2px solid var(--tint);border-radius:50%;overflow:hidden}
+.headshot canvas{display:block}
+#sheet .eventGrid button{min-height:3.62em;padding:.52em;font-size:1.02em;line-height:1.07;text-wrap:balance}
+#sheet .eventGrid button[aria-pressed=true],#sheet .roster button[aria-pressed=true]{background:var(--gold);color:var(--panel)}
+#sheet .roster button:focus-visible,#sheet .eventGrid button:focus-visible{outline-color:#fff}
+@media(orientation:landscape) and (max-height:560px){
+ #menu #homeMissions span{font-size:25em}
+ #homeCircuit small{font-size:19em}
+ #homeWallet small{font-size:16em}
+ #homeWallet b{font-size:27em}
+ #menu #homeWallet button{height:64em}
+}
+/* Leave space for the outside lanes when the screen is closer to square. */
+@media(orientation:landscape) and (max-aspect-ratio:19/10){
+ .menuLayout{--axis:18%;--wide:min(368em,26.4vw);--narrow:min(277em,20.7vw)}
+ #menu #menuLogo{left:max(73em,calc(var(--axis) - 191em))}
+ .menuMain{left:calc(var(--axis) - var(--wide)*.48)}
+ #menu .menuMain button{width:var(--wide)}
+ .menuSide{right:2.55vw}
+ #menu .menuSide button:not(#homeCourt){width:var(--narrow)}
+ #menu #homeCourt{width:calc(var(--narrow) + 24em)}
+ #menu #homePlay span{font-size:45em}
+ #menu .menuMain span{font-size:32em}
+ #menu #homeCharacters span,#menu #homeCircuit span{transform:scaleX(1.03)}
+ #menu :is(.menuCut,#homeCourt):after,#menu #homeCircuit:after{right:28em}
+ #menu #homeBag span{transform:translateX(-.18em) translateY(-.06em)}
+}
+@media(orientation:portrait){
+ body[data-view=menu] #rotate,body[data-view=setup] #rotate{display:none}
+ body[data-view=menu] #stage{height:63dvh;background:#182341}
+ body[data-view=menu] #stage:not(.live){background-size:auto min(63dvh,78vw)}
+ #menu{
+  font-size:min(calc(var(--height)/1360),calc(var(--width)/780));
+  background:linear-gradient(180deg,#07143470,transparent 22% 40%,#07143480 52%,#0c1633 63%,#142b58)
+ }
+ .menuLayout{height:var(--height);top:var(--top)}
+ #menu #homeWallet{inset:10em 19em auto;justify-content:center}
+ #menu #homeWallet button{width:auto;flex:1;height:80em;gap:10em}
+ #homeWallet b{font-size:35em}
+ #homeWallet small{font-size:19em}
+ #homeWallet strong{width:102em}
+ #homeWallet svg{width:50em;height:50em}
+ #menu #menuLogo{top:117em;left:calc(50% - 174em)}
+ .menuMain,.menuSide{top:54%;bottom:34em;gap:14em}
+ .menuMain{left:41em;width:46%}
+ .menuSide{right:16em;width:41%}
+ #menu .menuMain button,#menu .menuSide button{left:auto;margin:0;width:100%;flex:1}
+ #menu #homePlay{flex:1.14}
+ #menu #homePlay span{font-size:55em}
+ #menu #homeCharacters{left:-7em}
+ #menu #homeSettings{left:-14em}
+ #menu #homeCircuit{left:-21em}
+ #menu :is(.menuCut,#homeCourt):after,#menu #homeCircuit:after{right:29em}
+ #menu .menuMain span{font-size:36em;transform:none}
+ #menu #homeCircuit span{font-size:34em}
+ #homeCircuit small{font-size:21em}
+ #menu .menuSide span,#menu #homeFriends span,#menu #homeBag span{font-size:32em}
+ #menu #homeFriends,#menu #homeBag,#menu #homeMissions{margin:0;width:100%;left:-10em}
+ #menu #homeBag,#menu #homeMissions{left:-14em}
+ #menu #homeMissions span{font-size:28em}
+ #menu #homeCourt{position:relative;top:auto;right:20em;width:100%}
+ #menu #homeCourt span{font-size:30em}
+ #courtStatus:not(:empty){bottom:47%;white-space:nowrap}
+}
+/* In portrait the room remains navigable until the action needs a landscape court. */
+@media(orientation:portrait){
+ body[data-view=setup]{--u:min(.86dvh,1.9vw);--barY:max(1.3dvh,env(safe-area-inset-top));background:#111d46}
+ body[data-view=setup]:before{transform:skewX(-11deg);width:53%;left:-12%;bottom:50%}
+ body[data-view=setup]:after{top:38dvh;left:8.5vw;width:28vw;height:2.8dvh}
+ body[data-view=setup] #stage{inset:max(15dvh,calc(var(--barY) + 11.4dvh)) auto auto 0;width:46vw;height:min(27dvh,calc(32dvh - var(--barY)))}
+ #setup{font-size:clamp(12px,1.84dvh,20px)}
+ #setup .gameBar{top:var(--barY);display:grid;height:auto;gap:.3em;grid-template-columns:auto 1fr auto;grid-template-rows:5.4dvh 5.4dvh}
+ #setup .gameBar #back{font-size:1.05em;padding:.42em 1em}
+ .accountSwitch{justify-content:center}
+ #setup .accountSwitch button{padding-inline:1em;flex:1}
+ #wallet{grid-column:1/-1;grid-row:2;width:100%;gap:.35em}
+ #setup #wallet button{flex:1;min-width:0;gap:.16em;font-size:1.05em}
+ #setup .character{inset:max(16.3dvh,calc(var(--barY) + 12dvh)) 4.3vw 57.2dvh 46vw;width:auto;justify-content:center;gap:1.05dvh}
+ #setup #characterName{font-size:min(1.96em,7.4vw)}
+ #setup .heroName button:is(.prev,.next){font-size:1.54em}
+ #setup .tagline{margin:0;font-size:min(.93em,3.4vw);text-wrap:balance;padding:.42em .72em}
+ #setup #openKit{width:100%;font-size:min(1em,3.7vw)}
+ #setup #book{inset:44dvh 2.5vw max(1dvh,env(safe-area-inset-bottom)) 2.5vw;gap:1dvh}
+ #book:before{clip-path:polygon(4% 0,100% 0,100% 98%,96% 100%,0% 100%);right:0}
+ #sections{margin:0;width:100%;min-height:5.6dvh;gap:.15em}
+ #setup #sections button{font-size:1em;padding:.3em}
+ #sheet{padding:2dvh 4vw;gap:1.25dvh}
+ #sheet h2{font-size:2em}
+ #sheet .moves button{min-width:0;font-size:.76em}
+ #setup .roster button,#setup .eventGrid button{font-size:.99em}
+ #sheet select,#sheet input{font-size:16px}
+ #sheet .strip>button{font-size:1em}
+ #setup #zipper{height:23dvh}
+ #setup #tip{bottom:calc(1.8dvh + env(safe-area-inset-bottom));width:max-content}
+ #reward{font-size:min(4vw,2dvh);overflow:hidden}
+ #reward .revealCard{width:min(75vw,43dvh);height:47dvh}
+ body[data-view=setup].fitting #stage{top:3dvh;width:90vw;height:37dvh;left:5vw}
+ body[data-view=setup].fitting:after{top:35%;width:41vw;left:50%}
+ body.fitting #reward{background:linear-gradient(0deg,#08102cf5 42%,transparent 69%)}
+ body.fitting .revealPanel{margin:39dvh 0 0;gap:.85em}
+ body.fitting #reward .revealCard{width:min(78vw,60dvh);height:35dvh}
+ body.fitting .power .revealCard>svg{height:4.1em;width:4.1em;margin:0;padding:.7em}
+ body.fitting .revealCard strong{font-size:2em}
+ body.fitting .revealCard b{font-size:1.12em}
+ .rewardHero{top:34dvh;left:50%;font-size:3.1dvh}
+ .power .revealCard small{font-size:.92em}
+ .statReceipt div{margin:.45em 0}
+ .statReceipt i{height:1.1em}
+}
+@media(orientation:portrait) and (min-aspect-ratio:7/10){
+ .menuMain,.menuSide{top:51%}
+ #menu #menuLogo{top:107em;transform:scale(.78);transform-origin:center top}
+ #setup{font-size:clamp(12px,2.11dvh,22px)}
+}

@@ -39,7 +39,7 @@ function liveChanged(force=false){
  const el=document.querySelector('#connection')
  if(el){el.textContent=onlineNote();el.classList.toggle('online',fresh())}
  const go=document.querySelector('#find')
- if(go)go.disabled=!fresh()||!live.account?.inventory||live.busy
+ if(go)go.disabled=!loaded||!fresh()||!live.account?.inventory||live.busy
  if(live.account?.inventory)updateWallet()
 }
 function ensureLocker(){
@@ -155,7 +155,7 @@ function liveQueueNote(text){
  if(label)label.textContent=text
 }
 async function findMatch(){
- if(live.queue||!fresh()||live.busy||!live.account?.inventory)return
+ if(!loaded||live.queue||!fresh()||live.busy||!live.account?.inventory)return
  unlock()
  const team=Number(localStorage.size||3),ranked=live.kind==='ranked'
  const group=live.kind==='private'?live.group:'PUBLIC'
@@ -185,14 +185,14 @@ async function findMatch(){
     const setup=receive(atob(q.hello),aimGain(),q.ranked)
     if(setup<0)throw Error('version')
     const venue=setup%100,chosen=Math.floor(setup/100)%10
-    const loading=courts[venue]?null:read('court'+venue+'.bin')
+    const loading=loadCourt(venue)
     let buffered=false
     watch('games/'+q.session,frame=>{
      if(!current()||typeof frame!=='string')return
      search.last=Date.now();receive(atob(frame),aimGain(),ranked)
      buffered=true
     },live.playing,()=>error('Match closed. Return to Live to reconnect.'))
-    if(loading)courts[venue]=await loading
+    await loading
     if(!current())return
     court=venue;hero=chosen
     if(buffered)search.last=Date.now()

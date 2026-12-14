@@ -201,7 +201,8 @@ function keyboard(dt=0){
 const gameKeys=new Set(['KeyW','KeyA','KeyS','KeyD','Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','ShiftLeft','ShiftRight','KeyC','KeyQ','KeyF','KeyX','KeyE','Escape','KeyP','Tab'])
 function keyStart(e){
  const k=e.code
- if(e.metaKey||e.ctrlKey||e.altKey||$('#question').open)return
+ if(e.metaKey||e.ctrlKey||e.altKey||$('#question').open||$('#turn').open)return
+ if(view==='menu'&&k==='Escape'&&!e.repeat){leaveMenu();return}
  if(view==='setup'&&k==='Escape'&&!e.repeat&&$('#reward').hidden){$('#back').click();return}
  if(view==='end'&&paused&&['Escape','KeyP'].includes(k)&&!e.repeat){e.preventDefault();$('#again').click();return}
  if(view!=='game'||!gameKeys.has(k))return

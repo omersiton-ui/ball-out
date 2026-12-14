@@ -85,8 +85,9 @@ window.fx=(id,pitch=1)=>{
 let loadingCourt=false,lastPlayed=null,resultsOpen=false,playedAt=0
 function viewAs(next){
  if(view==='game'&&next!=='game'&&!editing)stopInputs()
+ if(view!==next)roomEpoch++
  view=next;document.body.dataset.view=next
- for(const id of ['setup','game','end'])$('#'+id).hidden=id!==next
+ for(const id of ['menu','setup','game','end'])$('#'+id).hidden=id!==next
  if(next!=='home')clip.pause()
  if(next!=='game')pen.clearRect(0,0,effects.width,effects.height)
  music()
@@ -99,22 +100,27 @@ function showRoom(page='match'){
  if((!live.active||live.account?.inventory)&&catalog('award')[0])showAward()
 }
 async function begin(tour=false){
- if(!loaded||loadingCourt||live.active)return
+ if(!loaded||loadingCourt||live.active||!['setup','end'].includes(view))return
+ const request=roomEpoch,originalTab=tab
  loadingCourt=true;unlock()
  const go=$('[data-do=play]')
  if(go){go.textContent='LOADING…';go.disabled=true}
  try{
   if(tour){court=Math.floor(tourStage/15);if(court!==5&&hero===6)hero=0}
   const choice={h:hero,court,kind,level:tour?tourStage:-1,team:clamp(+localStorage.size||3,1,5)}
-  courts[court]??=await read('court'+court+'.bin')
-  if(view==='home'||live.active||court!==choice.court||hero!==choice.h||kind!==choice.kind)return
+  await loadCourt(court)
+  if(request!==roomEpoch||originalTab!==tab||live.active||court!==choice.court||hero!==choice.h||kind!==choice.kind)return
   stopInputs()
   localStorage.hero=hero;localStorage.court=court
   lastPlayed=choice
   if(!startEvent(hero,choice.team,court,aimGain(),kind,choice.level,localStorage.lab==='yes',playerName()))throw Error('Finish the previous stage first.')
   enterGame()
- }catch(e){showRoom();tip('Could not start. '+e.message)}
- finally{loadingCourt=false}
+ }catch(e){
+  if(request===roomEpoch){showRoom();tip('Could not start. '+e.message)}
+ }finally{
+  loadingCourt=false
+  if(view==='setup'&&go?.isConnected&&go.disabled)openSheet()
+ }
 }
 function enterGame(){
  actors.length=balls.length=guide.length=tails.length=0;cam=null;stepTime=0
@@ -154,7 +160,7 @@ function showResults(rewatch=false){
  $('#result').textContent=title
  const more=k.stage>=0&&s.won>0&&k.stage<134
  $('#again').textContent=paused?'RESUME':k.next?'NEXT ROUND':more?'NEXT STAGE':wasOnline||live.active?'PLAY LIVE':'REMATCH'
- $('#exit').textContent=live.active?'LOBBY':'LINE UP'
+ $('#exit').textContent=live.active?'LOBBY':k.stage>=0?'TOUR':'HOME'
  $('#best').hidden=$('#film').hidden=paused||k.next||!k.complete
  $('#payout').textContent=''
  $('#roundInfo').replaceChildren();$('#stats').replaceChildren()
@@ -201,7 +207,7 @@ function filmControl(n,q=0){
 function resultsEvents(){
  $('#best').onclick=()=>filmControl(1)
  $('#film').onclick=()=>filmControl(2)
- $('#exit').onclick=()=>showRoom(round.stage>=0?'tour':'match')
+ $('#exit').onclick=()=>live.active?showRoom():round.stage>=0?showRoom('tour'):backToMenu()
  $('#again').onclick=()=>{
   if(paused){paused=false;last=performance.now();running=true;resultsOpen=false;viewAs('game');return}
   if(round.next){
@@ -235,7 +241,7 @@ function startRoom(){
  court=clamp(Math.floor(+localStorage.court||0),0,8)
  choose(0)
  for(const n of [-1,1])$(n<0?'.select .prev':'.select .next').onclick=()=>choose(n)
- $('#play').onclick=()=>{scrollTo(0,0);unlock();showRoom()}
+ bindMenu()
  document.onvisibilitychange=()=>{
   if(document.hidden){
    if(view==='game'&&!editing){
@@ -301,7 +307,14 @@ if(/Android/.test(navigator.userAgent)){$('#ios').open=false;$('#android').open=
 $('.iphone').onclick=()=>{$('#ios').open=true}
 
 startRoom()
-initScene().then(()=>{if($('#go')){$('#go').disabled=false;$('#go').textContent='START MATCH'}requestAnimationFrame(loop)}).catch(fail)
+initScene().then(()=>{
+ if(view==='setup'){
+  if(tab==='characters')mountPortraits()
+  if($('#go')||tab==='tour')openSheet()
+  if(live.active)liveChanged()
+ }
+ requestAnimationFrame(loop)
+}).catch(fail)
 if('serviceWorker' in navigator){
  const sw=navigator.serviceWorker
  const installed=!!sw.controller
