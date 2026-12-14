@@ -45,7 +45,7 @@ function choose(delta){
  if(hero===6)court=5
  $('#court').value=court
  all('.name').forEach(el=>el.textContent=heroes[hero]);$('.skill').textContent=skills[hero]
- $('#move').textContent=moves[hero];fx(14)
+ $('#move').textContent=moves[hero]+(matchMedia('(pointer:fine)').matches?['  [A / D]','  [Q]','  [Q]','  [Q]','  [Q]','  [Shift]','  [Q]'][hero]:'');fx(14)
 }
 for(let [i,s] of venues.entries())$('#court').add(new Option(s,i))
 for(let i=1;i<=5;i++)$('#teams').add(new Option(i+'v'+i,i))
@@ -69,7 +69,7 @@ async function begin(){
  }catch(e){fail(e)}finally{$('#go').disabled=false;$('#go').textContent='START MATCH'}
 }
 $('#go').onclick=begin
-function stopInputs(){keys.clear();input(4,0,0);input(0,0,0);$('#stick i').style.transform='';wind?.stop();wind=null}
+function stopInputs(){stickTouch=false;keys.clear();input(4,0,0);input(0,0,0);$('#stick i').style.transform='';wind?.stop();wind=null}
 function finish(pause){
  paused=pause;stopInputs();viewAs('end')
  $('#result').textContent=pause?'TIME OUT':status.won===1?'VICTORY':status.won===-1?'DEFEAT':'DRAW'
@@ -98,18 +98,52 @@ function move(e){
  $('#stick i').style.transform='translate('+x/k*9+'dvh,'+y/k*9+'dvh)'
  cmd(0,x/k,-y/k)
 }
-pad('#stick',move,move,()=>{cmd(0);$('#stick i').style.transform=''})
+let stickTouch=false
+pad('#stick',e=>{stickTouch=true;move(e)},move,()=>{stickTouch=false;cmd(0);$('#stick i').style.transform=''})
 let origin,cancel=false
 pad('#throw',e=>{origin=e;cancel=false;cmd(1)},e=>{
  const dy=(origin.clientY-e.clientY)*720/innerHeight
  cancel=dy< -78;cmd(2,(e.clientX-origin.clientX)*720/innerHeight,dy)
 },e=>{cmd(cancel||e.type!=='pointerup'?4:3);cancel=false})
 for(const [id,n] of [['dash',5],['pickup',6],['skill',7]])$('#'+id).onpointerdown=()=>cmd(n)
-function keyboard(){
- let x=+keys.has('d')-keys.has('a'),y=+keys.has('w')-keys.has('s'),r=Math.max(1,Math.hypot(x,y));cmd(0,x/r,y/r)
+let aimX=0,aimY=0
+function keyboard(dt=0){
+ const axis=(positive,negative)=>Number(keys.has(positive))-Number(keys.has(negative))
+ const x=axis('KeyD','KeyA'),y=axis('KeyW','KeyS'),r=Math.max(1,Math.hypot(x,y))
+ if(!stickTouch)cmd(0,x/r,y/r)
+ const turn=axis('ArrowRight','ArrowLeft'),lift=axis('ArrowUp','ArrowDown')
+ if(keys.has('Space')&&(turn||lift)){
+  aimX=Math.max(-140,Math.min(140,aimX+turn*dt*135))
+  aimY=Math.max(0,Math.min(150,aimY+lift*dt*130))
+  cmd(2,aimX,aimY)
+ }
 }
-onkeydown=e=>{if(view!=='game'||e.repeat)return;let k=e.key.toLowerCase();keys.add(k);keyboard();if(k==='escape')finish(true);else if(k==='shift')cmd(5);else if(k==='e')cmd(6);else if(k==='q')cmd(7);else if(k===' ')cmd(1)}
-onkeyup=e=>{keys.delete(e.key.toLowerCase());keyboard();if(e.key===' ')cmd(3)}
+const gameKeys=new Set(['KeyW','KeyA','KeyS','KeyD','Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','ShiftLeft','ShiftRight','KeyC','KeyQ','KeyF','KeyX','KeyE','Escape','KeyP'])
+onkeydown=e=>{
+ const k=e.code
+ if(e.metaKey||e.ctrlKey||e.altKey)return
+ if(view==='end'&&paused&&['Escape','KeyP'].includes(k)&&!e.repeat){e.preventDefault();$('#again').click();return}
+ if(view!=='game'||!gameKeys.has(k))return
+ e.preventDefault()
+ if(e.repeat)return
+ keys.add(k)
+ if(k==='Escape'||k==='KeyP'){finish(true);return}
+ if(k==='Space'){aimX=0;aimY=62;cmd(1)}
+ if(k==='KeyX'){cmd(4);keys.delete('Space')}
+ if(k==='KeyC')cmd(8)
+ if(k==='KeyF')cmd(9)
+ if(k.startsWith('Shift'))cmd(5)
+ if(k==='KeyE'&&status.held<0)cmd(6)
+ if(k==='KeyQ'&&hero!==0)cmd(hero===5?5:7)
+ keyboard(.025)
+}
+onkeyup=e=>{
+ if(!keys.delete(e.code)||view!=='game')return
+ e.preventDefault()
+ if(e.code==='Space')cmd(3)
+ keyboard()
+}
+window.addEventListener('blur',()=>{if(view==='game')stopInputs()})
 const effects=$('#effects'),pen=effects.getContext('2d')
 function ring(p,r,color,fill=false){
  if(!p||r<=0)return
@@ -145,8 +179,12 @@ function overlay(){
  text('#score',s.blue+'    '+Math.floor(s.left/60)+':'+String(Math.floor(s.left%60)).padStart(2,'0')+'    '+s.red)
  text('#count',s.countdown>0?String(Math.ceil(s.countdown)):s.left>74.5?'GO!':'')
  text('#notice',s.charging?(cancel?'CANCEL':Math.round(a.power*100)+'%   '+(s.curve?'CURVE':'POWER')):s.notice)
- text('#throw',a.orb?'CALL':s.held<0?'CATCH':s.charging?'AIM':'THROW')
- $('#throw').classList.toggle('ready',s.ready)
+ const self=balls[2]
+ text('#throw',a.orb?(self?.state===2?'SWERVE':self?.state===1?'THROW':'CALL'):s.held<0?'CATCH':s.charging?'AIM':'THROW')
+ $('#throw').classList.toggle('ready',s.ready&&s.held<0)
+ $('#pickup').classList.toggle('ready',s.ready&&s.held>=0)
+ $('#throw').dataset.key=a.orb?'F':s.held<0?'C':'Space'
+ $('#pickup').dataset.key=s.held>=0?'C':'E'
  $('#pickup').hidden=a.orb||s.charging;text('#pickup',s.held>=0?'CATCH':'PICK UP')
  $('#pickup').style.opacity=s.pick||s.held>=0?1:.62
  $('#skill').hidden=a.orb||s.charging||hero===0||hero===5;text('#skill',s.cd>0?s.cd.toFixed(1):skills[hero])
@@ -156,6 +194,7 @@ function loop(t){
  const dt=Math.min(.09,(t-last)/1000);last=t
  if(loaded&&view!=='end'&&!document.hidden&&(view!=='home'||scrollY<innerHeight)){
   if(view==='game'){
+   if(keys.size)keyboard(dt)
    stepTime+=dt*120;let steps=Math.floor(stepTime);stepTime-=steps;guide.length=0;balls.length=0
    frame(steps);music()
   }
@@ -168,18 +207,56 @@ function loop(t){
 hero=Number(localStorage.hero??1);court=Number(localStorage.court??0);choose(0)
 $('#go').disabled=true
 const drills={
- curve:['A curved throw','Hold Throw and drag to aim. Push the left stick sideways to curve the shot. Release to throw, or drag down to cancel.'],
- shield:['A shield after a catch','Tap Catch just before the ball reaches you. Catch a fully charged throw before it hits anyone and your shield will bounce incoming shots away as you slide back.'],
- roll:['A teammate rolling back across the court','When you become a ball, roll back to your side. Tap Call to signal a teammate. If they throw you and hit an opponent, you return to play.']
+ Throw:[
+ ['throw','Pick up and throw','Walk up to a loose ball and tap Pick Up (E). Hold Throw (Space) to charge, drag to aim or use the arrow keys, then release. Pull down or press X to cancel. You cannot move or catch while charging.'],
+ ['curve','Bend a throw','Hold Throw and aim first. Move the left stick sideways (A or D) to bend the flight around a defender. Center the stick for a straight shot. Zoe bends the ball farther.']],
+ Catch:[
+ ['catch','Time a catch','Watch the ball, then tap Catch (C) when the ring turns green. With empty hands, Space works too. Already carrying a ball? Use the smaller Catch button or C. An early tap locks you out briefly.'],
+ ['super','Catch a super shot','A fully charged shot pierces players. Catch it before its first hit to slide back behind a shield. During recoil, incoming shots bounce off and can hit either team, including your teammates. Later catches stop the ball without the shield.']],
+ Abilities:[
+ ['skip','Kai / Skip','With a ball in hand, tap Skip (Q) before charging. The shot gives the defender less time to catch.'],
+ ['curve','Zoe / Curve','Zoe has extra curve reach. Hold Throw (Space) and steer the left stick sideways (A or D). No skill button needed.'],
+ ['decoy','Rin / Decoy','Tap Decoy (Q), charge and release. A second ball bends the opposite way to distract defenders. Only the real ball can hit.'],
+ ['boost','Max / Boost','Tap Boost (Q) before throwing for a fast shot. Charge it all the way if you also want to pierce.'],
+ ['parry','Luna / Parry','Tap Parry (Q) just before impact. Shots bounce off while the ring is active. Watch the cooldown before trying again.'],
+ ['dash','Leo / Dash','Move and tap Dash (Shift or Q). When ready, Leo automatically uses a longer dash with a brief invulnerable window.'],
+ ['phase','Flux / Phase','Choose Playground. Tap Phase (Q) before throwing to send the ball through cover. You still need to aim.']],
+ 'Play as the ball':[
+ ['roll','Roll and push','Roll with the left stick (WASD). Cross midfield to get home. Push loose balls and other players in ball form by rolling into them. They can push back. On your side, tap Call (F).'],
+ ['push','Push another player','Roll into the back or side of a player in ball form. Keep pressing forward to move them away from a pickup. If they roll against you, the two pushes can cancel out.'],
+ ['rescue','Get back in play','When a teammate carries you, tap Throw (F) to request a launch. On a normal allied throw, steer sideways and tap Swerve (F) once. Hit a rival to turn back into a player.']]
 }
-for(const button of all('[data-demo]'))button.onclick=()=>{
- const key=button.dataset.demo
- for(const other of all('[data-demo]'))other.setAttribute('aria-pressed',String(other===button))
- $('#lesson').textContent=drills[key][1];$('#example').src=key+'.png';$('#example').alt=drills[key][0]
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+const clip=$('#example')
+function lesson(group,index){
+ const [file,label,copy]=drills[group][index]
+ $('#lesson').textContent=copy
+ all('.chapters button').forEach((el,i)=>el.setAttribute('aria-pressed',i===index))
+ clip.setAttribute('aria-label',label)
+ clip.src='lessons/'+file+'.mp4'
+ clip.poster=file==='curve'?'curve.png':file==='super'?'shield.png':file==='roll'?'roll.png':''
+ if(!reduced.matches&&view==='home'&&clip.getBoundingClientRect().top<innerHeight)clip.play().catch(()=>{})
 }
+function category(group){
+ all('.drills button').forEach(el=>el.setAttribute('aria-pressed',el.textContent===group))
+ $('.chapters').replaceChildren(...drills[group].map((item,i)=>{
+  const button=document.createElement('button')
+  button.textContent=item[1];button.onclick=()=>lesson(group,i);return button
+ }))
+ lesson(group,0)
+}
+for(const group of Object.keys(drills)){
+ const button=document.createElement('button');button.textContent=group
+ button.onclick=()=>category(group);$('.drills').append(button)
+}
+category('Throw')
+new IntersectionObserver(entries=>{
+ if(!entries[0].isIntersecting)clip.pause()
+ else if(!reduced.matches&&view==='home')clip.play().catch(()=>{})
+},{threshold:.4}).observe(clip)
 if(/Android/.test(navigator.userAgent)){$('#ios').open=false;$('#android').open=true}
 $('.iphone').onclick=()=>{$('#ios').open=true}
-const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+
 initScene().then(()=>{$('#go').disabled=false;$('#go').textContent='START MATCH';requestAnimationFrame(loop)}).catch(fail)
 if('serviceWorker' in navigator){
  const sw=navigator.serviceWorker

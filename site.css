@@ -24,7 +24,7 @@ h1{letter-spacing:-.015em}.copy p{max-width:20em}.tag{font-size:clamp(17px,1.4vw
 #how{background:#182044}#how h2,#install h2{letter-spacing:-.01em;font-size:clamp(46px,5vw,84px);margin:0 0 28px}
 .manual{width:38%}figure{width:56%;margin:0;position:relative;transform:rotate(-2deg)}
 figure:before{content:"";position:absolute;background:var(--gold);inset:4% -2% -4% 3%;transform:skew(-4deg)}
-figure img{display:block;width:100%;aspect-ratio:2.12;object-fit:cover;position:relative;clip-path:polygon(2% 0,100% 0,100% 95%,98% 100%,0 100%,0 5%)}
+figure video{display:block;width:100%;aspect-ratio:2;position:relative;background:#101431}
 .drills{display:grid;gap:5px;align-items:start;justify-items:start}
 .drills button{background:transparent;text-align:left;font:clamp(22px,2vw,32px) Sport;min-height:46px;padding:5px 22px 8px 0}
 .drills [aria-pressed=true]{background:var(--gold);color:#101431;clip-path:polygon(5% 0,100% 0,95% 100%,0 100%);padding-inline:24px;transform:translateX(-12px)}
@@ -40,3 +40,18 @@ button:disabled{filter:grayscale(.7);cursor:wait}
 @media(max-width:600px){#install{display:block}.appicon{float:right;width:60px}#install h2{font-size:36px}.drills{display:grid}.hero .copy p{font-size:17px}#how,#install{padding:44px 6vw}#stage:not(.live){background-size:auto 93%}}
 @media(max-width:360px){.hero .copy p{margin:10px 0;font-size:16px}.tag{font-size:13px}.copy{margin-top:18px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+#how{align-items:flex-start}
+.drills{display:flex;flex-wrap:wrap;gap:5px 16px}
+.drills button{padding:6px 0;font-size:clamp(22px,1.8vw,34px)}
+.drills [aria-pressed=true]{padding-inline:18px;transform:none}
+.chapters{display:flex;gap:4px 15px;flex-wrap:wrap;border-top:1px solid #445278;margin-top:14px;padding-top:6px}
+.chapters button{background:transparent;font:18px Body;padding:9px 0;border-bottom:3px solid transparent;min-height:44px}
+.chapters [aria-pressed=true]{color:var(--aqua);border-color:currentColor}
+.shortcuts{display:grid;grid-template-columns:max-content 1fr;gap:10px 18px;font-size:16px}
+.shortcuts dt{color:var(--gold)}.shortcuts dd{margin:0}
+#how figure{margin-top:6vw;transform:none}
+@media(max-width:900px){#how{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.manual{display:contents}#how h2{margin:0}.chapters{margin-top:0}#how figure{grid-row:4;margin:8px 0 0}#lesson{margin:10px 0 0}.drills{gap:4px 12px}.drills button{font-size:21px}}
+
+#game #pickup.ready{background:#5aff9d;color:#101431}
+@media(hover:hover) and (pointer:fine){#game button[data-key]:after{content:attr(data-key);position:absolute;left:50%;bottom:-1.6dvh;transform:translateX(-50%);padding:.2dvh 1.1dvh;background:#101431;color:white;border:1px solid #8eacc8;font:2.6dvh Body}}
