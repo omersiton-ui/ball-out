@@ -181,4 +181,11 @@ if(/Android/.test(navigator.userAgent)){$('#ios').open=false;$('#android').open=
 $('.iphone').onclick=()=>{$('#ios').open=true}
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 initScene().then(()=>{$('#go').disabled=false;$('#go').textContent='START MATCH';requestAnimationFrame(loop)}).catch(fail)
-if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(console.warn)
+if('serviceWorker' in navigator){
+ const sw=navigator.serviceWorker
+ const installed=!!sw.controller
+ sw.addEventListener('controllerchange',()=>{
+  if(installed&&document.body.dataset.view==='home')location.reload()
+ },{once:true})
+ sw.register('./sw.js',{updateViaCache:'none'}).catch(console.warn)
+}
