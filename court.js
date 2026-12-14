@@ -99,6 +99,7 @@ function personFx(a,h){
  const pos=point(a,3.31)
  if(!pos)return
  const [x,y]=pos,color=round.kind===5&&a.id?red:sideColor(a.side)
+ if(a.up>0)ribbon(a.id===0?'YOU':color===red?'RIVAL':'ALLY',x,y-17*scale,18*scale,ink,color)
  if(a.shield>0)ghostRing(a,h)
  if(a.power>.01){
   const charged=a.power>.98,sz=clamp(1020*scale/pos[2],16*scale,48*scale)
@@ -123,25 +124,79 @@ function personFx(a,h){
  }
  if(a.captain)ribbon('C',x+18*scale,y,16*scale,ink,gold)
  if(a.emote>0)ribbon(["LET'S GO!",'NICE!','GOTCHA!','BOOM!','WELL PLAYED!','CATCH ME!','POOF!'][a.h],x,y-33*scale,24*scale,color)
- if(a.id===0&&round.mode===1&&!status.charging){
-  const near=project([a.x+1.13,a.y,a.z+.56])
-  if(near){
-   const r=14*scale,available=round.extra||status.dash<=0
-   ring(near,r+1,ink,true)
-   if(available){
-    for(const d of [-1,1])pathLine([[near[0]+(d*.25-.15)*r,near[1]-r*.42],[near[0]+(d*.25+.25)*r,near[1]],[near[0]+(d*.25-.15)*r,near[1]+r*.42]],round.extra?gold:azure,2.6*scale)
-   }else{
-    pen.beginPath();pen.arc(near[0],near[1],r,-Math.PI/2,Math.PI*(1.5-unit(status.dash/2.25)*2))
-    pen.strokeStyle=azure;pen.lineWidth=2*scale;pen.stroke()
-   }
-  }
+ if(a.id===0&&round.mode===1)dashSignal(a,scale)
+}
+// Match.available flags follow actions as CATCH swaps between the two pads.
+const can={throw:1,catch:2,pickup:4,skill:8,dash:16,call:32,emote:64}
+const seconds=t=>(Math.ceil(t*10)/10).toFixed(1)
+let priorActions=null,gained=0,dashAt=-1,previousMoment=-1
+function trackActions(active){
+ const next=cue.actions
+ gained=active&&priorActions!==null&&round.now>=previousMoment?next&~priorActions:0
+ if(!active||round.now<previousMoment)dashAt=-1
+ if(gained&can.dash)dashAt=round.now
+ priorActions=active?next:null;previousMoment=round.now
+}
+function dashSignal(a,scale){
+ const pos=point(a,.08)
+ if(!pos)return
+ const ready=cue.actions&can.dash,boost=round.extra||a.move===5&&status.cd<=0
+ const wait=cue.dashLeft
+ const flash=ready&&!reduced.matches?unit(1-(round.now-dashAt)/.34):0
+ const tint=ready?boost?gold:azure:'#353535',fg=ready?ink:'#f5f5f5'
+ let x=pos[0]+116*scale
+ const y=clamp(pos[1]-19*scale,155*scale,665*scale)
+ if(x>innerWidth-83*scale||x>innerWidth-388*scale&&y>355*scale)x=pos[0]-116*scale
+ pen.save()
+ pen.translate(clamp(x,85*scale,innerWidth-85*scale),y)
+ const k=scale*(1+.105*flash*Math.sin((1-flash)*Math.PI*1.55))
+ pen.scale(k,k)
+ function patch(w,h,color){
+  pen.beginPath();pen.moveTo(-w+8,-h);pen.lineTo(w,-h);pen.lineTo(w-8,h);pen.lineTo(-w,h);pen.closePath()
+  pen.fillStyle=color;pen.fill()
  }
+ if(flash)patch(68+(1-flash)*19,25+(1-flash)*10,'rgba(255,255,255,'+flash+')')
+ patch(67,25,ink);patch(63,21,tint)
+ pen.textAlign='center';pen.textBaseline='middle';pen.fillStyle=fg
+ if(ready){
+  for(const d of [-45,-31])pathLine([[d,-9],[d+7,0],[d-3,9]],ink,6)
+  pen.font='26px Sport';pen.fillText(round.extra?'DASH +':'DASH',16,1)
+ }else{
+  pen.font='22px Sport';pen.fillText('DASH',-21,-1)
+  pen.font='25px Sport';pen.fillText(wait>0?seconds(wait):'--',32,-1)
+  if(wait>0)pen.fillRect(-59,14,115*unit(1-wait/cue.dashTime),4)
+ }
+ pen.restore()
+}
+function stateOfPad(id,bit,tint,cd=0){
+ const el=$('#'+id),ready=(cue.actions&bit)!==0
+ el.classList.toggle('waiting',!ready)
+ el.style.setProperty('--tint',tint)
+ el.setAttribute('aria-disabled',String(!ready))
+ if(cd>0)el.dataset.wait=seconds(cd)
+ else delete el.dataset.wait
+ if(!ready)el.classList.remove('relit')
+ else if(gained&bit&&!el.hidden&&!reduced.matches){
+  el.classList.remove('relit');void el.offsetWidth;el.classList.add('relit')
+ }
+}
+function spinGauge(s){
+ const stick=$('#stick')
+ stick.classList.toggle('spin',s.charging)
+ if(!s.charging){
+  if(stick.dataset.spin)$('#stick i').style.transform=''
+  delete stick.dataset.spin
+  return
+ }
+ stick.dataset.spin=(s.curve===0?'STRAIGHT':Math.round(Math.abs(s.curve)*100)+'% '+(s.curve>0?'R':'L'))
+ $('#stick i').style.transform='translateX('+(s.curve*132)+'%)'
 }
 function ballFx(b,h){
  if(b.state!==2)tails[b.id]=[]
  if(b.state===3)return
- const p=point(b)
+ const p=b.pin?project(b.pin):point(b)
  if(!p)return
+ const tone=sideColor(b.side)
  if(b.state===2){
   const history=tails[b.id]??=[]
   const last=history.at(-1)
@@ -150,12 +205,13 @@ function ballFx(b,h){
   const limit=b.signature?25:19
   if(history.length>limit)history.splice(0,history.length-limit)
   const path=history.map(project)
-  const tone=traces[actors[b.source]?.trail]|| (b.power>.96?'#ff4b97':b.power>.66?'#ff8839':b.power>.3?'#ffe455':'#79efff')
+  const halo=traces[actors[b.source]?.trail]
   const size=clamp(.42*h/p[2],2,h*.06)*(1+.35*b.chain||1)
   pen.save()
   for(let i=1;i<path.length;i++){
    const t=i/path.length
    pen.globalAlpha=t*.63
+   if(halo)pathLine([path[i-1],path[i]],halo,(.36+b.power)*size*1.85*t)
    pathLine([path[i-1],path[i]],tone,(.36+b.power)*size*1.35*t)
    if(b.power>.8)pathLine([path[i-1],path[i]],'#ffecbd',.41*size*t)
   }
@@ -168,10 +224,20 @@ function ballFx(b,h){
    pen.closePath();pen.strokeStyle=gold;pen.lineWidth=1.7;pen.stroke();pen.restore()
   }
   if(!actors[0].orb&&cue.threat===b.id&&cue.eta<.65){
-   const ready=status.ready&&!status.charging
-   ring(p,Math.max(9,size)+Math.max(6,28*cue.eta),ready?'#53ff91':'#ff5e68',false,Math.max(2,h*.006))
+   const ready=status.ready&&(cue.actions&can.catch)
+   ring(p,Math.max(9,size)+Math.max(6,28*cue.eta),ready?'#53ff91':'#fff9ed',false,Math.max(2,h*.006))
   }
  }else if(b.state===0&&b.id!==2)arrowAt(point(b,.94),b.hot||round.kind===5&&b.side!==0?red:sideColor(b.side),clamp(160/p[2],5,15))
+ if(b.state===2||b.state===1&&(b.side||actors[b.owner]?.power)){
+  const k=h/720,r=clamp((b.side?.51:.414)*vp[5]*h/(2*p[2]),9*k,145*k)
+  const superShot=b.flash||b.power>=.99
+  if(superShot)ring(p,r+7*k,gold,false,3*k)
+  ring(p,r,ink,false,7*k);ring(p,r,tone,false,4*k)
+  if(!b.hot&&(b.side||superShot)&&p[1]>r+40*k&&r<140*k){
+   const label=b.id===2?'YOU':b.side>0?'ALLY':b.side<0?'RIVAL':'NEUTRAL'
+   ribbon(label,clamp(p[0],52*k,innerWidth-52*k),p[1]-r-23*k,19*k,ink,tone)
+  }
+ }
  if(b.hot&&round.mode!==17)ribbon(round.fuse.toFixed(1),p[0],p[1]-32,h*.031,ink,round.fuse<3?red:gold)
 }
 function aimTrace(h){
@@ -197,12 +263,13 @@ function overlay(){
  pen.clearRect(0,0,w,h)
  const replay=k.mode===17,line=k.mode===8&&s.countdown>2,active=k.mode===1
  const allowed=active&&!a.out
+ trackActions(allowed)
  $('#transport').hidden=!replay;$('#pause').hidden=replay||!active;$('#emote').hidden=!allowed||a.orb||k.kind===7
  $('#spectator').hidden=!a.out||!active
  if(a.out&&active)textOf('#spectator span','OUT   /   '+cap(actors[k.viewer]?.name||'TEAM'))
  $('#stick').hidden=!allowed||!s.canMove
  $('#throw').hidden=!allowed||a.orb&&!k.canCall
- $('#pickup').hidden=!allowed||a.orb||s.charging
+ $('#pickup').hidden=!allowed||a.orb
  $('#skill').hidden=!allowed||a.orb||s.charging||a.move===0||a.move===5
  textOf('#count',k.intro>0?'':k.mode===8?String(Math.ceil(s.countdown)):k.go>0?'GO!':'')
  if(line){
@@ -249,17 +316,21 @@ function overlay(){
  const self=balls[2],main=a.orb?(self?.state===1?'THROW':'CALL'):s.held<0?'CATCH':s.charging?'AIM':'THROW'
  actionLabel('throw',main==='AIM'?'throw':main,main)
  actionLabel('pickup',s.held>=0?'catch':'pickup',s.held>=0?'CATCH':'PICK UP')
- actionLabel('skill',skills[a.move],s.cd>0?s.cd.toFixed(1):skills[a.move])
- $('#throw').classList.toggle('ready',s.ready&&s.held<0&&!a.orb)
+ actionLabel('skill',skills[a.move],cue.armed?'ARMED':skills[a.move])
+ spinGauge(s)
+ const catching=s.held<0&&!a.orb,green=s.ready&&(cue.actions&can.catch)
+ stateOfPad('throw',a.orb?can.call:catching?can.catch:can.throw,catching?green?'#5aff9d':azure:gold,a.orb?cue.call:catching?cue.lock:0)
+ stateOfPad('pickup',s.held>=0?can.catch:can.pickup,s.held>=0?green?'#5aff9d':azure:sideColor(k.pickSide),s.held>=0?cue.lock:0)
+ stateOfPad('skill',can.skill,'#c8aaff',s.cd)
+ stateOfPad('emote',can.emote,azure,cue.emote)
+ $('#skill').classList.toggle('armed',cue.armed)
+ $('#throw').classList.toggle('ready',!!green&&catching)
  $('#throw').classList.toggle('held',s.charging)
- $('#pickup').classList.toggle('ready',s.ready&&s.held>=0)
+ $('#pickup').classList.toggle('ready',!!green&&s.held>=0)
  const pickup=$('#pickup'),tint=sideColor(k.pickSide)
  pickup.dataset.ball=s.held<0&&s.pick?k.pickHint:''
  pickup.style.setProperty('--pickup',tint)
- pickup.style.borderColor=s.held<0&&s.pick?tint:'#fefcf2'
  $('#throw').dataset.key=a.orb?'F':s.held<0?'C':'Space'
  $('#pickup').dataset.key=s.held>=0?'C':'E'
- $('#pickup').style.opacity=s.pick||s.held>=0?1:.59
- $('#skill').style.opacity=s.cd>0?.62:1
  if(s.charging&&origin)ribbon('CANCEL',origin.x,Math.min(h-20,origin.y+h*.19),h*.027,cancel?ink:'#fff',cancel?red:ink)
 }

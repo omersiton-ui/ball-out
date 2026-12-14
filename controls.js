@@ -55,7 +55,9 @@ function editPads(){
  for(const el of all('#game>button,#game>#stick'))el.hidden=!padIds.includes(el.id)
  for(const id of padIds){
   const pad=$('#'+id)
-  pad.classList.remove('ready','held')
+  pad.classList.remove('ready','held','relit','waiting','armed','spin','cancel')
+  pad.style.removeProperty('--tint');pad.removeAttribute('aria-disabled')
+  delete pad.dataset.wait;delete pad.dataset.spin
   pad.style.opacity='';pad.style.borderColor=''
   delete pad.dataset.key
  }
@@ -87,8 +89,12 @@ function thumbPosition(x,y){
 function stickMove(e){
  const s=stickTouch
  s.lastX=e.clientX;s.lastY=e.clientY
- const [,,size]=pads[0],r=(origin||keys.has('Space')?78:42)*size/scale720()
- const x=s.lastX-s.x,y=s.y-s.lastY,n=Math.max(Math.hypot(x,y),r)
+ const [,,size]=pads[0],x=s.lastX-s.x,y=s.y-s.lastY
+ if(origin?.winding||keys.has('Space')&&status.held>=0){
+  cmd(12,x*scale720()/size)
+  return
+ }
+ const n=Math.max(Math.hypot(x,y),42*size/scale720())
  $('#stick i').style.transform='translate('+px(x/n*$('#stick').offsetWidth*.31)+','+px(-y/n*$('#stick').offsetHeight*.31)+')'
  cmd(0,x/n,y/n)
 }
@@ -187,7 +193,7 @@ function touchEnd(e){
 function keyboard(dt=0){
  const axis=(positive,negative)=>Number(keys.has(positive))-Number(keys.has(negative))
  const x=axis('KeyD','KeyA'),y=axis('KeyW','KeyS'),r=Math.max(1,Math.hypot(x,y))
- if(!stickTouch)cmd(0,x/r,y/r)
+ if(!stickTouch)cmd(0,origin?.winding||keys.has('Space')&&status.held>=0?x:x/r,y/r)
  const turn=axis('ArrowRight','ArrowLeft'),lift=axis('ArrowUp','ArrowDown')
  if(keys.has('Space')&&(turn||lift)){
   if(round.kind===5){aimX=turn*90;aimY=lift*90}

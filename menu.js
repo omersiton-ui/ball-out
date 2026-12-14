@@ -97,6 +97,7 @@ function backToMenu(){
 function roomBack(){
  if(working||zipBusy||awardActive)return
  if(live.queue){leaveQueue();openSheet();music();return}
+ if(tab==='fit')return openSheet(fit.back)
  if(tab==='guide')return navigate('settings')
  if(tab!==entryPage)return navigate(entryPage)
  backToMenu()

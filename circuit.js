@@ -67,7 +67,53 @@ function ask(title,text,yes='CONFIRM'){
  dialog.showModal()
  return new Promise(y=>dialog.addEventListener('close',()=>y(dialog.returnValue==='yes'),{once:true}))
 }
+// A fitting is a draft. Use the selected account's inventory, never the shop.
+let fit=null
+function startFit(){
+ if(working||live.queue||zipBusy||tab==='fit')return
+ fit={back:tab,arena:tab==='tour'?Math.floor(tourStage/15):court}
+ pickFit(hero===6&&fit.arena!==5?0:hero)
+}
+function pickFit(id){
+ if(id===6&&fit.arena!==5)return
+ const b=playerBook(id)
+ Object.assign(fit,{id,move:b.move,skin:b.boss>=0&&courses[b.boss][5]===id?-1:b.skin})
+ frontTime=0;openSheet('fit')
+}
+function fitSheet(){
+ const {id,move,skin,arena}=fit,b=playerBook(id),powers=catalog('ability',id)
+ const looks=catalog('look',id).filter(r=>r[0]==='skin')
+ paintCharacter(b,id)
+ const chosen=looks.find(r=>r[1]===skin)
+ if(chosen)Object.assign(gearPreview,{skin,gear:b.gear})
+ $('#kitAbility').innerHTML=symbol(skills[move])+'<b>'+skills[move]+'</b><small>'+(chosen?cap(chosen[2]):'BOSS')+'</small>'
+ return '<div class="fitTop">'+heading('Match','kit')+'<b>'+cap(courses[arena][1])+'</b></div>'+
+  '<div class="chooseSeven">'+heroes.map((name,i)=>button('fitHero',i,
+   '<span class="headshot" style="--tint:'+colors[i]+'" data-portrait="'+i+'"></span>'+name,id===i,i===6&&arena!==5)).join('')+'</div>'+
+  '<div class="fitRule"><b>ABILITY</b><span>'+safe(powers[move][2])+'</span></div>'+
+  '<div class="chooseSeven">'+powers.map(([i,name,,owned])=>button('fitMove',i,symbol(name)+name,i===move,!owned)).join('')+'</div>'+
+  '<div class="fitRule"><b>SKIN</b><span>'+(chosen?safe(chosen[2]):'Boss outfit')+'</span></div>'+
+  '<div class="chooseLooks">'+looks.map(([,i,name,owned])=>button('fitSkin',i,cap(name),i===skin,!owned)).join('')+'</div>'+
+  strip(button('fitCancel',0,'CANCEL')+primary('fitDone',0,'EQUIP'))
+}
+async function saveFit(){
+ const {id,skin,move,back}=fit
+ if(!catalog('ability',id).some(([i,,,owned])=>i===move&&owned))return
+ if(skin>=0&&!catalog('look',id).some(([cmd,i,,owned])=>cmd==='skin'&&i===skin&&owned))return
+ const b=playerBook(id),quiet=()=>{}
+ if(skin>=0&&b.skin!==skin&&!await changeBook('skin',skin,quiet,id))return
+ if(skin>=0&&!live.active&&b.boss>=0&&courses[b.boss][5]===id&&!await changeBook('boss',-1,quiet,id))return
+ if(b.move!==move&&!await changeBook('ability',move,quiet,id))return
+ if(id!==hero)rankStyle=playerBook(id).style
+ hero=id;chosenSkill=-1;if(id===6)court=5
+ localStorage.hero=hero;localStorage.court=court
+ fx(15);openSheet(back)
+}
 function choose(delta){
+ if(tab==='fit'&&fit){
+  const count=fit.arena===5?7:6
+  return pickFit((fit.id+delta+count)%count)
+ }
  if(live.queue||working||zipBusy)return
  hero=(hero+delta+7)%7
  if(hero===6)court=5
@@ -78,17 +124,20 @@ function choose(delta){
  paintCharacter(next)
  if(view==='setup')openSheet(tab)
 }
-function paintCharacter(b){
- document.documentElement.style.setProperty('--hero',colors[hero])
- all('.name').forEach(el=>el.textContent=heroes[hero])
+function paintCharacter(b,heroId=hero){
+ document.documentElement.style.setProperty('--hero',colors[heroId])
+ all('.name').forEach(el=>el.textContent=heroes[heroId])
  $('.skill').textContent=skills[b.move]
  $('#heroLevel').textContent='LV '+b.level
  $('#passive').textContent='PASSIVE   /   '+cap(b.passive)
  $('#passiveHelp').textContent=b.rule
- $('#openKit').innerHTML=symbol(skills[b.move])+'<span>'+skills[b.move]+' &nbsp; / &nbsp; LOADOUT</span>'
+ const skinName=catalog('look',heroId,0,live.active&&!!live.account?.inventory).find(r=>r[0]==='skin'&&r[1]===b.skin)?.[2]||'Classic'
+ $('#characterName').setAttribute('aria-label','Edit '+heroes[heroId]+', '+skills[b.move]+', '+skinName)
+ $('#kitAbility').innerHTML=symbol(skills[b.move])+'<b>'+skills[b.move]+'</b><small>'+cap(b.boss>=0&&courses[b.boss][5]===heroId?'Boss':skinName)+'</small>'
+ $('#openKit').innerHTML='<span>UPGRADES &amp; MASTERY</span>'
  let gear=b.gear,skin=b.skin
- if(b.boss>=0&&courses[b.boss][5]===hero){gear=5+b.boss;skin=6+b.boss%3}
- Object.assign(gearPreview,{h:hero,skin,gear,trail:b.trail,signature:catalog('mastery',hero,0,live.active&&!!live.account)[0][2]>=100})
+ if(b.boss>=0&&courses[b.boss][5]===heroId){gear=5+b.boss;skin=6+b.boss%3}
+ Object.assign(gearPreview,{h:heroId,skin,gear,trail:b.trail,signature:catalog('mastery',heroId,0,live.active&&!!live.account)[0][2]>=100})
 }
 function updateWallet(){
  bookData=playerBook()
@@ -263,7 +312,7 @@ function openSheet(page=tab){
  for(const btn of all('#setup .prev,#setup .next,#prefs,#soloMode,#liveMode'))btn.disabled=!!live.queue
  $('#sections [data-page=tour]').hidden=live.active
  $('#openKit').disabled=$('#characterName').disabled=empty||!!live.queue
- const panels={match:matchSheet,kit:gearSheet,tour:tourSheet,settings:settingsSheet,missions:goalsSheet,profile:profileSheet,
+ const panels={fit:fitSheet,match:matchSheet,kit:gearSheet,tour:tourSheet,settings:settingsSheet,missions:goalsSheet,profile:profileSheet,
    store:storeSheet,leaders:rankSheet,bag:bagSheet,guide:guideSheet,characters:characterSheet,circuit:circuitSheet}
  sheet.innerHTML=panels[page](b)
  sheet.dataset.page=page
@@ -274,7 +323,7 @@ function openSheet(page=tab){
  }
  if($('#connection')){$('#connection').textContent=onlineNote();$('#connection').classList.toggle('online',fresh())}
  if($('#find'))$('#find').disabled=!loaded||!fresh()||!live.account?.inventory||live.busy
- if(page==='characters')mountPortraits()
+ if(page==='characters'||page==='fit')mountPortraits()
  if(page==='bag')bindZip()
  if(page==='guide')bindGuide()
  if(!live.active)saveLocal()
@@ -335,7 +384,7 @@ function guideSheet(){
 function bindGuide(){
  const set=()=>{
   const video=$('.guidePage video'),[file,title,note]=Object.values(drills).flat()[$('#drill').selectedIndex]
-  video.src='lessons/'+file+'.mp4?v=090';video.setAttribute('aria-label',title)
+  video.src='lessons/'+file+'.mp4?v=091';video.setAttribute('aria-label',title)
   $('.guidePage p').textContent=note
   if(!reduced.matches)video.play().catch(()=>{})
  }
@@ -345,7 +394,8 @@ function roomEvents(){
  $('#prefs').innerHTML=symbol('prefs');$('#prefs').onclick=()=>navigate('settings')
  $('#soloMode').onclick=()=>switchAccount(false);$('#liveMode').onclick=()=>switchAccount(true)
  $('#back').onclick=roomBack
- for(const id of ['openKit','characterName'])$('#'+id).onclick=()=>navigate('kit')
+ $('#openKit').onclick=()=>navigate('kit')
+ $('#characterName').onclick=startFit
  $('#trophy').onclick=()=>navigate('leaders');$('#coin').onclick=()=>navigate('store');$('#diamond').onclick=()=>navigate('kit')
  $('.character .prev').onclick=()=>choose(-1);$('.character .next').onclick=()=>choose(1)
  $('#sections').onclick=e=>{const el=e.target.closest('[data-page]');if(el)navigate(el.dataset.page)}
@@ -374,6 +424,11 @@ function roomEvents(){
   if(vertical.matches&&['play','find','pads'].includes(cmd))return waitForLandscape(node)
   if(!['open','cancel','connect'].includes(cmd))fx(14)
   switch(cmd){
+   case 'fitHero':return pickFit(id)
+   case 'fitMove':fit.move=id;break
+   case 'fitSkin':fit.skin=id;break
+   case 'fitCancel':return openSheet(fit.back)
+   case 'fitDone':return saveFit()
    case 'goto':return navigate(key)
    case 'character':return choose(id-hero)
    case 'confirmHero':return backToMenu()

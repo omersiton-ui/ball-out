@@ -295,3 +295,33 @@ body[data-view=end]:has(.celebrate) #stage{animation:statIn 3.1s both}
  body[data-view=home] .select button{font-size:8dvh}
  body[data-view=home] .select small{font-size:3.55dvh}
 }
+
+/* Saturation means playable. A green catch is in the actual contact window. */
+#game:not(.tuning)>:is(#throw,#pickup,#skill,#emote){
+ background:var(--tint,var(--gold));color:var(--rink);border-color:#fffdf1;
+ box-shadow:0 .52dvh 0 #0b1238b8,inset 0 -.5dvh 0 #040f301e
+}
+#game:not(.tuning)>:is(#throw,#pickup,#skill,#emote).waiting{
+ background:#373737f5;color:#eee;border-color:#aaa;box-shadow:0 .5dvh #1414149c
+}
+#game:not(.tuning)>#throw.held,#game:not(.tuning)>#skill.armed{background:var(--gold);color:var(--rink);border-color:white}
+#game:not(.tuning)>#throw.held.cancel{background:#ff7378}
+#game:not(.tuning)>:is(#throw,#pickup).ready{background:#5aff9d;box-shadow:0 0 0 .66dvh #0d192f,0 0 0 1.2dvh #5aff9d}
+#game:not(.tuning)>button[data-wait] svg{display:none}
+#game:not(.tuning)>button[data-wait]:before{
+ content:attr(data-wait);font:1.4em/1 Sport;position:static;color:white;background:none;transform:none;padding:0
+}
+#game:not(.tuning)>#emote[data-wait]:before{font-size:.9em}
+@keyframes refill{
+ 0%{scale:.94;box-shadow:0 0 0 .48dvh var(--tint)}
+ 38%{scale:1.075;box-shadow:0 0 0 1.18dvh #fff9}
+ 100%{scale:1;box-shadow:0 0 0 2.65dvh #fff0}
+}
+@media(prefers-reduced-motion:no-preference){#game>button.relit{animation:refill .34s ease-out}}
+#game #stick.spin{
+ background:linear-gradient(#90b8c6,#90b8c6) center / 72% 2% no-repeat,#0a1534cd;
+ border:.44dvh solid var(--aqua);color:white
+}
+#game #stick.spin:before{content:attr(data-spin);position:absolute;top:11%;font: .68em/1 Sport;color:var(--aqua)}
+#game #stick.spin:after{content:"CURVE";position:absolute;bottom:11%;font: .63em/1 Sport}
+#game #stick.spin i{background:var(--aqua);width:24%;height:24%;border:solid .42dvh #f3faff}

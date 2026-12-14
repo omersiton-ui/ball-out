@@ -8,7 +8,7 @@ window.actor=(id,h,x,y,z,yaw,f,g,w,side,shield,power,orb,morph,up,hits,falls,vx,
 window.ball=(id,h,x,y,z,spin,state,power,side,owner)=>balls[id]={id,h,x,y,z,spin,state,power,side,owner}
 let cue={}
 window.aim=(i,x,y,z,ox,oy)=>guide[i]={pt:[x,y,z],ox,oy}
-window.courtFx=(x,y,z,color,power,threat,eta,lock,hint,data,warnings,flash,ballColor)=>cue={x,y,z,color,power,threat,eta,lock,hint,data,warnings,flash,ballColor}
+window.courtFx=(x,y,z,color,power,threat,eta,lock,hint,data,warnings,flash,ballColor,actions,call,emote,dashTime,armed,dashLeft)=>cue={x,y,z,color,power,threat,eta,lock,hint,data,warnings,flash,ballColor,actions,call,emote,dashTime,armed,dashLeft}
 window.hud=(blue,red,left,won,over,held,ready,charging,pick,pressure,notice,cd,dash,curve,heading,canMove,countdown)=>status={blue,red,left,won,over,held,ready,charging,pick,pressure,notice,cd,dash,curve,heading,canMove,countdown}
 function link(v,f){
  const p=gl.createProgram()
@@ -29,7 +29,7 @@ function mesh(points,idx){
  return {vao,n:idx.length}
 }
 async function read(file,rig=false){
- const r=await fetch(file+'?v=090');if(!r.ok)throw Error(file)
+ const r=await fetch(file+'?v=091');if(!r.ok)throw Error(file)
  const b=await r.arrayBuffer(),v=new DataView(b);let offset=0
  function int(){let n=v.getUint32(offset,true);offset+=4;return n}
  function bytes(n){let p=offset;offset+=n;return b.slice(p,offset)}
@@ -171,6 +171,7 @@ function matchBall(b){
   s*=smooth(u*2.28)+.16*Math.sin(Math.PI*u)
   z+=(.41+.4*Math.abs(Math.sin(Math.PI*u*1.8)))*(1-u);spin-=4.8*(1-u)**2
  }
+ b.pin=b.state===1?[x,y,z]:null
  const root=transform(x,y,z,b.side===1?Math.PI:0,s)
  M.rotate(root,root,b.state===0&&b.buddy?spin*.6:spin,[1,0,.11])
  draw(spheres[b.h],root,3,b.h<7?team(b.h,b.side):0,Math.max(b.power,.17*(b.chain||0)),b.buddy&&actors[b.id-2]?.honors&1?9:0)

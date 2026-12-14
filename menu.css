@@ -2,7 +2,7 @@
 #stage{overflow:hidden}
 #scene{top:auto;bottom:0;right:auto;left:0}
 body[data-view=menu] #stage{position:fixed;inset:0;width:100%;height:100dvh;background:#162747}
-body[data-view=menu] #stage:not(.live){background:#182341 url(rally.webp?v=090h) center/cover no-repeat}
+body[data-view=menu] #stage:not(.live){background:#182341 url(rally.webp?v=091) center/cover no-repeat}
 body[data-view=menu] #stage.live{background:none}
 #menu{
  --top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px);
@@ -243,4 +243,44 @@ body[data-view=menu] #stage.live{background:none}
  .menuMain,.menuSide{top:51%}
  #menu #menuLogo{top:107em;transform:scale(.78);transform-origin:center top}
  #setup{font-size:clamp(12px,2.11dvh,22px)}
+}
+
+/* The whole jersey strip opens one fitting, including the name and the selected move. */
+#setup .heroName #characterName{
+ background:var(--hero);color:var(--rink);text-shadow:none;clip-path:var(--cut);
+ display:grid;grid-template-columns:45% 55%;align-items:center;
+ width:calc(100% - 5.2em);cursor:pointer;padding:.22em .42em .22em .35em;font-size:1em;min-height:3.8em
+}
+#characterName strong{display:grid;justify-items:center;line-height:1}
+#characterName .name{font:1.75em/.99 Sport}
+#characterName #heroLevel{font:.79em/1.15 Body;color:var(--rink)}
+#kitAbility{display:grid;align-items:center;grid-template-columns:32% 68%;grid-template-rows:auto auto;
+ background:#101738;clip-path:var(--cut);padding:.43em .38em .43em .62em;color:var(--hero);line-height:1}
+#kitAbility svg{grid-row:1/3;width:100%;height:1.4em}
+#kitAbility b{font:1.09em/1.1 Sport;color:white}
+#kitAbility small{font:.72em/1.35 Sport}
+#setup #openKit{background:var(--rink);color:var(--hero);font-size:1.05em}
+#sheet[data-page=fit]{gap:.4em;padding-top:.57em;padding-bottom:.72em;justify-content:safe center}
+.fitTop,.fitRule{display:flex;align-items:center;justify-content:space-between;gap:.58em}
+.fitTop>b,.fitRule>b{font:1.04em Sport;color:var(--hero)}
+.fitRule span{font:.86em/1.12 Body;text-align:right;color:#f2f6ff}
+#sheet .chooseSeven,#sheet .chooseLooks{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.25em}
+#sheet .chooseLooks{grid-template-columns:repeat(5,minmax(0,1fr));gap:.24em}
+#sheet :is(.chooseSeven,.chooseLooks) button{
+ display:grid;place-items:center;align-content:center;font-size:.88em;gap:.28em;padding:.52em .04em;line-height:1;
+ min-width:0;min-height:2.5em;background:#253860;color:#fff
+}
+#sheet .chooseSeven svg{width:1.8em;height:1.8em}
+#sheet :is(.chooseSeven,.chooseLooks) button[aria-pressed=true]{background:var(--hero);color:var(--rink)}
+#sheet :is(.chooseSeven,.chooseLooks) button:disabled{opacity:1;background:#1b2440;color:#92a0be}
+#sheet .chooseSeven button:disabled :is(svg,.headshot){opacity:.52;filter:grayscale(1)}
+#sheet .chooseSeven .headshot{width:2.84em}
+@media(max-aspect-ratio:16/10){
+ #sheet[data-page=fit]{gap:.43em}
+ #sheet :is(.chooseSeven,.chooseLooks) button{font-size:.76em}
+ #setup .heroName #characterName{font-size:.9em}
+}
+@media(orientation:portrait){
+ #setup .heroName #characterName{font-size:min(3.55vw,1.1em);width:calc(100% - 5.7em)}
+ #sheet[data-page=fit]{font-size:min(3.82vw,1em)}
 }
