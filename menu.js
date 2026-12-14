@@ -47,9 +47,9 @@ function showMenu(){
  viewAs('menu')
  hall.pending=false
  refreshMenu();previewCourt();checkCourt()
- if(localStorage.tutorialSeen!=='yes')teach()
- else if(hall.link)queueMicrotask(()=>menuRoom('friends'))
- if(loaded)render(0)
+ welcomePending=true
+ welcome()
+ if(loaded&&!vertical.matches)render(0)
  if(keyboardMenu)(lastButton?.isConnected?lastButton:$('#homePlay')).focus({preventScroll:true})
 }
 function openHome(){
@@ -119,10 +119,9 @@ function historyChanged(){
   return
  }
  // A phone back gesture must not discard a reward, active game or edited controls.
- if(view==='game'||view==='setup'&&(working||zipBusy||awardActive||live.queue||tab!==entryPage||$('#question').open||$('#turn').open)){
+ if(view==='game'||view==='setup'&&(working||zipBusy||awardActive||live.queue||tab!==entryPage||$('#question').open)){
   history.pushState({ballOut:'room',page:entryPage},'','#court')
-  if($('#turn').open)$('#turn').close()
-  else if($('#question').open)$('#question').close('cancel')
+  if($('#question').open)$('#question').close('cancel')
   else if(editing)leavePads(false)
   else if(view==='setup')roomBack()
   else if(round.mode===17)filmControl(0)
@@ -133,18 +132,35 @@ function historyChanged(){
  else if(view!=='home')restoreSite()
 }
 const vertical=matchMedia('(orientation: portrait)')
-// Only an explicit start in portrait can continue when the phone turns.
-function waitForLandscape(button){
- const turn=$('#turn')
- turn.querySelector('h2').innerHTML=button.dataset.do==='pads'?'EDIT <em>CONTROLS</em>':'TURN TO <em>PLAY</em>'
- const resume=()=>{
-  if(vertical.matches||!turn.open)return
+const turn=document.getElementById('turn')
+let welcomePending=false,resumeLesson=false
+function welcome(){
+ if(!welcomePending||view!=='menu'||vertical.matches)return
+ welcomePending=false
+ if(localStorage.tutorialSeen!=='yes')teach()
+ else if(hall.link)queueMicrotask(()=>menuRoom('friends'))
+}
+async function landscapeLock(entering){
+ if(!standalone()&&!matchMedia('(any-pointer: coarse)').matches)return
+ try{
+  if(entering)await window.screen.orientation.lock('landscape')
+  else window.screen.orientation.unlock()
+ }catch{} // A browser tab may only allow rotation by the player.
+}
+function orientationGate(){
+ if(view!=='home'&&vertical.matches){
+  turn.querySelector('button').hidden=view!=='menu'||course.open||panel.open
+  if(turn.open)return
+  if(view==='game'&&!editing)stopInputs()
+  resumeLesson=course.open&&!lessonClip.paused
+  if(course.open)lessonClip.pause()
+  turn.showModal()
+ }else if(turn.open){
   turn.close()
-  if(view==='setup'&&button.isConnected&&!button.disabled)button.click()
+  if(resumeLesson&&course.open)lessonClip.play().catch(()=>{})
+  resumeLesson=false
+  last=performance.now()
  }
- vertical.addEventListener('change',resume)
- turn.addEventListener('close',()=>vertical.removeEventListener('change',resume),{once:true})
- turn.showModal()
 }
 let keyboardMenu=false
 function bindMenu(){
@@ -170,9 +186,21 @@ function bindMenu(){
   menuRoom(button.dataset.room)
  })
  window.addEventListener('popstate',historyChanged)
+ turn.querySelector('button').onclick=leaveMenu
+ turn.oncancel=event=>{
+  event.preventDefault()
+  if(!turn.querySelector('button').hidden)leaveMenu()
+ }
  vertical.addEventListener('change',()=>{
   framing=null
-  if(vertical.matches&&view==='game'&&!editing&&!live.queue&&round.mode===1)pauseGame()
+  orientationGate()
+  music()
+  if(vertical.matches){
+   if(view==='game'&&!editing&&!live.queue&&round.mode===1)pauseGame()
+  }else if(view!=='home'){
+   welcome();socialReady()
+   if(loaded)render(0)
+  }
  })
  if(standalone()||location.hash==='#court'||hall.link){
   history.replaceState({ballOut:'menu',fromSite:history.state?.fromSite===true},'','#court')

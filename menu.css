@@ -112,7 +112,11 @@ body[data-view=menu] #stage.live{background:none}
  border:0;color:var(--fg);background:#101939;text-align:center;max-width:min(85vw,420px);
  padding:1.6em 1.3em 1.45em;font:clamp(14px,4vw,18px) Body,sans-serif
 }
-#turn::backdrop{background:#030923e6}
+#turn::backdrop{background:#0c1330}
+#turn button[hidden]{display:none}
+@media(orientation:portrait){
+ body:not([data-view=home])>:not(#turn,#error){visibility:hidden!important;pointer-events:none!important}
+}
 #turn img{width:4em}
 #turn h2{font:2.34em/1 Sport,sans-serif;margin-top:.17em}
 #turn p{margin:.83em 0 1.2em;text-wrap:pretty}
@@ -157,94 +161,6 @@ body[data-view=menu] #stage.live{background:none}
  #menu :is(.menuCut,#homeCourt):after,#menu #homeCircuit:after{right:28em}
  #menu #homeBag span{transform:translateX(-.18em) translateY(-.06em)}
 }
-@media(orientation:portrait){
- body[data-view=menu] #rotate,body[data-view=setup] #rotate{display:none}
- body[data-view=menu] #stage{height:63dvh;background:#182341}
- body[data-view=menu] #stage:not(.live){background-size:auto min(63dvh,78vw)}
- #menu{
-  font-size:min(calc(var(--height)/1360),calc(var(--width)/780));
-  background:linear-gradient(180deg,#07143470,transparent 22% 40%,#07143480 52%,#0c1633 63%,#142b58)
- }
- .menuLayout{height:var(--height);top:var(--top)}
- #menu #homeWallet{inset:10em 19em auto;justify-content:center}
- #menu #homeWallet button{width:auto;flex:1;height:80em;gap:10em}
- #homeWallet b{font-size:35em}
- #homeWallet small{font-size:19em}
- #homeWallet strong{width:102em}
- #homeWallet svg{width:50em;height:50em}
- #menu #menuLogo{top:117em;left:calc(50% - 320em)}
- .menuMain,.menuSide{top:54%;bottom:34em;gap:14em}
- .menuMain{left:41em;width:46%}
- .menuSide{right:16em;width:41%}
- #menu .menuMain button,#menu .menuSide button{left:auto;margin:0;width:100%;flex:1}
- #menu #homePlay{flex:1.14}
- #menu #homePlay span{font-size:55em}
- #menu #homeCharacters{left:-7em}
- #menu #homeSettings{left:-14em}
- #menu #homeCircuit{left:-21em}
- #menu :is(.menuCut,#homeCourt):after,#menu #homeCircuit:after{right:29em}
- #menu .menuMain span{font-size:36em;transform:none}
- #menu #homeCircuit span{font-size:34em}
- #homeCircuit small{font-size:21em}
- #menu .menuSide span,#menu #homeFriends span,#menu #homeBag span{font-size:32em}
- #menu #homeFriends,#menu #homeBag,#menu #homeMissions{margin:0;width:100%;left:-10em}
- #menu #homeBag,#menu #homeMissions{left:-14em}
- #menu #homeMissions span{font-size:28em}
- #menu #homeCourt{position:relative;top:auto;right:20em;width:100%}
- #menu #homeCourt span{font-size:30em}
- #courtStatus:not(:empty){bottom:47%;white-space:nowrap}
-}
-/* In portrait the room remains navigable until the action needs a landscape court. */
-@media(orientation:portrait){
- body[data-view=setup]{--u:min(.86dvh,1.9vw);--barY:max(1.3dvh,env(safe-area-inset-top));background:#111d46}
- body[data-view=setup]:before{transform:skewX(-11deg);width:53%;left:-12%;bottom:50%}
- body[data-view=setup]:after{top:38dvh;left:8.5vw;width:28vw;height:2.8dvh}
- body[data-view=setup] #stage{inset:max(15dvh,calc(var(--barY) + 11.4dvh)) auto auto 0;width:46vw;height:min(27dvh,calc(32dvh - var(--barY)))}
- #setup{font-size:clamp(12px,1.84dvh,20px)}
- #setup .gameBar{top:var(--barY);display:grid;height:auto;gap:.3em;grid-template-columns:auto 1fr auto;grid-template-rows:5.4dvh 5.4dvh}
- #setup .gameBar #back{font-size:1.05em;padding:.42em 1em}
- .accountSwitch{justify-content:center}
- #setup .accountSwitch button{padding-inline:1em;flex:1}
- #wallet{grid-column:1/-1;grid-row:2;width:100%;gap:.35em}
- #setup #wallet button{flex:1;min-width:0;gap:.16em;font-size:1.05em}
- #setup .character{inset:max(16.3dvh,calc(var(--barY) + 12dvh)) 4.3vw 57.2dvh 46vw;width:auto;justify-content:center;gap:1.05dvh}
- #setup #characterName{font-size:min(1.96em,7.4vw)}
- #setup .heroName button:is(.prev,.next){font-size:1.54em}
- #setup .tagline{margin:0;font-size:min(.93em,3.4vw);text-wrap:balance;padding:.42em .72em}
- #setup #openKit{width:100%;font-size:min(1em,3.7vw)}
- #setup #book{inset:44dvh 2.5vw max(1dvh,env(safe-area-inset-bottom)) 2.5vw;gap:1dvh}
- #book:before{clip-path:polygon(4% 0,100% 0,100% 98%,96% 100%,0% 100%);right:0}
- #sections{margin:0;width:100%;min-height:5.6dvh;gap:.15em}
- #setup #sections button{font-size:1em;padding:.3em}
- #sheet{padding:2dvh 4vw;gap:1.25dvh}
- #sheet h2{font-size:2em}
- #sheet .moves button{min-width:0;font-size:.76em}
- #setup .roster button,#setup .eventGrid button{font-size:.99em}
- #sheet select,#sheet input{font-size:16px}
- #sheet .strip>button{font-size:1em}
- #setup #zipper{height:23dvh}
- #setup #tip{bottom:calc(1.8dvh + env(safe-area-inset-bottom));width:max-content}
- #reward{font-size:min(4vw,2dvh);overflow:hidden}
- #reward .revealCard{width:min(75vw,43dvh);height:47dvh}
- body[data-view=setup].fitting #stage{top:3dvh;width:90vw;height:37dvh;left:5vw}
- body[data-view=setup].fitting:after{top:35%;width:41vw;left:50%}
- body.fitting #reward{background:linear-gradient(0deg,#08102cf5 42%,transparent 69%)}
- body.fitting .revealPanel{margin:39dvh 0 0;gap:.85em}
- body.fitting #reward .revealCard{width:min(78vw,60dvh);height:35dvh}
- body.fitting .power .revealCard>svg{height:4.1em;width:4.1em;margin:0;padding:.7em}
- body.fitting .revealCard strong{font-size:2em}
- body.fitting .revealCard b{font-size:1.12em}
- .rewardHero{top:34dvh;left:50%;font-size:3.1dvh}
- .power .revealCard small{font-size:.92em}
- .statReceipt div{margin:.45em 0}
- .statReceipt i{height:1.1em}
-}
-@media(orientation:portrait) and (min-aspect-ratio:7/10){
- .menuMain,.menuSide{top:51%}
- #menu #menuLogo{top:107em;transform:scale(.78);transform-origin:center top}
- #setup{font-size:clamp(12px,2.11dvh,22px)}
-}
-
 /* The whole jersey strip opens one fitting, including the name and the selected move. */
 #setup .heroName #characterName{
  background:var(--hero);color:var(--rink);text-shadow:none;clip-path:var(--cut);
@@ -280,11 +196,6 @@ body[data-view=menu] #stage.live{background:none}
  #sheet :is(.chooseSeven,.chooseLooks) button{font-size:.76em}
  #setup .heroName #characterName{font-size:.9em}
 }
-@media(orientation:portrait){
- #setup .heroName #characterName{font-size:min(3.55vw,1.1em);width:calc(100% - 5.7em)}
- #sheet[data-page=fit]{font-size:min(3.82vw,1em)}
-}
-
 /* The same ink, tucked name strips and focus line as the native court forms. */
 #menu #homeOnline{position:absolute;top:22em;left:32em;width:233em;height:60em;--fill:var(--aqua);color:var(--ink)}
 #menu #homeOnline[hidden]{display:none}
@@ -363,20 +274,6 @@ dialog.courtWindow{
  .lessonBody{padding:.65em 0;grid-template-columns:1.37fr 1fr}
  #lessonVideo{max-height:calc(94dvh - 130px)}
  #setup .accountSwitch button{padding-inline:.6em}
-}
-@media (orientation:portrait){
- #menu.online #homeCircuit{width:100%;left:0}
- /* Keep the whole wallet touchable. The second row pairs the crest and account. */
- #menu #homeOnline{top:117em;left:calc(50% + 106em);width:257em;height:104em}
- #menu #homeOnline span{font-size:34em}
- #homeIdentity:not(:empty){
-  top:4.5em;left:calc(50% + 4.08em);width:9.88em;line-height:4;
-  background:var(--ink);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-  clip-path:polygon(8% 0,100% 0,92% 100%,0 100%)
- }
- #menu.online #homeMissions{display:none}
- .lessonBody{display:flex;flex-direction:column;gap:1em}
- #tutorial{font-size:16px}
 }
 @media (max-width:500px){
  #friendList button,.courtWindow header button{font-size:1em;padding:.52em .81em;min-width:0}

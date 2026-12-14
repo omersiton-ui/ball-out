@@ -55,7 +55,7 @@ async function resultSong(won){
 }
 function music(){
  if(!ctx)return
- const next=!enabled||paused||document.hidden?-1:view==='end'?(round.next?3:status.won?4:-1):
+ const next=!enabled||paused||document.hidden||turn.open?-1:view==='end'?(round.next?3:status.won?4:-1):
   view==='game'&&!editing?(status.countdown>0?3:status.pressure||round.chain>3?2:1):live.queue?3:0
  if(next===track)return
  if(track===0||track===3)menuAudio.pause()
@@ -68,7 +68,7 @@ function music(){
 function soundLabel(){$('#sound').textContent=enabled?'Sound on':'Sound off'}
 soundLabel();$('#sound').onclick=()=>{enabled=!enabled;localStorage.sound=enabled?'yes':'no';soundLabel();if(enabled)unlock();else ctx?.suspend();music()}
 window.fx=(id,pitch=1)=>{
- if(!enabled||!ctx||paused||document.hidden)return
+ if(!enabled||!ctx||paused||document.hidden||turn.open)return
  if(id===2)id=[2,26,27][impact++%3]
  if(!samples[id])return
  let t=ctx.currentTime,voice=id>=28&&id<=34||id>=61
@@ -86,8 +86,10 @@ let loadingCourt=false,lastPlayed=null,resultsOpen=false,playedAt=0
 function viewAs(next){
  if(view==='game'&&next!=='game'&&!editing)stopInputs()
  if(view!==next)roomEpoch++
+ if((view==='home')!==(next==='home'))landscapeLock(next!=='home')
  view=next;document.body.dataset.view=next
  for(const id of ['menu','setup','game','end'])$('#'+id).hidden=id!==next
+ orientationGate()
  if(next!=='home')clip.pause()
  if(next!=='game')pen.clearRect(0,0,effects.width,effects.height)
  music()
@@ -220,7 +222,8 @@ function resultsEvents(){
 }
 function loop(t){
  const dt=clamp((t-last)/1000,0,.1);last=t
- if(loaded&&!document.hidden&&(view!=='home'||scrollY<innerHeight)){
+ // Live rooms keep receiving authoritative time. Practice and replays wait for landscape.
+ if(loaded&&!document.hidden&&(!turn.open||view==='game'&&live.queue)&&(view!=='home'||scrollY<innerHeight)){
   if(view==='game'&&running&&!editing){
    if(keys.size)keyboard(dt)
    stepTime+=dt*120;const steps=Math.floor(stepTime);stepTime-=steps

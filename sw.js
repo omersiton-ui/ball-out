@@ -1,6 +1,6 @@
-const version='ballout-092-1'
+const version='ballout-092-2'
 const files=['./','index.html','math.js','logo.svg','icon192.png','icon512.png','barlow.woff2','barlow-condensed.woff2','manifest.webmanifest','kai.webp','curve.png','roll.png','shield.png',
- ...['app.js','site.css','court.css','circuit.js','controls.js','court.js','prize.js','live.js','social.js','engine.js','render.js','shaders.js','menu.css','menu.js','rally.webp'].map(file=>file+'?v=092'),
+ ...['app.js','site.css','court.css','circuit.js','controls.js','court.js','prize.js','live.js','social.js','engine.js','render.js','shaders.js','menu.css','menu.js'].map(file=>file+'?v=092b'),'rally.webp?v=092',
  ...'dodge throw curve catch super parry push rescue out boost'.split(' ').map(name=>'lessons/'+name+'.webp?v=092'),
  ...['players.bin','fans.bin','gear.bin'].map(file=>file+'?v=092'),
  ...Array.from({length:9},(_,i)=>'court'+i+'.bin?v=092'),...Array.from({length:63},(_,i)=>'fx'+i+'.wav?v=092'),

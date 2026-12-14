@@ -116,12 +116,13 @@ function onLobby(msg){
  renderFriends();refreshMenu()
 }
 function socialReady(){
- if(hall.pending&&liveLevel()&&!live.queue&&view==='setup'&&$('#reward').hidden&&!$('#tutorial').open){
+ if(!turn.open&&hall.pending&&liveLevel()&&!live.queue&&view==='setup'&&$('#reward').hidden&&!$('#tutorial').open){
   hall.pending=false;openFriends()
  }
 }
 function openFriends(){
  if(!liveLevel()||live.queue)return
+ if(turn.open){hall.pending=true;return}
  hall.note=hall.query=hall.remove='';hall.hits=[];hall.lookup=false
  if(!panel.open)panel.showModal()
  $('#nameSearch').value=hall.link;hall.link=''

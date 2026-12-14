@@ -424,7 +424,7 @@ function roomEvents(){
   const node=e.target.closest('[data-do]')
   if(!node||node.disabled||working||zipBusy)return
   const cmd=node.dataset.do,key=node.dataset.id,id=+key
-  if(vertical.matches&&['play','find','pads'].includes(cmd))return waitForLandscape(node)
+  if(turn.open)return
   if(!['open','cancel','connect'].includes(cmd))fx(14)
   switch(cmd){
    case 'fitHero':return pickFit(id)

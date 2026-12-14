@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Ball Out &bull; Arcade Dodgeball</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#101431">
-<meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon192.png"><link rel="icon" href="logo.svg"><link rel="stylesheet" href="site.css?v=092"><link rel="stylesheet" href="court.css?v=092"><link rel="stylesheet" href="menu.css?v=092">
+<meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon192.png"><link rel="icon" href="logo.svg"><link rel="stylesheet" href="site.css?v=092b"><link rel="stylesheet" href="court.css?v=092b"><link rel="stylesheet" href="menu.css?v=092b">
 <style>
 .actions{display:grid;grid-template-columns:1fr 1.15fr 1.55fr;width:min(100%,680px)}
 .actions .cta{display:grid;color:#101431;margin:0;border:0;place-items:center;width:100%;padding:0;min-height:clamp(48px,4.8vw,74px);font-size:clamp(16px,1.65vw,26px);clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
@@ -142,10 +142,10 @@
 </section>
 <dialog id="question"><form method="dialog"><h2></h2><p></p><button value="cancel">CANCEL</button><button value="yes">CONFIRM</button></form></dialog>
 <section id="reward" hidden aria-label="Reward" role="dialog" aria-modal="true"></section>
-<dialog id="turn"><form method="dialog">
- <img src="logo.svg" alt=""><h2>TURN TO <em>PLAY</em></h2>
- <p>Turn your phone sideways to continue.</p><button>GO BACK</button>
-</form></dialog>
-<div id="rotate">Turn your phone sideways to play</div><div id="error" hidden></div>
-<script src="math.js"></script><script src="engine.js?v=092"></script><script src="shaders.js?v=092"></script><script src="render.js?v=092"></script>
-<script src="live.js?v=092"></script><script src="circuit.js?v=092"></script><script src="prize.js?v=092"></script><script src="controls.js?v=092"></script><script src="court.js?v=092"></script><script src="menu.js?v=092"></script><script src="social.js?v=092"></script><script src="app.js?v=092"></script></body></html>
+<dialog id="turn" aria-labelledby="turnTitle" aria-describedby="turnHelp">
+ <img src="logo.svg" alt=""><h2 id="turnTitle">TURN TO <em>PLAY</em></h2>
+ <p id="turnHelp">Rotate your device or widen this window.</p><button type="button">GO BACK</button>
+</dialog>
+<div id="error" hidden></div>
+<script src="math.js"></script><script src="engine.js?v=092b"></script><script src="shaders.js?v=092b"></script><script src="render.js?v=092b"></script>
+<script src="live.js?v=092b"></script><script src="circuit.js?v=092b"></script><script src="prize.js?v=092b"></script><script src="controls.js?v=092b"></script><script src="court.js?v=092b"></script><script src="menu.js?v=092b"></script><script src="social.js?v=092b"></script><script src="app.js?v=092b"></script></body></html>

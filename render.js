@@ -220,10 +220,8 @@ function previewActor(ratio){
  const t=(frontTime*(h===3?14:h===4?22:18))%(data.podium?32:48)
  const f=Math.floor(t),eye=[0,view==='setup'&&!posePreview?-5.25:-6.3,1.95]
  const podium=data.podium
- const narrow=view==='setup'&&!posePreview&&matchMedia('(orientation: portrait)').matches
- const fov=narrow?2*Math.atan(Math.tan(21*deg)*Math.max(1,1.08/ratio)):(ratio<.85?48:41)*deg
+ const fov=(ratio<.85?48:41)*deg
  vp=M.perspective(M.create(),fov,ratio,.12,200)
- if(narrow)vp[8]=-.15
  M.multiply(vp,vp,M.lookAt(M.create(),eye,[0,0,1.54],[0,0,1]))
  projection(eye)
  const base=podium?315:98,cycle=podium?32:48
@@ -325,17 +323,13 @@ let framing=null
 function homeCamera(ratio){
  const w=stage.clientWidth,h=stage.clientHeight
  if(framing?.w===w&&framing.h===h)return framing
- const portrait=matchMedia('(orientation: portrait)').matches
- let shift=0,scale=1.29/ratio
- if(!portrait){
-  // Fit all six running lanes inside the safe area, including phones with a notch.
-  const left=$('.menuMain').getBoundingClientRect().right,right=$('.menuSide').getBoundingClientRect().left
-  scale=Math.max(1,1.07*h/Math.max(w*.28,right-left))
-  shift=1-(left+right)/w
- }
+ // Fit all six running lanes inside the safe area, including phones with a notch.
+ const left=$('.menuMain').getBoundingClientRect().right,right=$('.menuSide').getBoundingClientRect().left
+ const scale=Math.max(1,1.07*h/Math.max(w*.28,right-left))
+ const shift=1-(left+right)/w
  const matrix=M.perspective(M.create(),2*Math.atan(Math.tan(21*deg)*scale),ratio,.13,300)
  const pitch=matrix[5]*(9.4-1.45)/Math.hypot(17,11)
- matrix[8]=shift;matrix[9]=portrait?.025:.04
+ matrix[8]=shift;matrix[9]=.04
  M.multiply(matrix,matrix,M.lookAt(M.create(),sideline,[0,0,1.45],[0,0,1]))
  return framing={w,h,matrix,pitch}
 }
@@ -362,6 +356,7 @@ function allocateStage(){
 }
 let drawnWidth=0,drawnHeight=0
 function render(dt){
+ if(view!=='home'&&vertical.matches)return
  time+=dt;frontTime+=dt
  const w=stage.clientWidth,h=stage.clientHeight
  if(!w||!h)return
