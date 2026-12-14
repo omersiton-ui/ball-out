@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Ball Out &bull; Arcade Dodgeball</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#101431">
+<meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon192.png"><link rel="icon" href="logo.svg"><link rel="stylesheet" href="site.css"></head>
+<body data-view="home">
+<div id="stage"><canvas id="scene"></canvas><canvas id="effects"></canvas></div>
+<header><a href="./" class="brand"><img src="logo.svg" alt="">BALL&nbsp;<em>OUT</em></a><nav><a href="#how">How to play</a><a href="#install">Install</a><button id="sound" aria-label="Sound">Sound off</button></nav></header>
+<main id="home">
+<section class="hero"><div class="copy"><div class="tag">3D ARCADE DODGEBALL</div><h1>BALL <em>OUT</em></h1>
+<p>Catch a rocket. Curve a throw. Get hit and become the ball that brings your team back.</p>
+<div class="actions"><button class="cta" id="play"><span class="playmark"></span> &nbsp; PLAY NOW</button><a class="cta alt" href="Ball-Out.apk" download>&#8595; &nbsp; ANDROID APK</a></div>
+<a class="iphone" href="#install">Playing on iPhone? Add to Home Screen &#8599;</a></div>
+<div class="select"><button class="prev" aria-label="Previous character">&#8249;</button><div><b class="name">KAI</b><small class="skill">SKIP</small></div><button class="next" aria-label="Next character">&#8250;</button></div></section>
+<section id="how"><h2>OWN THE <em>COURT</em></h2><div class="tips"><article><b>01 &nbsp; MOVE</b>Drag the left stick to dodge. Tap Pick Up near a loose ball. Dash to slip through a shot.</article><article><b>02 &nbsp; THROW</b>Hold Throw to charge. Drag to aim, bend with the left stick and release. Pull down to cancel.</article><article><b>03 &nbsp; CATCH</b>Tap Catch just before impact. A perfect catch against a fresh, fully charged throw activates your shield.</article></div>
+<p>On desktop, use WASD to move, Shift to dash, E to pick up and Q for your skill. Drag Throw with your mouse.</p></section>
+<section id="install"><h2>TAKE IT <em>WITH YOU</em></h2>
+<div class="tips"><article><b>iPHONE / iPAD</b>Open this page in Safari. Tap Share, then Add to Home Screen. Enable Open as Web App if shown and tap Add. Open Ball Out and turn your phone sideways.</article>
+<article><b>ANDROID</b>Download the playtest APK and open it on your phone. The Android build includes local Wi-Fi friend matches.<br><a href="Ball-Out.apk" download>Download Android v0.8.2 &#8595;</a></article>
+<article><b>WEB PLAY</b>Play solo against CPU opponents from 1v1 to 5v5. Load the game once online for offline play. The web edition has separate local settings.</article></div></section></main>
+<section id="setup" hidden><div class="setupPanel"><button id="back">&#8249; BACK</button><h2>LINE <em>UP</em></h2><div class="picker"><button class="prev" aria-label="Previous hero">&#8249;</button><strong class="name">KAI</strong><button class="next" aria-label="Next hero">&#8250;</button></div><p id="move"></p>
+<label>COURT <select id="court"></select></label><label>TEAMS <select id="teams"></select></label><label>AIM <input type="range" id="gain" min="50" max="150" step="5"><output id="pct"></output></label>
+<button id="go" class="cta">START MATCH</button></div></section>
+<section id="game" hidden><div id="score"></div><div id="notice"></div><button id="pause" aria-label="Pause">II</button>
+<div id="stick"><i></i></div><button id="dash">DASH</button><button id="skill"></button><button id="pickup">PICK UP</button><button id="throw">THROW</button><div id="count"></div></section>
+<section id="end" hidden><div><h2 id="result"></h2><div id="stats"></div><button id="again" class="cta">REMATCH</button> <button id="exit">LINE UP</button></div></section>
+<div id="rotate">&#8635; &nbsp; Turn your phone sideways to play</div><div id="error" hidden></div>
+<script src="math.js"></script><script src="engine.js"></script><script src="shaders.js"></script><script src="render.js"></script><script src="app.js"></script></body></html>
