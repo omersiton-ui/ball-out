@@ -40,10 +40,3 @@ button:disabled{filter:grayscale(.7);cursor:wait}
 @media(max-width:600px){#install{display:block}.appicon{float:right;width:60px}#install h2{font-size:36px}.drills{display:grid}.hero .copy p{font-size:17px}#how,#install{padding:44px 6vw}#stage:not(.live){background-size:auto 93%}}
 @media(max-width:360px){.hero .copy p{margin:10px 0;font-size:16px}.tag{font-size:13px}.copy{margin-top:18px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-
-.actions{display:grid;grid-template-columns:1fr 1.15fr 1.55fr;width:min(100%,680px)}
-.actions .cta{display:grid;place-items:center;width:100%;padding:0;min-height:clamp(48px,4.8vw,74px);font-size:clamp(16px,1.65vw,26px);clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
-.actions .iphone{background:#fffaec}
-.actions .cta:focus-visible{outline:3px solid #193c80;outline-offset:-9px}
-@media(max-width:760px) and (orientation:portrait){.actions .cta{font-size:clamp(14px,4.5vw,24px)}}
-@media(max-width:760px) and (orientation:landscape){.actions .cta{font-size:2vw;min-height:42px}}
