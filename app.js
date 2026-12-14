@@ -9,7 +9,7 @@ function unlock(){
  if(!enabled)return
  if(!ctx){
   ctx=new AudioContext()
-  Promise.all([0,1,2].map(i=>decode('m'+i+'.mp3'))).then(buf=>{
+  Promise.all([0,1,2].map(i=>decode('m'+i+'.mp3'+(i===0?'?v=8':'')))).then(buf=>{
    let when=ctx.currentTime+.1
    buf.forEach((b,i)=>{const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=true;s.connect(g).connect(ctx.destination);g.gain.value=0;levels[i]=g.gain;s.start(when)})
    track=-1;music()
@@ -21,7 +21,7 @@ function unlock(){
 function music(){
  const next=!enabled||paused||document.hidden?-1:view!=='game'?0:status.pressure?2:1
  if(next===track)return
- track=next;levels.forEach((g,i)=>g.setTargetAtTime(i===next?.32:0,ctx.currentTime,.13))
+ track=next;levels.forEach((g,i)=>g.setTargetAtTime(i===next?(i===0?.26:.32):0,ctx.currentTime,.13))
 }
 function soundLabel(){$('#sound').textContent=enabled?'Sound on':'Sound off'}
 soundLabel();$('#sound').onclick=()=>{enabled=!enabled;localStorage.sound=enabled?'yes':'no';soundLabel();if(enabled)unlock();else ctx?.suspend();music()}
@@ -180,7 +180,8 @@ function overlay(){
  text('#count',s.countdown>0?String(Math.ceil(s.countdown)):s.left>74.5?'GO!':'')
  text('#notice',s.charging?(cancel?'CANCEL':Math.round(a.power*100)+'%   '+(s.curve?'CURVE':'POWER')):s.notice)
  const self=balls[2]
- text('#throw',a.orb?(self?.state===2?'SWERVE':self?.state===1?'THROW':'CALL'):s.held<0?'CATCH':s.charging?'AIM':'THROW')
+ $('#throw').hidden=a.orb&&self?.state===2
+ text('#throw',a.orb?(self?.state===1?'THROW':'CALL'):s.held<0?'CATCH':s.charging?'AIM':'THROW')
  $('#throw').classList.toggle('ready',s.ready&&s.held<0)
  $('#pickup').classList.toggle('ready',s.ready&&s.held>=0)
  $('#throw').dataset.key=a.orb?'F':s.held<0?'C':'Space'
@@ -224,7 +225,7 @@ const drills={
  'Play as the ball':[
  ['roll','Roll and push','Roll with the left stick (WASD). Cross midfield to get home. Push loose balls and other players in ball form by rolling into them. They can push back. On your side, tap Call (F).'],
  ['push','Push another player','Roll into the back or side of a player in ball form. Keep pressing forward to move them away from a pickup. If they roll against you, the two pushes can cancel out.'],
- ['rescue','Get back in play','When a teammate carries you, tap Throw (F) to request a launch. On a normal allied throw, steer sideways and tap Swerve (F) once. Hit a rival to turn back into a player.']]
+ ['rescue','Get back in play','When a teammate carries you, tap Throw (F) to request a launch. On a normal allied throw, steer with the left stick or A and D. Center to stop steering. Hit a rival to turn back into a player.']]
 }
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const clip=$('#example')
@@ -233,7 +234,7 @@ function lesson(group,index){
  $('#lesson').textContent=copy
  all('.chapters button').forEach((el,i)=>el.setAttribute('aria-pressed',i===index))
  clip.setAttribute('aria-label',label)
- clip.src='lessons/'+file+'.mp4'
+ clip.src='lessons/'+file+'.mp4?v=8'
  clip.poster=file==='curve'?'curve.png':file==='super'?'shield.png':file==='roll'?'roll.png':''
  if(!reduced.matches&&view==='home'&&clip.getBoundingClientRect().top<innerHeight)clip.play().catch(()=>{})
 }

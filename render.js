@@ -3,7 +3,7 @@ const {mat4:M,vec4:V}=glMatrix
 const canvas=document.querySelector('#scene'),gl=canvas.getContext('webgl2',{alpha:true,antialias:true})
 const actors=[],balls=[],guide=[],parts=heroes.map(()=>[]),spheres=[],courts=[]
 let status={},court=0,hero=1,view='home',time=0,cam,vp,fan,ground,program,sky,uniform,loaded=false
-window.actor=(id,h,x,y,z,yaw,f,g,w,side,shield,power,orb,morph,up,hits,falls)=>actors[id]={id,h,x,y,z,yaw,f,g,w,side,shield,power,orb,morph,up,hits,falls}
+window.actor=(id,h,x,y,z,yaw,f,g,w,side,shield,power,orb,morph,up,hits,falls,vx,vy)=>actors[id]={id,h,x,y,z,yaw,f,g,w,side,shield,power,orb,morph,up,hits,falls,vx,vy}
 window.ball=(id,h,x,y,z,spin,state,power,side,owner)=>balls[id]={id,h,x,y,z,spin,state,power,side,owner}
 window.aim=(i,x,y,z)=>guide[i]=[x,y,z]
 window.hud=(blue,red,left,won,over,held,ready,charging,pick,pressure,notice,cd,dash,curve,heading,canMove,countdown)=>status={blue,red,left,won,over,held,ready,charging,pick,pressure,notice,cd,dash,curve,heading,canMove,countdown}
@@ -78,9 +78,17 @@ function render(dt){
  else{
   const b=balls[2],onBall=a.orb&&b&&b.state!==3&&a.morph<.16
   let turn=status.charging?Math.sign(status.heading)*Math.max(0,Math.abs(status.heading)-.22)*.58:0
-  if(onBall){eye=[b.x+.8,b.y-4.4,b.z+1.9];target=[b.x,b.y+8,1];fov=57}
+  if(onBall&&b.state===0){
+   const limit=(pos,vel,bound)=>Math.max(-bound,Math.min(bound,pos+Math.max(-3,Math.min(3,vel*.30))))
+   const x=limit(b.x,a.vx,court===5?14:10),y=limit(b.y,a.vy,court===5?40:32)
+   eye=[x,y-6.2,b.z+8.4];target=[x,y,b.z];fov=55
+  }else if(onBall){eye=[b.x+.8,b.y-4.4,b.z+1.9];target=[b.x,b.y+8,1];fov=57}
   else{eye=[a.x*.94+1.67-7*Math.sin(turn),a.y-7.05*Math.cos(turn),4.52+a.z];target=[a.x*.70+10*Math.sin(turn),a.y+10*Math.cos(turn),.92+a.z*.8]}
-  if(cam)eye=eye.map((v,i)=>cam[i]+(v-cam[i])*(1-Math.exp(-dt*14)))
+  if(cam&&!(onBall&&b.state===2)){
+   const smooth=eye.map((v,i)=>cam[i]+(v-cam[i])*(1-Math.exp(-dt*14)))
+   if(onBall&&b.state===0)target=target.map((v,i)=>v+smooth[i]-eye[i])
+   eye=smooth
+  }
   cam=eye
   gl.disable(gl.DEPTH_TEST);gl.useProgram(sky);gl.bindVertexArray(null)
   gl.uniform1i(gl.getUniformLocation(sky,'theme'),court);gl.uniform1f(gl.getUniformLocation(sky,'ratio'),ratio)
