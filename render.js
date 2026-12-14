@@ -1,3 +1,4 @@
+const $=s=>document.querySelector(s),all=s=>document.querySelectorAll(s)
 const heroes=['ZOE','KAI','RIN','MAX','LUNA','LEO','FLUX'],skills=['CURVE','SKIP','DECOY','BOOST','PARRY','DASH','PHASE']
 const {mat4:M,vec4:V}=glMatrix
 const canvas=document.querySelector('#scene'),gl=canvas.getContext('webgl2',{alpha:true,antialias:true})
@@ -5,7 +6,9 @@ const actors=[],balls=[],guide=[],parts=heroes.map(()=>[]),spheres=[],courts=[]
 let status={},court=0,hero=1,view='home',time=0,cam,vp,fan,ground,program,sky,uniform,loaded=false
 window.actor=(id,h,x,y,z,yaw,f,g,w,side,shield,power,orb,morph,up,hits,falls,vx,vy)=>actors[id]={id,h,x,y,z,yaw,f,g,w,side,shield,power,orb,morph,up,hits,falls,vx,vy}
 window.ball=(id,h,x,y,z,spin,state,power,side,owner)=>balls[id]={id,h,x,y,z,spin,state,power,side,owner}
-window.aim=(i,x,y,z)=>guide[i]=[x,y,z]
+let cue={}
+window.aim=(i,x,y,z,ox,oy)=>guide[i]={pt:[x,y,z],ox,oy}
+window.courtFx=(x,y,z,color,power,threat,eta,lock,hint,data,warnings,flash,ballColor)=>cue={x,y,z,color,power,threat,eta,lock,hint,data,warnings,flash,ballColor}
 window.hud=(blue,red,left,won,over,held,ready,charging,pick,pressure,notice,cd,dash,curve,heading,canMove,countdown)=>status={blue,red,left,won,over,held,ready,charging,pick,pressure,notice,cd,dash,curve,heading,canMove,countdown}
 function link(v,f){
  const p=gl.createProgram()
@@ -26,105 +29,301 @@ function mesh(points,idx){
  return {vao,n:idx.length}
 }
 async function read(file,rig=false){
- const r=await fetch(file);if(!r.ok)throw Error(file)
+ const r=await fetch(file+'?v=090');if(!r.ok)throw Error(file)
  const b=await r.arrayBuffer(),v=new DataView(b);let offset=0
  function int(){let n=v.getUint32(offset,true);offset+=4;return n}
  function bytes(n){let p=offset;offset+=n;return b.slice(p,offset)}
  function model(){let n=int(),k=int();return mesh(new Float32Array(bytes(n*36)),new Uint16Array(bytes(k*2)))}
  if(!rig)return model()
+ if(rig==='wear'){const n=int();for(let i=1;i<=n;i++)wear[i]=model();return}
  let total=int(),poses=int()
  for(let i=0;i<total;i++){
   const name=new TextDecoder().decode(bytes(int())),part=model(),h=heroes.indexOf(name.split(' /')[0])
   part.anim=new Float32Array(bytes(poses*64));part.name=name
+  part.palm=name.endsWith(" / glove.L");part.head=name.endsWith(" / head");part.kit=name.endsWith(" / kit")||name.includes(" / sneaker.")
+  part.face=['','expression','entrance','focus','loss','blink'].indexOf(name.split(' / ')[1])
   if(name==='Match ball')spheres[8]=part
   else if(name==='Rin / afterimage')spheres[7]=part
   else if(h>=0){if(name.endsWith('ball form'))spheres[h]=part;else parts[h].push(part)}
  }
 }
+const avatars=[],wear=[],wrists=[],feet=new Float32Array(40),gearPreview={h:-1,skin:0,gear:0,trail:0}
+const frameTints=['#40e8ff','#ff9246','#d484ff','#ffdc4b','#73ff9e','#a1d8ff','#ff7652','#ffdd55']
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),unit=x=>clamp(x,0,1),smooth=x=>unit(x)**2*(3-2*unit(x))
+const mix=(a,b,q)=>a+(b-a)*q,deg=Math.PI/180
+const team=(h,side)=>h>=3&&side===1?1:h<3&&side===-1?2:0
+let round={},frameProgram,framed,posePreview=null,frontTime=0,camKey=''
+window.motion=(id,out,armor,move,held,outs,catches,shatter,sx,sy,sz,emote,skin,gear,trail,lean,turn,stride,across,plant,brake,lift,hitX,hitY,impact,captain,name,frame,echo,echoX,echoY,title,crest,fromX,fromY,honors,armorPulse)=>
+ Object.assign(actors[id],{out,armor,move,held,outs,catches,shatter,sx,sy,sz,emote,skin,gear,trail,lean,turn,stride,across,plant,brake,lift,hitX,hitY,impact,captain,name,frame,echo,echoX,echoY,title,crest,fromX,fromY,honors,armorPulse})
+window.flight=(id,source,attack,chain,buddy,hot,flash,ability,signature)=>Object.assign(balls[id],{source,attack,chain,buddy,hot,flash,ability,signature})
+window.roundState=(mode,kind,stage,viewer,now,intro,go,twist,edge,barrier,fuse,chain,crowd,groan,mvp,lab,hits,tosses,blue,red,next,angle,cursor,paused,complete,tag,precision,extra,stars,finish,impact,strength,pickSide,pickHint,ballHint,canCall)=>
+ round={mode,kind,stage,viewer,now,intro,go,twist,edge,barrier,fuse,chain,crowd,groan,mvp,lab,hits,tosses,blue,red,next,angle,cursor,paused,complete,tag,precision,extra,stars,finish,impact,strength,pickSide,pickHint,ballHint,canCall}
 const ident=M.create(),tmp=M.create(),joint=M.create()
 function transform(x,y,z,a=0,k=1){
  const m=M.create();M.translate(m,m,[x,y,z]);M.rotateZ(m,m,a);M.scale(m,m,[k,k,k]);return m
 }
-function draw(part,m,kind,team=0,power=0){
+function draw(part,m,kind,team=0,power=0,skin=0){
  gl.uniformMatrix4fv(uniform.model,false,m);gl.uniform1i(uniform.kind,kind);gl.uniform1i(uniform.team,team);gl.uniform1f(uniform.power,power)
+ gl.uniform1i(uniform.skin,skin)
  gl.bindVertexArray(part.vao);gl.drawElements(gl.TRIANGLES,part.n,gl.UNSIGNED_SHORT,0)
 }
-function athlete(a,show=false){
- let k=a.orb?Math.max(0,a.morph/.62):a.up>0?Math.min(1,(.84-a.up)*2):1
- if(k<.01)return
- const root=transform(a.x,a.y,a.z,a.yaw,k)
- if(a.shield)M.rotateX(root,root,-.2)
+function posePart(p,a){
+ const f=16*a.f,g=16*a.g,w=a.w,t=p.anim
+ if(a.stride>0){
+  const idle=a.held<0?0:242*16
+  for(let j=0;j<16;j++)joint[j]=mix(t[idle+j],mix(mix(t[f+j],t[g+j],w),mix(t[f+384+j],t[g+384+j],w),a.across),a.stride)
+ }else for(let j=0;j<16;j++)joint[j]=mix(t[f+j],t[g+j],w)
+}
+function athlete(a,show=false,ghost=false){
+ if(a.out||a.orb&&a.morph<=0)return
+ let {x,y,z,yaw}=a,k=1,squash=1,pitch=0,tilt=0
+ z+=.018*Math.sin(time*4.78+(a.id||0))
+ if(!show){
+  z+=a.lift+(a.stride||0)*(.024+.028*Math.cos(4*Math.PI*a.w/24+4*Math.PI*(a.f-146)/24))+.052*Math.max(a.plant,a.brake)
+  if(a.morph>0){
+   const hit=1-a.morph/.62,recoil=Math.sin(Math.PI*unit(hit/.66)),fold=smooth((hit-.24)/.44),force=Math.max(.59,a.impact)
+   k=1-fold;x+=a.hitX*recoil*.83*force;y+=(a.hitY||-a.side)*recoil*.68*force
+   z+=.46*recoil+.71*fold;tilt=a.side*18*recoil*(a.hitX+.33);pitch=-31*recoil*force*(a.hitY*a.side<=0?1:-1)
+   yaw+=(a.id%2?-1:1)*fold*2.85;squash=1-.24*recoil+.12*Math.sin(hit*14)
+  }else if(a.up>0){
+   const up=1-a.up/.84,rise=smooth((up-.24)/.34),air=unit((up-.28)/.51)
+   k=rise+.12*Math.sin(Math.PI*unit((up-.4)/.32));z+=.94*Math.sin(air*Math.PI)+.6*(1-rise)
+   squash=1+.21*Math.sin(air*Math.PI)-.23*Math.sin(Math.PI*unit((up-.745)/.2));yaw-=1.6*(1-rise)
+  }
+  if(k<.025)return
+ }
+ const root=transform(x,y,z,yaw,k)
+ if(!show){
+  M.rotateX(root,root,deg*(pitch-22*a.lift));M.rotateY(root,root,tilt*deg)
+  M.scale(root,root,[1/Math.sqrt(squash),1/Math.sqrt(squash),squash])
+  if(!a.power&&!(a.f>=289&&a.f<315)){
+   M.rotateY(root,root,-(6.5+5*a.plant-7*a.brake)*a.lean*deg)
+   M.rotateX(root,root,(4.2+9*a.plant-13*a.brake)*a.turn*deg)
+  }
+ }
+ const face=a.intro||show&&a.f>=104&&a.f<123||a.f>=315&&a.f<347?2:a.f>=347?4:a.morph>0||a.f>=242&&a.f<289?3:(time+a.h*.48)%3.75<.09?5:1
+ const side=show&&!a.intro?0:team(a.h,a.side)
  for(const p of parts[a.h]){
-  if(p.name.endsWith(show&&a.f>=104&&a.f<123?' / expression':' / entrance'))continue
-  for(let j=0;j<16;j++)joint[j]=(1-a.w)*p.anim[a.f*16+j]+a.w*p.anim[a.g*16+j]
-  M.multiply(tmp,root,joint)
-  draw(p,tmp,2,show?0:a.side===1?1:2)
-  if(show&&p.name.endsWith(' / glove.L'))draw(spheres[a.h],transform(tmp[12]-.075,tmp[13]+.055,tmp[14]+.49,Math.sin(time*2.4)*.57,.96),3)
+  if(p.face>0&&p.face!==face)continue
+  posePart(p,a);M.multiply(tmp,root,joint)
+  draw(p,tmp,ghost?6:2,side,ghost?unit(a.echo*2.2):0,p.kit?a.skin:0)
+  if(p.head&&wear[a.gear]&&!ghost)draw(wear[a.gear],tmp,2,side)
+  if(!ghost&&p.palm){
+   if(show&&a.displayBall)draw(spheres[a.h],transform(tmp[12]-.085,tmp[13]+.068,tmp[14]+.596,(12+19*Math.sin(time*1.65))*deg,1.13),3,0,.2,a.signature?9:0)
+   else if(!show&&a.held>=0)wrists[a.id]=[tmp[12]-.035*Math.cos(a.yaw),tmp[13]-.026*Math.sin(a.yaw),tmp[14]]
+  }
  }
 }
 function project(pt){
  const p=V.transformMat4([], [...pt,1],vp)
  return p[3]>.1?[(p[0]/p[3]+1)*canvas.clientWidth/2,(1-p[1]/p[3])*canvas.clientHeight/2,p[3]]:null
 }
+function audience(){
+ const n=court===5?42:34,w=court===5?16:12
+ function show(x,y,z,angle,color,tilt){
+  const d=vp[3]*x+vp[7]*y+vp[11]*z+vp[15]
+  if(d<2.6||Math.abs(vp[0]*x+vp[4]*y+vp[8]*z+vp[12])>d+.9)return
+  const root=transform(x,y,z,angle)
+  if(tilt)M.rotateY(root,root,tilt)
+  draw(fan,root,2,color)
+ }
+ for(let side of [-1,1]){
+  for(let row=0;row<2;row++)for(let j=-7;j<=7;j++){
+   const beat=time*5.2+j*.74+row*1.8+side,sad=(j+row+9)%2?round.groan:0
+   const z=1.52+row*1.36+Math.abs(Math.sin(beat))*(.18+.57*round.crowd)*(1-sad)-.22*sad
+   show(j*1.58+row*.56,side*(n+1.48+row*1.55),z,side===1?0:Math.PI,(j+row+9)%2,.18*Math.sin(beat))
+  }
+  for(let i=-Math.floor(n/2.55);i<=Math.floor(n/2.55);i++){
+   const y=i*2.55
+   if(court===5&&Math.abs(Math.abs(y)-16)<4)continue
+   show(side*(w+1.6),y,1.54+(.24+.58*round.crowd)*Math.abs(Math.sin(time*5+i*.83))*(i%2?1-round.groan:1),-side*Math.PI/2,i%2?0:1)
+  }
+ }
+}
+function rescuePosition(p,lag=0){
+ const t=1-p.up/.84-lag
+ if(t<0||t>.41)return null
+ const u=smooth(t/.30),k=1-smooth((t-.26)/.15)
+ return [mix(p.fromX,p.x,u),mix(p.fromY,p.y,u),mix(1.4,.85,u)+3*Math.sin(u*Math.PI),t,k]
+}
+function rescueTrail(p){
+ for(let i=4;i>=0;i--){
+  const pt=rescuePosition(p,i*.013)
+  if(!pt)continue
+  const [x,y,z,t,k]=pt
+  draw(spheres[p.h],transform(x,y,z,17*t,k*(1.14-.205*i)),3,team(p.h,p.side),1,p.honors&1?9:0)
+ }
+}
+function matchBall(b){
+ if(b.state===3)return
+ let s=b.buddy?1.15:1.21
+ let {x,y,z,spin}=b
+ if(b.state===1){
+  spin=0
+  s+=(actors[b.owner]?.power||0)*.28
+  const hand=wrists[b.owner]
+  if(hand){x=hand[0];y=hand[1];z=hand[2]+(b.buddy?.44:.337)*s+.091}
+ }
+ if(b.hot)s*=1.05+.064*Math.sin(time*(round.fuse<3?16:8))
+ if(b.buddy&&actors[b.id-2]?.morph>0){
+  const u=unit((1-actors[b.id-2].morph/.62-.42)/.58)
+  if(u<=.01)return
+  s*=smooth(u*2.28)+.16*Math.sin(Math.PI*u)
+  z+=(.41+.4*Math.abs(Math.sin(Math.PI*u*1.8)))*(1-u);spin-=4.8*(1-u)**2
+ }
+ const root=transform(x,y,z,b.side===1?Math.PI:0,s)
+ M.rotate(root,root,b.state===0&&b.buddy?spin*.6:spin,[1,0,.11])
+ draw(spheres[b.h],root,3,b.h<7?team(b.h,b.side):0,Math.max(b.power,.17*(b.chain||0)),b.buddy&&actors[b.id-2]?.honors&1?9:0)
+}
+function frameLayout(a,w,h){
+ const n=actors.length/2,scale=Math.min(w/1190,h/720)
+ const x=(a.id%n-(n-1)*.5)*215
+ const at=3.4-round.intro-.055*(a.id%n),slide=(1-unit(at/.46))**2*-a.side*324
+ return {x,y:(a.side===1?-105:250)+slide,scale,at,px:w*.5+x*scale}
+}
+function lineup(width,height){
+ gl.enable(gl.SCISSOR_TEST)
+ gl.scissor(0,0,width,height);gl.clearColor(.039,.077,.19,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+ gl.scissor(0,0,width,Math.ceil(height/2));gl.clearColor(.185,.045,.115,1);gl.clear(gl.COLOR_BUFFER_BIT)
+ gl.disable(gl.SCISSOR_TEST);gl.disable(gl.DEPTH_TEST)
+ gl.useProgram(frameProgram);gl.bindVertexArray(null);gl.uniform1f(framed.clock,time)
+ const scale=frameLayout(actors[0],width,height).scale
+ for(const a of actors){
+  const {px,y}=frameLayout(a,width,height),color=parseInt(frameTints[a.frame].slice(1),16)
+  gl.uniform1i(framed.pattern,a.frame)
+  gl.uniform3f(framed.edge,(color>>16)/255,((color>>8)&255)/255,(color&255)/255)
+  gl.viewport(Math.round(px-scale*94),Math.round(height*.5-y*scale),Math.round(188*scale),Math.round(207*scale))
+  gl.drawArrays(gl.TRIANGLES,0,3)
+ }
+ gl.viewport(0,0,width,height)
+ const hw=width/(122*scale),hh=height/(122*scale)
+ vp=M.ortho(M.create(),-hw,hw,-hh,hh,.1,60)
+ M.multiply(vp,vp,M.lookAt(M.create(),[0,-18,0],[0,0,0],[0,0,1]))
+ projection([0,-18,0])
+ for(const a of actors){
+  const {x,y,at}=frameLayout(a,width,height)
+  const f=57+40*unit((at-(a.side<0?.09:0))/3)
+  const beat=a.honors&2?(f-57)/40:0
+  athlete({...a,x:x/61,y:0,z:(3-y)/61+.23*Math.abs(Math.sin(beat*Math.PI*3)),f:Math.floor(f),g:Math.min(97,Math.floor(f)+1),w:f%1,stride:0,yaw:-x/61*.027+2*Math.PI*smooth(beat/.53),intro:true},true)
+ }
+}
+function projection(eye){
+ gl.enable(gl.DEPTH_TEST);gl.useProgram(program)
+ gl.uniformMatrix4fv(uniform.vp,false,vp);gl.uniform3fv(uniform.eye,eye)
+ gl.uniform1i(uniform.theme,court);gl.uniform1f(uniform.clock,round.now??time)
+ gl.uniform2f(uniform.limits,round.edge??12,round.barrier??12);gl.uniform1f(uniform.clearance,0)
+ gl.uniform3f(uniform.badge,0,0,0)
+}
+function previewActor(ratio){
+ const data=posePreview||gearPreview,h=data.h<0?hero:data.h
+ const t=(frontTime*(h===3?14:h===4?22:18))%(data.podium?32:48)
+ const f=Math.floor(t),eye=[0,view==='setup'&&!posePreview?-5.25:-6.3,1.95]
+ const podium=data.podium
+ vp=M.perspective(M.create(),(ratio<.85?48:41)*deg,ratio,.12,200)
+ M.multiply(vp,vp,M.lookAt(M.create(),eye,[0,0,1.54],[0,0,1]))
+ projection(eye)
+ const base=podium?315:98,cycle=podium?32:48
+ const beat=podium&&data.honors&8?frontTime:0
+ athlete({...data,h,x:0,y:0,z:.3*Math.abs(Math.sin(beat*4)),yaw:-.1+.14*Math.sin(frontTime*.93)+Math.PI*2*smooth(beat/.83),stride:0,f:f%cycle+base,g:base+(f+1)%cycle,w:t-f,displayBall:!podium},true)
+}
+function camera(dt,ratio){
+ const a=actors[round.viewer]||actors[0],b=balls[a.id+2],onBall=a.orb&&b&&b.state!==3&&a.morph<.16
+ const end=court===5?42:34,half=court===5?16:12
+ const flying=onBall&&b.state===2,dir=flying?b.attack:onBall&&b.state===1?actors[b.owner]?.side||1:a.side
+ let eye,target,fov=46,subject=onBall?[b.x,b.y,b.z]:[a.x,a.y,a.z+1.3]
+ if(round.angle===2){
+  const distance=Math.max(end*1.54,half*3.2/ratio)
+  eye=[0,-end*.48,distance];target=[0,0,0];fov=70
+ }else if(round.angle===1){
+  eye=[half+10,clamp(subject[1]-7,-end+4,end-4),10];target=[subject[0]*.6,subject[1],1.1];fov=56
+ }else if(round.kind===5){
+  const x=clamp(a.x*.8,-9,9),y=clamp(a.y*.83,4-end,end-4)
+  eye=[x,y-5,23];target=[x,y,.18];fov=64
+ }else if(onBall&&b.state===0){
+  const lead=(pos,vel,bound)=>clamp(pos+clamp(vel*.30,-3,3),2-bound,bound-2)
+  const x=lead(b.x,a.vx,half),y=lead(b.y,a.vy,end)
+  eye=[x,y-6.2,b.z+8.4];target=[x,y,b.z];fov=55
+ }else if(onBall){
+  eye=[b.x+.94*dir,b.y-dir*(flying?3.55:4.22),b.z+(flying?1.1:1.48)]
+  target=[b.x,b.y+9*dir,flying?1.48:.74];fov=flying?60:48
+ }else{
+  const turn=status.charging&&round.viewer===0&&round.mode!==17?Math.sign(status.heading)*Math.max(0,Math.abs(status.heading)-.22)*.58:0
+  const sn=Math.sin(turn),cs=Math.cos(turn),side=a.side
+  const dx=-a.x*.06+1.67*side,lx=-a.x*.30
+  eye=[a.x+dx*cs-7.05*sn,a.y-(7.05*cs+dx*sn)*side,4.52+a.z]
+  target=[a.x+lx*cs+10*sn,a.y+(10*cs-lx*sn)*side,.92+a.z*.8]
+ }
+ if(round.mode===8){
+  const fly=smooth((status.countdown-.65)/1.35)
+  eye[0]+=fly*6;eye[1]-=fly*4;eye[2]+=fly*11;fov+=fly*9
+ }
+ const key=[dir,round.viewer,round.angle,!!flying].join('/')
+ const jump=cam&&Math.hypot(cam.subject[0]-subject[0],cam.subject[1]-subject[1])>8
+ if(cam&&camKey===key&&!flying&&!jump){
+  const q=1-Math.exp(-dt*12)
+  for(let i=0;i<3;i++){eye[i]=mix(cam.eye[i],eye[i],q);target[i]=mix(cam.target[i],target[i],q)}
+  fov=mix(cam.fov,fov,q)
+ }
+ camKey=key;cam={eye,target,fov,subject}
+ vp=M.perspective(M.create(),fov*deg,ratio,.12,200)
+ const look=M.lookAt(M.create(),eye,target,[0,0,1])
+ M.multiply(vp,vp,look)
+ gl.disable(gl.DEPTH_TEST);gl.useProgram(sky);gl.bindVertexArray(null)
+ gl.uniform1i(gl.getUniformLocation(sky,'theme'),court);gl.uniform1f(gl.getUniformLocation(sky,'ratio'),ratio)
+ gl.uniform1f(gl.getUniformLocation(sky,'pitch'),clamp(look[10],0,1));gl.drawArrays(gl.TRIANGLES,0,3)
+ projection(eye)
+ const depth=-(look[2]*subject[0]+look[6]*subject[1]+look[10]*subject[2]+look[14])
+ return round.angle>0||round.kind===5?0:Math.max(.8,depth-(onBall?.32:.65))
+}
 function render(dt){
- time+=dt
- const ratio=canvas.clientWidth/canvas.clientHeight,scale=Math.min(devicePixelRatio,1.6,1600/canvas.clientWidth)
+ time+=dt;frontTime+=dt
+ const ratio=canvas.clientWidth/canvas.clientHeight,scale=Math.min(devicePixelRatio,1.65,1750/canvas.clientWidth)
  const width=Math.round(canvas.clientWidth*scale),height=Math.round(canvas.clientHeight*scale)
+ if(!width||!height)return
  if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
  gl.viewport(0,0,width,height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
- const show=view==='home'||view==='setup',a=actors[0]
- let eye,target,fov=46
- if(show){eye=[0,-6.25,1.7];target=[0,0,1.5];fov=ratio<.85?48:41}
- else{
-  const b=balls[2],onBall=a.orb&&b&&b.state!==3&&a.morph<.16
-  let turn=status.charging?Math.sign(status.heading)*Math.max(0,Math.abs(status.heading)-.22)*.58:0
-  if(onBall&&b.state===0){
-   const limit=(pos,vel,bound)=>Math.max(-bound,Math.min(bound,pos+Math.max(-3,Math.min(3,vel*.30))))
-   const x=limit(b.x,a.vx,court===5?14:10),y=limit(b.y,a.vy,court===5?40:32)
-   eye=[x,y-6.2,b.z+8.4];target=[x,y,b.z];fov=55
-  }else if(onBall){eye=[b.x+.8,b.y-4.4,b.z+1.9];target=[b.x,b.y+8,1];fov=57}
-  else{eye=[a.x*.94+1.67-7*Math.sin(turn),a.y-7.05*Math.cos(turn),4.52+a.z];target=[a.x*.70+10*Math.sin(turn),a.y+10*Math.cos(turn),.92+a.z*.8]}
-  if(cam&&!(onBall&&b.state===2)){
-   const smooth=eye.map((v,i)=>cam[i]+(v-cam[i])*(1-Math.exp(-dt*14)))
-   if(onBall&&b.state===0)target=target.map((v,i)=>v+smooth[i]-eye[i])
-   eye=smooth
-  }
-  cam=eye
-  gl.disable(gl.DEPTH_TEST);gl.useProgram(sky);gl.bindVertexArray(null)
-  gl.uniform1i(gl.getUniformLocation(sky,'theme'),court);gl.uniform1f(gl.getUniformLocation(sky,'ratio'),ratio)
-  gl.uniform1f(gl.getUniformLocation(sky,'pitch'),.45);gl.drawArrays(gl.TRIANGLES,0,3)
- }
- vp=M.perspective(M.create(),fov*Math.PI/180,ratio,.12,200)
- M.multiply(vp,vp,M.lookAt(M.create(),eye,target,[0,0,1]))
- gl.enable(gl.DEPTH_TEST);gl.useProgram(program);gl.uniformMatrix4fv(uniform.vp,false,vp);gl.uniform3fv(uniform.eye,eye)
- gl.uniform1i(uniform.theme,court);gl.uniform1f(uniform.clock,time)
- if(show){
-  const pose=(time*17)%48,f=Math.floor(pose)
-  athlete({h:hero,x:0,y:0,z:0,yaw:-.18,f:f+98,g:98+(f+1)%48,w:pose-f},true)
-  return
- }
- const feet=new Float32Array(40)
- for(const p of actors)feet.set([p.x,p.y,p.orb?0:1,1],4*p.id)
- gl.uniform4fv(uniform.feet,feet);gl.uniform1f(uniform.clearance,2)
+ if(view!=='game'&&view!=='break'){previewActor(ratio);return}
+ if(!actors.length)return
+ if(round.mode===8&&status.countdown>2){lineup(width,height);return}
+ const clearance=camera(dt,ratio)
+ feet.fill(0);wrists.length=0
+ for(const p of actors)feet.set([p.x,p.y,p.out?0:p.orb?.26:1,p.orb?0:1],4*p.id)
+ gl.uniform4fv(uniform.feet,feet)
  draw(ground,transform(0,0,-.04,0,16),5)
- let floor=M.create();if(court===5)M.scale(floor,floor,[16/12,42/34,1])
- draw(ground,floor,0);draw(courts[court],ident,1)
- gl.uniform1f(uniform.clearance,0)
- for(const p of actors)athlete(p)
- balls.forEach(b=>{
-  if(b.state===3)return
-  let s=b.h===8?1.21:1.15
-  if(b.state===1)s+=(actors[b.owner]?.power||0)*.28
-  if(b.id>=2&&b.id<12&&actors[b.id-2]?.morph>.35)return
-  const m=transform(b.x,b.y,b.z,b.side===1?Math.PI:0,s)
-  if(b.state!==1)M.rotateX(m,m,b.spin)
-  draw(spheres[b.h],m,3,b.side===1?1:b.side===-1?2:0,b.power)
- })
+ const floor=M.create();if(court===5)M.scale(floor,floor,[16/12,42/34,1])
+ draw(ground,floor,0);gl.uniform1f(uniform.clearance,clearance);draw(courts[court],ident,1);gl.uniform1f(uniform.clearance,0)
+ audience()
+ for(const p of actors){if(p.up>0)rescueTrail(p);athlete(p)}
+ balls.forEach(matchBall)
+ for(const p of actors)if(p.echo>0&&!p.orb){
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)
+  athlete({...p,x:p.echoX,y:p.echoY},false,true)
+  gl.depthMask(true);gl.disable(gl.BLEND)
+ }
+}
+function makePortraits(){
+ canvas.width=canvas.height=96;gl.viewport(0,0,96,96)
+ vp=M.ortho(M.create(),-.97,.97,-.97,.97,.1,22)
+ M.multiply(vp,vp,M.lookAt(M.create(),[0,-10,0],[0,0,0],[0,0,1]))
+ projection([0,-10,0])
+ gl.uniform3f(uniform.badge,48,48,47.5)
+ for(let h=0;h<7;h++){
+  gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+  const root=transform(0,0,-2.04)
+  for(const p of parts[h])if(p.head||p.face===1||p.name.endsWith(' / braid physics')){
+   M.multiply(tmp,root,p.anim.subarray(0,16));draw(p,tmp,2)
+  }
+  const icon=document.createElement('canvas')
+  icon.width=icon.height=96;icon.getContext('2d').drawImage(canvas,0,0);avatars[h]=icon
+ }
 }
 async function initScene(){
  if(!gl)throw Error('WebGL 2 required')
- program=link(shaders.VS,shaders.FS);sky=link(shaders.SKYV,shaders.SKYF)
- uniform=Object.fromEntries(['vp','model','eye','kind','team','theme','power','clock','feet','clearance'].map(k=>[k,gl.getUniformLocation(program,k)]))
+ program=link(shaders.VS,shaders.FS);sky=link(shaders.SKYV,shaders.SKYF);frameProgram=link(shaders.SKYV,shaders.WINDOW)
+ const locate=(shader,keys)=>Object.fromEntries(keys.map(k=>[k,gl.getUniformLocation(shader,k)]))
+ framed=locate(frameProgram,['edge','clock','pattern'])
+ uniform=locate(program,['vp','model','eye','kind','team','theme','power','clock','feet','clearance','skin','limits','badge'])
  ground=mesh(new Float32Array([[-12,-34],[12,-34],[-12,34],[12,34]].flatMap(p=>[...p,0,0,0,1,1,1,1])),new Uint16Array([0,1,2,1,3,2]))
- await read('players.bin',true);loaded=true
+ const results=await Promise.all([read('fans.bin'),read('players.bin',true),read('gear.bin','wear')])
+ fan=results[0];makePortraits();loaded=true
 }

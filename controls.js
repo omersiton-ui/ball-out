@@ -1,0 +1,252 @@
+// Multiple pointer IDs are independent. Only a gesture that STARTS on open
+// court can dodge, so a fast turn of a charged ball stays a throw.
+const padIds=['stick','throw','pickup','skill']
+const diameters=[.29,.245,.178,.168]
+let pads=[],editing=false,activePad=0,editingPointer=null,aimX=0,aimY=0
+let origin=null,stickTouch=null,swipeTouch=null,cancel=false
+const scale720=()=>720/innerHeight
+const px=n=>Math.round(n)+'px'
+function defaults(){
+ const k=Math.min(.74,innerHeight/innerWidth)
+ return [[.23*k,.76,1],[1-.22*k,.705,1],[1-.465*k,.775,1],[.535*k,.79,1]]
+}
+function readPads(){
+ let user
+ try{user=JSON.parse(localStorage.controls9)}catch{}
+ if(user?.length===4&&user.every(a=>Array.isArray(a)&&a.length===3&&a.every(Number.isFinite)))return user
+ return defaults()
+}
+function padGeometry(arr=pads){
+ return arr.map(([rx,ry,size],i)=>{
+  const r=size*diameters[i]*innerHeight/2
+  return {x:clamp(rx*innerWidth,r+9,innerWidth-r-9),y:clamp(ry*innerHeight,.19*innerHeight+r,innerHeight-r-(i===1?.13:.055)*innerHeight),r}
+ })
+}
+function conflicts(arr){
+ const g=padGeometry(arr)
+ return g.some(({x,y,r},i)=>g.some((other,j)=>j<i&&Math.hypot(x-other.x,y-other.y)<r+other.r+innerHeight*.008))
+}
+function placePads(){
+ if(!editing){
+  pads=readPads()
+  if(conflicts(pads))pads=defaults()
+ }
+ const g=padGeometry()
+ for(const [i,{x,y,r}] of g.entries()){
+  const el=$('#'+padIds[i])
+  Object.assign(el.style,{right:'auto',bottom:'auto',left:px(x-r),top:px(y-r),width:px(r*2),height:px(r*2),fontSize:px(r*.337)})
+  el.classList.toggle('editing',editing&&activePad===i)
+ }
+ if(editing){
+  $('#savePads').disabled=conflicts(pads)
+  $('#sizePad').value=100*pads[activePad][2]
+  $('#tuneTools').classList.toggle('conflict',conflicts(pads))
+ }
+}
+function actionLabel(id,icon,label){
+ const el=$('#'+id),key=icon+label
+ if(el.dataset.action!==key){el.dataset.action=key;el.innerHTML=symbol(icon)+'<span>'+label+'</span>'}
+}
+function editPads(){
+ editing=true;activePad=0;running=false;paused=false
+ viewAs('game')
+ $('#game').classList.add('tuning')
+ $('#tuneTools').hidden=false
+ for(const el of all('#game>button,#game>#stick'))el.hidden=!padIds.includes(el.id)
+ for(const id of padIds){
+  const pad=$('#'+id)
+  pad.classList.remove('ready','held')
+  pad.style.opacity='';pad.style.borderColor=''
+  delete pad.dataset.key
+ }
+ delete $('#pickup').dataset.ball
+ $('#pickup').style.removeProperty('--pickup')
+ actionLabel('throw','throw','THROW');actionLabel('pickup','pickup','PICK UP');actionLabel('skill','parry','SKILL')
+ for(const id of ['score','count','notice'])$('#'+id).textContent=''
+ $('#transport').hidden=$('#spectator').hidden=true
+ placePads()
+}
+function leavePads(apply){
+ if(apply&&conflicts(pads))return
+ if(apply)localStorage.controls9=JSON.stringify(pads)
+ editing=false;editingPointer=null
+ $('#game').classList.remove('tuning');$('#tuneTools').hidden=true
+ viewAs('setup');openSheet('settings');placePads()
+}
+function bindEditing(){
+ $('#savePads').onclick=()=>leavePads(true)
+ $('#cancelPads').onclick=()=>leavePads(false)
+ $('#sizePad').oninput=e=>{pads[activePad][2]=Number(e.target.value)/100;placePads()}
+ $('#resetPads').onclick=()=>{pads=defaults();placePads()}
+ $('#swapPads').onclick=()=>{for(const a of pads)a[0]=1-a[0];placePads()}
+}
+function thumbPosition(x,y){
+ const el=$('#stick'),r=el.offsetWidth
+ el.style.left=px(x-r/2);el.style.top=px(y-r/2)
+}
+function stickMove(e){
+ const s=stickTouch
+ s.lastX=e.clientX;s.lastY=e.clientY
+ const [,,size]=pads[0],r=(origin||keys.has('Space')?78:42)*size/scale720()
+ const x=s.lastX-s.x,y=s.y-s.lastY,n=Math.max(Math.hypot(x,y),r)
+ $('#stick i').style.transform='translate('+px(x/n*$('#stick').offsetWidth*.31)+','+px(-y/n*$('#stick').offsetHeight*.31)+')'
+ cmd(0,x/n,y/n)
+}
+function thumbUp(){
+ stickTouch=null;$('#stick i').style.transform=''
+ $('#stick').classList.remove('active')
+ if(!editing)placePads()
+ cmd(0);keyboard()
+}
+function indicateAim(){
+ const el=$('#throw')
+ el.classList.toggle('cancel',cancel)
+ if(!origin){el.style.removeProperty('--aimX');el.style.removeProperty('--aimY')}
+ else{
+  const k=Math.max(1,Math.hypot(aimX,aimY)/68)
+  el.style.setProperty('--aimX',px(aimX/k/scale720()));el.style.setProperty('--aimY',px(-aimY/k/scale720()))
+ }
+}
+function lockThrow(){
+ cmd(1)
+ if(status.held<0||actors[0]?.orb)return
+ if(stickTouch&&localStorage.stick!=='fixed'){
+  const s=stickTouch;s.x=s.lastX;s.y=s.lastY;thumbPosition(s.x,s.y)
+  $('#stick i').style.transform=''
+ }
+ cmd(0)
+}
+function endGrip(abort){
+ if(origin?.winding)cmd(abort||cancel?4:3)
+ origin=null;cancel=false;indicateAim()
+}
+function stopInputs(){
+ keys.clear();swipeTouch=null
+ if(origin)endGrip(true)
+ cmd(4);thumbUp()
+ wind?.stop();wind=null
+}
+function cmd(n,x=0,y=0){if(view==='game'&&!paused&&!editing&&running&&round.mode===1)input(n,x,y)}
+function touchStart(e){
+ const id=e.pointerId,el=e.target.closest('#game>button,#stick')
+ const pad=el?padIds.indexOf(el.id):-1
+ if(e.pointerType==='mouse'&&e.button!==0)return
+ if(editing){
+  if(pad<0||editingPointer)return
+  activePad=pad;placePads()
+  const {x,y}=padGeometry()[pad]
+  editingPointer={id,dx:x-e.clientX,dy:y-e.clientY};$('#game').setPointerCapture(id)
+  return
+ }
+ if(view!=='game'||!running||paused||round.mode!==1||actors[0].out)return
+ if(el&&pad<0||e.target.closest('#spectator,#transport,#tuneTools'))return
+ if(pad===3){cmd(7);return}
+ if(pad===2){cmd(6);return}
+ const x=e.clientX,y=e.clientY
+ if(pad===1){
+  if(origin||keys.has('Space'))return
+  const winding=status.held>=0&&!actors[0].orb
+  origin={id,x,y,winding};cancel=false;aimX=aimY=0;lockThrow();indicateAim()
+ }else if(pad===0||localStorage.stick!=='fixed'&&((x<innerWidth*.5)===(pads[0][0]<.5))){
+  if(stickTouch)return
+  const pos=localStorage.stick==='fixed'?padGeometry()[0]:{x,y}
+  stickTouch={...pos,id};thumbPosition(pos.x,pos.y);$('#stick').classList.add('active');stickMove(e)
+ }else if(!swipeTouch&&!status.charging&&!origin&&!actors[0].orb&&x>innerWidth*.5&&y>innerHeight*.13){
+  swipeTouch={id,x,y,time:e.timeStamp}
+ }else return
+ e.preventDefault();$('#game').setPointerCapture(id)
+}
+function touchMove(e){
+ const id=e.pointerId,x=e.clientX,y=e.clientY
+ if(editingPointer?.id===id){
+  const a=pads[activePad];a[0]=unit((x+editingPointer.dx)/innerWidth);a[1]=unit((y+editingPointer.dy)/innerHeight);placePads();return
+ }
+ if(id===stickTouch?.id){stickMove(e);return}
+ if(id===origin?.id&&origin.winding){
+  aimX=(x-origin.x)*scale720();aimY=(origin.y-y)*scale720()
+  const {x:ax,y:ay,r}=padGeometry()[1]
+  cancel=round.kind===5?aimY< -134&&Math.abs(aimX)<57:
+    (y>=ay+r+25/scale720()&&Math.abs(x-ax)*scale720()<135&&aimY< -25)||(aimY< -108&&Math.abs(aimX)<130)
+  if(!cancel)cmd(2,aimX,aimY)
+  indicateAim();return
+ }
+ if(id===swipeTouch?.id){
+  const dt=e.timeStamp-swipeTouch.time,dx=x-swipeTouch.x,dy=swipeTouch.y-y,n=Math.hypot(dx,dy)
+  if(dt>245||status.charging||origin){swipeTouch=null;return}
+  if(n*scale720()>=Math.max(59,dt*.43)){swipeTouch=null;cmd(5,dx/n,dy/n)}
+ }
+}
+function touchEnd(e){
+ if(e.type==='pointerup')touchMove(e)
+ const id=e.pointerId
+ if(editingPointer?.id===id)editingPointer=null
+ if(origin?.id===id)endGrip(e.type!=='pointerup')
+ if(stickTouch?.id===id)thumbUp()
+ if(swipeTouch?.id===id)swipeTouch=null
+}
+function keyboard(dt=0){
+ const axis=(positive,negative)=>Number(keys.has(positive))-Number(keys.has(negative))
+ const x=axis('KeyD','KeyA'),y=axis('KeyW','KeyS'),r=Math.max(1,Math.hypot(x,y))
+ if(!stickTouch)cmd(0,x/r,y/r)
+ const turn=axis('ArrowRight','ArrowLeft'),lift=axis('ArrowUp','ArrowDown')
+ if(keys.has('Space')&&(turn||lift)){
+  if(round.kind===5){aimX=turn*90;aimY=lift*90}
+  else{
+   aimX=clamp(aimX+turn*dt*135,-140,140)
+   aimY=clamp(aimY+lift*dt*130,0,150)
+  }
+  cmd(2,aimX,aimY)
+ }
+}
+const gameKeys=new Set(['KeyW','KeyA','KeyS','KeyD','Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','ShiftLeft','ShiftRight','KeyC','KeyQ','KeyF','KeyX','KeyE','Escape','KeyP','Tab'])
+function keyStart(e){
+ const k=e.code
+ if(e.metaKey||e.ctrlKey||e.altKey||$('#question').open)return
+ if(view==='setup'&&k==='Escape'&&!e.repeat&&$('#reward').hidden){$('#back').click();return}
+ if(view==='end'&&paused&&['Escape','KeyP'].includes(k)&&!e.repeat){e.preventDefault();$('#again').click();return}
+ if(view!=='game'||!gameKeys.has(k))return
+ if(editing){if(k==='Escape')leavePads(false);return}
+ if(round.mode===17){
+  if(e.repeat||!['Escape','Space','Tab','KeyC'].includes(k))return
+  e.preventDefault();$({Escape:'#leaveFilm',Space:'#clipPlay',Tab:'#follow',KeyC:'#angle'}[k]).click();return
+ }
+ e.preventDefault();if(e.repeat)return
+ if(k==='Escape'||k==='KeyP'){pauseGame();return}
+ if(k==='Tab'){cmd(11,e.shiftKey?-1:1);return}
+ if(k==='Space'&&origin)return
+ keys.add(k)
+ if(k==='Space'){aimX=0;aimY=62;lockThrow()}
+ if(k==='KeyX'){cmd(4);keys.delete('Space');origin=null;indicateAim()}
+ if(k==='KeyC')cmd(8)
+ if(k==='KeyF')cmd(9)
+ if(k.startsWith('Shift'))cmd(5)
+ if(k==='KeyE'&&status.held<0)cmd(6)
+ if(k==='KeyQ')cmd(7)
+ keyboard(.025)
+}
+function keyEnd(e){
+ if(!keys.delete(e.code)||view!=='game')return
+ e.preventDefault();if(e.code==='Space')cmd(3);keyboard()
+}
+function bindControls(){
+ bindEditing();placePads()
+ const game=$('#game')
+ game.addEventListener('pointerdown',touchStart)
+ game.addEventListener('pointermove',touchMove)
+ for(const kind of ['pointerup','pointercancel','lostpointercapture'])game.addEventListener(kind,touchEnd)
+ game.oncontextmenu=e=>e.preventDefault()
+ window.addEventListener('keydown',keyStart)
+ window.addEventListener('keyup',keyEnd)
+ window.addEventListener('blur',()=>{if(view==='game'&&!editing)stopInputs()})
+ window.addEventListener('resize',()=>{if(!editing&&view==='game')stopInputs();placePads()})
+ $('#lastWatch').onclick=()=>cmd(11,-1);$('#nextWatch').onclick=()=>cmd(11,1)
+ $('#emote').innerHTML=symbol('emote');$('#emote').onclick=()=>cmd(9)
+ $('#pause').onclick=pauseGame
+ for(const [id,n] of [['leaveFilm',0],['clipPlay',3],['angle',4],['follow',6]])$('#'+id).onclick=()=>filmControl(n)
+ $('#seek').oninput=e=>filmControl(5,e.target.value/1000)
+}
+window.buzz=id=>{
+ if(localStorage.rumble==='no'||!navigator.vibrate||document.hidden)return
+ const pulses={1:12,2:25,3:18,10:7,16:10,35:[22,18,22],54:18,56:[14,18,16],58:26,59:[9,18,12]}
+ if(pulses[id])navigator.vibrate(pulses[id])
+}
