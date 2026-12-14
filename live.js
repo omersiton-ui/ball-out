@@ -13,7 +13,7 @@ const giveTime=ms=>new Promise(ok=>setTimeout(ok,ms))
 function loadSDK(part){
  return new Promise((resolve,reject)=>{
   const script=document.createElement('script')
-  script.src='firebase-'+part+'-compat.js?v=091'
+  script.src='firebase-'+part+'-compat.js?v=092'
   script.onload=resolve;script.onerror=reject
   document.head.append(script)
  })
@@ -26,16 +26,17 @@ function detach(list){for(const off of list.splice(0))off()}
 function onlineNote(){
  if(live.error)return live.error
  if(live.loading)return 'Connecting to Ball Out Live…'
- if(!live.user)return 'Use your Ball Out account on Android or web.'
+ if(!live.user)return 'Playing as '+playerName()+' on first sign-in. Change your name in Settings.'
  if(!live.ready)return 'Connecting…'
  if(live.referee?.version&&live.referee.version!==4)return 'Game update available. Reload this page.'
- if(!fresh())return 'Waiting for the referee. You can still play offline.'
+ if(!fresh())return 'Waiting for the referee. Practice is available.'
  if(live.busy||!live.account?.inventory)return 'Syncing your live locker…'
  return live.account.name+'   /   Season '+live.account.season+'   /   '+live.account.tier
 }
 function liveChanged(force=false){
+ if(view==='menu'){if(force)refreshMenu();return}
  if(!live.active||view!=='setup')return
- if(force&&(!document.activeElement?.closest('#login')||live.user)&&!live.queue)openSheet(tab)
+ if(force&&(!document.activeElement?.matches('input,select')||!$('#login')&&document.activeElement?.id!=='group'&&document.activeElement?.id!=='nickname')&&!live.queue)openSheet(tab)
  const el=document.querySelector('#connection')
  if(el){el.textContent=onlineNote();el.classList.toggle('online',fresh())}
  const go=document.querySelector('#find')
@@ -50,18 +51,19 @@ async function initLive(){
  if(live.app||live.loading)return
  live.loading=true;live.error=''
  try{
-  const config=await fetch('court-config.json?v=091',{cache:'no-store'}).then(r=>r.json())
+  const config=await fetch('court-config.json?v=092',{cache:'no-store'}).then(r=>r.json())
   if(!config.databaseURL)throw Error('Online is unavailable in this build.')
   if(!globalThis.firebase)await loadSDK('app')
   await Promise.all(['auth','database'].map(part=>firebase[part]?null:loadSDK(part)))
   live.app=firebase.initializeApp(config,'court')
   live.auth=live.app.auth();live.db=live.app.database()
   live.auth.onAuthStateChanged(user=>{
-   live.generation++
+   live.generation++;stopSocial()
    detach(live.watching);leaveQueue()
    live.user=user;live.account=live.referee=null;live.leaders=[];live.ready=false
    live.busy=live.inflight=live.loading=false;live.error=''
    if(user){
+    connectLobby()
     const generation=live.generation
     const refresh=()=>{liveChanged();if(generation===live.generation)ensureLocker()}
     watch('.info/serverTimeOffset',x=>{live.delta=x||0;refresh()})
@@ -74,11 +76,13 @@ async function initLive(){
      const first=!live.account?.inventory,rev=live.account?.revision
      live.account=x
      if(first||rev!==x.revision)liveChanged(!live.busy&&first)
+     if(view==='menu')refreshMenu()
+     socialReady()
      if(view==='end'&&x.match===live.lastMatch)showPayout()
     })
     watch('responses/'+user.uid,x=>{if(x?.nonce&&live.pending?.nonce===x.nonce)live.pending.reply=x})
    }
-   liveChanged(true)
+   liveChanged(true);if(view==='setup'&&user&&$('#login'))openSheet(tab)
   })
  }catch{
   live.error='Cannot reach Ball Out Live. Check the connection and retry.'
@@ -90,7 +94,12 @@ async function signIn(event){
  if(live.inflight||!live.auth)return
  const form=event.currentTarget,create=event.submitter?.value==='new'
  const mail=form.elements.email.value.trim(),pass=form.elements.password.value
- if(!form.reportValidity())return
+ if(!form.elements.email.validity.valid||!mail||pass.length<(create?8:6)){
+  live.error=!form.elements.email.validity.valid||!mail?'Enter a valid email address.':create?'Use at least 8 characters.':'Check your password.'
+  liveChanged()
+  const first=!form.elements.email.validity.valid||!mail?form.elements.email:form.elements.password
+  first.focus();return
+ }
  live.inflight=true;live.error=create?'Creating account…':'Signing in…';liveChanged()
  try{
   await (create?live.auth.createUserWithEmailAndPassword(mail,pass):live.auth.signInWithEmailAndPassword(mail,pass))
@@ -138,6 +147,7 @@ function leaveQueue(){
  live.attempt++;live.queue=live.slot=null
  detach(live.playing)
  if(prev){
+  if(prev.socket)sendLobby("cancel")
   clearInterval(prev.watchdog)
   for(const ref of [prev.wait,prev.feed]){
    ref.remove().catch(()=>{})
@@ -172,12 +182,12 @@ async function findMatch(){
   if(!live.slot&&Date.now()-search.at>190000)error('No match found. Try a different team size.')
  },1500)
  try{
-  watch('messages/'+uid,q=>{
+  search.note=q=>{
    if(!current()||q?.nonce!==nonce)return
    if(q.exit){error(q.note);return}
    if(!live.slot)liveQueueNote(q.note+'   /   '+(q.count||1)+' OF '+team*2)
-  },live.playing)
-  watch('seats/'+uid,async q=>{
+  }
+  search.seat=async q=>{
    if(!current()||live.slot||q?.nonce!==nonce||!q.session)return
    live.slot=q.session;live.lastMatch=q.session;search.last=Date.now()
    liveQueueNote('OPENING COURT')
@@ -198,11 +208,19 @@ async function findMatch(){
     if(buffered)search.last=Date.now()
     enterGame()
    }catch{error('Could not load this match. Retry to rejoin.')}
-  },live.playing)
-  await Promise.all([wait.onDisconnect().remove(),feed.onDisconnect().remove()])
+  }
+  await feed.onDisconnect().remove()
   if(!current())return
-  await wait.set({nonce,nick:playerName(),hero:person,move:book.move,style:ranked?rankStyle:book.style,team,arena:court,
-   ranked,group,stamp:stamp(),version:4})
+  const entry={nonce,nick:live.account?.name||playerName(),hero:person,move:book.move,style:ranked?rankStyle:book.style,team,arena:court,ranked,group,version:4}
+  if(hall.ready){
+   search.socket=true
+   if(!sendLobby('queue',entry))throw Error('Lobby unavailable')
+  }else{
+   watch('messages/'+uid,search.note,live.playing)
+   watch('seats/'+uid,search.seat,live.playing)
+   await wait.onDisconnect().remove()
+   if(current())await wait.set({...entry,stamp:stamp()})
+  }
  }catch{error('Matchmaking unavailable. Try again.')}
 }
 // When many writes are in flight use the next movement sample. Keep capacity for

@@ -19,7 +19,7 @@ function unlock(){
    buf.forEach((b,i)=>{const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=true;s.connect(g).connect(ctx.destination);g.gain.value=0;levels[i+1]=g.gain;s.start(when)})
    levels.forEach((g,i)=>g.setTargetAtTime(i===track?.32:0,ctx.currentTime,.08))
   }).catch(console.warn)
-  for(let i=0;i<62;i++)decode('fx'+i+'.wav?v=091').then(b=>samples[i]=b).catch(console.warn)
+  for(let i=0;i<63;i++)decode('fx'+i+'.wav?v=092').then(b=>samples[i]=b).catch(console.warn)
  }
  ctx.resume()
 }
@@ -71,7 +71,7 @@ window.fx=(id,pitch=1)=>{
  if(!enabled||!ctx||paused||document.hidden)return
  if(id===2)id=[2,26,27][impact++%3]
  if(!samples[id])return
- let t=ctx.currentTime,voice=id>=28&&id<=34||id===61
+ let t=ctx.currentTime,voice=id>=28&&id<=34||id>=61
  if(voice&&localStorage.voice==='no')return
  if(![2,26,27,35,36].includes(id)&&t<(timers[id]||0))return
  timers[id]=t+(id===45?.8:.04)
@@ -257,9 +257,9 @@ const drills={
  Throw:[
  ['throw','Pick up and throw','Walk up to a loose ball and tap Pick Up (E). Hold Throw (Space) to charge, drag to aim or use the arrow keys, then release. Pull down or press X to cancel. You cannot move or catch while charging.'],
  ['dodge','Swipe to dodge','Start in open space on the right. Flick in any direction to dodge, even across your run. Shift uses your current movement. The two marks by your feet light up when ready.'],
- ['curve','Bend a throw','Hold Throw and aim first. Move the left stick sideways (A or D) to bend the flight around a defender. Center the stick for a straight shot. Equip Curve on any character for more bend.']],
+ ['curve','Bend a throw','Hold Throw and aim first. Move the left stick sideways (A or D) to bend the flight around a defender. Release the left stick to straighten the shot. Equip Curve on any character for more bend.']],
  Catch:[
- ['catch','Time a catch','Watch the ball, then tap Catch (C) when the ring turns green. With empty hands, Space works too. Already carrying a ball? Use the smaller Catch button or C. An early tap locks you out briefly.'],
+ ['catch','Time a catch','Hands full? Tap Drop (E) first. Catch replaces Throw immediately. Tap Catch (C or Space) when the ring turns green. An early tap locks you out briefly.'],
  ['super','Catch a super shot','A fully charged shot pierces players. Catch it before its first hit to slide back behind a shield. During recoil, incoming shots bounce off and can hit either team, including your teammates. Later catches stop the ball without the shield.']],
  Abilities:[
  ['skip','Kai / Skip','With a ball in hand, tap Skip (Q) before charging. The shot gives the defender less time to catch.'],
@@ -282,7 +282,7 @@ function lesson(group,index){
  $('#lesson').textContent=copy
  all('.chapters button').forEach((el,i)=>el.setAttribute('aria-pressed',i===index))
  clip.setAttribute('aria-label',label)
- clip.src='lessons/'+file+'.mp4?v=091'
+ clip.src='lessons/'+file+'.mp4?v=092'
  clip.poster=file==='curve'?'curve.png':file==='super'?'shield.png':file==='roll'?'roll.png':''
  if(!reduced.matches&&view==='home'&&clip.getBoundingClientRect().top<innerHeight)clip.play().catch(()=>{})
 }

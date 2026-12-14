@@ -15,6 +15,7 @@ const iconPaths={
  phase:'<circle cx="28" cy="20" r="12"/><path d="M7 29l6-8m0 14 5-6m1 11 5-6"/>',
  catch:'<circle cx="24" cy="16" r="9" fill="currentColor"/><path d="m6 17 5 11 8 6v7m23-24-5 11-8 6v7"/>',
  throw:'<circle cx="31" cy="16" r="11" fill="currentColor"/><path d="m5 30 9-9m-1 17 7-8m3 12 5-6"/>',
+ drop:'<circle cx="24" cy="11" r="7" fill="currentColor"/><path d="M24 22v12m-8-7 8 8 8-8M9 42h30"/>',
  pickup:'<circle cx="24" cy="14" r="9" fill="currentColor"/><path d="M6 22q18 28 36 0M24 34v8"/>',
  call:'<path d="M8 20h7l18-9v26l-18-9H8zM39 16q6 8 0 16M14 29l3 10"/>'
 }
@@ -161,13 +162,13 @@ const primary=(cmd,id,label,inactive=false)=>button(cmd,id,label,false,inactive,
 const helper=text=>'<p class="helper">'+text+'</p>'
 const grid=items=>'<div class="list">'+items.join('')+'</div>'
 const loginPrompt=()=>!live.loading&&!live.app?primary('connect',0,'RETRY'):live.loading?heading('Connecting…'):
- '<form id="login"><label>EMAIL<input name="email" type="email" autocomplete="email" maxlength="254" placeholder="name@example.com" required></label>'+
- '<label>PASSWORD<input name="password" type="password" autocomplete="current-password" minlength="6" maxlength="128" placeholder="6+ characters" required></label>'+
+ '<button type="button" class="googleSign" data-do="google">Sign in with Google</button>'+
+ '<form id="login" novalidate><label>EMAIL<input name="email" type="email" autocomplete="email" maxlength="254" placeholder="name@example.com" required></label>'+
+ '<label>PASSWORD<input name="password" type="password" autocomplete="current-password" minlength="6" maxlength="128" placeholder="Your password" required><button type="button" data-do="peek">SHOW</button></label>'+
  '<div class="strip"><button type="submit" value="new">CREATE ACCOUNT</button><button type="submit" class="primary" value="sign">SIGN IN</button></div></form>'
 function matchSheet(b){
  const team=clamp(+localStorage.size||3,1,5)
- if(live.active&&!live.user)return (live.kind==='private'?heading('Play with','friends')+helper('Sign in to share a private room code or enter one from a friend.'):heading('Ball Out','Live'))+'<p id="connection" role="status"></p>'+loginPrompt()+
-  helper('Your live name will be '+safe(playerName())+'. Change it in Settings before you join.')
+ if(live.active&&!live.user)return (live.kind==='private'?heading('Play with','friends')+helper('Sign in to find a player, invite a friend or join a private room.'):heading('Ball Out','Live'))+'<p id="connection" role="status"></p>'+loginPrompt()
  if(live.queue){
   const q=live.queue
   return heading(q.ranked?'Ranked':q.group==='PUBLIC'?'Casual':'Private',team+'v'+team)+
@@ -183,6 +184,7 @@ function matchSheet(b){
  const styles=live.kind==='ranked'?'<label>STYLE<select id="rankStyle">'+catalog('style').map(([id,name])=>option(id,name)).join('')+'</select></label>':''
  const room=live.kind==='private'?'<label>ROOM<input type="text" id="group" aria-label="Room code" maxlength="6" value="'+live.group+'"><button data-do="code">NEW</button></label>':''
  if(online)return title+'<p id="connection" role="status"></p>'+active+arena+size+styles+room+
+  (live.kind==='private'?button('friends',0,'INVITE FRIENDS'):'' )+
   helper(live.kind==='private'?'Share this code. A friend enters it with the same team size.':live.kind==='ranked'?'Humans only. Equal power. Win trophies for your season.':'Open seats fill with CPU players.')+
   '<button id="find" data-do="find" class="primary" disabled>'+(live.kind==='private'?'JOIN ROOM':'FIND MATCH')+'</button>'
  const selection='<label>MODE<select id="mode">'+modes.map(([i,name])=>option(i,name)).join('')+'</select></label>'
@@ -277,7 +279,7 @@ function settingsSheet(){
    return button('toggle',k,v+'<small>'+(on?'ON':'OFF')+'</small>',on)
   }).join(''))+
   helper('Swipe on open court on the right to dash. Press Shift on a keyboard.')+
-  strip(button('pads',0,'EDIT CONTROLS')+button('goto','guide','HOW TO PLAY')+(live.active&&live.user?button('logout',0,'SIGN OUT'):''))
+  strip(button('pads',0,'EDIT CONTROLS')+button('tutorial',0,'TUTORIAL')+button('goto','guide','ALL LESSONS')+(live.active&&live.user?button('logout',0,'SIGN OUT'):''))
 }
 function goalsSheet(){
  return selectors([['goals','DAILY & WEEKLY'],['achievements','ACHIEVEMENTS']],goalsMode)+
@@ -384,7 +386,7 @@ function guideSheet(){
 function bindGuide(){
  const set=()=>{
   const video=$('.guidePage video'),[file,title,note]=Object.values(drills).flat()[$('#drill').selectedIndex]
-  video.src='lessons/'+file+'.mp4?v=091';video.setAttribute('aria-label',title)
+  video.src='lessons/'+file+'.mp4?v=092';video.setAttribute('aria-label',title)
   $('.guidePage p').textContent=note
   if(!reduced.matches)video.play().catch(()=>{})
  }
@@ -392,7 +394,8 @@ function bindGuide(){
 }
 function roomEvents(){
  $('#prefs').innerHTML=symbol('prefs');$('#prefs').onclick=()=>navigate('settings')
- $('#soloMode').onclick=()=>switchAccount(false);$('#liveMode').onclick=()=>switchAccount(true)
+ $('#soloMode').onclick=()=>{hall.practice=true;hall.pending=false;switchAccount(false)}
+ $('#liveMode').onclick=()=>{hall.practice=false;switchAccount(true)}
  $('#back').onclick=roomBack
  $('#openKit').onclick=()=>navigate('kit')
  $('#characterName').onclick=startFit
@@ -435,6 +438,13 @@ function roomEvents(){
    case 'event':kind=id;break
    case 'play':return begin(id===1)
    case 'find':return findMatch()
+   case 'google':return googleLogin()
+   case 'friends':return openFriends()
+   case 'tutorial':return teach()
+   case 'peek':{
+    const p=$('#login input[name=password]')
+    p.type=p.type==='password'?'text':'password';node.textContent=p.type==='password'?'SHOW':'HIDE';return
+   }
    case 'connect':return switchAccount(true)
    case 'code':live.group=roomKey();break
    case 'logout':return signOut()

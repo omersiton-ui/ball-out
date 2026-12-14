@@ -2,7 +2,7 @@
 #stage{overflow:hidden}
 #scene{top:auto;bottom:0;right:auto;left:0}
 body[data-view=menu] #stage{position:fixed;inset:0;width:100%;height:100dvh;background:#162747}
-body[data-view=menu] #stage:not(.live){background:#182341 url(rally.webp?v=091) center/cover no-repeat}
+body[data-view=menu] #stage:not(.live){background:#182341 url(rally.webp?v=092) center/cover no-repeat}
 body[data-view=menu] #stage.live{background:none}
 #menu{
  --top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px);
@@ -172,7 +172,7 @@ body[data-view=menu] #stage.live{background:none}
  #homeWallet small{font-size:19em}
  #homeWallet strong{width:102em}
  #homeWallet svg{width:50em;height:50em}
- #menu #menuLogo{top:117em;left:calc(50% - 174em)}
+ #menu #menuLogo{top:117em;left:calc(50% - 320em)}
  .menuMain,.menuSide{top:54%;bottom:34em;gap:14em}
  .menuMain{left:41em;width:46%}
  .menuSide{right:16em;width:41%}
@@ -283,4 +283,102 @@ body[data-view=menu] #stage.live{background:none}
 @media(orientation:portrait){
  #setup .heroName #characterName{font-size:min(3.55vw,1.1em);width:calc(100% - 5.7em)}
  #sheet[data-page=fit]{font-size:min(3.82vw,1em)}
+}
+
+/* The same ink, tucked name strips and focus line as the native court forms. */
+#menu #homeOnline{position:absolute;top:22em;left:32em;width:233em;height:60em;--fill:var(--aqua);color:var(--ink)}
+#menu #homeOnline[hidden]{display:none}
+#homeOnline span{font-size:26em}
+#homeIdentity{position:absolute;top:1em;left:2em;font-size:26em;color:var(--aqua);letter-spacing:.035em;text-shadow:0 .09em .14em #07112b}
+#menu.online #homePlay span{font-size:41em}
+#menu.online #homeProfile span{font-size:24em}
+#menu.online #homeCircuit{--edge:var(--aqua);left:-28em;width:333em}
+#menu.online #homeCircuit span{color:var(--aqua)}
+#menu.online #homeCircuit:after{display:none}
+#menu.online #homeMissions{visibility:hidden}
+#menu [hidden]{display:none!important}
+#setup .accountSwitch button{padding-inline:1em}
+#sheet input:not([type=range]),#friendsPanel input{
+ color:#fff9e9;caret-color:var(--gold);background:#0b1231;border:0;box-shadow:inset 0 -2px #4c6799;
+ border-radius:0;padding:.55em .95em;font:600 max(16px,.88em)/1.25 Body,sans-serif;outline:0;
+ clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%);min-width:0;appearance:none
+}
+#sheet input:not([type=range]):focus,#friendsPanel input:focus{box-shadow:inset 0 -3px var(--gold);background:#111e42}
+#sheet input:not([type=range])::placeholder,#friendsPanel input::placeholder{color:#a7bddb}
+#sheet input#group{font:1.18em Sport;letter-spacing:.12em}
+#sheet input:autofill{-webkit-text-fill-color:#fff9e9;box-shadow:inset 0 -3px var(--aqua),inset 0 0 0 100px #112342}
+#login{display:grid;gap:.5em;margin-top:.6em}
+#sheet #login label{font:1.04em Sport;color:var(--aqua);gap:.32em;display:flex;align-items:center}
+#login input{flex:1;max-width:73%;margin-left:auto}
+#sheet #login button[data-do=peek]{width:4.5em;font-size:.82em;padding:.5em;background:#345182;color:white}
+#sheet .googleSign{display:block;width:100%;background:#fff;color:#162240;min-height:2.65em;font:600 max(.95em,16px) Body,sans-serif}
+dialog.courtWindow{
+ --deep:#0b1231;--milk:#fffaec;--slice:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%);
+ box-sizing:border-box;width:min(580px,94vw);max-width:94vw;max-height:94dvh;overflow:auto;overscroll-behavior:contain;
+ padding:clamp(13px,2.5vh,26px);background:#192648;border:0;border-top:4px solid var(--aqua);color:var(--milk);
+ margin:auto;box-shadow:0 12px 56px #070b29ad;font:500 clamp(15px,2.1vh,21px)/1.32 Body,sans-serif
+}
+.courtWindow::backdrop{background:#05091ec7}
+.courtWindow button{
+ font:1.2em/1 Sport,sans-serif;clip-path:var(--slice);background:#345182;color:var(--milk);
+ min-height:44px;padding:.45em .93em;border:0;cursor:pointer;touch-action:manipulation
+}
+.courtWindow button:disabled{opacity:.4;cursor:default}
+.courtWindow button:focus-visible{outline:3px solid white;outline-offset:-4px}
+.courtWindow button:not(:disabled):active{transform:translateY(2px)}
+.courtWindow h2{font:2.05em/1 Sport;margin:0;color:var(--gold)}
+.courtWindow header,.courtWindow footer,#friendList>div{display:flex;align-items:center;gap:5px}
+.courtWindow header>:first-child{margin-right:auto}
+.courtWindow header{position:static;padding:0;min-height:0;height:auto;background:none}
+@media(min-height:310px){
+ #friendsPanel[open]{display:flex;flex-direction:column}
+ #friendsPanel[open]>:not(#friendList){flex:none}
+ #friendList{overflow:auto;overscroll-behavior:contain;scrollbar-color:#40e5ee #0b1231;scrollbar-width:thin}
+}
+#shareGame,#lessonPage{background:var(--aqua);color:var(--deep)}
+#friendNote{color:#ffdf63;margin:.45em 0 .65em;min-height:1.4em}
+#friendsPanel label,#friendList p{color:var(--aqua);font:1.04em/1.2 Sport;margin:.75em 0 .3em;letter-spacing:.02em}
+#friendsPanel input{width:100%;font-size:max(16px,1.05em);min-height:47px;margin:.2em 0}
+#friendList>div{padding:.22em 0}
+#friendList strong{flex:1;overflow-wrap:anywhere}
+#friendList button:first-of-type,#lessonNext{color:var(--deep);background:var(--gold)}
+#friendList button{font-size:1.03em;min-width:5.7em}
+#tutorial{width:min(1150px,94vw)}
+#lessonPage{font:1.25em/1 Sport;padding:.55em 1em;clip-path:var(--slice)}
+.lessonBody{display:grid;grid-template-columns:1.6fr 1fr;align-items:center;gap:2.4%;padding:1em 0}
+#lessonVideo{display:block;width:100%;aspect-ratio:2;background:var(--deep);border-bottom:3px solid var(--aqua)}
+.lessonBody p{margin:.55em 0;text-wrap:pretty}
+#lessonB{color:#bcd1ee}
+#lessonKeys{color:var(--aqua);font:1em Sport}
+#tutorial footer{justify-content:space-between;background:transparent;padding:0}
+#lessonProgress{width:32%;height:10px;accent-color:var(--aqua)}
+#lessonNext{min-width:7em;font-size:1.55em}
+@media (hover:none){#lessonKeys{display:none}}
+@media (orientation:landscape) and (max-height:500px){
+ #friendsPanel{width:min(710px,94vw);padding:8px 16px}
+ #friendsPanel label{margin:.15em 0}
+ #friendsPanel input{min-height:44px}
+ #friendNote{margin:.2em 0;min-height:1.28em}
+ #tutorial{font-size:clamp(13px,3.55dvh,17px);padding:9px 16px}
+ .lessonBody{padding:.65em 0;grid-template-columns:1.37fr 1fr}
+ #lessonVideo{max-height:calc(94dvh - 130px)}
+ #setup .accountSwitch button{padding-inline:.6em}
+}
+@media (orientation:portrait){
+ #menu.online #homeCircuit{width:100%;left:0}
+ /* Keep the whole wallet touchable. The second row pairs the crest and account. */
+ #menu #homeOnline{top:117em;left:calc(50% + 106em);width:257em;height:104em}
+ #menu #homeOnline span{font-size:34em}
+ #homeIdentity:not(:empty){
+  top:4.5em;left:calc(50% + 4.08em);width:9.88em;line-height:4;
+  background:var(--ink);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  clip-path:polygon(8% 0,100% 0,92% 100%,0 100%)
+ }
+ #menu.online #homeMissions{display:none}
+ .lessonBody{display:flex;flex-direction:column;gap:1em}
+ #tutorial{font-size:16px}
+}
+@media (max-width:500px){
+ #friendList button,.courtWindow header button{font-size:1em;padding:.52em .81em;min-width:0}
+ #friendList strong{font-size:.9em}
 }

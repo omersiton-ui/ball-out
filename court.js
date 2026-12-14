@@ -7,6 +7,42 @@ const sideColor=s=>s===1?azure:s===-1?red:gold
 const rgb=n=>'#'+(n&0xffffff).toString(16).padStart(6,'0')
 const textOf=(id,t)=>{const el=$(id);if(el.textContent!==t)el.textContent=t}
 const point=(a,z=0)=>project([a.x,a.y,a.z+z])
+const playLog=[]
+window.playEvent=(row,kind,hero,name,label,ally,age)=>{
+ if(row<0)playLog.length=0
+ else if(row<5)playLog[row]={kind,hero,name,label,ally,age}
+}
+function drawFeed(w,h){
+ const base=Math.min(h/720,w/1000),sum=playLog.reduce((n,e)=>n+(e.kind===4?75:55),0)
+ const scale=base*Math.min(1,315/Math.max(1,sum))
+ pen.save();pen.translate(w-272*scale,94*base);pen.scale(scale,scale)
+ for(const e of playLog){
+  const out=e.kind===4,height=out?71:51,cy=height/2,r=out?29:22,tint=e.ally?azure:'#ff9799'
+  const incoming=reduced.matches?1:unit(e.age*7)
+  pen.save();pen.globalAlpha=incoming*unit((4.2-e.age)*2.5);pen.translate(67*(1-incoming)**2,0)
+  const shape=(pts,color)=>{
+   pen.beginPath();pts.forEach(([x,y])=>pen.lineTo(x,y));pen.closePath();pen.fillStyle=color;pen.fill()
+  }
+  shape([[18,0],[258,0],[247,height],[7,height]],e.ally?'#143c63f0':'#5d2039f0')
+  shape([[251,0],[258,0],[247,height],[240,height]],tint)
+  ring([34,cy],r+2,tint,true);ring([34,cy],r,ink,true)
+  pen.save();pen.clip();if(avatars[e.hero])pen.drawImage(avatars[e.hero],34-r,cy-r,r*2,r*2);pen.restore()
+  pen.textAlign='center';pen.textBaseline='middle'
+  const write=(s,y,size,color)=>{pen.font=size+'px Sport';pen.fillStyle=color;pen.fillText(s,155,y,175)}
+  if(out){
+   write(e.ally?'ALLY ELIMINATED':'ENEMY ELIMINATED',13,17,tint);write(e.name,35,23,'#fff');write(e.label,56,18,gold)
+   pen.beginPath();pen.rect(0,0,reduced.matches?236:236*unit((e.age-.06)*5.8),70);pen.clip()
+   shape([[3,56],[72,29],[48,33],[95,20],[42,43],[54,40]],'#34051c')
+   shape([[3,54],[71,27],[48,31],[92,19],[42,40],[54,39]],'#ff293f')
+   shape([[13,62],[52,45],[47,50],[78,39]],'#ff645d')
+   pathLine([[12,49],[56,33]],'#ffb4a3',1.5)
+  }else{
+   write(e.name,15,22,'#fff');write(e.label,36,18,e.kind===3?'#78ffbc':e.kind===6?gold:tint)
+  }
+  pen.restore();pen.translate(0,height+4)
+ }
+ pen.restore()
+}
 function ring(p,r,color,fill=false,width=2){
  if(!p||r<=0)return
  pen.beginPath();pen.arc(p[0],p[1],r,0,Math.PI*2);pen.strokeStyle=pen.fillStyle=color;pen.lineWidth=width;fill?pen.fill():pen.stroke()
@@ -126,8 +162,8 @@ function personFx(a,h){
  if(a.emote>0)ribbon(["LET'S GO!",'NICE!','GOTCHA!','BOOM!','WELL PLAYED!','CATCH ME!','POOF!'][a.h],x,y-33*scale,24*scale,color)
  if(a.id===0&&round.mode===1)dashSignal(a,scale)
 }
-// Match.available flags follow actions as CATCH swaps between the two pads.
-const can={throw:1,catch:2,pickup:4,skill:8,dash:16,call:32,emote:64}
+// The primary pad throws or catches. The auxiliary pad drops or picks up.
+const can={throw:1,catch:2,pickup:4,skill:8,dash:16,call:32,emote:64,drop:128}
 const seconds=t=>(Math.ceil(t*10)/10).toFixed(1)
 let priorActions=null,gained=0,dashAt=-1,previousMoment=-1
 function trackActions(active){
@@ -184,7 +220,7 @@ function spinGauge(s){
  const stick=$('#stick')
  stick.classList.toggle('spin',s.charging)
  if(!s.charging){
-  if(stick.dataset.spin)$('#stick i').style.transform=''
+  if(stick.dataset.spin&&!stickTouch)$('#stick i').style.transform=''
   delete stick.dataset.spin
   return
  }
@@ -304,33 +340,33 @@ function overlay(){
   pen.restore()
   if(player.orb||player.out)pathLine([[x-radius*.72,y+radius*.72],[x+radius*.72,y-radius*.72]],player.out?'#aab0bd':red,h*.005)
  }
+ if(active)drawFeed(w,h)
  if(!s.charging&&wind){wind.stop();wind=null}
  const clock=Math.floor(s.left/60)+':'+String(Math.floor(s.left%60)).padStart(2,'0')
  const score=k.kind===7?'TARGETS   '+k.hits+' / '+k.tosses+'   '+Math.round(100*k.hits/Math.max(1,k.tosses))+'%':
   k.kind===5?(s.blue+s.red)+' STANDING   '+clock:s.blue+'     '+clock+'     '+s.red
  textOf('#score',k.mode===8?'':score)
  const sub=k.kind===4?cap(k.tag)+'   '+Math.ceil(20-k.now%20)+'s':k.kind===1&&k.chain?'OVERDRIVE   ×'+k.chain:k.kind===6?'SERIES   '+k.blue+' – '+k.red:''
- const note=s.charging?(cancel?'CANCEL':Math.round(a.power*100)+'%   '+(a.power>=1?'SUPER':s.curve?'CURVE':'POWER')):s.notice||k.ballHint||sub
+ const note=s.charging?(cancel?'CANCEL':Math.round(a.power*100)+'%   '+(a.power>=1?'SUPER':s.curve?'CURVE':'POWER')):s.notice||(s.ready&&s.held>=0?'DROP TO CATCH':k.ballHint||sub)
  textOf('#notice',k.mode===8?'':note);$('#notice').style.color=!s.charging&&s.notice?rgb(cue.warnings):note==='ROLL AWAY!'?red:gold
  if(!allowed)return
  const self=balls[2],main=a.orb?(self?.state===1?'THROW':'CALL'):s.held<0?'CATCH':s.charging?'AIM':'THROW'
  actionLabel('throw',main==='AIM'?'throw':main,main)
- actionLabel('pickup',s.held>=0?'catch':'pickup',s.held>=0?'CATCH':'PICK UP')
+ actionLabel('pickup',s.held>=0?'drop':'pickup',s.held>=0?'DROP':'PICK UP')
  actionLabel('skill',skills[a.move],cue.armed?'ARMED':skills[a.move])
  spinGauge(s)
  const catching=s.held<0&&!a.orb,green=s.ready&&(cue.actions&can.catch)
  stateOfPad('throw',a.orb?can.call:catching?can.catch:can.throw,catching?green?'#5aff9d':azure:gold,a.orb?cue.call:catching?cue.lock:0)
- stateOfPad('pickup',s.held>=0?can.catch:can.pickup,s.held>=0?green?'#5aff9d':azure:sideColor(k.pickSide),s.held>=0?cue.lock:0)
+ stateOfPad('pickup',s.held>=0?can.drop:can.pickup,s.held>=0?azure:sideColor(k.pickSide),0)
  stateOfPad('skill',can.skill,'#c8aaff',s.cd)
  stateOfPad('emote',can.emote,azure,cue.emote)
  $('#skill').classList.toggle('armed',cue.armed)
  $('#throw').classList.toggle('ready',!!green&&catching)
  $('#throw').classList.toggle('held',s.charging)
- $('#pickup').classList.toggle('ready',!!green&&s.held>=0)
  const pickup=$('#pickup'),tint=sideColor(k.pickSide)
  pickup.dataset.ball=s.held<0&&s.pick?k.pickHint:''
  pickup.style.setProperty('--pickup',tint)
  $('#throw').dataset.key=a.orb?'F':s.held<0?'C':'Space'
- $('#pickup').dataset.key=s.held>=0?'C':'E'
+ $('#pickup').dataset.key='E'
  if(s.charging&&origin)ribbon('CANCEL',origin.x,Math.min(h-20,origin.y+h*.19),h*.027,cancel?ink:'#fff',cancel?red:ink)
 }

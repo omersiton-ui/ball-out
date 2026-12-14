@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Ball Out &bull; Arcade Dodgeball</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#101431">
-<meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon192.png"><link rel="icon" href="logo.svg"><link rel="stylesheet" href="site.css?v=091"><link rel="stylesheet" href="court.css?v=091"><link rel="stylesheet" href="menu.css?v=091">
+<meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon192.png"><link rel="icon" href="logo.svg"><link rel="stylesheet" href="site.css?v=092"><link rel="stylesheet" href="court.css?v=092"><link rel="stylesheet" href="menu.css?v=092">
 <style>
 .actions{display:grid;grid-template-columns:1fr 1.15fr 1.55fr;width:min(100%,680px)}
 .actions .cta{display:grid;color:#101431;margin:0;border:0;place-items:center;width:100%;padding:0;min-height:clamp(48px,4.8vw,74px);font-size:clamp(16px,1.65vw,26px);clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
@@ -18,7 +18,7 @@
 <p>Get hit and you become the ball. If a teammate throws you and hits a rival, you’re back in play.</p>
 <div class="actions">
 <button class="cta" id="play">PLAY NOW</button>
-<a class="cta alt" href="Ball-Out.apk?v=091" download>ANDROID APK</a>
+<a class="cta alt" href="Ball-Out.apk?v=092" download>ANDROID APK</a>
 <a class="cta iphone" href="#install">INSTALL ON IPHONE</a>
 </div></div>
 <div class="select"><button class="prev" aria-label="Previous character">&#8249;</button><div><b class="name">KAI</b><small class="skill">SKIP</small></div><button class="next" aria-label="Next character">&#8250;</button></div></section>
@@ -31,8 +31,8 @@
 <dl class="shortcuts">
 <dt>W A S D</dt><dd>Move or roll</dd>
 <dt>Shift</dt><dd>Dash</dd>
-<dt>E</dt><dd>Pick up</dd>
-<dt>C</dt><dd>Catch, even with a ball</dd>
+<dt>E</dt><dd>Pick up or drop a ball</dd>
+<dt>C</dt><dd>Catch with empty hands</dd>
 <dt>Space</dt><dd>Hold to charge, release to throw</dd>
 <dt>Arrow keys</dt><dd>Aim while holding Space</dd>
 <dt>A / D</dt><dd>Curve left or right while charging</dd>
@@ -49,14 +49,15 @@
 <ol><li>Open this page in Safari and tap <b>Share</b>.</li><li>Choose <b>Add to Home Screen</b>. Turn on <b>Open as Web App</b> if you see it.</li><li>Tap <b>Add</b>. Launch Ball Out and turn your phone sideways.</li></ol></details>
 <details id="android"><summary>Android</summary>
 <p>Open the APK on your phone to install the playtest. For a local match, open Friends on both phones on the same Wi-Fi.</p>
-<a class="apk" href="Ball-Out.apk?v=091" download>Download Ball Out 0.9.1 for Android</a></details>
-<p class="fine">Play offline after the first download. Sign in to play friends, casual matches or ranked. Your online locker is shared with Android.</p>
+<a class="apk" href="Ball-Out.apk?v=092" download>Download Ball Out 0.9.2 for Android</a></details>
+<p class="fine">Play Practice matches after your first download. Sign in to play friends, casual matches or ranked. Your online locker is shared with Android.</p>
 </div></section></main>
 <section id="menu" hidden aria-label="Ball Out home">
  <div class="menuLayout">
   <button id="menuLogo" aria-label="Ball Out, back to the site" title="Back to the site">
    <img src="logo.svg" alt=""><span>BALL <em>OUT</em></span>
   </button>
+  <span id="homeIdentity"></span><button id="homeOnline"><span>GO ONLINE</span></button>
   <div class="menuMain" role="group" aria-label="Main menu">
    <button id="homePlay" data-room="match" class="menuCut"><span>PLAY</span></button>
    <button id="homeCharacters" data-room="characters" class="menuCut"><span>CHARACTERS</span></button>
@@ -80,10 +81,23 @@
  </div>
  <div id="courtStatus" role="status"></div>
 </section>
+<dialog id="friendsPanel" class="courtWindow" aria-labelledby="friendTitle">
+ <header><h2 id="friendTitle">FRIENDS</h2><button id="shareGame">SHARE LINK</button><button id="closeFriends">BACK</button></header>
+ <p id="friendNote" role="status"></p>
+ <label for="nameSearch">SEARCH BY USERNAME</label>
+ <input id="nameSearch" type="search" maxlength="12" placeholder="Player name" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+ <div id="friendList"></div>
+</dialog>
+<dialog id="tutorial" class="courtWindow" aria-labelledby="lessonName">
+ <header><strong id="lessonPage"></strong><button id="lessonSkip">SKIP</button></header>
+ <div class="lessonBody"><video id="lessonVideo" playsinline muted loop tabindex="0" role="button"></video>
+ <div><h2 id="lessonName"></h2><p id="lessonA"></p><p id="lessonB"></p><small id="lessonKeys"></small></div></div>
+ <footer><button id="lessonBack">BACK</button><progress id="lessonProgress" max="10" aria-label="Lessons"></progress><button id="lessonNext">NEXT</button></footer>
+</dialog>
 <section id="setup" hidden aria-label="Game room">
  <div class="gameBar">
   <button id="back" class="slice">BACK</button>
-  <div class="accountSwitch"><button id="soloMode" aria-pressed="true">OFFLINE</button><button id="liveMode">LIVE</button></div>
+  <div class="accountSwitch"><button id="soloMode" aria-pressed="true">PRACTICE</button><button id="liveMode">ONLINE</button></div>
   <div id="wallet">
    <button id="trophy" title="Trophies" aria-label="Trophies and leaderboard"></button>
    <button id="coin" title="Coins" aria-label="Coin shop"></button>
@@ -133,5 +147,5 @@
  <p>Turn your phone sideways to continue.</p><button>GO BACK</button>
 </form></dialog>
 <div id="rotate">Turn your phone sideways to play</div><div id="error" hidden></div>
-<script src="math.js"></script><script src="engine.js?v=091"></script><script src="shaders.js?v=091"></script><script src="render.js?v=091"></script>
-<script src="live.js?v=091"></script><script src="circuit.js?v=091"></script><script src="prize.js?v=091"></script><script src="controls.js?v=091"></script><script src="court.js?v=091"></script><script src="menu.js?v=091"></script><script src="app.js?v=091"></script></body></html>
+<script src="math.js"></script><script src="engine.js?v=092"></script><script src="shaders.js?v=092"></script><script src="render.js?v=092"></script>
+<script src="live.js?v=092"></script><script src="circuit.js?v=092"></script><script src="prize.js?v=092"></script><script src="controls.js?v=092"></script><script src="court.js?v=092"></script><script src="menu.js?v=092"></script><script src="social.js?v=092"></script><script src="app.js?v=092"></script></body></html>

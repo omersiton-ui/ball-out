@@ -89,14 +89,24 @@ function thumbPosition(x,y){
 function stickMove(e){
  const s=stickTouch
  s.lastX=e.clientX;s.lastY=e.clientY
- const [,,size]=pads[0],x=s.lastX-s.x,y=s.y-s.lastY
  if(origin?.winding||keys.has('Space')&&status.held>=0){
-  cmd(12,x*scale720()/size)
+  cmd(12,(s.lastX-(s.spinX??s.x))*scale720()/pads[0][2])
   return
  }
+ driveStick(s)
+}
+function driveStick(s){
+ const size=pads[0][2],x=s.lastX-s.x,y=s.y-s.lastY
  const n=Math.max(Math.hypot(x,y),42*size/scale720())
  $('#stick i').style.transform='translate('+px(x/n*$('#stick').offsetWidth*.31)+','+px(-y/n*$('#stick').offsetHeight*.31)+')'
  cmd(0,x/n,y/n)
+}
+function resumeStick(){
+ const s=stickTouch
+ if(!s)return
+ delete s.spinX
+ thumbPosition(s.x,s.y)
+ driveStick(s)
 }
 function thumbUp(){
  stickTouch=null;$('#stick i').style.transform=''
@@ -117,14 +127,17 @@ function lockThrow(){
  cmd(1)
  if(status.held<0||actors[0]?.orb)return
  if(stickTouch&&localStorage.stick!=='fixed'){
-  const s=stickTouch;s.x=s.lastX;s.y=s.lastY;thumbPosition(s.x,s.y)
+  // Keep the run origin, even when the curve starts at a different spot.
+  const s=stickTouch;s.spinX=s.lastX;thumbPosition(s.spinX,s.lastY)
   $('#stick i').style.transform=''
  }
  cmd(0)
 }
 function endGrip(abort){
- if(origin?.winding)cmd(abort||cancel?4:3)
+ const shot=origin?.winding
+ if(shot)cmd(abort||cancel?4:3)
  origin=null;cancel=false;indicateAim()
+ if(shot)resumeStick()
 }
 function stopInputs(){
  keys.clear();swipeTouch=null
@@ -183,6 +196,7 @@ function touchMove(e){
  }
 }
 function touchEnd(e){
+ if(e.type==='lostpointercapture'&&e.target!==e.currentTarget&&e.currentTarget.hasPointerCapture(e.pointerId))return
  if(e.type==='pointerup')touchMove(e)
  const id=e.pointerId
  if(editingPointer?.id===id)editingPointer=null
@@ -208,6 +222,7 @@ const gameKeys=new Set(['KeyW','KeyA','KeyS','KeyD','Space','ArrowLeft','ArrowRi
 function keyStart(e){
  const k=e.code
  if(e.metaKey||e.ctrlKey||e.altKey||$('#question').open||$('#turn').open)return
+ if(panel.open||course.open)return
  if(view==='menu'&&k==='Escape'&&!e.repeat){leaveMenu();return}
  if(view==='setup'&&k==='Escape'&&!e.repeat&&$('#reward').hidden){$('#back').click();return}
  if(view==='end'&&paused&&['Escape','KeyP'].includes(k)&&!e.repeat){e.preventDefault();$('#again').click();return}
@@ -223,17 +238,17 @@ function keyStart(e){
  if(k==='Space'&&origin)return
  keys.add(k)
  if(k==='Space'){aimX=0;aimY=62;lockThrow()}
- if(k==='KeyX'){cmd(4);keys.delete('Space');origin=null;indicateAim()}
+ if(k==='KeyX'){cmd(4);keys.delete('Space');origin=null;cancel=false;indicateAim();resumeStick()}
  if(k==='KeyC')cmd(8)
  if(k==='KeyF')cmd(9)
  if(k.startsWith('Shift'))cmd(5)
- if(k==='KeyE'&&status.held<0)cmd(6)
+ if(k==='KeyE')cmd(6)
  if(k==='KeyQ')cmd(7)
  keyboard(.025)
 }
 function keyEnd(e){
  if(!keys.delete(e.code)||view!=='game')return
- e.preventDefault();if(e.code==='Space')cmd(3);keyboard()
+ e.preventDefault();if(e.code==='Space'){cmd(3);resumeStick()}keyboard()
 }
 function bindControls(){
  bindEditing();placePads()

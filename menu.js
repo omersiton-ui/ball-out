@@ -45,9 +45,10 @@ function showMenu(){
  running=paused=played=resultsOpen=false
  posePreview=null;roomEpoch++
  viewAs('menu')
- // Android's home uses the local locker. Live inventory stays in the Live room.
- if(live.active){switchAccount(false);paintCharacter(playerBook())}
- homeWallet();previewCourt()
+ hall.pending=false
+ refreshMenu();previewCourt();checkCourt()
+ if(localStorage.tutorialSeen!=='yes')teach()
+ else if(hall.link)queueMicrotask(()=>menuRoom('friends'))
  if(loaded)render(0)
  if(keyboardMenu)(lastButton?.isConnected?lastButton:$('#homePlay')).focus({preventScroll:true})
 }
@@ -77,16 +78,24 @@ function menuRoom(page,remember=true){
  unlock();fx(14)
  if(page==='bag'&&!playerBook().bags&&!playerBook().pending)page='missions'
  const friends=page==='friends'
+ if(page==='circuit'&&onlineHome()){hall.practice=true;refreshMenu();return}
+ if(page==='characters'&&onlineHome())page='kit'
+ if(page==='profile'&&onlineHome()&&!live.user){
+  page='match'
+  if(live.auth)googleLogin()
+ }
  entryPage=friends?'match':page
  if(remember)history.pushState({ballOut:'room',page},'','#court')
  if(page==='kit'){chosenSkill=-1;subtab='ability'}
  if(page==='missions')goalsMode='goals'
  if(page==='store')shopMode='shelf'
  if(friends){
+  hall.pending=true
   live.kind='private';live.group=live.group||roomKey()
   switchAccount(true)
  }
  showRoom(entryPage)
+ if(friends)socialReady()
  $('#sheet').scrollTop=0
  if(keyboardMenu&&!awardActive)$('#back').focus({preventScroll:true})
 }
@@ -142,6 +151,11 @@ function bindMenu(){
  document.addEventListener('pointerdown',()=>keyboardMenu=false,true)
  document.addEventListener('keydown',e=>{if(['Tab','Enter','Escape','Space'].includes(e.code))keyboardMenu=true},true)
  $('#play').onclick=openHome
+ $('#homeOnline').onclick=()=>{
+  hall.practice=false
+  if(hall.menuOnline)refreshMenu()
+  else{switchAccount(true);menuRoom('match')}
+ }
  $('#menuLogo').onclick=leaveMenu
  $('#homeCourt').onclick=()=>{
   unlock();fx(14)
@@ -160,7 +174,7 @@ function bindMenu(){
   framing=null
   if(vertical.matches&&view==='game'&&!editing&&!live.queue&&round.mode===1)pauseGame()
  })
- if(standalone()||location.hash==='#court'){
+ if(standalone()||location.hash==='#court'||hall.link){
   history.replaceState({ballOut:'menu',fromSite:history.state?.fromSite===true},'','#court')
   showMenu()
  }
