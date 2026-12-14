@@ -154,12 +154,12 @@ function overlay(){
 }
 function loop(t){
  const dt=Math.min(.09,(t-last)/1000);last=t
- if(loaded&&view!=='end'&&!document.hidden){
+ if(loaded&&view!=='end'&&!document.hidden&&(view!=='home'||scrollY<innerHeight)){
   if(view==='game'){
    stepTime+=dt*120;let steps=Math.floor(stepTime);stepTime-=steps;guide.length=0;balls.length=0
    frame(steps);music()
   }
-  render(dt)
+  render(view!=='game'&&reduced.matches?0:dt);$('#stage').classList.add('live')
   if(view==='game'){overlay();if(status.over)finish(false)}
   else pen.clearRect(0,0,effects.width,effects.height)
  }
@@ -167,5 +167,18 @@ function loop(t){
 }
 hero=Number(localStorage.hero??1);court=Number(localStorage.court??0);choose(0)
 $('#go').disabled=true
-initScene().then(()=>{$('#go').disabled=false;requestAnimationFrame(loop)}).catch(fail)
+const drills={
+ curve:['A curved throw','Hold Throw and drag to aim. Push the left stick sideways to curve the shot. Release to throw, or drag down to cancel.'],
+ shield:['A shield after a catch','Tap Catch just before the ball reaches you. Catch a fully charged throw before it hits anyone and your shield will bounce incoming shots away as you slide back.'],
+ roll:['A teammate rolling back across the court','When you become a ball, roll back to your side. Tap Call to signal a teammate. If they throw you and hit an opponent, you return to play.']
+}
+for(const button of all('[data-demo]'))button.onclick=()=>{
+ const key=button.dataset.demo
+ for(const other of all('[data-demo]'))other.setAttribute('aria-pressed',String(other===button))
+ $('#lesson').textContent=drills[key][1];$('#example').src=key+'.png';$('#example').alt=drills[key][0]
+}
+if(/Android/.test(navigator.userAgent)){$('#ios').open=false;$('#android').open=true}
+$('.iphone').onclick=()=>{$('#ios').open=true}
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+initScene().then(()=>{$('#go').disabled=false;$('#go').textContent='START MATCH';requestAnimationFrame(loop)}).catch(fail)
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(console.warn)

@@ -6,20 +6,37 @@
 <div id="stage"><canvas id="scene"></canvas><canvas id="effects"></canvas></div>
 <header><a href="./" class="brand"><img src="logo.svg" alt="">BALL&nbsp;<em>OUT</em></a><nav><a href="#how">How to play</a><a href="#install">Install</a><button id="sound" aria-label="Sound">Sound off</button></nav></header>
 <main id="home">
-<section class="hero"><div class="copy"><div class="tag">3D ARCADE DODGEBALL</div><h1>BALL <em>OUT</em></h1>
-<p>Catch a rocket. Curve a throw. Get hit and become the ball that brings your team back.</p>
+<section class="hero"><div class="copy"><div class="tag">DODGEBALL &nbsp; / &nbsp; 1v1 TO 5v5</div><h1>BALL <em>OUT</em></h1>
+<p>Get hit and you become the ball. If a teammate throws you and hits a rival, you’re back in play.</p>
 <div class="actions"><button class="cta" id="play"><span class="playmark"></span> &nbsp; PLAY NOW</button><a class="cta alt" href="Ball-Out.apk" download>&#8595; &nbsp; ANDROID APK</a></div>
-<a class="iphone" href="#install">Playing on iPhone? Add to Home Screen &#8599;</a></div>
+<a class="iphone" href="#install">Install on iPhone &#8599;</a></div>
 <div class="select"><button class="prev" aria-label="Previous character">&#8249;</button><div><b class="name">KAI</b><small class="skill">SKIP</small></div><button class="next" aria-label="Next character">&#8250;</button></div></section>
-<section id="how"><h2>OWN THE <em>COURT</em></h2><div class="tips"><article><b>01 &nbsp; MOVE</b>Drag the left stick to dodge. Tap Pick Up near a loose ball. Dash to slip through a shot.</article><article><b>02 &nbsp; THROW</b>Hold Throw to charge. Drag to aim, bend with the left stick and release. Pull down to cancel.</article><article><b>03 &nbsp; CATCH</b>Tap Catch just before impact. A perfect catch against a fresh, fully charged throw activates your shield.</article></div>
-<p>On desktop, use WASD to move, Shift to dash, E to pick up and Q for your skill. Drag Throw with your mouse.</p></section>
-<section id="install"><h2>TAKE IT <em>WITH YOU</em></h2>
-<div class="tips"><article><b>iPHONE / iPAD</b>Open this page in Safari. Tap Share, then Add to Home Screen. Enable Open as Web App if shown and tap Add. Open Ball Out and turn your phone sideways.</article>
-<article><b>ANDROID</b>Download the playtest APK and open it on your phone. The Android build includes local Wi-Fi friend matches.<br><a href="Ball-Out.apk" download>Download Android v0.8.2 &#8595;</a></article>
-<article><b>WEB PLAY</b>Play solo against CPU opponents from 1v1 to 5v5. Load the game once online for offline play. The web edition has separate local settings.</article></div></section></main>
+<section id="how">
+<div class="manual"><h2>HOW TO <em>PLAY</em></h2>
+<div class="drills">
+<button aria-pressed="true" data-demo="curve">Bend a throw</button>
+<button aria-pressed="false" data-demo="shield">Catch a power shot</button>
+<button aria-pressed="false" data-demo="roll">Play as the ball</button>
+</div>
+<p id="lesson" aria-live="polite">Hold Throw and drag to aim. Push the left stick sideways to curve the shot. Release to throw, or drag down to cancel.</p>
+<details><summary>Movement and keyboard controls</summary>
+<p>Use the left stick to move. Tap Pick Up beside a loose ball. Dash to dodge a throw.</p>
+<p>On a keyboard, move with WASD, dash with Shift, pick up with E and use your skill with Q. Aim by dragging Throw with your mouse.</p></details>
+</div>
+<figure><img loading="lazy" src="curve.png" alt="A curved throw in Ball Out" id="example"></figure>
+</section>
+<section id="install"><img class="appicon" alt="" src="icon192.png">
+<div><h2>INSTALL <em>BALL OUT</em></h2>
+<details id="ios" open><summary>iPhone and iPad</summary>
+<ol><li>Open this page in Safari and tap <b>Share</b>.</li><li>Choose <b>Add to Home Screen</b>. Turn on <b>Open as Web App</b> if you see it.</li><li>Tap <b>Add</b>. Launch Ball Out and turn your phone sideways.</li></ol></details>
+<details id="android"><summary>Android</summary>
+<p>Open the APK on your phone to install the playtest. For a local match, open Friends on both phones on the same Wi-Fi.</p>
+<a class="apk" href="Ball-Out.apk" download>Download Ball Out 0.8.3 for Android &#8595;</a></details>
+<p class="fine">Web matches run against CPU players. Let the game finish loading online once to play offline.</p>
+</div></section></main>
 <section id="setup" hidden><div class="setupPanel"><button id="back">&#8249; BACK</button><h2>LINE <em>UP</em></h2><div class="picker"><button class="prev" aria-label="Previous hero">&#8249;</button><strong class="name">KAI</strong><button class="next" aria-label="Next hero">&#8250;</button></div><p id="move"></p>
 <label>COURT <select id="court"></select></label><label>TEAMS <select id="teams"></select></label><label>AIM <input type="range" id="gain" min="50" max="150" step="5"><output id="pct"></output></label>
-<button id="go" class="cta">START MATCH</button></div></section>
+<button id="go" class="cta" disabled>LOADING...</button></div></section>
 <section id="game" hidden><div id="score"></div><div id="notice"></div><button id="pause" aria-label="Pause">II</button>
 <div id="stick"><i></i></div><button id="dash">DASH</button><button id="skill"></button><button id="pickup">PICK UP</button><button id="throw">THROW</button><div id="count"></div></section>
 <section id="end" hidden><div><h2 id="result"></h2><div id="stats"></div><button id="again" class="cta">REMATCH</button> <button id="exit">LINE UP</button></div></section>
