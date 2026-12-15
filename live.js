@@ -13,7 +13,7 @@ const giveTime=ms=>new Promise(ok=>setTimeout(ok,ms))
 function loadSDK(part){
  return new Promise((resolve,reject)=>{
   const script=document.createElement('script')
-  script.src='firebase-'+part+'-compat.js?v=093'
+  script.src='firebase-'+part+'-compat.js?v=094'
   script.onload=resolve;script.onerror=reject
   document.head.append(script)
  })
@@ -31,9 +31,10 @@ function onlineNote(){
  if(live.referee?.version&&live.referee.version!==4)return 'Game update available. Reload this page.'
  if(!fresh())return 'Waiting for the referee. Practice is available.'
  if(live.busy||!live.account?.inventory)return 'Syncing your locker…'
- return live.account.name+'   /   Season '+live.account.season+'   /   '+live.account.tier
+ return live.account.name+'   /   Season '+live.account.season+'   /   '+(live.account.tier||rankFor(live.account.trophies).name||'Unranked')
 }
 function liveChanged(force=false){
+ if(hall.invites.length)queueMicrotask(showInvitation)
  if(view==='menu'){if(force)refreshMenu();return}
  if(!live.active||view!=='setup')return
  if(force&&(!document.activeElement?.matches('input,select')||!$('#login')&&document.activeElement?.id!=='group'&&document.activeElement?.id!=='nickname')&&!live.queue)openSheet(tab)
@@ -52,7 +53,7 @@ async function initLive(){
  if(live.app||live.loading)return
  live.loading=true;live.error=''
  try{
-  const config=await fetch('court-config.json?v=093',{cache:'no-store'}).then(r=>r.json())
+  const config=await fetch('court-config.json?v=094',{cache:'no-store'}).then(r=>r.json())
   if(!config.databaseURL)throw Error('Online is unavailable in this build.')
   if(!globalThis.firebase)await loadSDK('app')
   await Promise.all(['auth','database'].map(part=>firebase[part]?null:loadSDK(part)))
@@ -73,7 +74,7 @@ async function initLive(){
      const old=picks()
      live.referee=x
      const now=picks()
-     if(casualEvent&&casualEvent!==now.rotation&&casualEvent!==now.favorite&&!live.queue){
+     if(casualEvent&&casualEvent!==playground&&casualEvent!==now.rotation&&casualEvent!==now.favorite&&!live.queue){
       casualEvent=0
       if(view==='setup'&&live.active&&tab==='match')tip('Events changed. Choose a mode.')
      }
@@ -83,6 +84,7 @@ async function initLive(){
     watch('leaders',x=>{live.leaders=x?Object.values(x):[];if(tab==='leaders')liveChanged(true)})
     watch('accounts/'+user.uid,x=>{
      if(!x||generation!==live.generation)return
+     if(x.inventory94)x.inventory=x.inventory94
      if(x.inventory&&!restore(x.inventory,0,true)){live.error='Update the game to sync this locker.';liveChanged();return}
      const first=!live.account?.inventory,rev=live.account?.revision
      live.account=x
@@ -157,15 +159,20 @@ async function liveAction(command,item,person=hero){
   if(live.pending===job){live.pending=null;live.busy=false;liveChanged()}
  }
 }
-function leaveQueue(){
- const prev=live.queue
+function leaveQueue(forfeit=false){
+ const prev=live.queue,session=live.slot
  live.attempt++;live.queue=live.slot=null
  detach(live.playing)
  if(prev){
+  if(forfeit&&session){
+   // Explicit leave is bound to this authenticated seat. A tab going to
+   // sleep or transport failure must never write this marker.
+   if(!sendLobby('forfeit',{session,nonce:prev.nonce}))prev.feed.set({session,data:'TEVBVkUh'}).catch(()=>{})
+  }
   if(prev.socket)sendLobby("cancel")
-  clearInterval(prev.watchdog)
+  clearInterval(prev.watchdog);clearInterval(prev.inputTimer)
   for(const ref of [prev.wait,prev.feed]){
-   ref.remove().catch(()=>{})
+   if(!forfeit||!session||ref!==prev.feed)ref.remove().catch(()=>{})
    ref.onDisconnect().cancel().catch(()=>{})
   }
  }
@@ -188,10 +195,11 @@ async function findMatch(party=null){
  const person=hero,book=playerBook(),uid=live.user.uid
  const event=party?party.event:live.kind==='casual'?casualEvent:0
  const offered=picks()
- if(event&&!party&&(!offersEvents()||event!==offered.rotation&&event!==offered.favorite||team===1&&needsTeam(event))){
+ if(event&&!party&&(!offersEvents()||event!==offered.rotation&&event!==offered.favorite&&event!==playground||team===1&&needsTeam(event))){
   return tip('Select an available event or Classic.')
  }
  const nonce=randomKey(),wait=live.db.ref('queue/'+uid),feed=live.db.ref('feed/'+uid)
+ live.previousParty=party?.squad||''
  const search=live.queue={party,nonce,wait,feed,group,at:Date.now(),team,event,ranked,last:Date.now(),pending:0}
  live.error='';live.lastMatch=null;openSheet('match');music()
  const current=()=>live.queue===search

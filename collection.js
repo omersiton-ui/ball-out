@@ -1,0 +1,271 @@
+// The runway reuses the actual in-match geometry. Browsing a skin never mutates a save.
+let showcase=null
+const gallery=$('#gallery')
+function hideGallery(){
+ showcase=null;gallery.hidden=true;gallery.replaceChildren()
+ $('#setup').inert=false;document.body.classList.remove('runway')
+}
+function openGallery(draft=false){
+ const h=draft?fit.id:hero,looks=catalog('look',h).filter(r=>r[0]==='skin'),data=playerBook(h)
+ const on=Math.max(0,draft?fit.skin:data.skin)
+ showcase={draft,h,looks,on,index:on,gear:data.gear,back:false,showAll:false,shift:0,entered:0}
+ $('#setup').inert=true;document.body.classList.add('runway')
+ gallery.hidden=false;refreshGallery()
+ $('#gallery [data-ui=close]').focus({preventScroll:true})
+}
+function refreshGallery(){
+ const s=showcase,owned=s.looks.filter(r=>r[3])
+ s.options=s.showAll?s.looks:owned
+ if(!s.showAll&&!s.looks[s.index][3])s.index=s.on
+ const i=s.options.findIndex(r=>r[1]===s.index),n=s.options.length
+ s.slots=[s.options[(i+n-1)%n],s.options[i],s.options[(i+1)%n]]
+ const [,id,name,has,,,,tone]=s.slots[1]
+ const reason=id===9?'Complete all six Mastery goals.':'Check the Shop or open Sport Bags.'
+ gallery.style.setProperty('--dye',rgb(tone))
+ const neighbour=(row,way)=>'<button data-ui="'+way+'" class="sideModel" style="--edge:'+rgb(row[7])+'"><span>'+cap(row[2])+'</span></button>'
+ gallery.innerHTML='<div class="runwayBar"><button data-ui="close">BACK</button><strong>'+heroes[s.h]+'  /  SKINS</strong>'+
+   '<div><button data-ui="owned" aria-pressed="'+!s.showAll+'">OWNED '+owned.length+'</button><button data-ui="all" aria-pressed="'+s.showAll+'">ALL '+s.looks.length+'</button></div>'+
+   '<button data-ui="turn">'+(s.back?'FRONT':'BACK')+' VIEW</button></div><div class="hangar">'+
+   '<div class="rail">'+neighbour(s.slots[0],'prev')+'<h2 aria-live="polite">'+cap(name)+'</h2>'+neighbour(s.slots[2],'next')+'</div>'+
+   '<button class="turner" aria-label="Previous skin" data-ui="prev">‹</button><button class="turner" aria-label="Next skin" data-ui="next">›</button></div>'+
+   '<div class="samples">'+s.options.map(r=>'<button data-ui="pick" data-index="'+r[1]+'" aria-label="'+safe(r[2])+'" aria-pressed="'+(r[1]===id)+'"></button>').join('')+'</div>'+
+   (has?'<button class="wearNow" data-ui="equip">'+(s.draft?'SELECT':id===s.on?'EQUIPPED':'EQUIP')+'</button>':'<p class="lockedLook"><b>LOCKED</b>'+reason+'</p>')+
+   '<output role="status"></output>'
+}
+function turnGallery(d){
+ const s=showcase
+ if(!s||working)return
+ s.index=s.slots[1+d][1];s.back=false;s.entered=performance.now()
+ s.shift=reduced.matches?0:94*d;s.pointer=null
+ fx(14,1+d*.04);refreshGallery()
+}
+gallery.onclick=async e=>{
+ const el=e.target.closest('button'),s=showcase
+ if(!s||!el||working)return
+ const k=el.dataset.ui
+ if(k==='close')return hideGallery()
+ if(k==='turn')s.back=!s.back
+ if(k==='owned'||k==='all'){s.showAll=k==='all';s.back=false}
+ if(k==='pick'){s.index=+el.dataset.index;s.back=false}
+ if(k==='equip'){
+  if(!s.looks[s.index][3])return
+  if(s.draft){
+   fit.skin=s.index;hideGallery();openSheet('fit');return
+  }
+  el.disabled=true;el.textContent='SAVING'
+  const ok=await changeBook('skin',s.index,()=>{},s.h)
+  if(showcase!==s)return
+  if(ok){fx(15);hideGallery();openSheet('kit')}
+  else{refreshGallery();$('#gallery output').textContent='Could not save. Reconnect and try again.'}
+  return
+ }
+ s.shift=0;refreshGallery()
+}
+gallery.addEventListener('pointerdown',e=>{
+ const s=showcase
+ if(!s||working||!e.target.closest('.hangar')||s.pointer||e.button!==0)return
+ s.pointer={id:e.pointerId,x:e.clientX,y:e.clientY,side:e.target.closest('button')?.dataset.ui}
+ gallery.setPointerCapture(e.pointerId)
+})
+function dragAmount(e,t){return (e.clientX-t.x)/Math.min(innerHeight/720,innerWidth/1190)}
+gallery.addEventListener('pointermove',e=>{
+ const s=showcase
+ if(s?.pointer?.id===e.pointerId)s.shift=clamp(.68*dragAmount(e,s.pointer),-112,112)
+})
+for(const event of ['pointerup','pointercancel','lostpointercapture'])gallery.addEventListener(event,e=>{
+ const s=showcase,t=s?.pointer
+ if(t?.id!==e.pointerId)return
+ s.pointer=null;s.entered=performance.now()
+ if(event!=='pointerup')return
+ const dx=dragAmount(e,t),dy=Math.abs(e.clientY-t.y)
+ if(Math.abs(dx)>63&&Math.abs(e.clientX-t.x)>dy)turnGallery(dx<0?1:-1)
+ else if(t.side&&dy<innerHeight*.07)turnGallery(t.side==='next'?1:-1)
+})
+gallery.addEventListener('keydown',e=>{
+ if(e.repeat||!['Space','Enter'].includes(e.code))return
+ const side=e.target.dataset.ui
+ if(side==='prev'||side==='next'){e.preventDefault();turnGallery(side==='next'?1:-1)}
+})
+function showroomLights(tint,pattern){
+ gl.disable(gl.DEPTH_TEST);gl.useProgram(frameProgram);gl.bindVertexArray(null)
+ gl.uniform1f(framed.clock,reduced.matches?1:time*.43)
+ gl.uniform1i(framed.pattern,pattern)
+ gl.uniform3f(framed.edge,((tint>>16)&255)/515,((tint>>8)&255)/515,(tint&255)/515)
+ gl.drawArrays(gl.TRIANGLES,0,3)
+}
+// Android Stage.fitting uses an orthographic lens so the preview stays the same
+// size while switching heroes. The locker uses the normal court camera instead.
+function collectionActor(ratio,shop){
+ const data=gearPreview,h=data.h,t=frontTime*(h===3?14:h===4?22:18)%48,f=Math.floor(t)
+ let x
+ if(shop){
+  showroomLights(data.tint,1)
+  const half=Math.max(720,1190/ratio)/(data.showTrail?134:164),center=data.showTrail?.85:1.45
+  vp=M.ortho(M.create(),-half*ratio,half*ratio,-half,half,.1,60)
+  const eye=[0,-18,center]
+  M.multiply(vp,vp,M.lookAt(M.create(),eye,[0,0,center],[0,0,1]))
+  projection(eye);x=-half*ratio*.558
+ }else{
+  const eye=[0,-11.34,2.6],lens=49.5*deg
+  vp=M.perspective(M.create(),lens,ratio,.13,300)
+  M.multiply(vp,vp,M.lookAt(M.create(),eye,[0,-4.2,1.51],[0,0,1]))
+  backdrop(ratio,1.09/(7.14*Math.tan(lens/2)));projection(eye)
+  x=-6.69*Math.tan(lens/2)*ratio*.424
+  feet.fill(0);feet.set([x,-4.65,1,1])
+  gl.uniform2f(uniform.limits,court===5?16:12,12)
+  drawArena(0,true)
+ }
+ athlete({...data,x,y:-4.65,z:.016,yaw:.23+.16*Math.sin(time*.86),stride:0,
+   f:98+f,g:98+(f+1)%48,w:t-f,displayBall:true},true)
+}
+function renderGallery(ratio){
+ const s=showcase
+ showroomLights(s.slots[1][7],s.index>=10?s.index-2:1)
+ const half=Math.max(720,1190/ratio)/210
+ vp=M.ortho(M.create(),-half*ratio,half*ratio,-half,half,.1,60)
+ const eye=[0,-18,1.34]
+ M.multiply(vp,vp,M.lookAt(M.create(),eye,[0,0,1.34],[0,0,1]));projection(eye)
+ const t=frontTime*(s.h===3?14:s.h===4?22:18)%48,f=Math.floor(t)
+ const shift=s.shift*(s.pointer?1:(1-unit((performance.now()-s.entered)/210))**2)
+ $('.rail').style.setProperty('--offset',shift)
+ s.slots.forEach((row,i)=>{
+  const side=i-1,yaw=side?-.12*side:(s.back?Math.PI:0)-.11+.12*Math.sin(time*.86)+shift*.004
+  athlete({h:s.h,skin:row[1],gear:s.gear,x:(365*side+shift)/105,y:-4.65,z:side?.44:0,yaw,runwayScale:side?.68:1,
+    stride:0,f:98+f,g:98+(f+1)%48,w:t-f,displayBall:true},true)
+ })
+}
+
+
+// Same 188:207 animated window and player intro rig used for the lineup.
+let trialFrame=-1
+function identityActor(w,h){
+ const n=trialFrame>=0?trialFrame:bookData.frame,color=parseInt(frameTints[n].slice(1),16)
+ gl.disable(gl.DEPTH_TEST);gl.useProgram(frameProgram);gl.bindVertexArray(null)
+ gl.uniform1f(framed.clock,time);gl.uniform1i(framed.pattern,n)
+ gl.uniform3f(framed.edge,(color>>16)/255,((color>>8)&255)/255,(color&255)/255)
+ gl.drawArrays(gl.TRIANGLES,0,3)
+ const surface=$('#identityTrim')
+ if(surface){
+  const ctx=surface.getContext('2d')
+  ctx.clearRect(0,0,456,470);drawTrim(n,228,460,2,ctx)
+ }
+ const k=207/122,eye=[0,-18,0]
+ vp=M.ortho(M.create(),-k*w/h,k*w/h,-k,k,.1,60)
+ M.multiply(vp,vp,M.lookAt(M.create(),eye,[0,0,0],[0,0,1]))
+ projection(eye)
+ const t=57+40*(.5-.5*Math.cos(frontTime*1.7)),f=Math.floor(t)
+ athlete({...gearPreview,h:hero,x:0,y:0,z:.05-k,side:1,f,g:Math.min(f+1,97),w:t-f,stride:0,yaw:.12,intro:true},true)
+}
+const medalColors=['#71e8ff','#ff96ce','#ffcb4b','#77e9b9','#ff9062','#adacff','#ffe7ac','#ff75bd']
+function medalMark(won){
+ return '<svg viewBox="0 0 62 72" aria-hidden="true"><path fill="currentColor" d="M13 39h36l4 28-16-7-6 10-6-10-17 7Z"/>'+
+  '<circle cx="31" cy="28" r="23" fill="#101935" stroke="currentColor" stroke-width="4"/>'+
+  '<path fill="'+(won?'#ffda37':'currentColor')+'" d="m31 12 5 10 11 2-8 8 2 11-10-6-10 6 2-11-8-8 11-2Z"/>'+
+  (won?'<path fill="#fff" d="m54 0 2 5 6 2-6 2-2 5-2-5-5-2 5-2Z"/>':'')+'</svg>'
+}
+function trophyCase(b){
+ const medals=catalog('achievements'),total=medals.filter(r=>r[2]>=r[3]).length
+ return '<div class="caseTitle">TROPHY CASE <strong>'+total+' / 8 EARNED</strong></div><div class="medals">'+medals.map(([id,name,n,max])=>{
+  const earned=n>=max
+  return button('medal',id,'<span style="--ribbon:'+medalColors[id]+'">'+medalMark(earned)+'<b>'+safe(name)+'</b>'+
+    '<small>'+(earned?b.title===name?'Current title':'Earned':n+' / '+max)+'</small>'+tinyBar(n,max)+'</span>',earned)
+ }).join('')+'</div><p id="medalNote" role="status">Tap a medal to see its goal or wear its title.</p>'
+}
+function standingSheet(b){
+ const rank=rankFor(b.cups),[label,min,next,promotion]=catalog('climb',0,b.cups,false)[0]
+ const p=live.active?live.account:null
+ return '<div class="rankStats" style="--rank:'+rank.tint+'">'+rank.art+'<div><b>'+label+'</b>'+(p?'Season '+p.season:'Practice standings')+'</div></div>'+
+  '<div class="promotion">'+tinyBar(b.cups-min,next-min)+(next-b.cups)+' trophies to '+promotion+'</div>'+
+  '<div class="careerGrid">'+[['TROPHIES',b.cups],['SEASON BEST',b.best],['MATCHES',p?.matches??b.games],['WINS',p?.wins??b.wins],['CATCHES',b.catches],['HITS',b.hits],['FALLS',b.falls],['STREAK',b.streak]].map(([key,value])=>'<div><strong>'+value+'</strong>'+key+'</div>').join('')+'</div>'+
+  helper(p?.reward?safe(p.reward):'Win to climb. Every 1,000 trophies above 5,000 adds a Legend rank.')
+}
+function frameSheet(b,id){
+ const frames=catalog('look').filter(r=>r[0]==='frame')
+ const [,,,has,worn,cost,goal]=frames[id],missing=cost-b.coins
+ return '<div class="frames">'+frames.map(([,n,label,own,on,price,task])=>
+  button('previewFrame',n,'<span style="--frame:'+frameTints[n]+'">'+cap(label)+'<small>'+(on?'Equipped':own?'Owned':price?priceTag(price):safe(task))+'</small></span>',id===n)).join('')+'</div>'+
+  button('frame',id,worn?'EQUIPPED':has?'EQUIP':!cost?safe(goal):missing>0?'STILL NEEDED '+priceTag(missing):'BUY AND EQUIP '+priceTag(cost),false,worn||!has&&(!cost||missing>0),'primary')+
+  helper('Choose a frame to preview it on your player card.')
+}
+function profileSheet(b){
+ const p=live.active?live.account:null
+ const tabs=[['achievements','ACHIEVEMENTS'],['overview','STATS'],['frame','FRAMES'],['title','TITLES']]
+ if(!p)tabs.push(['rivals','RIVALS'])
+ const [favorite,rival,mate,banner]=catalog('rivals')[0]
+ if(!tabs.some(v=>v[0]===profileTab))profileTab='achievements'
+ if(profileTab!=='frame')trialFrame=-1
+ const id=trialFrame<0?b.frame:trialFrame
+ $('#stage').style.setProperty('--cardEdge',frameTints[id])
+ const left='<canvas id="identityTrim" aria-hidden="true" width="456" height="470"></canvas><div class="identity" style="--frame:'+frameTints[id]+';--banner:'+(p?'#101835':frameTints[banner])+'"><strong>'+heroes[hero]+' &nbsp; / &nbsp; LV '+b.level+'</strong>'+
+  '<div class="namePlate">'+button('editName',0,'<b>'+safe(p?.name||playerName())+'</b><span>EDIT</span>')+'</div>'+
+  '<b>'+safe(b.title)+'</b><strong>'+(p?.wins??b.wins)+' WINS &nbsp; / &nbsp; BEST STREAK '+b.record+'</strong>'+
+  (p?button('logout',0,'SIGN OUT'):button('banner',0,'CHANGE BANNER'))+'</div>'
+ const row='<div class="playerTabs">'+tabs.map(([key,label])=>button('profileTab',key,label,key===profileTab)).join('')+'</div>'
+ const body=profileTab==='overview'?standingSheet(b):profileTab==='achievements'?trophyCase(b):profileTab==='frame'?frameSheet(b,id):
+  profileTab==='title'?clothesList('title',catalog('look')):
+  heading('World','rivals')+helper('Favorite  '+safe(favorite)+' &nbsp; / &nbsp; Archenemy  '+safe(rival)+' &nbsp; / &nbsp; Best teammate  '+safe(mate))+
+  '<div class="rivals">'+catalog('courses').map(([n,,,,boss,,own])=>button('rival',n,boss,n===b.boss,false,own?'known':'')).join('')+'</div>'+helper('Beat a world boss to unlock that rival.')
+ return left+row+body
+}
+
+
+// Keep preview state separate from the party roster and the equipped match hero.
+let marketHero=0,marketIndex=3,shopToken=''
+const departments=[['shelf','DAILY DROPS'],['shop','ESSENTIALS'],['ability','ABILITIES']]
+function resetMarket(){browseMarket('shelf',hero)}
+function browseMarket(key,h){
+ shopMode=key;marketHero=h;marketIndex=key==='shelf'?3:key==='shop'?0:playerBook(h).move
+ shopToken=''
+}
+function offerings(){
+ return catalog('storeFront',marketHero,departments.findIndex(([k])=>k===shopMode)).map(
+  ([idx,name,type,id,cost,gems,owned,equipped,tint,detail,equip,free,caption,cmd,delay])=>({
+   idx,name,type,id,cost,gems,owned,equipped,tint:rgb(tint),detail,equip,free,caption,cmd,delay,
+   token:[marketHero,cmd,idx,cost,+owned,+free].join('-')
+  }))
+}
+function storeSheet(){
+ const h=marketHero,b=playerBook(h),items=offerings(),q=items[marketIndex]
+ const selecting=shopToken===q.token
+ const money=q.gems?b.gems:b.coins,exchange=q.type<=2,ability=q.type===6
+ const shortage=!q.owned&&!q.free&&q.cost>money
+ const heroName=heroes[h]
+ Object.assign(gearPreview,{h,skin:q.type===3||q.type===5?q.id:b.skin,gear:q.type===9?q.id:b.gear,trail:q.type===8?q.id:b.trail})
+ gearPreview.showTrail=q.type===8
+ gearPreview.tint=catalog('look',h).find(r=>r[0]==='skin'&&r[1]===gearPreview.skin)?.[7]??0x92cdff
+ const left='<div class="fittingRoom" style="--swatch:'+q.tint+';--player:'+colors[h]+'"><div>'+heroName+'<small>LV '+b.level+'</small></div>'+
+  (q.type===8?trailPreview(q.id):'')+'<strong>'+cap(q.name)+'</strong><div class="audition">'+heroes.map((name,n)=>
+  button('shopHero',n,'<span class="headshot" style="--tint:'+colors[n]+'" data-portrait="'+n+'"></span><span class="heroHandle">'+name+'</span>',h===n)).join('')+'</div></div>'
+ const tabs=selectors(departments,shopMode)
+ let summary
+ if(ability){
+  const ult=catalog('attributes',h)[0][0]
+  summary='<div class="moveRow">'+items.map(({id,equipped,name,tint})=>button('shopCard',id,'<i style="--ink:'+tint+'">'+symbol(name)+'</i>'+name,id===marketIndex,false,equipped?'wearing':'')).join('')+'</div>'+
+   '<div class="activeInfo" style="--swatch:'+q.tint+'"><strong>'+q.name+'</strong><div>'+safe(q.detail)+'</div><small>'+q.caption+' &nbsp; / &nbsp; '+q.delay+'</small></div>'+
+   '<p class="listingCopy">Equipped &nbsp; '+skills[b.move]+' &nbsp; / &nbsp; '+b.passive+' &nbsp; + &nbsp; '+ult+'</p>'
+ }else{
+  summary='<div class="offerings">'+items.map((p,i)=>button('shopCard',i,
+    '<span style="--swatch:'+p.tint+'">'+inventoryArt(p.type<=2?0:p.type,p.id,p.gems)+'<b>'+safe(p.name)+'</b>'+
+    '<small>'+(p.type<=2?'EXCHANGE':cap(p.caption))+'</small>'+(p.owned?'<strong>'+(p.equipped?'EQUIPPED':'OWNED')+'</strong>':priceTag(p.cost,p.gems))+'</span>',marketIndex===i)).join('')+'</div>'+
+    '<p class="listingCopy">'+safe(q.detail)+'</p>'
+ }
+ const action=q.equipped?'EQUIPPED':q.owned?'EQUIP FOR '+heroName:q.free?selecting?'CONFIRM FREE PICK':'USE FREE PICK':
+    (shortage?'STILL NEEDED':selecting?exchange?'CONFIRM EXCHANGE':'CONFIRM FOR '+heroName:
+    exchange?'EXCHANGE':ability?'UNLOCK AND EQUIP':'BUY FOR '+heroName)+' '+priceTag(shortage?q.cost-money:q.cost,q.gems)
+ const note=selecting?(exchange?q.detail:q.name+' for '+heroName+'.')+' Tap confirm to finish.':shortage?
+   q.gems?'Earn diamonds in bags and achievements.':'Earn coins in matches and bags.':ability?
+   'Abilities unlock separately for each hero.':shopMode==='shelf'?'New drops every day. Tap an item to try it on.':'Outfits and gear belong to the selected hero.'
+ return left+tabs+summary+button('buyItem',q.token,action,false,shortage||q.equipped,'primary')+helper(safe(note))
+}
+async function buyListing(token){
+ const q=offerings()[marketIndex],who=marketHero
+ if(!q||token!==q.token){shopToken='';openSheet();tip('Selection changed. Check the current price.');return}
+ if(q.equipped)return
+ if(!q.owned&&shopToken!==token){shopToken=token;return openSheet()}
+ shopToken=''
+ const ok=await changeBook(q.owned?q.equip:q.cmd,q.owned?q.id:q.idx,()=>{},who)
+ if(!ok||view!=='setup'||tab!=='store')return
+ openSheet()
+ if(!q.owned&&q.type>2&&q.type!==6){fx(15);showPurchased(q.type,q.id,q.name,q.equip,who)}
+ else {fx(14);tip(q.name+(q.type<=2?' added.':' equipped on '+heroes[who]+'.'))}
+}

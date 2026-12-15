@@ -102,11 +102,11 @@ async function unzip(){
  if(ok){await giveTime(235);showAward()}
  zipBusy=false
 }
-function showPurchased(type,idx,name,cmd){
- showAward([cmd,type,hero,idx,name,groups[type],true,1,0,1,'Added to your locker.'])
+function showPurchased(type,idx,name,cmd,who=hero){
+ showAward([cmd,type,who,idx,name,groups[type],true,1,0,1,'Added to your locker.'])
 }
 function trailPreview(id){
- return '<div class="trailSample" style="--trail:'+traces[id]+'"><i></i></div>'
+ return '<div class="trailSample strand'+id+'" style="--trail:'+(traces[id]||'#49e9ff')+'"><i></i>'+(id===7?'<b>✦</b><b>✦</b><b>✦</b>':'')+'</div>'
 }
 function statReceipt(h,id){
  const [,,count,limit]=catalog('stats',h)[id]
@@ -118,9 +118,10 @@ function showAward(info=catalog('award')[0]){
  const [cmd,type,h,id,name,family,equip,rarity,value,tier,caption]=info
  const wrap=$('#reward'),b=playerBook(h)
  const dress=[3,5,9,12].includes(type),power=type===6||type===7
- awardActive=info
+ awardActive=info;$('#inviteBanner').hidden=true
  document.body.classList.toggle('fitting',dress||power)
  if(dress||power)posePreview={h,skin:power||type===9?b.skin:type===12?6+id%3:id,gear:type===9?id:type===12?5+id:b.gear}
+ const remaining=cmd==='take'?b.bags:0
  const label=cmd==='take'?cap(bagNames[tier])+' SPORT BAG':cmd==='receipt'?'UNLOCKED':'PURCHASED'
  const badge=type===6?skills[id]:type===10?'trophy':skinIcon(type)
  const focus=(type===4?'<div class="previewBadge" style="border-color:'+frameTints[id]+'"><img src="logo.svg" alt=""></div>':
@@ -129,11 +130,13 @@ function showAward(info=catalog('award')[0]){
  const wearer=power?'<div class="rewardHero">'+heroes[h]+' <span>LV '+b.level+'</span></div>':''
  wrap.innerHTML=wearer+'<div class="revealPanel'+(power?' power':'')+'"><h2>'+label+'</h2><div class="revealCard"><b>'+cap(family)+'</b>'+
   (dress?'':focus)+'<strong>'+safe(cap(name))+'</strong><span>'+(type===7?'+0.4% PERMANENT':!power&&type>2&&type!==4&&type<10?heroes[h]:'')+'</span>'+
-  '<small>'+safe(caption)+'</small></div><div class="strip"><button id="collect">'+(type<3?'COLLECT':'CONTINUE')+'</button>'+
-  (equip?'<button id="wear" class="primary">EQUIP</button>':'')+'</div></div>'
+  '<small>'+safe(caption)+'</small></div><div class="strip'+(remaining?' multi':'')+'"><button id="collect">'+(type<3?'TAP TO COLLECT':'CONTINUE')+'</button>'+
+  (equip?'<button id="wear" class="primary">EQUIP</button>':'')+
+  (remaining?'<button id="another"><strong>'+remaining+'</strong>OPEN ANOTHER ONE</button>':'')+'</div></div>'
  $('#setup').inert=true
  $('#collect').onclick=()=>collectAward(false)
  if(equip)$('#wear').onclick=()=>collectAward(true)
+ if(remaining)$('#another').onclick=()=>collectAward(false,true)
  const buttons=wrap.querySelectorAll('button')
  buttons.forEach(x=>x.disabled=true)
  setTimeout(()=>{
@@ -164,7 +167,7 @@ function animateWallet(type,amount){
  }
  requestAnimationFrame(roll)
 }
-async function collectAward(equip){
+async function collectAward(equip,again=false){
  if(awarding||!awardActive)return
  awarding=true
  const [cmd,type,h,id,,,,,value]=awardActive
@@ -188,8 +191,10 @@ async function collectAward(equip){
   document.body.classList.remove('fitting');$('#setup').inert=false
   if(type===12&&equip){hero=h;if(hero===6)court=5}
   if(type===13){hero=h;if(hero===6)court=5;tab='kit';subtab='ability';chosenSkill=-1}
-  openSheet(tab);if(cmd==='receipt')showAward()
- }finally{awarding=false}
+  if(cmd==='take'&&again&&playerBook().bags>0)openSheet('bag')
+  else if(cmd==='take'&&tab==='bag'&&entryPage==='bag')backToMenu()
+  else{openSheet(tab);if(cmd==='receipt')showAward()}
+ }finally{awarding=false;queueMicrotask(showInvitation)}
 }
 function showOdds(){
  const d=$('#question')

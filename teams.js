@@ -34,6 +34,15 @@ const draft=(()=>{
  }
  function sync(){
   const p=modern()
+  if(p&&hall.expect&&!live.queue){
+   hall.expect=false;hall.friendsFromHome=false
+   if(playerDialog.open)playerDialog.close()
+   if(!live.active)switchAccount(true)
+   if(view==='menu')menuRoom('team')
+   else if(view==='end')showRoom('team')
+   else if(!shown())enter('')
+   if(self()?.ready&&!p.owner)hall.approved=p.id
+  }
   if(p&&panel.open&&tab!=='team'&&!p.owner)enter('')
   if(!shown()&&!(view==='setup'&&tab==='fit'&&fit?.back==='team')){
    if(p&&live.queue==null)send('leaveParty')
@@ -103,6 +112,8 @@ const draft=(()=>{
   if(!p?.owner)return notice('Only the host can change the match.')
   const {team,arena,event,versus}=p
   const q={team,arena,event,versus,...fields}
+  if(q.event===playground)q.arena=5
+  else if(q.arena===5)q.arena=0
   if(needsTeam(q.event))q.team=Math.max(2,q.team)
   if(q.versus)q.team=Math.max(q.team,p.members.length)
   if(q.team===team&&q.arena===arena&&q.event===event&&q.versus===versus)return
@@ -137,8 +148,8 @@ const draft=(()=>{
   let content
   if(screen==='setup'){
    content='<h3>MATCH SETUP</h3><div class="sizes">'+[1,2,3,4,5].map(n=>option('size',n,n+'v'+n,n===p.team)).join('')+'</div>'+
-    '<div>'+[0,...eventIds].map(id=>option('mode',id,cap(modes[id][1]),p.event===id)).join('')+'</div>'+
-    '<div>'+venues.map((v,id)=>option('court',id,cap(v),p.arena===id)).join('')+'</div>'+
+    '<div class="draftModes">'+[0,...eventIds,...(hall.edition>=94?[playground]:[])].map(id=>option('mode',id,cap(modes[id][1]),p.event===id)).join('')+'</div>'+
+    (p.event===playground?'<strong>SLIDE PARK   /   Climb stairs and ride slides</strong>':'<div class="draftCourts">'+venues.map((v,id)=>id===5?'':option('court',id,cap(v),p.arena===id)).join('')+'</div>')+
     '<p>'+safe(news||'Changing the rules resets guest readiness.')+'</p>'+action('close','DONE','class="gold"')
   }else if(screen==='leave'||screen==='remove'){
    const kick=screen==='remove'
@@ -175,12 +186,12 @@ const draft=(()=>{
    count<joined.length?'Waiting for '+(joined.length-count)+' more to get ready.':p.versus?'The first lobby picks the court. Bots fill open seats.':'Tap a player for their card. Bots fill empty seats.')
   const start=p.owner?{invite:'INVITE FRIENDS',balance:'SHUFFLE TEAMS',start:p.versus?'FIND OPPONENTS':'START MATCH',
     waiting:joined.length<2?'INVITE SENT':count+' / '+joined.length+' READY'}[next]:self()?.ready?'READY / UNDO':'READY'
-  const configuration='<b>'+p.team+'v'+p.team+'</b><strong>'+cap(modes[p.event][1])+'</strong><small>'+cap(venues[p.arena])+'</small>'
+  const configuration='<b>'+p.team+'v'+p.team+'</b><strong>'+cap(modes[p.event][1])+'</strong><small>'+(p.event===playground?'SLIDE PARK':cap(venues[p.arena]))+'</small>'
   const active=document.activeElement,prev=active?.dataset.party,val=active?.dataset.val
   root.innerHTML='<div class="draftBoard" '+(screen&&screen!=='swap'?'inert':'')+'><header>'+
     option('friends',0,'VS FRIENDS',!p.versus)+option('teams',1,'VS TEAMS',p.versus)+action('setup',configuration,'class="ruleSummary"')+
     '</header><main>'+column(p,0)+'<b>VS</b>'+column(p,1)+'</main>'+
-    '<p role="status">'+safe(tip)+'</p><footer>'+action('edit','EDIT HERO')+
+    '<p role="status">'+(p.code?action('copy','CODE  '+safe(p.code),'class="shareCode"'):'')+safe(tip)+'</p><footer>'+action('edit','EDIT HERO')+
     (p.owner?action('setup','MATCH SETUP','class="blue"')+(p.versus?action('invite','INVITE'):action('shuffle','SHUFFLE')):action('confirm','LEAVE LOBBY'))+
     action('ready',start,'class="'+(p.owner&&next==='waiting'?'waiting':!p.owner&&self()?.ready?'blue':'gold')+'"')+'</footer></div>'+overlay(p)
   mountPortraits(root)
@@ -194,6 +205,10 @@ const draft=(()=>{
   if(!el||live.busy||working||live.queue)return
   const key=el.dataset.party,n=Number(el.dataset.val)
   news='';fx(14)
+  if(key==='copy'){
+   navigator.clipboard?.writeText(p.code).then(()=>notice('Lobby code copied.')).catch(()=>notice('Lobby code: '+p.code))
+   return
+  }
   if(key==='leave')return leave()
   if(key==='retry'){entered=false;request();paint();return}
   if(!p)return

@@ -59,7 +59,7 @@ function editPads(){
   pad.style.removeProperty('--tint');pad.removeAttribute('aria-disabled')
   delete pad.dataset.wait;delete pad.dataset.spin
   pad.style.opacity='';pad.style.borderColor=''
-  delete pad.dataset.key
+  delete pad.dataset.key;pad.classList.remove("ultReady")
  }
  delete $('#pickup').dataset.ball
  $('#pickup').style.removeProperty('--pickup')
@@ -139,8 +139,10 @@ function endGrip(abort){
  origin=null;cancel=false;indicateAim()
  if(shot)resumeStick()
 }
+let abilityTouch=null
+function integratedMove(a){return a.move===0||a.move===5}
 function stopInputs(){
- keys.clear();swipeTouch=null
+ keys.clear();swipeTouch=null;abilityTouch=null
  if(origin)endGrip(true)
  cmd(4);thumbUp()
  wind?.stop();wind=null
@@ -159,7 +161,15 @@ function touchStart(e){
  }
  if(view!=='game'||!running||paused||round.mode!==1||actors[0].out)return
  if(el&&pad<0||e.target.closest('#spectator,#transport,#tuneTools'))return
- if(pad===3){cmd(7);return}
+ if(pad===3){
+  if(abilityTouch)return
+  if(!(cue.actions&can.ult))cmd(7)
+  else{
+   abilityTouch={id,x:e.clientX,y:e.clientY,threshold:padGeometry()[3].r*.68,pull:0,tap:true}
+   $('#game').setPointerCapture(id)
+  }
+  return
+ }
  if(pad===2){cmd(6);return}
  const x=e.clientX,y=e.clientY
  if(pad===1){
@@ -177,6 +187,11 @@ function touchStart(e){
 }
 function touchMove(e){
  const id=e.pointerId,x=e.clientX,y=e.clientY
+ if(abilityTouch?.id===id){
+  const t=abilityTouch,up=t.y-y,side=Math.abs(t.x-x)
+  t.pull=up>side*.75?unit(up/t.threshold):0;t.tap=Math.hypot(side,up)<t.threshold
+  return
+ }
  if(editingPointer?.id===id){
   const a=pads[activePad];a[0]=unit((x+editingPointer.dx)/innerWidth);a[1]=unit((y+editingPointer.dy)/innerHeight);placePads();return
  }
@@ -199,6 +214,13 @@ function touchEnd(e){
  if(e.type==='lostpointercapture'&&e.target!==e.currentTarget&&e.currentTarget.hasPointerCapture(e.pointerId))return
  if(e.type==='pointerup')touchMove(e)
  const id=e.pointerId
+ if(abilityTouch?.id===id){
+  const t=abilityTouch;abilityTouch=null
+  if(e.type==='pointerup'){
+   if(t.pull>=1||t.tap&&integratedMove(actors[0]))cmd(13)
+   else if(t.tap)cmd(7)
+  }
+ }
  if(editingPointer?.id===id)editingPointer=null
  if(origin?.id===id)endGrip(e.type!=='pointerup')
  if(stickTouch?.id===id)thumbUp()
@@ -218,11 +240,16 @@ function keyboard(dt=0){
   cmd(2,aimX,aimY)
  }
 }
-const gameKeys=new Set(['KeyW','KeyA','KeyS','KeyD','Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','ShiftLeft','ShiftRight','KeyC','KeyQ','KeyF','KeyX','KeyE','Escape','KeyP','Tab'])
+const gameKeys=new Set(['KeyW','KeyA','KeyS','KeyD','Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','ShiftLeft','ShiftRight','KeyC','KeyQ','KeyR','KeyF','KeyX','KeyE','Escape','KeyP','Tab'])
 function keyStart(e){
  const k=e.code
  if(e.metaKey||e.ctrlKey||e.altKey||$('#question').open||$('#turn').open)return
- if(panel.open||course.open)return
+ if(panel.open||course.open||playerDialog.open)return
+ if(showcase){
+  if(k==='Escape')hideGallery()
+  if(k==='ArrowLeft'||k==='ArrowRight')turnGallery(k==='ArrowLeft'?-1:1)
+  return
+ }
  if(view==='menu'&&k==='Escape'&&!e.repeat){leaveMenu();return}
  if(view==='setup'&&k==='Escape'&&!e.repeat&&$('#reward').hidden){$('#back').click();return}
  if(view==='end'&&paused&&['Escape','KeyP'].includes(k)&&!e.repeat){e.preventDefault();$('#again').click();return}
@@ -244,6 +271,7 @@ function keyStart(e){
  if(k.startsWith('Shift'))cmd(5)
  if(k==='KeyE')cmd(6)
  if(k==='KeyQ')cmd(7)
+ if(k==='KeyR')cmd(13)
  keyboard(.025)
 }
 function keyEnd(e){

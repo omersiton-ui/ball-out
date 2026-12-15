@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s),all=s=>document.querySelectorAll(s)
-const heroes=['ZOE','KAI','RIN','MAX','LUNA','LEO','FLUX'],skills=['CURVE','SKIP','DECOY','BOOST','PARRY','DASH','PHASE']
+const heroes=['ZOE','KAI','RIN','MAX','LUNA','LEO','FLUX'],skills=['CURVE','SLING','DECOY','BOOST','PARRY','DASH','SWITCH']
 const {mat4:M,vec4:V}=glMatrix
 const stage=$('#stage'),canvas=$('#scene'),gl=canvas.getContext('webgl2',{alpha:true,antialias:true})
 const actors=[],balls=[],guide=[],parts=heroes.map(()=>[]),spheres=[],courts=[]
@@ -29,7 +29,7 @@ function mesh(points,idx){
  return {vao,n:idx.length}
 }
 async function read(file,rig=false){
- const r=await fetch(file+'?v=093');if(!r.ok)throw Error(file)
+ const r=await fetch(file+'?v=094');if(!r.ok)throw Error(file)
  const b=await r.arrayBuffer(),v=new DataView(b);let offset=0
  function int(){let n=v.getUint32(offset,true);offset+=4;return n}
  function bytes(n){let p=offset;offset+=n;return b.slice(p,offset)}
@@ -49,16 +49,17 @@ async function read(file,rig=false){
  }
 }
 const avatars=[],wear=[],wrists=[],feet=new Float32Array(40),gearPreview={h:-1,skin:0,gear:0,trail:0}
-const frameTints=['#40e8ff','#ff9246','#d484ff','#ffdc4b','#73ff9e','#a1d8ff','#ff7652','#ffdd55']
+const frameTints=['#40e8ff','#ff9246','#d484ff','#ffdc4b','#73ff9e','#a1d8ff','#ff7652','#ffdd55','#9cfeff','#ff9854','#b9a2ff','#ff84ba']
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),unit=x=>clamp(x,0,1),smooth=x=>unit(x)**2*(3-2*unit(x))
 const mix=(a,b,q)=>a+(b-a)*q,deg=Math.PI/180
 const team=(h,side)=>h>=3&&side===1?1:h<3&&side===-1?2:0
 let round={},frameProgram,framed,posePreview=null,frontTime=0,camKey=''
 window.motion=(id,out,armor,move,held,outs,catches,shatter,sx,sy,sz,emote,skin,gear,trail,lean,turn,stride,across,plant,brake,lift,hitX,hitY,impact,captain,name,frame,echo,echoX,echoY,title,crest,fromX,fromY,honors,armorPulse,daze)=>
  Object.assign(actors[id],{out,armor,move,held,outs,catches,shatter,sx,sy,sz,emote,skin,gear,trail,lean,turn,stride,across,plant,brake,lift,hitX,hitY,impact,captain,name,frame,echo,echoX,echoY,title,crest,fromX,fromY,honors,armorPulse,daze})
-window.flight=(id,source,attack,chain,buddy,hot,flash,ability,signature,fall,ground)=>Object.assign(balls[id],{source,attack,chain,buddy,hot,flash,ability,signature,fall,ground})
-window.roundState=(mode,kind,stage,viewer,now,intro,go,twist,edge,barrier,fuse,chain,crowd,groan,mvp,lab,hits,tosses,blue,red,next,angle,cursor,paused,complete,tag,precision,extra,stars,finish,impact,strength,pickSide,pickHint,ballHint,canCall,holeX,gap)=>
- round={mode,kind,stage,viewer,now,intro,go,twist,edge,barrier,fuse,chain,crowd,groan,mvp,lab,hits,tosses,blue,red,next,angle,cursor,paused,complete,tag,precision,extra,stars,finish,impact,strength,pickSide,pickHint,ballHint,canCall,holeX,gap}
+window.ultimateState=(id,stacks,cost,armed,ward,caster,blitz,overclock,contact,cx,cy,cz)=>Object.assign(actors[id],{stacks,cost,armed,ward,caster,blitz,overclock,contact,cx,cy,cz})
+window.flight=(id,source,attack,chain,buddy,hot,flash,ability,signature,fall,ground,ultimate)=>Object.assign(balls[id],{source,attack,chain,buddy,hot,flash,ability,signature,fall,ground,ultimate})
+window.roundState=(mode,kind,stage,viewer,now,intro,go,twist,edge,barrier,fuse,chain,crowd,groan,mvp,lab,hits,tosses,blue,red,next,angle,cursor,paused,complete,tag,precision,extra,stars,finish,impact,strength,pickSide,pickHint,ballHint,canCall,holeX,gap,overtime)=>
+ round={mode,kind,stage,viewer,now,intro,go,twist,edge,barrier,fuse,chain,crowd,groan,mvp,lab,hits,tosses,blue,red,next,angle,cursor,paused,complete,tag,precision,extra,stars,finish,impact,strength,pickSide,pickHint,ballHint,canCall,holeX,gap,overtime}
 const ident=M.create(),tmp=M.create(),joint=M.create()
 function transform(x,y,z,a=0,k=1){
  const m=M.create();M.translate(m,m,[x,y,z]);M.rotateZ(m,m,a);M.scale(m,m,[k,k,k]);return m
@@ -77,7 +78,7 @@ function posePart(p,a){
 }
 function athlete(a,show=false,ghost=false){
  if(a.out||a.orb&&a.morph<=0)return
- let {x,y,z,yaw}=a,k=1,squash=1,pitch=0,tilt=0
+ let {x,y,z,yaw}=a,k=a.runwayScale||1,squash=1,pitch=0,tilt=0
  z+=.018*Math.sin(time*4.78+(a.id||0))
  if(!show){
   z+=a.lift+(a.stride||0)*(.024+.028*Math.cos(4*Math.PI*a.w/24+4*Math.PI*(a.f-146)/24))+.052*Math.max(a.plant,a.brake)
@@ -108,9 +109,12 @@ function athlete(a,show=false,ghost=false){
   if(p.face>0&&p.face!==face)continue
   posePart(p,a);M.multiply(tmp,root,joint)
   draw(p,tmp,ghost?6:2,side,ghost?unit(a.echo*2.2):0,p.kit?a.skin:0)
-  if(p.head&&wear[a.gear]&&!ghost)draw(wear[a.gear],tmp,2,side)
+  if(p.head&&!ghost){
+   if(wear[a.gear])draw(wear[a.gear],tmp,2,side)
+   if(a.skin>=10&&wear[a.skin+4])draw(wear[a.skin+4],tmp,2,side)
+  }
   if(!ghost&&p.palm){
-   if(show&&a.displayBall)draw(spheres[a.h],transform(tmp[12]-.085,tmp[13]+.068,tmp[14]+.596,(12+19*Math.sin(time*1.65))*deg,1.13),3,0,.2,a.signature?9:0)
+   if(show&&a.displayBall)draw(spheres[a.h],transform(tmp[12]-.085*k,tmp[13]+.068*k,tmp[14]+.596*k,(12+19*Math.sin(time*1.65))*deg,1.13*k),3,0,.2,a.signature?9:0)
    else if(!show&&a.held>=0)wrists[a.id]=[tmp[12]-.035*Math.cos(a.yaw),tmp[13]-.026*Math.sin(a.yaw),tmp[14]]
   }
  }
@@ -119,22 +123,27 @@ function project(pt){
  const p=V.transformMat4([], [...pt,1],vp)
  return p[3]>.1?[(p[0]/p[3]+1)*stage.clientWidth/2,(1-p[1]/p[3])*stage.clientHeight/2,p[3]]:null
 }
-function audience(crowd,groan){
+// The camera can be outside the playable half when following a back-line
+// throw, a rolling ball, or a replay. Cull the entire intervening stand.
+function standVisible(eye,axis,side,edge){
+ return !eye||eye[axis]*side<edge-.65
+}
+function audience(crowd,groan,eye){
  const n=court===5?42:34,w=court===5?16:12
  function show(x,y,z,angle,color,tilt){
   const d=vp[3]*x+vp[7]*y+vp[11]*z+vp[15]
-  if(d<(view==='menu'?10:2.6)||Math.abs(vp[0]*x+vp[4]*y+vp[8]*z+vp[12])>d+.9)return
+  if(d<(view==='menu'?10:4.4)||Math.abs(vp[0]*x+vp[4]*y+vp[8]*z+vp[12])>d+.9)return
   const root=transform(x,y,z,angle)
   if(tilt)M.rotateY(root,root,tilt)
   draw(fan,root,2,color)
  }
  for(let side of [-1,1]){
-  for(let row=0;row<2;row++)for(let j=-7;j<=7;j++){
+  if(standVisible(eye,1,side,n))for(let row=0;row<2;row++)for(let j=-7;j<=7;j++){
    const beat=time*5.2+j*.74+row*1.8+side,sad=(j+row+9)%2?groan:0
    const z=1.52+row*1.36+Math.abs(Math.sin(beat))*(.18+.57*crowd)*(1-sad)-.22*sad
    show(j*1.58+row*.56,side*(n+1.48+row*1.55),z,side===1?0:Math.PI,(j+row+9)%2,.18*Math.sin(beat))
   }
-  for(let i=-Math.floor(n/2.55);i<=Math.floor(n/2.55);i++){
+  if(standVisible(eye,0,side,w))for(let i=-Math.floor(n/2.55);i<=Math.floor(n/2.55);i++){
    const y=i*2.55
    if(court===5&&Math.abs(Math.abs(y)-16)<4)continue
    show(side*(w+1.6),y,1.54+(.24+.58*crowd)*Math.abs(Math.sin(time*5+i*.83))*(i%2?1-groan:1),-side*Math.PI/2,i%2?0:1)
@@ -173,7 +182,7 @@ function matchBall(b){
   z+=(.41+.4*Math.abs(Math.sin(Math.PI*u*1.8)))*(1-u);spin-=4.8*(1-u)**2
  }
  b.pin=b.state===1?[x,y,z]:null
- if(round.kind===meteorKind&&!b.buddy&&b.h===8){
+ if(round.kind===meteorKind&&!b.buddy&&b.h===8&&b.id<72){
   if(b.fall>0){
    const radius=.66+.61*b.fall,ring=transform(x,y,b.ground+.06)
    draw(ground,M.scale(ring,ring,[radius/12,radius/34,1]),10)
@@ -224,7 +233,7 @@ function lineup(width,height){
 function projection(eye){
  gl.enable(gl.DEPTH_TEST);gl.useProgram(program)
  gl.uniformMatrix4fv(uniform.vp,false,vp);gl.uniform3fv(uniform.eye,eye)
- gl.uniform1i(uniform.theme,court);gl.uniform1f(uniform.clock,round.now??time)
+ gl.uniform1i(uniform.theme,court);gl.uniform1f(uniform.clock,view==='game'?round.now??time:time)
  gl.uniform2f(uniform.limits,round.edge??12,round.barrier??12);gl.uniform1f(uniform.clearance,0)
  gl.uniform3f(uniform.badge,0,0,0)
 }
@@ -351,7 +360,7 @@ function drawArena(clearance,home=false){
   draw(gatePost,wallTransforms[court===5?42:34],7)
  }
  if(!home&&round.kind===gateKind)for(const goal of goalTransforms[court===5?42:34])draw(gatePost,goal,4)
- audience(home?0:round.crowd,home?0:round.groan)
+ audience(home?0:round.crowd,home?0:round.groan,home?null:cam?.eye)
 }
 const sideline=[17,-11,9.4]
 let framing=null
@@ -402,7 +411,12 @@ function render(dt){
   drawnWidth=width;drawnHeight=height
  }
  gl.viewport(0,0,width,height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
- if(view==='menu'){renderHome(ratio);return}
+ if(view==='setup'&&showcase){renderGallery(ratio);return}
+ if(view==='menu'||view==='setup'&&$('#setup').classList.contains('quick')&&!posePreview){renderHome(ratio);return}
+ if(view==='setup'&&!posePreview&&!awardActive){
+  if(tab==='profile'){identityActor(width,height);return}
+  if(tab==='store'||tab==='kit'){collectionActor(ratio,tab==='store');return}
+ }
  if(view!=='game'&&view!=='break'){previewActor(ratio);return}
  if(!actors.length)return
  if(round.mode===8&&status.countdown>2){lineup(width,height);return}

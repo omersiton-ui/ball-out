@@ -1,9 +1,9 @@
-const tutorialSteps=[["dodge", "GET MOVING", "Win by turning every rival into a ball. There\u2019s no need to eliminate them all.", "Move with the left stick or tilt. Swipe across open space on the right to dash. Watch the marks by your feet recharge.", "WASD to move   /   Shift to dash"], ["throw", "PICK UP & THROW", "Stand beside a ball and tap Pick Up. Blue is an ally. Red belongs to a rival.", "Hold Throw to charge and drag to aim. Release to fire or pull down to cancel. You cannot move, catch or dash while charging.", "E to pick up   /   Hold Space   /   Arrows to aim   /   X to cancel"], ["curve", "BEND A SHOT", "Aim first. While holding Throw, slide the left stick sideways to bend the ball around a defender.", "Lift your left thumb to straighten the shot. Keep it in place until you release Throw to keep the bend.", "Hold A or D while charging"], ["catch", "TIME THE CATCH", "Tap Catch as the ring turns green. Too early and you\u2019ll need to wait before trying again.", "Hands full? Tap Drop to leave the ball at your feet. Catch replaces Throw right away. Tap it to catch the incoming ball.", "E to drop   /   C or Space to catch"], ["super", "SUPER SHOT", "Full charge sends the ball through everyone in its path until somebody catches it.", "Catch before the first hit to slide back with a shield. It reflects shots into either team. Later catches stop the ball without the shield.", "C just before impact"], ["parry", "PICK YOUR POWER", "Tap your character before a match to change your hero, ability and skin. Each hero keeps their own passive.", "Use Parry just before impact, or arm a shot ability before charging. Curve and Dash enhance your usual controls automatically.", "Q to activate your ability"], ["push", "YOU\u2019RE THE BALL", "Getting hit turns you into a ball. Move across midfield to get back to your team.", "Roll into loose balls or other players in ball form to push them out of reach. They can push back.", "WASD to roll and push"], ["rescue", "GET BACK IN", "Tap Call to ask for a pickup. When a teammate holds you, tap Throw to request a launch.", "Steer a normal friendly throw with the left stick. Hit a rival to return to play. Super shots follow their original path.", "F to call   /   A and D to steer"], ["out", "STAY IN PLAY", "If a rival picks you up or catches you in flight, you\u2019re out until the match ends. A deflection alone won\u2019t eliminate you.", "Watch your teammates with the side arrows. The log shows hits, catches, revivals and who eliminated whom.", "Tab to switch teammates"], ["boost", "TAKE THE COURT", "Choose Play Online for casual, ranked or private games. Find a friend by username, invite them and start once they join.", "Use Practice at the bottom left for solo modes and the training court. Replay this tutorial anytime in Settings.", "Esc to pause   /   Settings to adjust controls"]];
+const tutorialSteps=[["dodge", "GET MOVING", "Win by turning every rival into a ball. There\u2019s no need to eliminate them all.", "Move with the left stick or tilt. Swipe across open space on the right to dash. Watch the marks by your feet recharge.", "WASD to move   /   Shift to dash"], ["throw", "PICK UP & THROW", "Stand beside a ball and tap Pick Up. Blue is an ally. Red belongs to a rival.", "Hold Throw to charge and drag to aim. Release to fire or pull down to cancel. You cannot move, catch or dash while charging.", "E to pick up   /   Hold Space   /   Arrows to aim   /   X to cancel"], ["curve", "BEND A SHOT", "Aim first. While holding Throw, slide the left stick sideways to bend the ball around a defender.", "Lift your left thumb to straighten the shot. Keep it in place until you release Throw to keep the bend.", "Hold A or D while charging"], ["catch", "TIME THE CATCH", "Tap Catch as the ring turns green. Too early and you\u2019ll need to wait before trying again.", "Hands full? Tap Drop to leave the ball at your feet. Catch replaces Throw right away. Tap it to catch the incoming ball.", "E to drop   /   C or Space to catch"], ["super", "SUPER SHOT", "Full charge sends the ball through everyone in its path until somebody catches it.", "Catch before the first hit to slide back with a shield. It reflects shots into either team. Later catches stop the ball without the shield.", "C just before impact"], ["parry", "PICK YOUR POWER", "Tap your character before a match to change your hero, ability and skin. Each hero keeps their own passive.", "Use Parry just before impact, or arm a shot ability before charging. Curve and Dash enhance your usual controls automatically.", "Q to activate your ability"], ["ultimate", "CHARGE YOUR ULT", "Each catch fills one slot above your head. When the bar turns gold, swipe up from your skill. With Dash or Curve, tap ULT.", "Luna shields each ally for one shot or 15 seconds. Hit Luna to break every shield.", "R to use your ultimate"], ["push", "YOU\u2019RE THE BALL", "Getting hit turns you into a ball. Move across midfield to get back to your team.", "Roll into loose balls or other players in ball form to push them out of reach. They can push back.", "WASD to roll and push"], ["rescue", "GET BACK IN", "Tap Call to ask for a pickup. When a teammate holds you, tap Throw to request a launch.", "Steer a normal friendly throw with the left stick. Hit a rival to return to play. Super shots follow their original path.", "F to call   /   A and D to steer"], ["out", "STAY IN PLAY", "If a rival picks you up or catches you in flight, you\u2019re out until the match ends. A deflection alone won\u2019t eliminate you.", "Watch your teammates with the side arrows. The log shows hits, catches, revivals and who eliminated whom.", "Tab to switch teammates"], ["extra", "OVERTIME", "After three minutes, teams tied on players standing, balls and eliminations get one extra minute.", "Shots fly 10% faster. The first hit or elimination wins. If neither team scores, it\u2019s a draw.", "Watch for the gold OT clock"], ["boost", "TAKE THE COURT", "Open Quick Play to compete online, create a lobby or join with a code. Use Friends to invite a teammate.", "Switch to Practice in Quick Play to train solo. Find abilities and outfits in Locker Room. Replay this guide in Settings.", "Esc to pause   /   Settings to adjust controls"]];
 // One lobby for the browser and Android. Only public player names reach this UI.
 const hall={
- socket:null,ready:false,blocked:false,retry:0,timer:null,squads:false,events:0,version:0,menuOnline:false,practice:false,
+ socket:null,ready:false,blocked:false,retry:0,expect:false,edition:0,timer:null,squads:false,events:0,version:0,menuOnline:false,practice:false,
  friends:[],requests:[],sent:[],invites:[],room:null,pending:false,friendsFromHome:false,legacy:null,approved:'',starting:'',
- hits:[],query:'',debounce:0,remove:'',note:'',lookup:false,
+ hits:[],query:'',debounce:0,note:'',lookup:false,
  link:location.hash.match(/^#friend=([A-Za-z0-9_-]{1,12})$/)?.[1]||''
 }
 const lobbyURL='wss://178.104.245.139/lobby'
@@ -16,7 +16,6 @@ function refreshMenu(){
  const net=onlineHome()
  if(net!==live.active){switchAccount(net);paintCharacter(playerBook())}
  $('#menu').classList.toggle('online',net)
- $('#homeTeam span').textContent=hall.room?.modern?'RETURN TO LOBBY':'TEAM LOBBY'
  $('#homeProfile small').textContent=net?(live.account?.name||'Sign in'):playerName()
  $('#homeLeague').setAttribute('aria-label',net?'Ranked leaderboard':'Practice leaderboard')
  $('#homeFriends span').textContent='FRIENDS'+(countInvites()?'  '+countInvites():hall.room?'  /  LOBBY':'')
@@ -29,7 +28,7 @@ async function checkCourt(force=false){
  if(view!=='menu'||checkingPulse||!force&&Date.now()-pulseAt<16000)return
  checkingPulse=true;pulseAt=Date.now()
  try{
-  const conf=await fetch('court-config.json?v=093',{cache:'no-store'}).then(r=>r.json())
+  const conf=await fetch('court-config.json?v=094',{cache:'no-store'}).then(r=>r.json())
   if(!conf.databaseURL)throw Error()
   const read=k=>fetch(conf.databaseURL.replace(/\/$/,'')+'/referee/'+k+'.json',{cache:'no-store'}).then(r=>r.json())
   const [version,last]=await Promise.all([read('version'),read('stamp')])
@@ -42,9 +41,10 @@ function stopSocial(){
  clearTimeout(hall.timer);clearTimeout(hall.debounce)
  hall.friendsFromHome=false
  if(panel.open)panel.close()
+ stopWatching();$('#inviteBanner').hidden=true
  const ws=hall.socket
  Object.assign(hall,{socket:null,ready:false,blocked:false,retry:0,squads:false,events:0,version:0,friends:[],requests:[],sent:[],invites:[],
-  room:null,legacy:null,approved:'',starting:'',hits:[],query:'',note:'',remove:''})
+  room:null,legacy:null,approved:'',starting:'',hits:[],query:'',note:''})
  ws?.close()
 }
 function sendLobby(type,data={}){
@@ -58,7 +58,7 @@ function connectLobby(){
  ws.onopen=async()=>{
   try{
    const token=await user.getIdToken()
-   if(hall.socket===ws&&user===live.user)ws.send(JSON.stringify({type:'hello',token,squads:1}))
+   if(hall.socket===ws&&user===live.user)ws.send(JSON.stringify({type:'hello',token,squads:1,edition:94}))
   }catch{ws.close()}
  }
  ws.onmessage=event=>{
@@ -69,6 +69,8 @@ function connectLobby(){
  }
  ws.onclose=e=>{
   if(ws!==hall.socket)return
+  hall.expect=false;$('#inviteBanner').hidden=true
+  if(follow.active)endViewing(false,'Viewing interrupted.')
   draft.disconnected();hall.ready=hall.squads=false;hall.socket=null;hall.room=null;hall.approved=hall.starting=''
   if(e.code===4002||e.code===4001&&e.reason!=='token expired')hall.blocked=true
   if(live.queue?.stream)live.queue.relay()
@@ -84,12 +86,24 @@ function onLobby(msg){
  switch(msg.type){
  case 'welcome':
   if(msg.version!==4){hall.blocked=true;hall.socket?.close();return}
-  hall.squads=msg.squads===1;hall.ready=true;hall.version=msg.social||1;hall.events=msg.events||0;hall.retry=0
+  hall.edition=msg.edition||0;hall.squads=msg.squads===1;hall.ready=true;hall.version=msg.social||1;hall.events=msg.events||0;hall.retry=0
   if(!hall.events)casualEvent=0
   liveChanged(true)
   sendLobby('friends')
   if(hall.query)searchNames()
   break
+ case 'watchStart':return startViewing(msg)
+ case 'watchFrame':
+  if(follow.active&&msg.nonce===follow.nonce){
+   follow.last=Date.now()
+   receive(atob(msg.data),aimGain(),false)
+  }
+  return
+ case 'watchEnd':
+  if(follow.nonce&&msg.nonce===follow.nonce)endViewing(false,msg.note)
+  return
+ case 'friendCard':return friendProfile(msg)
+ case 'nameResult':return nameResult(msg)
  case 'message':live.queue?.note?.(msg);return
  case 'seat':live.queue?.seat?.(msg);return
  case 'frame':
@@ -99,7 +113,14 @@ function onLobby(msg){
   if(live.queue?.socket)onlineLost(msg.note)
   else hall.note=msg.note
   break
- case 'note':hall.note=msg.note;draft.notice(msg.note);break
+ case 'note':
+  hall.note=msg.note
+  if(hall.expect||playerDialog.open){
+   hall.expect=false
+   if(playerDialog.open)playerNote(msg.note)
+   else if(view==='setup')tip(msg.note)
+  }
+  draft.notice(msg.note);break
  case 'suggestions':
   if(msg.query!==hall.query)return
   hall.lookup=false;hall.hits=msg.names;break
@@ -108,7 +129,7 @@ function onLobby(msg){
  case 'invite':hall.legacy=msg;break
  case 'party':
   if(msg.party?.id!==hall.room?.id)$('#friendList').scrollTop=0
-  hall.room=msg.party;hall.invites=msg.invites
+  hall.room=msg.party;hall.invites=msg.invites||[];showInvitation()
   draft.sync()
   if(!hall.room)hall.starting=hall.approved=''
   break
@@ -128,7 +149,7 @@ function socialReady(){
 function openFriends(){
  if(!liveLevel()||live.queue)return
  if(turn.open){hall.pending=true;return}
- hall.note=hall.query=hall.remove='';hall.hits=[];hall.lookup=false
+ hall.note=hall.query='';hall.hits=[];hall.lookup=false
  if(!panel.open)panel.showModal()
  $('#nameSearch').value=hall.link;hall.link=''
  connectLobby()
@@ -147,6 +168,10 @@ function inviteFriend(f){
   live.group=group;live.kind='private';hall.friendsFromHome=false;panel.close();openSheet('match');return
  }
  $('#nameSearch').value='';searchNames()
+ if(!hall.room&&hall.edition>=94){
+  hall.expect=sendLobby('quickInvite',{name:f.name,hero,team,arena:court,event:court===5?11:live.kind==='casual'?casualEvent:0})
+  return
+ }
  if(hall.squads&&(!hall.room||hall.room.modern))return draft.invite(f.name)
  sendLobby('offer',{name:f.name,team,arena:court})
 }
@@ -173,14 +198,15 @@ function homeFriends(online){
  for(const f of (recent.length?recent:hall.friends).slice(0,3)){
   const el=document.createElement('div')
   el.className='recent'
-  el.innerHTML='<strong>'+safe(f.name)+'</strong>'+rankFor(f.trophies??100).art
+  el.innerHTML='<button class="viewName"><strong>'+safe(f.name)+'</strong></button>'+rankFor(f.trophies??100).art
+  el.firstChild.onclick=()=>{menuRoom('friends');readFriend(f.name)}
   if(hall.ready&&f.online){
    const add=document.createElement('button')
-   add.innerHTML=addMark;add.setAttribute('aria-label','Invite '+f.name)
+   add.innerHTML=f.playing?watchIcon:addMark;add.setAttribute('aria-label',(f.playing?'Watch ':'Invite ')+f.name)
    add.onclick=()=>{
     if(view!=='menu'||!hall.menuOnline||!liveLevel())return
     lastButton=$('#homeFriends');menuRoom('friends')
-    if(panel.open)inviteFriend(f)
+    if(panel.open)f.playing?watchFriend(f.name):inviteFriend(f)
    }
    el.append(add)
   }else el.insertAdjacentHTML('beforeend','<small>OFFLINE</small>')
@@ -219,7 +245,8 @@ function renderFriends(){
   }],leave)
   else row('Waiting for '+p.host,leave)
  }else if(!hall.query&&hall.squads){
-  row('PLAY WITH FRIENDS',['TEAM LOBBY',()=>draft.invite('')])
+  row(hall.friends.length?hall.friends.filter(f=>f.online).length+' / '+hall.friends.length+' ONLINE':'PLAY WITH FRIENDS',
+   ['CREATE A LOBBY',()=>draft.invite('')]).className='friendSummary'
  }else if(!hall.query){
   const n=+localStorage.size||3
   row('PRIVATE MATCH',[n+'v'+n,()=>{localStorage.size=n%5+1;renderFriends()}],
@@ -232,16 +259,25 @@ function renderFriends(){
   const f=matchName(hall.friends,n),request=matchName(hall.requests,n),sent=matchName(hall.sent,n)
   if(f){
    const member=p?.modern&&p.members.find(x=>x.name===f.name)
-   if(member)return row(f.name+(member.joined?'   IN LOBBY':'   INVITED'))
-   if(hall.remove===f.name)return row('Remove '+f.name+'?',['REMOVE',()=>action('remove',f.name)],['KEEP',()=>{hall.remove='';renderFriends()}])
-   const el=row(f.name,['REMOVE',()=>{hall.remove=f.name;renderFriends()}])
-   const remove=el.lastElementChild
-   remove.insertAdjacentHTML('beforebegin',rankFor(f.trophies??100).art)
-   if(!f.online){remove.insertAdjacentHTML('beforebegin','<span class="offline">OFFLINE</span>');return}
+   if(member){
+    const el=row(f.name+(member.joined?'   IN LOBBY':'   INVITED'))
+    nameButton(el,f.name);return
+   }
+   const el=row(f.name)
+   nameButton(el,f.name)
+   el.insertAdjacentHTML('beforeend',rankFor(f.trophies??100).art)
+   const status=document.createElement('small')
+   status.textContent=f.playing?'IN MATCH':f.online?'ONLINE':'OFFLINE'
+   status.className='presence '+(f.playing?'watching':f.online?'here':'away')
+   el.append(status)
    const invite=document.createElement('button')
    invite.type='button';invite.className='plusInvite';invite.setAttribute('aria-label','Invite '+f.name);invite.innerHTML=addMark
-   invite.onclick=()=>{fx(14);inviteFriend(f)}
-   remove.before(invite)
+   if(f.playing){
+    invite.textContent='WATCH';invite.className='watchNow';invite.setAttribute('aria-label','Watch '+f.name)
+   }
+   if(!f.online&&!f.playing){invite.disabled=true;invite.setAttribute('aria-label',f.name+' is offline')}
+   invite.onclick=()=>{fx(14);if(f.playing)watchFriend(f.name);else inviteFriend(f)}
+   el.append(invite)
    return
   }
   if(request)return row(n,['ACCEPT',()=>action('accept',n)],['DECLINE',()=>action('decline',n)])
@@ -260,12 +296,15 @@ function renderFriends(){
   row(invite.host,['JOIN',()=>{
    if(hall.room)return friendMessage('Leave your current lobby first.')
    if(vertical.matches)return friendMessage('Turn your phone sideways to join.')
-   if(invite.modern)return sendLobby('joinParty',{id:invite.id,hero})
+   if(invite.modern)return acceptInvite(invite)
    hall.approved=invite.id;sendLobby('ready',{id:invite.id})
   }],['DECLINE',()=>sendLobby('leaveParty',{id:invite.id})])
  }
  for(const [group,names] of [['FRIEND REQUESTS',hall.requests],['MY FRIENDS',hall.friends.map(x=>x.name)],['REQUESTS SENT',hall.sent]]){
-  if(names.length){label(group);names.forEach(showName)}
+  if(names.length){
+   if(group!=='MY FRIENDS'||p||!hall.squads||hall.requests.length||hall.invites.length)label(group)
+   names.forEach(showName)
+  }
  }
  if(!hall.friends.length&&!hall.requests.length&&!hall.sent.length)label('Find your teammates by username or invite them with a link.')
 }
@@ -280,7 +319,7 @@ function startFriends(m){
 }
 function searchNames(){
  const term=hall.query=$('#nameSearch').value.trim().toLowerCase()
- hall.hits=[];hall.remove=hall.note='';hall.lookup=false;clearTimeout(hall.debounce)
+ hall.hits=[];hall.note='';hall.lookup=false;clearTimeout(hall.debounce)
  if(term){
   if(!/^[a-z0-9_-]{1,12}$/.test(term))return friendMessage('Use A-Z, 0-9, a hyphen or an underscore.')
   if(hall.version>=2&&hall.ready){
@@ -296,6 +335,8 @@ function searchNames(){
 $('#nameSearch').oninput=searchNames
 $('#closeFriends').onclick=()=>panel.close()
 panel.addEventListener('close',()=>{
+ if(follow.nonce&&!follow.active)stopWatching()
+ queueMicrotask(showInvitation)
  clearTimeout(hall.debounce)
  if(!hall.room?.modern){
   if(hall.approved)sendLobby('leaveParty',{id:hall.approved})
@@ -314,6 +355,149 @@ $('#shareGame').onclick=async()=>{
   else{await navigator.clipboard.writeText(url);friendMessage('Invite link copied.')}
  }catch(e){if(e.name!=='AbortError')friendMessage('Share your player name: '+name)}
 }
+// All commands below use the authenticated social socket. The observer
+// never gets a match session, a queue, or an input channel.
+const playerDialog=$('#playerPanel')
+const follow={nonce:'',active:false,finished:'',name:'',last:0,profile:'',prior:null}
+const watchIcon='<svg class="plus" viewBox="0 0 32 32" aria-hidden="true"><path fill="#101431" d="M6 2L29 16 6 30Z"/></svg>'
+function nameButton(row,name){
+ const b=document.createElement('button')
+ b.textContent=name;b.className='viewName';b.setAttribute('aria-label','View profile of '+name)
+ b.onclick=()=>readFriend(name)
+ row.firstElementChild.replaceWith(b)
+}
+function readFriend(name){
+ follow.profile=name
+ if(hall.edition<94||!sendLobby('friendProfile',{name}))friendMessage('Reconnect to see player profiles.')
+}
+function playerNote(note){
+ const el=playerDialog.querySelector('p[role="status"]')
+ if(el)el.textContent=note
+ const submit=playerDialog.querySelector('button[type="submit"]')
+ if(submit)submit.disabled=false
+}
+function showCard(title,body){
+ if(playerDialog.contains($('#inviteBanner')))document.body.appendChild($('#inviteBanner'))
+ playerDialog.innerHTML='<header><h2>'+safe(title)+'</h2><button type="button">BACK</button></header>'+body
+ playerDialog.querySelector('header button').onclick=()=>playerDialog.close()
+ if(!playerDialog.open)playerDialog.showModal()
+}
+function friendProfile(data){
+ if(!panel.open||!data.name||data.name!==follow.profile||live.queue)return
+ const games=+data.played||0,cups=+data.trophies||0
+ const achievements=catalog('achievements').filter((a,i)=>data.achievements&1<<i)
+ showCard(data.name,'<div class="publicRank"><i class="headshot" data-portrait="'+data.hero+'"></i><strong>'+heroes[data.hero]+'</strong>'+
+  rankFor(cups).art+'<b>'+safe(catalog('climb',0,cups,false)[0][0])+' &nbsp; '+cups+' trophies</b></div>'+
+  '<p>'+data.wins+' wins in '+games+' matches   /   '+data.hits+' hits   /   '+data.outs+' outs</p>'+
+  '<h3>ACHIEVEMENTS   '+achievements.length+' / 8</h3><p>'+(achievements.length?achievements.map(a=>safe(a[1])).join('   /   '):'No achievements yet')+'</p>'+
+  '<footer class="friendActions"><button id="removeFriend">REMOVE FRIEND</button>'+
+  (data.online?'<button id="profileAction">'+(data.playing?'WATCH MATCH':'INVITE TO LOBBY')+'</button>':'<small>OFFLINE</small>')+'</footer>')
+ mountPortraits(playerDialog)
+ $('#removeFriend').onclick=()=>{
+  $('.friendActions').innerHTML='<button id="keepFriend">KEEP FRIEND</button><button id="confirmRemoval">REMOVE '+safe(data.name)+'</button>'
+  $('#keepFriend').onclick=()=>friendProfile(data)
+  $('#confirmRemoval').onclick=()=>{
+   if(!sendLobby('remove',{name:data.name}))friendMessage('Reconnect to remove a friend.')
+   playerDialog.close()
+  }
+ }
+ if($('#profileAction'))$('#profileAction').onclick=()=>{
+  playerDialog.close()
+  if(data.playing)watchFriend(data.name)
+  else inviteFriend(data)
+ }
+}
+function playerEntry(join=false){
+ const name=live.active?live.account?.name:playerName()
+ showCard(join?'JOIN A LOBBY':'CHANGE NAME',
+  '<form><label>'+(join?'LOBBY CODE':'PLAYER NAME')+
+  '<input required maxlength="'+(join?6:12)+'" autocapitalize="'+(join?'characters':'none')+'" autocomplete="off" spellcheck="false" autocorrect="off" placeholder="'+(join?'Six characters':'Player name')+'" value="'+(join?'':safe(name||''))+'"></label>'+
+  '<p role="status">'+(join?'Enter the code from your friend’s lobby.':live.active?'Friends can find you by this name.':'Used in Practice on this device.')+'</p>'+
+  '<button type="submit">'+(join?'JOIN LOBBY':'SAVE NAME')+'</button></form>')
+ const input=playerDialog.querySelector('input')
+ input.focus();input.select()
+ const form=input.form
+ form.onsubmit=e=>{
+  e.preventDefault()
+  const value=input.value.trim(),code=value.toUpperCase()
+  if(join?(!/^[A-HJ-NP-Z2-9]{6}$/.test(code)||code==='PUBLIC'):!/^[a-zA-Z0-9_-]{1,12}$/.test(value))
+   return playerNote(join?'Use six characters. Skip I, O, 0 and 1.':'Use 1 to 12 letters, numbers, - or _.')
+  if(!live.active&&!join){localStorage.nick=value;playerDialog.close();openSheet('profile');return}
+  if(hall.edition<94||!hall.ready)return playerNote('Reconnect to the live lobby first.')
+  const submit=form.querySelector('button');submit.disabled=true
+  if(join)hall.expect=sendLobby('joinCode',{code,hero})
+  else sendLobby('rename',{name:value})
+  setTimeout(()=>{if(form.isConnected&&submit.disabled)playerNote('No reply. Check your connection.')},8000)
+ }
+}
+function nameResult(msg){
+ if(!msg.ok)return playerNote(msg.note)
+ if(live.account)live.account.name=msg.name
+ localStorage.nick=msg.name
+ if(playerDialog.open)playerDialog.close()
+ if(tab==='profile'&&view==='setup')openSheet('profile')
+ refreshMenu()
+}
+function showInvitation(){
+ const el=$('#inviteBanner'),i=hall.invites.find(x=>x.modern)
+ if(!i||hall.room||!hall.ready||!liveLevel()||live.queue||follow.active||!['menu','setup','end'].includes(view)||
+    turn.open||editing||zipBusy||awardActive||working||live.busy||paused||round?.next||$('#tutorial').open||$('#question').open){
+  el.hidden=true;return
+ }
+ const parent=playerDialog.open?playerDialog:panel.open?panel:document.body
+ if(parent!==el.parentNode)parent.prepend(el)
+ if(!el.hidden&&el.dataset.key===i.id)return
+ el.dataset.key=i.id;el.hidden=false
+ el.querySelector('strong').textContent=i.host+' invited you'
+ el.querySelector('small').textContent=i.team+'v'+i.team+'   /   '+(modes[i.event]?.[1]||venues[i.arena])
+ const [yes,no]=el.querySelectorAll('button')
+ yes.onclick=()=>acceptInvite(i)
+ no.onclick=()=>{el.hidden=true;sendLobby('leaveParty',{id:i.id})}
+ if(!reduced.matches)el.animate([{opacity:.2,translate:'0 -24px'},{opacity:1,translate:'0 0'}],{duration:180,easing:'ease-out'})
+ fx(14,.94)
+}
+function acceptInvite(i){
+ if(live.queue||follow.active||hall.room||working||live.busy||!hall.ready||view==='game')return
+ $('#inviteBanner').hidden=true
+ hall.expect=sendLobby('joinParty',{id:i.id,hero})
+}
+function watchFriend(name){
+ if(live.queue||!fresh()||!panel.open||hall.room)return friendMessage('Leave your lobby to watch a friend.')
+ const nonce=follow.nonce=randomKey()
+ follow.name=name;follow.finished=''
+ if(!sendLobby('watch',{name,nonce}))return stopWatching()
+ friendMessage('Connecting to '+name+'…')
+ setTimeout(()=>{if(nonce===follow.nonce&&!follow.active)endViewing(false,'Match unavailable.')},7000)
+}
+function stopWatching(){
+ if(follow.nonce)sendLobby('unwatch')
+ follow.active=false;follow.nonce=''
+ if(follow.prior){hero=follow.prior.hero;court=follow.prior.court;follow.prior=null}
+}
+async function startViewing(msg){
+ if(follow.nonce!==msg.nonce||!msg.nonce||!panel.open||view!=='setup'||live.queue)return
+ try{
+  const setup=receive(atob(msg.hello),aimGain(),msg.ranked)
+  if(setup<0||!watchMatch())throw Error('view')
+  follow.active=true;follow.last=Date.now();follow.prior={hero,court}
+  hall.friendsFromHome=false;panel.close()
+  await loadCourt(setup%100)
+  if(msg.nonce!==follow.nonce)return
+  court=setup%100;hero=Math.floor(setup/100)%10
+  enterGame()
+ }catch{endViewing(false,'Could not open this match.')}
+}
+function endViewing(finished=false,reason=''){
+ const active=follow.active
+ stopWatching()
+ if(finished){follow.finished=follow.name;return}
+ if(active){showRoom('match');openFriends()}
+ if(reason)friendMessage(reason)
+}
+for(const dialog of [playerDialog,turn,$('#question'),$('#tutorial')]){
+ dialog.addEventListener('close',()=>queueMicrotask(showInvitation))
+}
+
 async function googleLogin(){
  if(live.inflight||live.user||!live.auth)return
  live.inflight=true;live.error='Choose your Google account';liveChanged()
@@ -331,8 +515,8 @@ function teach(i=0){
  $('#lessonName').textContent=name
  $('#lessonA').textContent=a;$('#lessonB').textContent=b;$('#lessonKeys').textContent=keys
  const video=$('#lessonVideo')
- video.poster='lessons/'+file+'.webp?v=093'
- video.src='lessons/'+file+'.mp4?v=093'
+ video.poster='lessons/'+file+'.webp?v=094'
+ video.src='lessons/'+file+'.mp4?v=094'
  video.setAttribute('aria-label','Play or pause '+name)
  if(!reduced.matches)video.play().catch(()=>{})
  $('#lessonProgress').value=i+1

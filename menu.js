@@ -43,6 +43,7 @@ function previewCourt(){
  }).finally(()=>clearTimeout(slow))
 }
 function showMenu(){
+ follow.finished=''
  if(live.queue)leaveQueue()
  running=paused=played=resultsOpen=false
  posePreview=null;roomEpoch++;draft.reset()
@@ -85,14 +86,14 @@ function menuRoom(page,remember=true){
   hall.practice=false
   if(!live.active)switchAccount(true)
  }
- if(page==='profile')profileTab='overview'
+ if(page==='profile')profileTab='achievements'
  hall.friendsFromHome=friends
  roomTrail.length=0;allModes=false
  entryPage=friends?'match':page
  if(remember)history.pushState({ballOut:'room',page},'','#court')
- if(page==='kit'){chosenSkill=-1;subtab='look';lookMode='skin'}
+ if(page==='kit'){chosenSkill=-1;subtab='attributes';lookMode='skin'}
  if(page==='missions')goalsMode='goals'
- if(page==='store')shopMode='shelf'
+ if(page==='store')resetMarket()
  if(friends){
   hall.pending=true
   live.kind='casual';live.group=live.group||roomKey()
@@ -108,6 +109,7 @@ function backToMenu(){
  else showMenu()
 }
 function roomBack(){
+ if(showcase)return hideGallery()
  if(working||zipBusy||awardActive)return
  if(live.queue){leaveQueue();openSheet();music();return}
  if(live.active&&!liveLevel()&&tab==='match')return backToMenu()
@@ -126,7 +128,7 @@ function historyChanged(){
   return
  }
  // A phone back gesture must not discard a reward, active game or edited controls.
- if(view==='game'||view==='setup'&&(working||zipBusy||awardActive||live.queue||tab==='team'||allModes||tab!==entryPage&&!(live.active&&!liveLevel()&&tab==='match')||$('#question').open)){
+ if(view==='game'||view==='setup'&&(showcase||working||zipBusy||awardActive||live.queue||tab==='team'||allModes||tab!==entryPage&&!(live.active&&!liveLevel()&&tab==='match')||$('#question').open)){
   history.pushState({ballOut:'room',page:entryPage},'','#court')
   if($('#question').open)$('#question').close('cancel')
   else if(editing)leavePads(false)

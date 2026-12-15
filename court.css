@@ -243,6 +243,8 @@ body.fitting .power .revealCard{height:60dvh;width:min(39vw,65dvh)}
  white-space:nowrap;color:var(--pickup);font:2.8dvh/1 Sport;background:#0a1231ed;padding:.23em .55em
 }
 #game #throw.held:before{content:"";position:absolute;left:calc(50% - 4dvh);top:calc(50% - 4dvh);width:8dvh;height:8dvh;border:.55dvh solid #fff9;background:#0d1b405c;border-radius:100%;transform:translate(var(--aimX,0px),var(--aimY,0px))}
+#game #throw.held svg{display:none}
+#game #throw.held span{position:absolute;top:9%;font-size:3.12dvh;line-height:1}
 #game #throw.cancel{background:#ff7378}
 #game #stick i{height:38%;width:38%;pointer-events:none}
 #game #stick.active{border-color:var(--aqua)}
@@ -262,27 +264,51 @@ body.fitting .power .revealCard{height:60dvh;width:min(39vw,65dvh)}
 #game.tuning{background:#0d1738ed}
 #game.tuning .editing{outline:.64dvh solid var(--aqua);outline-offset:.7dvh}
 #end{background:#0a1230dd;font:calc(2.76 * var(--u)) Body}
-body[data-view=end] #stage{inset:9dvh auto auto 0;width:35%;height:77dvh;z-index:6;pointer-events:none}
-body[data-view=end]:has(#end.paused) #stage{visibility:hidden}
-#end.celebrate #outcome{z-index:9}
-body[data-view=end]:has(.celebrate) #stage{animation:statIn 3.1s both}
-#end #results{margin-left:30vw;width:61vw}
+body[data-view=end] #stage{inset:8dvh auto auto 0;width:31%;height:80dvh;z-index:6;pointer-events:none;visibility:hidden}
+#end.celebrate #outcome{z-index:9;padding-left:21vw}
+@media(prefers-reduced-motion:no-preference){
+ body[data-view=end]:has(.celebrate) #stage{animation:podiumOut 3.1s both}
+}
+@keyframes podiumOut{0%{visibility:visible;opacity:0;transform:translateY(8dvh)}15%,80%{visibility:visible;opacity:1;transform:none}94%,100%{visibility:hidden;opacity:0}}
+#end #results{width:94vw;margin:0}
 #end.paused #results{width:68%;margin:0}
 #end #result{font:2.75em/.98 Sport;letter-spacing:-.02em;color:var(--gold)}
 #end.loss #result{color:#ff7377}
 #roundInfo,#payout{margin:.4em 0;min-height:1.25em;font:1.14em Sport;color:var(--aqua)}
 #roundInfo label{width:85%;margin:1.2em auto;font-size:1.04em}
 #roundInfo select{width:70%;padding:.49em;background:#21335c}
-#stats{overflow:auto;max-height:calc(53 * var(--u));font-size:1em;margin:.55em 0}
-#stats table{width:100%;text-align:center;border-collapse:collapse;background:#111c3d}
-#stats td,#stats th{padding:.27em .64em;border-bottom:1px solid #30436a}
-#stats th{background:var(--gold);color:var(--rink);font:1em Sport}
-#stats td{font:1em/1.06 Body}
-#stats td:first-child,#stats th:first-child{text-align:left}
-#stats td strong{font:1.07em Sport;margin-right:.35em}
-#stats td small{font-size:.89em;color:#eef5ff}
+#end:not(.paused) #results{position:absolute;inset:0 var(--safe);width:auto}
+#end:not(.paused) #result{position:absolute;inset:8.7dvh 0 auto;font-size:6.25dvh}
+#end:not(.paused) #roundInfo{position:absolute;inset:16.5dvh 0 auto;font-size:2.68dvh;margin:0;color:var(--fg)}
+#end.series #result{top:1.5dvh}
+#end.series #roundInfo{top:9dvh;display:flex;align-items:center;justify-content:center;gap:2.1em}
+#end.series #roundInfo label{width:32vw;margin:0;display:flex;align-items:center;gap:.4em}
+#resultWallet{position:absolute;top:1.85dvh;right:0;display:flex;gap:.88vw}
+#resultWallet>span{display:flex;justify-content:space-between;align-items:center;gap:.3em;color:white;min-width:10.8vw;height:7dvh;padding:0 .68em;background:#1b2a51;font:3dvh/1 Sport;clip-path:var(--cut)}
+#resultWallet svg{width:4.4dvh;height:4.4dvh}
+#stats:empty{display:none}
+#stats{position:absolute;inset:21.5dvh 0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2vw;font-size:1em;margin:0}
+#stats table{width:100%;text-align:center;table-layout:fixed;border-collapse:separate;border-spacing:0 .6dvh;--team:var(--aqua)}
+#stats table+table{--team:#ff685f}
+#stats th{background:var(--team);color:var(--rink);font:1em/1 Sport;height:6.7dvh}
+#stats th:first-child{width:44%;font-size:1.22em;clip-path:polygon(.43em 0,100% 0,100% 100%,0 100%)}
+#stats th:last-child,#stats td:last-child{clip-path:polygon(0 0,100% 0,calc(100% - .39em) 100%,0 100%)}
+#stats td{font:1.32em/1 Sport;background:#1a294c;height:8.25dvh;color:var(--fg);padding:0}
+#stats tr.me td{background:#394362}
+#stats td:first-child{position:relative;padding-left:12%;font:1em/1 Body;background-image:linear-gradient(99deg,#0a1230 0 26%,transparent 26%)}
+#stats td strong{display:block;color:var(--team);font:1.09em/1 Sport;margin-bottom:.21em}
+#stats tr:is(.mvp,.me) td strong{color:var(--gold)}
+#stats td small{display:block;font-size:.88em;color:#eef5ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stats tr.mvp td:first-child:before{content:'★';position:absolute;left:1%;top:-.05em;color:var(--gold);z-index:1}
+#end:not(.paused) #payout{position:absolute;inset:75.2dvh 0 auto;min-height:5dvh;margin:0;color:var(--aqua);line-height:1.45}
+#end:not(.paused) #endButtons{position:absolute;inset:83.3dvh 0 auto;height:11.55dvh;align-items:center}
+#end:not(.paused) #endButtons>button{width:min(30%,48dvh);min-width:0;height:88%;padding:.22em;font-size:clamp(11px,min(2.05vw,3.55dvh),32px)}
+#end:not(.paused) #endButtons #again{height:100%;font-size:clamp(13px,min(2.7vw,4.35dvh),36px)}
+#end #endButtons>button[hidden]{display:none}
 #endButtons{display:flex;justify-content:center;gap:.45em}
-#end #endButtons>button{font-size:1.28em;padding:.57em .85em}
+#end #endButtons>button{font-size:clamp(13px,min(1.65vw,3.3dvh),29px);padding:.8em 1.2em;white-space:nowrap}
+#end #endButtons #backLobby{background:var(--aqua);color:var(--rink)}
+#game button#watchBar{position:absolute;bottom:max(4%,env(safe-area-inset-bottom));left:max(2.5%,env(safe-area-inset-left));width:auto;height:auto;min-height:44px;border:0;clip-path:polygon(4% 0,100% 0,96% 100%,0 100%);display:flex;flex-direction:row;align-items:center;justify-content:center;gap:.35em;padding:.32em .45em .32em 1.75em;border-radius:0;font:clamp(12px,3dvh,24px) Body;color:white;background:#09122c}
 #end #again{min-width:28%}
 #end #exit{background:#c1d3e8;color:var(--rink)}
 #payout{color:var(--gold)}
@@ -300,7 +326,7 @@ body[data-view=end]:has(.celebrate) #stage{animation:statIn 3.1s both}
  #setup *,#end *,#reward *,body[data-view=end] #stage{animation:none!important;transition:none!important}
 }
 
-#stats .statsPortrait{display:inline-block;position:static;vertical-align:middle;width:1.19em;height:1.19em;border-radius:50%;background:#27355d;box-shadow:0 0 0 1px currentColor;margin:0 .62em 0 .19em}
+#stats .statsPortrait{display:block;position:absolute;inset:50% auto auto 14%;transform:translate(-50%,-50%);width:min(7dvh,4.23vw);height:min(7dvh,4.23vw);border-radius:50%;background:#101735;box-shadow:0 0 0 .37dvh var(--trim)}
 #sheet[data-page=match]>label:not(:has(#group)) select{width:70%}
 #sheet[data-page=kit] .wide{padding-block:.32em}
 #setup button.primary:disabled{background:#324678;opacity:1;filter:none;color:#c8d9ee}
@@ -333,6 +359,19 @@ body[data-view=end]:has(.celebrate) #stage{animation:statIn 3.1s both}
 #game:not(.tuning)>:is(#throw,#pickup,#skill,#emote).waiting{
  background:#373737f5;color:#eee;border-color:#aaa;box-shadow:0 .5dvh #1414149c
 }
+#game:not(.tuning)>#skill.ultReady{outline:clamp(2px,.5vh,5px) solid var(--gold);outline-offset:2px}
+#score:empty{display:none}
+#score.teams{top:2.78dvh;width:52.5dvh;height:9.58dvh;display:grid;grid-template-columns:14dvh auto 14dvh;align-items:center;justify-items:stretch;padding:.8dvh 1.1dvh;text-align:center;background:#09122c;clip-path:polygon(4% 0,100% 0,96% 100%,0 100%)}
+#score.teams strong{height:100%;display:grid;place-content:center;font:5.5dvh/1 Sport;color:white;background:#156df5;clip-path:polygon(10% 0,100% 0,90% 100%,0 100%)}
+#score.teams strong:last-child{background:#ed3758}
+#score.teams span{display:grid;place-content:center}
+#score.teams b{font:5dvh/1 Sport;letter-spacing:.01em}
+#score.teams small{display:none;font:2.45dvh/1 Sport}
+#score.overtime,#score.urgent{color:var(--gold)}
+#score.overtime small{display:block}
+#score.overtime b{font-size:4.17dvh}
+#game button#watchBar span{max-width:32vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#game button#watchBar b{display:grid;place-items:center;align-self:stretch;padding:0 1.4em;margin-left:1.25em;min-height:7dvh;color:#0c1433;background:var(--gold);font:1.17em Sport;clip-path:polygon(10% 0,100% 0,90% 100%,0 100%)}
 #game:not(.tuning)>#throw.held,#game:not(.tuning)>#skill.armed{background:var(--gold);color:var(--rink);border-color:white}
 #game:not(.tuning)>#throw.held.cancel{background:#ff7378}
 #game:not(.tuning)>:is(#throw,#pickup).ready{background:#5aff9d;box-shadow:0 0 0 .66dvh #0d192f,0 0 0 1.2dvh #5aff9d}

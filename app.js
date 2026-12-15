@@ -19,7 +19,7 @@ function unlock(){
    buf.forEach((b,i)=>{const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=true;s.connect(g).connect(ctx.destination);g.gain.value=0;levels[i+1]=g.gain;s.start(when)})
    levels.forEach((g,i)=>g.setTargetAtTime(i===track?.32:0,ctx.currentTime,.08))
   }).catch(console.warn)
-  for(let i=0;i<63;i++)decode('fx'+i+'.wav?v=093').then(b=>samples[i]=b).catch(console.warn)
+  for(let i=0;i<64;i++)decode('fx'+i+'.wav?v=094').then(b=>samples[i]=b).catch(console.warn)
  }
  ctx.resume()
 }
@@ -84,10 +84,12 @@ window.fx=(id,pitch=1)=>{
 }
 let loadingCourt=false,lastPlayed=null,resultsOpen=false,playedAt=0
 function viewAs(next){
+ if(showcase&&next!=='setup')hideGallery()
  if(view==='game'&&next!=='game'&&!editing)stopInputs()
  if(view!==next)roomEpoch++
  if((view==='home')!==(next==='home'))landscapeLock(next!=='home')
  view=next;document.body.dataset.view=next
+ queueMicrotask(showInvitation)
  for(const id of ['menu','setup','game','end'])$('#'+id).hidden=id!==next
  orientationGate()
  if(next!=='home')clip.pause()
@@ -124,16 +126,44 @@ async function begin(tour=false){
   if(view==='setup'&&go?.isConnected&&go.disabled)openSheet()
  }
 }
+// Use one timeline for browser paint callbacks and the live seat timer. Long
+// frames no longer postpone every input until the next requestAnimationFrame.
+// A background tab resumes from current time without replaying held movement.
+function seatTick(q){
+ if(q!==live.queue||!live.slot)return
+ const now=performance.now()
+ if(document.hidden||view!=='game'||!running||editing){q.stepAt=now;return}
+ const due=Math.floor((now-q.stepAt)*.12)
+ if(due<1)return
+ const steps=Math.min(due,4)
+ q.stepAt+=due*(1000/120)
+ if(keys.size)keyboard(steps/120)
+ advanceSeat(steps)
+}
 function enterGame(){
+ follow.finished=''
  actors.length=balls.length=guide.length=tails.length=0;cam=null;stepTime=0
  paused=played=resultsOpen=false;running=true;posePreview=null
  $('#end').classList.remove('celebrate')
  frame(0);viewAs('game');placePads();last=performance.now()
+ const q=live.queue
+ if(q&&live.slot){
+  clearInterval(q.inputTimer)
+  q.stepAt=last
+  q.inputTimer=setInterval(()=>seatTick(q),8)
+ }
  render(0);overlay()
+}
+function reportBalances(){
+ const b=playerBook()
+ $('#resultWallet').innerHTML=[['trophy',b.cups],['coin',b.coins],['diamond',b.gems]].map(([id,n])=>
+  '<span>'+symbol(id)+'<b>'+n.toLocaleString('en-US')+'</b></span>').join('')
 }
 function showPayout(){
  if(view!=='end'||paused||round.next)return
  const payout=$('#payout')
+ reportBalances()
+ if(follow.finished){payout.textContent='WATCHED   /   '+follow.finished;return}
  const extras=(bags,gems)=>(bags?'    +'+bags+(bags===1?' BAG':' BAGS'):'')+(gems?'    +'+gems+(gems===1?' DIAMOND':' DIAMONDS'):'')
  if(live.active){
   const a=live.account
@@ -147,8 +177,10 @@ function showPayout(){
   '+'+b.earned+' COINS    '+(b.gain>=0?'+':'')+b.gain+' TROPHIES'+extras(b.bonus,b.gemsGained)+(b.streak>=2?'    '+b.streak+' STRAIGHT':'')
 }
 function showResults(rewatch=false){
+ const resultCourt=court
+ if(follow.active)endViewing(true)
  const wasOnline=!!live.queue
- if(wasOnline)leaveQueue()
+ if(wasOnline){leaveQueue();if($('#question').open)$('#question').close('cancel')}
  if(!paused&&!round.next&&!live.active&&!rewatch)saveLocal()
  const s=status,k=round
  running=false;resultsOpen=true;viewAs('end')
@@ -158,13 +190,15 @@ function showResults(rewatch=false){
  $('#end').classList.toggle('loss',s.won<0)
  $('#end').classList.toggle('paused',paused)
  $('#outcome strong').textContent=title
- $('#outcome small').textContent=cap(venues[court])+'   /   '+(k.kind===5?'SOLO':actors.length/2+'v'+actors.length/2)
+ $('#outcome small').textContent=cap(venues[resultCourt])+'   /   '+(k.kind===5?'SOLO':actors.length/2+'v'+actors.length/2)
  $('#result').textContent=title
- const more=k.stage>=0&&s.won>0&&k.stage<134
- $('#again').textContent=paused?'RESUME':k.next?'NEXT ROUND':more?'NEXT STAGE':wasOnline||live.active?'PLAY LIVE':'REMATCH'
- $('#exit').textContent=live.active?'LOBBY':k.stage>=0?'TOUR':'HOME'
- $('#best').hidden=$('#film').hidden=paused||k.next||!k.complete
- $('#payout').textContent=''
+ $('#again').textContent=paused?'RESUME':k.next?'NEXT ROUND':'PLAY AGAIN'
+ $('#again').hidden=!!follow.finished
+ $('#exit').textContent='RETURN TO MAIN MENU'
+ $('#backLobby').textContent=follow.finished?'RETURN TO FRIENDS':'RETURN TO LOBBY'
+ $('#backLobby').hidden=paused||k.next
+ $('#payout').textContent='';$('#resultWallet').replaceChildren()
+ $('#end').classList.toggle('series',!!k.next)
  $('#roundInfo').replaceChildren();$('#stats').replaceChildren()
  if(paused){$('#roundInfo').textContent='Swipe on the right to dash. On desktop press Shift.';return}
  if(k.next){
@@ -172,30 +206,44 @@ function showResults(rewatch=false){
   $('#roundStyle').value=playerBook().style
  }else{
   const star=actors[k.mvp]
-  $('#roundInfo').textContent='MVP   /   '+heroes[star.h]+'   '+star.name+'     /     '+cap(modes[k.kind][1])
+  const size=k.kind===5?'SOLO':actors.length/2+'v'+actors.length/2
+  $('#roundInfo').textContent=[cap(venues[resultCourt]),size,cap(modes[k.kind][1]),Math.ceil(k.now)+'s'].join('   /   ')
   posePreview={h:star.h,gear:star.gear,skin:star.skin,honors:star.honors,podium:true}
  }
- const table=document.createElement('table')
- table.innerHTML='<thead><tr><th>PLAYER</th><th>HITS</th><th>OUTS</th><th>FALLS</th><th>CATCH</th></tr></thead>'
- const body=table.createTBody()
- for(const a of actors){
-  const tr=body.insertRow()
-  tr.style.color=a.side>0&&(!k.kind||k.kind!==5||!a.id)?'#72faff':'#ff9c91'
-  tr.innerHTML='<td><strong>'+heroes[a.h]+'</strong> <small>'+safe(a.name)+'</small>'+(a.id===k.mvp&&!k.next?' <em>MVP</em>':'')+'</td>'+
-   [a.hits,a.outs,a.falls,a.catches].map(v=>'<td>'+v+'</td>').join('')
-  if(avatars[a.h]){
-   const head=document.createElement('canvas');head.width=head.height=96;head.className='statsPortrait';if(a.crest)head.style.boxShadow='0 0 0 2px '+crests[a.crest]
-   head.getContext('2d').drawImage(avatars[a.h],0,0)
-   tr.cells[0].prepend(head)
+ for(let side=0;side<2;side++){
+  const table=document.createElement('table')
+  const heading=k.kind===5?'PLAYERS':side?'RIVALS':follow.finished?'WATCHING':'YOUR TEAM'
+  table.innerHTML='<thead><tr><th>'+heading+'</th><th>HITS</th><th>OUTS</th><th>FALLS</th><th>CATCH</th></tr></thead>'
+  const body=table.createTBody(),size=actors.length/2
+  for(const a of actors.slice(side*size,(side+1)*size)){
+   const tr=body.insertRow(),mvp=a.id===k.mvp&&!k.next
+   tr.classList.toggle('me',a.id===0)
+   tr.classList.toggle('mvp',mvp)
+   tr.innerHTML='<td><strong>'+heroes[a.h]+(mvp?' &nbsp; MVP':'')+'</strong><small>'+safe(a.name)+'</small></td>'+
+    [a.hits,a.outs,a.falls,a.catches].map(v=>'<td>'+v+'</td>').join('')
+   if(avatars[a.h]){
+    const head=document.createElement('canvas');head.width=head.height=96;head.className='statsPortrait'
+    head.style.setProperty('--trim',mvp?'var(--gold)':crests[a.crest]||frameTints[a.frame]||'var(--aqua)')
+    head.getContext('2d').drawImage(avatars[a.h],0,0)
+    tr.cells[0].prepend(head)
+   }
   }
+  $('#stats').append(table)
  }
- $('#stats').append(table);showPayout()
+ showPayout()
  frontTime=0;playedAt=performance.now()
 }
 async function pauseGame(){
- if(view!=='game'||round.mode!==1||editing)return
+ if(view!=='game'||editing||round.mode!==1&&!(round.mode===8&&(live.queue||follow.active)))return
+ if(follow.active)return endViewing()
  if(live.queue){
-  if(await ask('LEAVE MATCH','Your team will keep playing. The referee will still count the result.','LEAVE')&&live.queue)showRoom()
+  const match=live.queue
+  if(await ask('LEAVE MATCH',match.ranked?'Leaving counts as a loss.':'Give up your seat and return home.','LEAVE MATCH')&&live.queue===match){
+   // Remove the active match before moving browser history. Otherwise a
+   // hardware Back guard would pause the released seat as if it were local.
+   leaveQueue(true);stopInputs();showMenu()
+   if(history.state?.ballOut==='room')history.back()
+  }
   return
  }
  stopInputs();paused=true;showResults()
@@ -207,31 +255,45 @@ function filmControl(n,q=0){
  if(n===0){actors.length=balls.length=guide.length=0;frame(0);showResults(true)}
 }
 function resultsEvents(){
- $('#best').onclick=()=>filmControl(1)
- $('#film').onclick=()=>filmControl(2)
- $('#exit').onclick=()=>live.active?showRoom():round.stage>=0?showRoom('tour'):backToMenu()
+ $('#watchBar').onclick=()=>endViewing()
+ $('#exit').onclick=()=>{follow.finished='';backToMenu()}
+ $('#backLobby').onclick=()=>postGame(false)
  $('#again').onclick=()=>{
   if(paused){paused=false;last=performance.now();running=true;resultsOpen=false;viewAs('game');return}
   if(round.next){
    operate('style',hero,+$('#roundStyle').value);saveLocal();nextRound();enterGame();return
   }
-  if(live.active){showRoom();return}
-  if(round.stage>=0){tourStage=Math.min(134,round.stage+Number(status.won>0));return begin(true)}
+  if(live.active)return postGame(true)
+  if(round.stage>=0){tourStage=round.stage;return begin(true)}
   begin()
  }
+}
+function postGame(again){
+ if(follow.finished){follow.finished='';showRoom();openFriends();return}
+ if(!live.active)return showRoom(round.stage>=0?'tour':'match')
+ showRoom()
+ if(live.previousParty&&hall.edition>=94){
+  hall.expect=true
+  if(!sendLobby('returnParty',{id:live.previousParty,hero,again})){hall.expect=false;tip('Reconnect to return to the lobby.')}
+ }else if(again)findMatch()
 }
 function loop(t){
  const dt=clamp((t-last)/1000,0,.1);last=t
  // Live rooms keep receiving authoritative time. Practice and replays wait for landscape.
  if(loaded&&!document.hidden&&(!turn.open||view==='game'&&live.queue)&&(view!=='home'||scrollY<innerHeight)){
   if(view==='game'&&running&&!editing){
-   if(keys.size)keyboard(dt)
-   stepTime+=dt*120;const steps=Math.floor(stepTime);stepTime-=steps
+   if(follow.active&&Date.now()-follow.last>12000){endViewing(false,'Viewing interrupted.');requestAnimationFrame(loop);return}
+   let steps=0
+   if(live.queue?.inputTimer!=null)seatTick(live.queue)
+   else{
+    if(keys.size)keyboard(dt)
+    stepTime+=dt*120;steps=Math.floor(stepTime);stepTime-=steps
+   }
    guide.length=balls.length=0
    frame(steps);music();render(dt);overlay()
    if(status.over||round.next)showResults()
   }else if(view==='end'){
-   if(!paused&&!round.next)render(reduced.matches?0:dt)
+   if(!paused&&!round.next&&!reduced.matches&&t-playedAt<3100)render(dt)
   }else if(!editing){
    render(reduced.matches?0:dt);$('#stage').classList.add('live')
   }else pen.clearRect(0,0,effects.width,effects.height)
@@ -246,6 +308,7 @@ function startRoom(){
  for(const n of [-1,1])$(n<0?'.select .prev':'.select .next').onclick=()=>choose(n)
  bindMenu()
  document.onvisibilitychange=()=>{
+  if(live.queue)live.queue.stepAt=performance.now()
   if(document.hidden){
    if(view==='game'&&!editing){
     stopInputs()
@@ -265,18 +328,20 @@ const drills={
  ['catch','Time a catch','Hands full? Tap Drop (E) first. Catch replaces Throw immediately. Tap Catch (C or Space) when the ring turns green. An early tap locks you out briefly.'],
  ['super','Catch a super shot','A fully charged shot pierces players. Catch it before its first hit to slide back behind a shield. During recoil, incoming shots bounce off and can hit either team, including your teammates. Later catches stop the ball without the shield.']],
  Abilities:[
- ['skip','Kai / Skip','With a ball in hand, tap Skip (Q) before charging. The shot gives the defender less time to catch.'],
+ ['skip','Kai / Sling','With a ball in hand, tap Sling (Q) before charging. Reach full power in half the time and throw a fast line drive.'],
  ['curve','Zoe / Curve','Curve adds extra reach on any character. Hold Throw (Space) and steer the left stick sideways (A or D). No skill button needed.'],
  ['decoy','Rin / Decoy','Tap Decoy (Q), charge and release. A second ball bends the opposite way to distract defenders. Only the real ball can hit.'],
  ['boost','Max / Boost','Tap Boost (Q) before throwing for a fast shot. Charge it all the way if you also want to pierce.'],
  ['parry','Luna / Parry','Tap Parry (Q) just before impact. Shots bounce off while the ring is active. Watch the cooldown before trying again.'],
  ['dash','Leo / Dash','Swipe across open space on the right or press Shift while moving. With Dash equipped, a ready dash travels farther and protects you briefly.'],
- ['phase','Flux / Phase','Choose Playground. Tap Phase (Q) before throwing to send the ball through cover. You still need to aim.']],
+ ['phase','Flux / Switch','Tap Switch (Q) before charging for an S-curve. Use the left stick to reverse its first bend. Cover still blocks the ball.'],
+ ['ultimate','Charge an ultimate','Each catch fills one slot above your head. At full charge swipe up from your ability or press R. With Curve or Dash, tap ULT. Luna reflects one shot per ally for 15 seconds. Hit Luna to break all shields.']],
  'Play as the ball':[
  ['roll','Roll and push','Roll with the left stick (WASD). Cross midfield to get home. Push loose balls and other players in ball form by rolling into them. They can push back. On your side, tap Call (F).'],
  ['push','Push another player','Roll into the back or side of a player in ball form. Keep pressing forward to move them away from a pickup. If they roll against you, the two pushes can cancel out.'],
  ['out','Escape a pickup','An opponent who picks you up or catches you in flight takes you out permanently. Roll away. If you are out, tap the sides of the spectator bar or press Tab.'],
- ['rescue','Get back in play','When a teammate carries you, tap Throw (F) to request a launch. On a normal allied throw, steer with the left stick or A and D. Center to stop steering. Hit a rival to turn back into a player.']]
+ ['rescue','Get back in play','When a teammate carries you, tap Throw (F) to request a launch. On a normal allied throw, steer with the left stick or A and D. Center to stop steering. Hit a rival to turn back into a player.'],
+ ['extra','Win in overtime','After three minutes, tied teams get one extra minute if standing players, balls and eliminations match. Shots fly 10% faster. The first hit or elimination wins. If nobody scores, the match ends in a draw.']]
 }
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const clip=$('#example')
@@ -285,7 +350,7 @@ function lesson(group,index){
  $('#lesson').textContent=copy
  all('.chapters button').forEach((el,i)=>el.setAttribute('aria-pressed',i===index))
  clip.setAttribute('aria-label',label)
- clip.src='lessons/'+file+'.mp4?v=093'
+ clip.src='lessons/'+file+'.mp4?v=094'
  clip.poster=file==='curve'?'curve.png':file==='super'?'shield.png':file==='roll'?'roll.png':''
  if(!reduced.matches&&view==='home'&&clip.getBoundingClientRect().top<innerHeight)clip.play().catch(()=>{})
 }

@@ -1,10 +1,14 @@
 // Court feedback is projected from the same coordinates used by collision detection.
 const effects=$('#effects'),pen=effects.getContext('2d')
-const traces=['','#7effcd','#ffa245','#ed66ff','#a5dcff','#ffff47']
+const traces=['','#7effcd','#ffa245','#ed66ff','#a5dcff','#ffff47','#5cffff','#ffb05c']
 const azure='#39edf6',red='#ff626b',gold='#ffda37',ink='#101633'
 const crests=['','#e19c6b','#e6edff',gold,'#5effe4','#50bdff','#bf85ff','#ff7bde','#ff8962','#ffed9d']
 const sideColor=s=>s===1?azure:s===-1?red:gold
 const rgb=n=>'#'+(n&0xffffff).toString(16).padStart(6,'0')
+function scoreText(label){
+ $('#score').classList.remove('teams','overtime','urgent')
+ textOf('#score',label)
+}
 const textOf=(id,t)=>{const el=$(id);if(el.textContent!==t)el.textContent=t}
 const point=(a,z=0)=>project([a.x,a.y,a.z+z])
 const playLog=[]
@@ -68,6 +72,56 @@ function arrowAt(pos,color,size){
  pathLine([[x-size,y-size*.35],[x,y+size*.25],[x+size,y-size*.35]],ink,size*.72)
  pathLine([[x-size,y-size*.35],[x,y+size*.25],[x+size,y-size*.35]],color,size*.42)
 }
+// Trim is shared with the profile. It stays outside the player's face and jersey.
+function drawTrim(id,x,y,scale,pen){
+ const pathLine=(points,color,w)=>{
+  pen.beginPath();points.forEach(([u,v],i)=>i?pen.lineTo(u,v):pen.moveTo(u,v))
+  pen.strokeStyle=color;pen.lineWidth=w;pen.stroke()
+ }
+ const ring=([u,v],r,color)=>{pen.beginPath();pen.arc(u,v,r,0,Math.PI*2);pen.fillStyle=color;pen.fill()}
+ const tint=frameTints[id]
+ pen.save();pen.translate(x,y);pen.scale(scale,scale)
+ for(const sign of [-1,1]){
+  pen.save();pen.scale(sign,1)
+  pathLine([[55,-206],[95,-206],[95,-165]],tint,7)
+  pathLine([[76,-207],[96,-207],[96,-188]],'#fff',3)
+  if(id===8){
+   pathLine([[104,-165],[84,-124],[102,-130],[88,-90]],'#4765ff',9)
+   pathLine([[101,-167],[82,-126],[101,-131],[89,-94]],tint,4)
+  }else if(id===9){
+   pathLine([[67,-210],[99,-216],[88,-201],[107,-176],[90,-181],[97,-134]],'#cf3951',8)
+   pathLine([[58,-202],[68,-221],[72,-211],[101,-217],[89,-203],[109,-182],[88,-190]],tint,5)
+   pathLine([[88,-174],[100,-158],[94,-159],[95,-135]],gold,4)
+  }else if(id===10){
+   const phase=time*2+(sign<0?Math.PI:0)
+   pen.translate(94,-120);pen.rotate(.21);pen.beginPath();pen.ellipse(0,0,12,63,0,0,Math.PI*2)
+   pen.strokeStyle='#72faff';pen.lineWidth=2;pen.stroke()
+   ring([12*Math.cos(phase),63*Math.sin(phase)],6,'#fff',true);ring([0,0],7,tint,true)
+  }else if(id===11){
+   for(let n=0;n<5;n++)pathLine([[91,-146+16*n],[97,-157+16*n]],n%2?'#69ffe1':'white',6)
+   for(let n=0;n<3;n++)ring([89-11*n,-203-4*(n%2)],9-1.5*n,n%2?'#75f7dd':tint,true)
+  }
+  pen.restore()
+ }
+ pen.restore()
+}
+function deluxeTrail(id,from,to,t,r,index){
+ if(!from||!to||r<.7)return
+ const dx=to[0]-from[0],dy=to[1]-from[1],len=Math.hypot(dx,dy)
+ if(len<.01)return
+ const nx=-dy/len,ny=dx/len
+ pen.globalAlpha=t
+ if(id===6){
+  const phase=round.now*10+index*.71,amp=Math.min(34,3+r),a=amp*Math.sin(phase+.71),b=amp*Math.sin(phase)
+  for(const sign of [-1,1])pathLine([[from[0]+sign*nx*a,from[1]+sign*ny*a],[to[0]+sign*nx*b,to[1]+sign*ny*b]],sign>0?'#66ffff':'#c69cff',Math.max(.8,r*.22))
+ }else if(id===7&&index%3===0){
+  const dist=Math.min(44,7+1.1*r)*(index%2?-1:1),u=to[0]+nx*dist,v=to[1]+ny*dist,d=Math.min(36,6+2*r)
+  pathLine([[u-dx/len*d,v-dy/len*d],[u,v]],'#ff812d',Math.max(1,r*.19))
+  pen.save();pen.translate(u,v);pen.beginPath()
+  for(let i=0;i<8;i++){const R=Math.min(11,1.5+r*.39)*(i%2?.32:1);pen.lineTo(R*Math.cos(i*Math.PI/4),R*Math.sin(i*Math.PI/4))}
+  pen.fillStyle=index%2?gold:'#fff1c5';pen.fill();pen.restore()
+ }
+}
 function drawLineup(w,h){
  const mid=h/2
  for(const a of actors){
@@ -78,6 +132,7 @@ function drawLineup(w,h){
   pen.beginPath();pen.moveTo(px-94*scale,floor);pen.lineTo(px-94*scale,floor-177*scale)
   pen.lineTo(px-77*scale,floor-207*scale);pen.lineTo(px+94*scale,floor-207*scale)
   pen.lineTo(px+94*scale,floor-32*scale);pen.lineTo(px+79*scale,floor);pen.closePath();pen.stroke()
+  drawTrim(a.frame,px,floor,scale,pen)
   if(a.frame===7){pen.strokeStyle='#fffff9';pen.lineWidth=1.8*scale;pen.stroke()}
   ribbon(heroes[a.h],px,floor+17*scale,24*scale,primary?ink:'#fff',primary?gold:ink)
   pen.font=(17*scale)+'px Body';pen.fillStyle=primary?gold:'#ebf2ff'
@@ -127,6 +182,16 @@ function ghostRing(a,h){
 }
 function personFx(a,h){
  const scale=h/720
+ if(a.contact>0){
+  const p=project([a.cx,a.cy,a.cz]),t=unit(1-a.contact/.215)
+  if(p){
+   const r=clamp(vp[5]*h*.228/p[2],10*scale,75*scale)
+   pen.save();pen.globalAlpha=1-t
+   if(t<.57)ring(p,r*(1-t),gold,true)
+   ring(p,r*(1+1.5*t),ink,false,7*scale);ring(p,r*(1+1.5*t),'white',false,4*scale)
+   spark(p,t,'#fffbcd',r*2.9,7);pen.restore()
+  }
+ }
  if(a.out){
   if(a.shatter>0)spark(project([a.sx,a.sy,a.sz]),1-a.shatter/.72,colors[a.h],112*scale,28)
   return
@@ -137,7 +202,27 @@ function personFx(a,h){
  const [x,y]=pos,color=round.kind===5&&a.id?red:sideColor(a.side)
  if(a.up>0)ribbon(a.id===0?'YOU':color===red?'RIVAL':'ALLY',x,y-17*scale,18*scale,ink,color)
  if(a.daze>0)ribbon('STUN  '+a.daze.toFixed(1),x,y-20*scale,18*scale,ink,gold)
- else if(a.shield>0)ghostRing(a,h)
+ else if(a.shield>0||a.ward>0){
+  ghostRing(a,h)
+  if(a.ward>0){
+   const center=point(a,1.36+a.lift)
+   if(center){
+    pen.beginPath();pen.arc(center[0],center[1],clamp(2.05*h/center[2],9,.39*h),-Math.PI/2,Math.PI*(2*a.ward/15-.5))
+    pen.lineWidth=scale*3;pen.strokeStyle=a.caster===a.id?gold:color;pen.stroke()
+   }
+  }
+ }
+ if(a.blitz>0||a.overclock>0){
+  const foot=point(a,.18)
+  if(foot){
+   pen.save();pen.translate(foot[0],foot[1]);pen.scale(1,.45);pen.rotate(round.now*4)
+   for(let i=0;i<3;i++){
+    pen.beginPath();pen.arc(0,0,clamp(h*.77/foot[2],10,110),2.094*i,2.094*i+1.5)
+    pen.strokeStyle=a.blitz>0?gold:'#cf94ff';pen.lineWidth=4*scale;pen.stroke()
+   }
+   pen.restore()
+  }
+ }
  if(a.power>.01){
   const charged=a.power>.98,sz=clamp(1020*scale/pos[2],16*scale,48*scale)
   const fill=charged?'#fff25f':a.power>.75?'#ff6e45':gold
@@ -145,7 +230,6 @@ function personFx(a,h){
   pen.beginPath();pen.arc(x,y,sz*.39,-Math.PI*.5,(2*a.power-.5)*Math.PI);pen.strokeStyle=fill;pen.lineWidth=4*scale;pen.stroke()
   if(charged){
    ring(pos,sz*(.57+Math.sin(time*15)*.068),'#ffee83',false,3*scale)
-   if(a.id!==0)ribbon('SUPER',x,y-sz*.93,Math.max(12,17*scale),ink,gold)
   }
  }else if(a.id)ring(pos,Math.max(3,6*scale),color,true)
  if(a.armor||a.armorPulse>0){
@@ -161,10 +245,24 @@ function personFx(a,h){
  }
  if(a.captain)ribbon('C',x+18*scale,y,16*scale,ink,gold)
  if(a.emote>0)ribbon(["LET'S GO!",'NICE!','GOTCHA!','BOOM!','WELL PLAYED!','CATCH ME!','POOF!'][a.h],x,y-33*scale,24*scale,color)
- if(a.id===0&&round.mode===1)dashSignal(a,scale)
+ if(a.id===0&&round.mode===1&&!follow.active){
+  dashSignal(a,scale)
+  if(a.cost>0&&a.daze<=0&&a.emote<=0&&a.up<=0&&a.morph<=0){
+   const hot=a.armed||a.stacks>=a.cost,color=a.armed?azure:hot?gold:colors[a.h],part=86/a.cost
+   pen.save();pen.translate(x,Math.max(115*scale,(point(a,2.97+a.lift)?.[1]||y)-(a.armor||a.ward>0?70:16)*scale))
+   pen.scale(scale,scale);pen.transform(1,0,-.16,1,0,0)
+   if(hot){
+    pen.fillStyle=color;pen.globalAlpha=.42;pen.fillRect(-49,-10,98,20);pen.globalAlpha=1
+    pen.beginPath();pen.moveTo(-6,-12);pen.lineTo(0,-19);pen.lineTo(6,-12);pen.fill()
+   }
+   pen.fillStyle=ink;pen.fillRect(-46,-8,92,16)
+   for(let i=0;i<a.cost;i++){pen.fillStyle=a.armed||i<a.stacks?color:'#616d88';pen.fillRect(-42+i*part,-5,part-2,10)}
+   pen.restore()
+  }
+ }
 }
 // The primary pad throws or catches. The auxiliary pad drops or picks up.
-const can={throw:1,catch:2,pickup:4,skill:8,dash:16,call:32,emote:64,drop:128}
+const can={throw:1,catch:2,pickup:4,skill:8,dash:16,call:32,emote:64,drop:128,ult:256}
 const seconds=t=>(Math.ceil(t*10)/10).toFixed(1)
 let priorActions=null,gained=0,dashAt=-1,previousMoment=-1
 function trackActions(active){
@@ -242,7 +340,7 @@ function ballFx(b,h){
   const limit=b.signature?25:19
   if(history.length>limit)history.splice(0,history.length-limit)
   const path=history.map(project)
-  const halo=traces[actors[b.source]?.trail]
+  const trace=actors[b.source]?.trail,halo=traces[trace]
   const size=clamp(.42*h/p[2],2,h*.06)*(1+.35*b.chain||1)
   pen.save()
   for(let i=1;i<path.length;i++){
@@ -251,6 +349,7 @@ function ballFx(b,h){
    if(halo)pathLine([path[i-1],path[i]],halo,(.36+b.power)*size*1.85*t)
    pathLine([path[i-1],path[i]],tone,(.36+b.power)*size*1.35*t)
    if(b.power>.8)pathLine([path[i-1],path[i]],'#ffecbd',.41*size*t)
+   if(trace>=6)deluxeTrail(trace,path[i-1],path[i],t,size*t,path.length-1-i)
   }
   pen.restore()
   if(b.flash||b.chain)ring(p,size*1.3,tone,false,2)
@@ -270,9 +369,15 @@ function ballFx(b,h){
   const superShot=b.flash||b.power>=.99
   if(superShot)ring(p,r+7*k,gold,false,3*k)
   ring(p,r,ink,false,7*k);ring(p,r,tone,false,4*k)
-  if(!b.hot&&(b.side||superShot)&&p[1]>r+40*k&&r<140*k){
-   const label=b.id===2?'YOU':b.side>0?'ALLY':b.side<0?'RIVAL':'NEUTRAL'
-   ribbon(label,clamp(p[0],52*k,innerWidth-52*k),p[1]-r-23*k,19*k,ink,tone)
+  if(b.state===2&&b.ultimate>=0){
+   pen.save();pen.translate(p[0],p[1]);pen.rotate(-4*round.now)
+   pen.strokeStyle=pen.fillStyle=b.ultimate===2?'#ff5088':gold;pen.lineWidth=4*k
+   for(let i=0;i<4;i++){
+    pen.beginPath();pen.arc(0,0,r+8*k,0,1.01);pen.stroke()
+    if(b.ultimate===2){pen.beginPath();pen.moveTo(-7*k,-r-4*k);pen.lineTo(0,-r-20*k);pen.lineTo(7*k,-r-4*k);pen.fill()}
+    pen.rotate(Math.PI/2)
+   }
+   pen.restore()
   }
  }
  if(b.hot&&round.mode!==17)ribbon(round.fuse.toFixed(1),p[0],p[1]-32,h*.031,ink,round.fuse<3?red:gold)
@@ -299,18 +404,23 @@ function overlay(){
  if(effects.width!==w||effects.height!==h){effects.width=w;effects.height=h}
  pen.clearRect(0,0,w,h)
  const replay=k.mode===17,line=k.mode===8&&s.countdown>2,active=k.mode===1
- const allowed=active&&!a.out
+ const allowed=active&&!a.out&&!follow.active
+ $('#watchBar').hidden=!follow.active
+ if(follow.active)textOf('#watchBar span',actors[k.viewer]?.name||follow.name)
  trackActions(allowed)
- $('#transport').hidden=!replay;$('#pause').hidden=replay||!active;$('#emote').hidden=!allowed||a.orb||k.kind===7
- $('#spectator').hidden=!a.out||!active
+ $('#transport').hidden=!replay;$('#pause').hidden=follow.active||replay||!active&&!(k.mode===8&&live.queue);$('#emote').hidden=!allowed||a.orb||k.kind===7
+ $('#spectator').hidden=!a.out||!active||follow.active
  if(a.out&&active)textOf('#spectator span','OUT   /   '+cap(actors[k.viewer]?.name||'TEAM'))
  $('#stick').hidden=!allowed||!s.canMove
  $('#throw').hidden=!allowed||a.orb&&!k.canCall
  $('#pickup').hidden=!allowed||a.orb
- $('#skill').hidden=!allowed||a.orb||s.charging||a.move===0||a.move===5
+ const ult=!!(cue.actions&can.ult),integrated=integratedMove(a),skill=$('#skill')
+ skill.hidden=!allowed||a.orb||s.charging||integrated&&!ult
+ skill.classList.toggle('ultReady',ult);skill.dataset.key=ult?(integrated?'R':'Q / R'):'Q'
+ skill.setAttribute('aria-label',ult?(integrated?'Ultimate (R)':'Skill (Q). Swipe up for Ultimate (R)'):'Skill (Q)')
  textOf('#count',k.intro>0?'':k.mode===8?String(Math.ceil(s.countdown)):k.go>0?'GO!':'')
  if(line){
-  drawLineup(w,h);textOf('#score','');textOf('#notice','');return
+  drawLineup(w,h);scoreText('');textOf('#notice','');return
  }
  if(s.pressure&&!replay){
   const g=pen.createRadialGradient(w/2,h/2,h*.3,w/2,h/2,w*.54)
@@ -325,28 +435,49 @@ function overlay(){
   pathLine([[x-19,h*.18],[x,h*.35],[x+8,h*.57]],'#efffff77',h*.009)
  }
  if(replay){
-  textOf('#score','REPLAY');textOf('#notice','')
+  scoreText('REPLAY');textOf('#notice','')
   textOf('#clipPlay',k.paused?'PLAY':'PAUSE');textOf('#angle',['FOLLOW','SIDELINE','WIDE'][k.angle])
   textOf('#follow',heroes[actors[k.viewer].h]);$('#seek').value=Math.round(k.cursor*1000)
   return
  }
- if(k.kind!==5&&k.kind!==7&&active)for(const player of actors){
+ if(k.kind!==5&&k.kind!==7&&active&&!$('#score').hidden)for(const player of actors){
   const slot=player.id%(actors.length/2),radius=h/720*18
-  const x=w/2-player.side*(h/720)*(178+slot*42),y=h*.074
+  const x=w/2-player.side*(h/720)*(217+slot*42),y=h*.074
   pen.save()
   ring([x,y],radius+2,sideColor(player.side),true)
   ring([x,y],radius,ink,true)
   if(player.out)pen.filter='grayscale(1)'
   if(avatars[player.h])pen.drawImage(avatars[player.h],x-radius,y-radius,radius*2,radius*2)
   pen.restore()
-  if(player.orb||player.out)pathLine([[x-radius*.72,y+radius*.72],[x+radius*.72,y-radius*.72]],player.out?'#aab0bd':red,h*.005)
+  if(player.out)pathLine([[x-radius*.72,y+radius*.72],[x+radius*.72,y-radius*.72]],'#e1e1e3',h*.005)
+  else if(player.orb){
+   ring([x,y],radius,'#08112577',true)
+   const chip=[x+radius*.65,y+radius*.65]
+   ring(chip,radius*.48,ink,true);ring(chip,radius*.32,sideColor(player.side),true)
+  }
+  if(player.captain){
+   pen.save();pen.translate(x,y-radius*1.46);pen.scale(radius,radius)
+   pen.fillStyle=gold;pen.beginPath();pen.moveTo(-.75,0);pen.lineTo(-1,-1);pen.lineTo(-.32,-.6)
+   pen.lineTo(0,-1.26);pen.lineTo(.38,-.6);pen.lineTo(1,-1);pen.lineTo(.75,0);pen.fill();pen.restore()
+  }
  }
  if(active)drawFeed(w,h)
  if(!s.charging&&wind){wind.stop();wind=null}
- const clock=Math.floor(s.left/60)+':'+String(Math.floor(s.left%60)).padStart(2,'0')
- const score=k.kind===7?'TARGETS   '+k.hits+' / '+k.tosses+'   '+Math.round(100*k.hits/Math.max(1,k.tosses))+'%':
-  k.kind===5?(s.blue+s.red)+' STANDING   '+clock:s.blue+'     '+clock+'     '+s.red
- textOf('#score',k.mode===8?'':score)
+ const secondsLeft=Math.max(0,Math.ceil(s.left))
+ if(k.mode===8)scoreText('')
+ else if(k.kind===7)scoreText('TARGETS   '+k.hits+' / '+k.tosses+'   '+Math.round(100*k.hits/Math.max(1,k.tosses))+'%')
+ else{
+  const score=$('#score'),clock=Math.floor(secondsLeft/60)+':'+String(secondsLeft%60).padStart(2,'0')
+  if(!score.classList.contains('teams')){
+   score.classList.add('teams')
+   score.innerHTML='<strong></strong><span><small>OVERTIME</small><b></b></span><strong></strong>'
+  }
+  score.classList.toggle('overtime',k.overtime)
+  score.classList.toggle('urgent',secondsLeft<=10)
+  textOf('#score strong:first-child',String(k.kind===5?a.hits:s.blue))
+  textOf('#score b',clock)
+  textOf('#score strong:last-child',String(k.kind===5?s.blue+s.red:s.red))
+ }
  const sub=k.kind===meteorKind?(a.daze>0?'STUNNED   '+a.daze.toFixed(1):'EVERY HIT SCORES A POINT'):k.kind===breachKind?(k.gap>0?'HOLE OPEN':'FULL POWER BREAKS THE WALL'):k.kind===gateKind?'REVIVE THROUGH THE ENEMY GATE':k.kind===4?cap(k.tag)+'   '+Math.ceil(20-k.now%20)+'s':k.kind===1&&k.chain?'OVERDRIVE   ×'+k.chain:k.kind===6?'SERIES   '+k.blue+' – '+k.red:''
  const note=s.charging?(cancel?'CANCEL':Math.round(a.power*100)+'%   '+(a.power>=1?'SUPER':s.curve?'CURVE':'POWER')):s.notice||(s.ready&&s.held>=0?'DROP TO CATCH':k.ballHint||sub)
  textOf('#notice',k.mode===8?'':note);$('#notice').style.color=!s.charging&&s.notice?rgb(cue.warnings):note==='ROLL AWAY!'?red:gold
@@ -354,12 +485,19 @@ function overlay(){
  const self=balls[2],main=a.orb?(self?.state===1?'THROW':'CALL'):s.held<0?'CATCH':s.charging?'AIM':'THROW'
  actionLabel('throw',main==='AIM'?'throw':main,main)
  actionLabel('pickup',s.held>=0?'drop':'pickup',s.held>=0?'DROP':'PICK UP')
- actionLabel('skill',skills[a.move],cue.armed?'ARMED':skills[a.move])
+ const fireUlt=ult&&(integrated||abilityTouch?.pull>=1)
+ if(ult&&!skill.hidden){
+  const {x,y,r}=padGeometry()[3],f=h/720,top=y-r-(14+9*(abilityTouch?.pull||0))*f
+  if(!integrated)pathLine([[x-13*f,top-8*f],[x,top-21*f],[x+13*f,top-8*f]],gold,5*f)
+  ribbon(integrated?'READY':'SWIPE UP',x,top,17*f,gold)
+ }
+ actionLabel('skill',fireUlt?'throw':skills[a.move],fireUlt?'ULT':cue.armed?'ARMED':skills[a.move])
  spinGauge(s)
  const catching=s.held<0&&!a.orb,green=s.ready&&(cue.actions&can.catch)
  stateOfPad('throw',a.orb?can.call:catching?can.catch:can.throw,catching?green?'#5aff9d':azure:gold,a.orb?cue.call:catching?cue.lock:0)
  stateOfPad('pickup',s.held>=0?can.drop:can.pickup,s.held>=0?azure:sideColor(k.pickSide),0)
- stateOfPad('skill',can.skill,'#c8aaff',s.cd)
+ stateOfPad('skill',fireUlt?can.ult:can.skill,fireUlt?gold:'#c8aaff',fireUlt?0:s.cd)
+ if(ult)skill.setAttribute('aria-disabled','false')
  stateOfPad('emote',can.emote,azure,cue.emote)
  $('#skill').classList.toggle('armed',cue.armed)
  $('#throw').classList.toggle('ready',!!green&&catching)

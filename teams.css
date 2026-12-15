@@ -6,7 +6,7 @@
 .squadQueue>div{display:flex;justify-content:center;flex-wrap:wrap;gap:.25em .7em;max-width:100%}
 .squadQueue span{font:1.06em Sport;color:var(--aqua)}
 .squadQueue span.you{color:var(--gold)}
-#setup.inLobby{background:linear-gradient(105deg,#071633e8,#080e28da),url(rally.webp?v=093) center/cover}
+#setup.inLobby{background:linear-gradient(105deg,#071633e8,#080e28da),url(rally.webp?v=094) center/cover}
 #setup.inLobby :is(.character,#book,#prefs){display:none}
 #setup.inLobby #wallet{pointer-events:none}
 #teamCourt{
@@ -79,6 +79,7 @@
 #teamCourt .teamOverlay :is(footer,.setup>div){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.48em}
 #teamCourt .teamOverlay footer{display:flex;justify-content:center;gap:.5em}
 #teamCourt .teamOverlay footer button{flex:1;min-height:2.7em}
+#teamCourt .teamOverlay .setup :is(.draftModes,.draftCourts){grid-template-columns:repeat(4,minmax(0,1fr))}
 #teamCourt .teamOverlay .setup .sizes{grid-template-columns:repeat(5,minmax(0,1fr))}
 #teamCourt .teamOverlay .setup button{padding:.5em .2em;font-size:1.04em;min-height:2.52em}
 #teamCourt .teamOverlay .setup button[data-party=court]{min-height:2.13em}

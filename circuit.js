@@ -13,11 +13,12 @@ const iconPaths={
  emote:'<circle cx="24" cy="24" r="18" stroke="currentColor" stroke-width="3" fill="none"/><path d="M14 18l6 2m14-2-6 2M15 27q9 14 18 0" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3"/>',
  bag:'<path d="M16 16v-4a8 8 0 0116 0v4" fill="none" stroke="currentColor" stroke-width="4"/><path d="M5 16h38l3 24H2z" fill="currentColor"/><path fill="#112048" d="M12 14h5v28h-5zm19 0h5v28h-5zm-12 9h10v3H19z"/>',
  curve:'<path d="M7 39Q7 9 35 15M27 6l10 10-12 7"/>',
- skip:'<path d="M5 12l17 23 18-24M27 12h13v14"/>',
+ sling:'<circle cx="34" cy="16" r="10" fill="currentColor"/><path d="M6 16h12M4 25h15M8 34h25"/>',
  decoy:'<circle cx="18" cy="26" r="11"/><circle cx="32" cy="20" r="10"/>',
  boost:'<path fill="currentColor" d="M25 6h10L24 22h10L16 42l6-16H12z"/>',
  parry:'<path d="M24 5 8 12q0 22 16 29 16-8 16-29Z" fill="currentColor"/>',
  dash:'<path d="M8 11l12 13L8 37m16-26 13 13-13 13"/>',
+ switch:'<path d="M10 39c31 2 36-16 14-16S13 6 36 8M28 3l9 5-6 8"/>',
  phase:'<circle cx="28" cy="20" r="12"/><path d="M7 29l6-8m0 14 5-6m1 11 5-6"/>',
  catch:'<circle cx="24" cy="16" r="9" fill="currentColor"/><path d="m6 17 5 11 8 6v7m23-24-5 11-8 6v7"/>',
  throw:'<circle cx="31" cy="16" r="11" fill="currentColor"/><path d="m5 30 9-9m-1 17 7-8m3 12 5-6"/>',
@@ -51,7 +52,7 @@ const cap=x=>String(x).toUpperCase()
 const playerName=()=>localStorage.nick||'Player'
 const aimGain=()=>clamp(+localStorage.aim||70,50,150)
 const skinIcon=kind=>kind===1?'coin':kind===2?'diamond':kind===6?'boost':'bag'
-let tab='match',subtab='ability',kind=0,tourStage=0,rankStyle=0,chosenSkill=-1,shopMode='shelf',goalsMode='goals',lookMode='skin',profileTab='overview',hintHandle
+let tab='match',subtab='ability',kind=0,tourStage=0,rankStyle=0,chosenSkill=-1,shopMode='shelf',goalsMode='goals',lookMode='skin',profileTab='achievements',hintHandle
 let saving=true,working=false,bookData,dirtySave=false,cachedOffline
 function playerBook(h=hero){
  const [coins,gems,cups,tier,bags,pending,level,move,style,passive,rule,styleName,help,skin,gear,trail,frame,
@@ -59,7 +60,7 @@ function playerBook(h=hero){
    =catalog('home',h,0,live.active&&!!live.account?.inventory)[0]
  const current=live.active&&live.account?live.account.trophies:cups
  const best=Math.max(current,(live.active?live.account?.peak:localBest)||0)
- return {coins,gems,cups:current,tier:rankFor(current).name,best,
+ return {coins,gems,cups:current,tier:catalog('climb',0,current,false)[0][0],best,
   bags,pending,level,move,style,passive,rule,styleName,help,skin,gear,trail,frame,games,wins,streak,record,title,wonBags,reset,stage,boss,badges,picks,next,winsAs,hits,catches,falls,earned,gain,bonus,signature,variant,gemsGained,nextLevel}
 }
 function localInit(){
@@ -116,7 +117,7 @@ function fitSheet(){
   '<div class="fitRule"><b>ABILITY</b><span>'+safe(powers[move][2])+'</span></div>'+
   '<div class="chooseSeven">'+powers.map(([i,name,,owned])=>button('fitMove',i,symbol(name)+name,i===move,!owned)).join('')+'</div>'+
   '<div class="fitRule"><b>SKIN</b><span>'+(chosen?safe(chosen[2]):'Boss outfit')+'</span></div>'+
-  '<div class="chooseLooks">'+looks.map(([,i,name,owned])=>button('fitSkin',i,cap(name),i===skin,!owned)).join('')+'</div>'+
+  button('gallery',0,'BROWSE SKINS   /   '+looks.filter(r=>r[3]).length+' OWNED',false,false,'accent')+
   strip(button('fitCancel',0,'CANCEL')+primary('fitDone',0,'EQUIP'))
 }
 async function saveFit(){
@@ -141,7 +142,11 @@ function choose(delta){
  }
  if(live.queue||working||zipBusy)return
  hero=(hero+delta+7)%7
- if(hero===6)court=5
+ if(hero===6){
+  court=5
+  if(live.active&&offersEvents()&&hall.edition>=94)casualEvent=playground
+  else if(!live.active)kind=playground
+ }
  if(tab==='tour'&&hero===6&&Math.floor(tourStage/15)!==5)tourStage=75
  const next=playerBook()
  if(delta){frontTime=0;chosenSkill=-1;rankStyle=next.style;fx(14)}
@@ -193,7 +198,14 @@ const loginPrompt=()=>!live.loading&&!live.app?primary('connect',0,'RETRY'):live
  '<form id="login" novalidate><label>EMAIL<input name="email" type="email" autocomplete="email" maxlength="254" placeholder="name@example.com" required></label>'+
  '<label>PASSWORD<input name="password" type="password" autocomplete="current-password" minlength="6" maxlength="128" placeholder="Your password" required><button type="button" data-do="peek">SHOW</button></label>'+
  '<div class="strip"><button type="submit" value="new">CREATE ACCOUNT</button><button type="submit" class="primary" value="sign">SIGN IN</button></div></form>'
-const eventIds=[1,2,3,8,9]
+const eventIds=[1,2,3,8,9],playground=11
+function courtForMode(id){
+ const prev=court
+ if(id===playground)court=5
+ else if(court===5)court=0
+ if(court!==5&&hero===6)hero=0
+ if(court!==prev){localStorage.court=court;localStorage.hero=hero;paintCharacter(playerBook())}
+}
 let allModes=false,casualEvent=0
 function picks(){
  const p=live.referee?.picks
@@ -206,9 +218,10 @@ function needsTeam(id){return id===2||id===8}
 function chooseMode(id){
  if(live.active){
   const p=picks()
-  if(id&&(!offersEvents()||id!==p.rotation&&id!==p.favorite))return
+  if(id&&(!offersEvents()||id!==p.rotation&&id!==p.favorite&&!(hall.edition>=94&&id===playground)))return
   casualEvent=id
  }else kind=id
+ courtForMode(id)
  if(needsTeam(id)&&+localStorage.size===1)localStorage.size=2
  allModes=false
 }
@@ -216,27 +229,28 @@ function modePicker(id,local){
  const visible=local||offersEvents(),p=picks(),team=clamp(+localStorage.size||3,1,5)
  const featured=(key,tag)=>button('event',key,
    '<small>'+tag+(needsTeam(key)?' / 2v2+':'')+'</small><strong>'+cap(modes[key][1])+'</strong>',id===key)
- const teamRow=id===7?'':'<div class="teams" role="group" aria-label="Team size">'+
+ if(allModes&&local)return '<div class="modeList">'+modes.map(([i,name])=>
+  button('event',i,'<b>'+String(i+1).padStart(2,'0')+'</b>'+cap(name)+(needsTeam(i)?'   /   2v2+':''),i===id)).join('')+'</div>'
+ const teamRow=id===7?'<strong class="moving">MOVING TARGETS</strong>':'<div class="teams" role="group" aria-label="Team size">'+
   [1,2,3,4,5].map(n=>button('team',n,id===5?n*2+' solo':n+'v'+n,n===team,n===1&&needsTeam(id))).join('')+'</div>'
- const cards=visible?'<div class="featured" role="group" aria-label="Game mode">'+
-  button('event',0,'CLASSIC',id===0)+featured(p.rotation,'DAILY ROTATION')+featured(p.favorite,p.popular?'COMMUNITY PICK':'SPOTLIGHT')+'</div>':''
- const heading=id!==0&&id!==p.rotation&&id!==p.favorite?'<strong>'+cap(modes[id][1])+' </strong>':''
- const details=visible?'<div class="modeRule"><p class="helper">'+heading+safe(modes[id][2])+'</p>'+
-  (local?button('library',1,'ALL MODES'):'')+'</div>':''
- return teamRow+cards+details
-}
-function librarySheet(){
- return heading('All','modes')+'<div class="eventGrid">'+modes.map(([id,name])=>
-  button('event',id,cap(name)+(needsTeam(id)?'<small>2v2+</small>':''),id===kind)).join('')+'</div>'+button('library',0,'BACK')
+ const cards='<div class="featured" role="group" aria-label="Game mode">'+button('event',0,'CLASSIC',id===0)+
+  (visible?featured(p.rotation,'DAILY ROTATION')+featured(p.favorite,p.popular?'COMMUNITY PICK':'SPOTLIGHT'):'')+'</div>'
+ const more=visible?'<div class="modeRule">'+(local||hall.edition>=94?button('event',playground,'PLAYGROUND',id===playground):'')+
+    (local?button('library',1,'ALL MODES'):'')+'</div>':''
+ return teamRow+(visible?cards:'')+more
 }
 function courtChoice(){
- return '<label>COURT<select id="court">'+courses.map(row=>option(row[0],row[1])).join('')+'</select></label>'
+ const ink=rgb(courses[court][8])
+ const content=court===5?'<strong>SLIDE PARK</strong>':
+  '<button data-do="changeCourt" data-id="-1" aria-label="Previous court">‹</button>'+
+  '<select id="court" aria-label="Court">'+courses.filter(row=>row[0]!==5).map(row=>option(row[0],row[1])).join('')+'</select>'+
+  '<button data-do="changeCourt" data-id="1" aria-label="Next court">›</button>'
+ return '<div class="courtSelect" style="--arena:'+ink+'">'+content+'</div><p>'+safe(courses[court][2])+'</p>'
 }
 function startButton(){
- return '<button id="go" data-do="play" class="primary" '+(loaded?'':'disabled')+'>'+(loaded?(kind===7?'START TRAINING':'PLAY '+cap(modes[kind][1])):'LOADING…')+'</button>'
+ return '<button id="go" data-do="play" class="primary" '+(loaded?'':'disabled')+'>'+(loaded?(kind===7?'START TRAINING':'PLAY'):'LOADING…')+'</button>'
 }
 function matchSheet(b){
-
  const team=clamp(+localStorage.size||3,1,5)
  if(live.active&&!live.user)return (hall.pending||entryPage==='team'||live.kind==='private'?heading('Play with','friends')+helper('Sign in to find a player, invite a friend or join a private room.'):heading('Ball Out','Live'))+'<p id="connection" role="status"></p>'+loginPrompt()
  if(live.queue){
@@ -251,20 +265,26 @@ function matchSheet(b){
    '<div class="search"><img src="logo.svg" alt=""><strong id="searchLabel">FINDING A MATCH</strong>'+
    (q.group==='PUBLIC'?'':'<b>'+q.group+'</b>')+'</div>'+button('cancel',0,'CANCEL SEARCH')
  }
- if(!live.active){
-  if(allModes)return librarySheet()
-  return courtChoice()+modePicker(kind,true)+
-   '<div class="passLine"><span>'+safe(courses[court][2])+'</span><b>'+cap(b.styleName)+'</b></div>'+startButton()
- }
- const active=selectors([['casual','CASUAL'],['ranked','RANKED'],['private','ROOM CODE']],live.kind)
- const styles=live.kind==='ranked'?'<label>STYLE<select id="rankStyle">'+catalog('style').map(([id,name])=>option(id,name)).join('')+'</select></label>':''
- const room=live.kind==='private'?'<label>ROOM<input type="text" id="group" aria-label="Room code" maxlength="6" value="'+live.group+'"><button data-do="code">NEW</button></label>':''
- const id=live.kind==='casual'?casualEvent:0
- const explainer=live.kind==='private'?'Join with the same code and team size.':live.kind==='ranked'?'Humans only. Equal power. Win trophies for your season.':id===0?'Open seats fill with CPU players.':''
- return '<p id="connection" role="status"></p>'+active+courtChoice()+modePicker(id,false)+styles+room+
-  (live.kind==='private'?button('friends',0,'INVITE FRIENDS'):'')+
-  (explainer?helper(explainer):'')+
-  '<button id="find" data-do="find" class="primary" disabled>'+(live.kind==='private'?'JOIN ROOM':'FIND MATCH')+'</button>'
+ if(live.active&&!live.account?.inventory)return heading('Quick','Play')+'<p id="connection" role="status"></p>'+button('connect',0,'RETRY')
+ const practice=!live.active,ranked=!practice&&live.kind==='ranked',privateRoom=!practice&&live.kind==='private'
+ const active=practice?strip(button('library',0,'MODES',true)+button('goto','tour','WORLD TOUR')+button('goto','missions','MISSIONS')+
+  (round.complete?button('lastMatch',0,'LAST MATCH'):'')):hall.edition>=94?strip(button('switch','casual','CASUAL',live.kind==='casual')+button('switch','ranked','RANKED',ranked)+
+  button('createParty',0,hall.room?'MY LOBBY':'CREATE A LOBBY',false,false,'accent')+button('joinCode',0,'JOIN A LOBBY')):
+  selectors([['casual','CASUAL'],['ranked','RANKED'],['private','ROOM CODE']],live.kind)
+ const styles=ranked?'<label>STYLE<select id="rankStyle">'+catalog('style').map(([id,name])=>option(id,name)).join('')+'</select></label>':
+  !practice?button('quickStyle',0,'STYLE   /   '+cap(b.styleName),false,false,'qStyle'):''
+ const room=privateRoom?'<label>ROOM<input type="text" id="group" aria-label="Room code" maxlength="6" value="'+live.group+'"><button data-do="code">NEW</button></label>'+button('friends',0,'INVITE FRIENDS'):''
+ const id=practice?kind:live.kind==='casual'?casualEvent:0
+ const explainer=privateRoom?'Join with the same code and team size.':ranked?'Humans only. Equal power. Win trophies for your season.':modes[id][2]
+ const look=catalog('look',hero).find(row=>row[0]==='skin'&&row[1]===b.skin)
+ const outfit=b.boss>=0&&courses[b.boss][5]===hero?'BOSS':cap(look?.[2]||'Classic')
+ const fitButton='<button data-do="quickFit" id="matchHero"><strong>'+heroes[hero]+'</strong><span>'+symbol(skills[b.move])+'<b>'+skills[b.move]+'</b><small>'+outfit+'</small><i>EDIT</i></span></button>'
+ const go=practice?startButton():'<button id="find" data-do="find" class="primary" disabled>'+(privateRoom?'JOIN ROOM':'FIND MATCH')+'</button>'
+ return '<div class="quickTabs"><h2>QUICK PLAY</h2>'+active+'</div><div class="quickBody">'+
+  '<section class="quickLeft" aria-label="Mode and size">'+modePicker(id,practice)+room+styles+
+  (practice?'':'<p id="connection" role="status"></p>')+'</section>'+
+  '<section class="quickRight" aria-label="Court and character">'+courtChoice()+
+  '<h3>'+cap(modes[id][1])+'</h3><p class="qRule">'+safe(explainer)+'</p>'+fitButton+go+'</section></div>'
 }
 function tourSheet(){
  const w=Math.floor(tourStage/15),venues=catalog('courses'),stages=catalog('tour',hero,w),[id,num,open,medals,n,a,b,fin]=stages[tourStage%15]
@@ -303,23 +323,38 @@ function pathSheet(b,rows){
 }
 function clothesList(type,rows){
  const items=rows.filter(item=>item[0]===type)
+ if(type==='skin'){
+  const active=items.find(r=>r[4])||items[0]
+  const owned=items.filter(r=>r[3]).length
+  return '<div class="lookHero" style="--fabric:'+rgb(active[7])+'"><span>'+cap(active[2])+'<small>EQUIPPED</small></span><span>'+owned+' / '+items.length+'<small>OWNED</small></span></div>'+
+   '<div class="lookScale">'+items.map(([,i,,has,,,,tone])=>'<i style="background:'+(has?rgb(tone):'#34466a')+'"></i>').join('')+'</div>'+
+   primary('gallery',0,'BROWSE SKINS')+helper('Swipe to compare. Preview every skin before you equip.')
+ }
  const icons={skin:'shirt',gear:'visor',trail:'phase',frame:'frame',title:'trophy',boss:'boost'}
  const chips=items.map(([cmd,i,label,has,on,price,goal])=>{
   const note=on?'EQUIPPED':has?'EQUIP':price?priceTag(price):goal||'LOCKED'
-  const icon=cmd==='frame'?'<i style="--tint:'+frameTints[i]+'">'+symbol('frame')+'</i>':
+  const icon=cmd==='trail'?'<span class="streakMini" style="--strand:'+(traces[i]||'#67dfff')+'"></span>':cmd==='frame'?'<i style="--tint:'+frameTints[i]+'">'+symbol('frame')+'</i>':
     cmd==='title'?'':cmd==='gear'&&i===0?'':symbol(cmd==='gear'?['','visor','headset','star','wings'][i]:icons[cmd])
   return button(cmd,i,icon+'<span>'+safe(cap(label))+'<small>'+note+'</small></span>',on,!has&&!price||on,'piece')
  }).join('')
  const owned=items.filter(r=>r[3]).length
- return '<div class="items inventory">'+chips+'</div>'+helper(owned+' / '+items.length+' owned'+(type==='title'?'    /    Earn titles in Achievements and Mastery.':''))
+ return '<div class="items inventory">'+chips+'</div>'+(type==='trail'?trailPreview(items.find(r=>r[4])?.[1]||0):'')+helper(owned+' / '+items.length+' owned'+(type==='title'?'    /    Earn titles in Achievements and Mastery.':''))
 }
 function lookTabs(type,keys){
  return strip(keys.map(([n,title])=>button('looks',n,title,type===n)).join(''))
 }
 function gearSheet(b){
- let text=selectors([['level','LEVEL'],['ability','ABILITIES'],['paths','PATHS'],['style','STYLE'],['mastery','MASTERY'],['look','LOOK']],subtab)
+ let text=selectors([['attributes','STATS'],['level','LEVEL'],['ability','ABILITIES'],['paths','PATHS'],['style','STYLE'],['mastery','MASTERY'],['look','LOOK']],subtab)
  const rows=catalog(subtab)
- if(subtab==='ability'){
+ if(subtab==='attributes'){
+  const [[name,n,rule,delay,gesture],...stats]=rows
+  const dial=['boost','dash','throw','catch']
+  text+='<div class="statHead"><h3>ATTRIBUTES</h3><span>Standard court   /   '+b.styleName+'</span></div>'+
+   '<div class="statGauges">'+stats.map(([label,value,percent],i)=>'<section><i style="--arc:'+2.76*percent+'deg">'+symbol(dial[i])+'</i><b>'+value+'</b><small>'+label+'</small></section>').join('')+'</div>'+
+   '<div class="statActive">'+symbol(skills[b.move])+'<strong>'+skills[b.move]+'   /   '+delay+'</strong><p>'+safe(b.help)+'</p></div>'+
+   '<div class="statUlt"><div>'+Array(n).fill('<i></i>').join('')+'</div><b>ULT   /   '+cap(name)+'</b><span>'+n+(n>1?' CATCHES':' CATCH')+'</span><p>'+safe(rule)+'</p><small>'+safe(gesture)+' or press R</small></div>'+
+   helper('Ranked uses equal levels. Your chosen style stays active.')
+ }else if(subtab==='ability'){
   const n=chosenSkill>=0?chosenSkill:b.move
   const [index,label,rule,owned,wear,price,variation]=rows[n]
   const unlock=owned?'EQUIP':b.picks?'USE FREE PICK':'UNLOCK '+priceTag(price,true)
@@ -350,7 +385,7 @@ function gearSheet(b){
 function taskRows(rows){
  return '<div class="taskList">'+rows.map(([i,name,n,total,gift])=>'<div><strong>'+safe(name)+'</strong><b>'+n+' / '+total+'</b><span>'+safe(gift)+'</span>'+tinyBar(n,total)+'</div>').join('')+'</div>'
 }
-const jerseyColors=['','','','#b994ff','#ffbe48','#62e6ff','#bc9bff','#69ede4','#ff947e']
+const jerseyColors=['','','','#b994ff','#ffbe48','#62e6ff','#bc9bff','#69ede4','#ff947e','#ffca41','#65faff','#ff7035','#9374ff','#ff75b4']
 const accessoryColors=['','#7effcd','#aaeaff','#ffdf57','#ddbdff']
 const insignia=[
  '',
@@ -369,25 +404,6 @@ function inventoryArt(type,idx,gems){
   (idx%3===0?'<path d="m12 18 12 7 12-7v7L24 32l-12-7Z" fill="#26255c"/>':idx%3===1?'<path d="M12 30 36 16v7L12 37Z" fill="#204978"/>':'<path d="M18 15h5v22h-5zm9 0h3v22h-3z" fill="#3f3564"/>')
  return '<svg aria-hidden="true" viewBox="0 0 48 48" style="color:'+tint+'" fill="currentColor">'+drawing+'</svg>'
 }
-function storeSheet(b){
- const items=catalog(shopMode)
- return selectors([['shelf','DAILY DROPS'],['shop','ESSENTIALS']],shopMode)+'<div class="shelf">'+items.map(([id,name,type,idx,cost,gems,owned])=>
-  button(shopMode,id,inventoryArt(type,idx,gems)+'<span>'+(type?cap(name):'+'+parseInt(name))+'</span><small>'+(type?groups[type]:'Exchange')+'</small><b>'+(owned?'EQUIP':priceTag(cost,gems))+'</b>',false,false,owned?'owned':'')).join('')+'</div>'+
-  helper('Purchases are for '+heroes[hero]+'. Preview items before you buy.')+
-  strip([button('goto','kit','ABILITIES'),button('looks','frame','FRAMES'),button('looks','gear','GEAR')].join(''))
-}
-function profileSheet(b){
- const profile=live.active?live.account:null
- const tabs=[['overview','STATS'],['frame','FRAMES'],['title','TITLES']]
- const headingRow=strip(tabs.map(([id,label])=>button('profileTab',id,label,id===profileTab)).join(''))
- if(profileTab!=='overview')return headingRow+clothesList(profileTab,catalog('look'))
- return headingRow+
-  (profile?heading(safe(profile.name),safe(b.title)):'<label>PLAYER NAME<input id="nickname" type="text" maxlength="12" pattern="[A-Za-z0-9_-]{1,12}" value="'+safe(playerName())+'"></label>')+
-  '<div class="rankStats">'+rankFor(b.cups).art+'<span>TROPHIES<b>'+b.cups+'</b></span><span>SEASON BEST<b>'+b.best+'</b></span></div>'+
-  '<div class="profileStats">'+[['HITS',b.hits],['CATCHES',b.catches],['FALLS',b.falls],['STREAK',b.streak],['BEST',b.record],['MASTERY',b.badges+'/6']].map(([name,v])=>'<div>'+name+'<strong>'+v+'</strong></div>').join('')+'</div>'+
-  helper((profile?'Season '+profile.season: safe(b.title))+'   /   '+b.wins+' wins in '+b.games+' matches'+(profile?.reward?'  /  '+safe(profile.reward):''))+
-  strip(button('goto','leaders','LEADERS')+(profile?button('logout',0,'SIGN OUT'):''))
-}
 function rankSheet(b){
  const online=live.active
  const data=online?live.leaders.slice(0,15).map(({name,trophies},i)=>[i+1,name,trophies]):
@@ -399,7 +415,7 @@ function rankSheet(b){
  }).join('')
  return heading(online?'TOP 15':'PRACTICE',online?'SEASON '+live.account.season:'LEADERS')+
   (rows?'<ol class="ladder">'+rows+'</ol>':helper('Win a ranked match to join the leaderboard.'))+
-  helper('You   '+b.cups+' trophies   /   Season best   '+b.best)+
+  helper(safe(b.tier)+'   /   '+b.cups+' trophies   /   Season best   '+b.best)+
   button('goto','profile','MY PROFILE',false,false,'wide')
 }
 function settingsSheet(){
@@ -422,7 +438,10 @@ function goalsSheet(){
 }
 function switchAccount(use){
  if(live.queue||working||zipBusy)return
- roomTrail.length=0;allModes=false;casualEvent=0
+ roomTrail.length=0;allModes=false
+ if(live.active===use&&view==='setup'&&tab==='match'&&(!use||live.account?.inventory))return
+ if(live.active&&!use)kind=casualEvent
+ else if(!live.active&&use){const p=picks();casualEvent=kind===p.rotation||kind===p.favorite||kind===playground?kind:0;live.kind='casual'}
  live.active=use;chosenSkill=-1;rankStyle=0;tab='match';lookMode='skin';subtab='ability';live.error=''
  if(view==='setup')entryPage='match'
  if(use){initLive();ensureLocker()}
@@ -430,21 +449,28 @@ function switchAccount(use){
 }
 function openSheet(page=tab){
  if(view!=='setup')return
+ if(showcase&&(live.queue||page!==tab||live.active&&!live.account?.inventory))hideGallery()
  if(live.queue)page='match'
  if(live.active&&!live.account?.inventory&&page!=='settings'&&page!=='guide')page='match'
  const old=tab
- if(old!==page){roomEpoch++;allModes=false}
+ if(page==='match'&&!live.queue) courtForMode(live.active?casualEvent:kind)
+ if(old!==page){roomEpoch++;allModes=false;trialFrame=-1;$('#tip').textContent='';if(page==='store')resetMarket()}
  tab=page
  updateWallet()
  const b=bookData,empty=live.active&&!live.account?.inventory,sheet=$('#sheet')
+ $('#setup').classList.toggle('quick',page==='match'&&!empty&&!live.queue)
  $('#setup').classList.toggle('searching',!!live.queue)
  $('#setup').classList.toggle('inLobby',page==='team')
  $('#teamCourt').hidden=page!=='team'
  $('#wallet').inert=page==='team'
  if(page!=='team')$('#teamCourt').replaceChildren()
  $('#setup').classList.toggle('leaderboard',page==='leaders')
+ $('#setup').classList.toggle('playerPage',page==='profile')
+ $('#setup').classList.toggle('lockerPage',page==='kit')
+ if(page==='kit')lockerControls(b,empty)
+ $('#setup').classList.toggle('marketPage',page==='store')
  $('#setup').classList.toggle('focusPage',page!=='match')
- const title=({team:'TEAM LOBBY',kit:'LOCKER ROOM',fit:'EDIT HERO',characters:'CHARACTERS',tour:'WORLD TOUR',settings:'SETTINGS',missions:'MISSIONS',profile:'MY PROFILE',store:'SHOP',leaders:'LEADERBOARD',bag:'SPORT BAG',guide:'HOW TO PLAY'})[page]
+ const title=({team:'LOBBY',kit:'LOCKER ROOM',fit:'EDIT HERO',characters:'CHARACTERS',tour:'WORLD TOUR',settings:'SETTINGS',missions:'MISSIONS',profile:'MY PROFILE',store:'SHOP',leaders:'LEADERBOARD',bag:'SPORT BAG',guide:'HOW TO PLAY'})[page]
  $('#editHero').hidden=page!=='kit'
  $('#screenTitle').hidden=!title
  $('#screenTitle').innerHTML=title?title+(['kit','store','profile','bag'].includes(page)?'<small>'+(live.active?'ONLINE':'PRACTICE')+'</small>':''):''
@@ -457,24 +483,48 @@ function openSheet(page=tab){
  }
  for(const btn of all('#setup .prev,#setup .next,#prefs,#soloMode,#liveMode'))btn.disabled=!!live.queue
  $('#sections [data-page=tour]').hidden=live.active
- $('#sections [data-page=team]').hidden=!live.active
  if(page==='team'){sheet.replaceChildren();sheet.dataset.page=page;draft.open();return}
  $('#openKit').disabled=$('#characterName').disabled=empty||!!live.queue
  const panels={fit:fitSheet,match:matchSheet,kit:gearSheet,tour:tourSheet,settings:settingsSheet,missions:goalsSheet,profile:profileSheet,
    store:storeSheet,leaders:rankSheet,bag:bagSheet,guide:guideSheet,characters:characterSheet}
  sheet.innerHTML=panels[page](b)
  sheet.dataset.page=page
- if(old!==tab){sheet.scrollTop=0;sheet.animate?.([{opacity:.32,transform:'translateX(10px)'},{opacity:1,transform:'none'}],{duration:reduced.matches?0:150})}
+ if(old!==tab){sheet.scrollTop=0;if(page!=='profile'&&page!=='store')sheet.animate?.([{opacity:.32,transform:'translateX(10px)'},{opacity:1,transform:'none'}],{duration:reduced.matches?0:150})}
  if($('#login'))$('#login').onsubmit=signIn
  for(const [key,value] of Object.entries({court,rankStyle,world:Math.floor(tourStage/15)})){
   const node=$('#'+key);if(node)node.value=value
  }
  if($('#connection')){$('#connection').textContent=onlineNote();$('#connection').classList.toggle('online',fresh())}
  if($('#find'))$('#find').disabled=!loaded||!fresh()||!live.account?.inventory||live.busy
- if(page==='characters'||page==='fit')mountPortraits()
+ if(page==='characters'||page==='fit'||page==='store')mountPortraits()
  if(page==='bag')bindZip()
  if(page==='guide')bindGuide()
  if(!live.active)saveLocal()
+}
+function lockerControls(b,empty){
+ const list=$('#lockerPicks'),pack=$('#lockerBag')
+ if(!list.childElementCount){
+  list.innerHTML=heroes.map((name,id)=>'<button aria-label="'+name+'" data-pick="'+id+'"><span class="headshot" data-portrait="'+id+'"></span></button>').join('')
+  list.onclick=e=>{
+   const el=e.target.closest('button[data-pick]')
+   if(!el||el.disabled||+el.dataset.pick===hero)return
+   choose(+el.dataset.pick-hero)
+   $('#sheet').scrollTop=0
+  }
+  pack.prepend($('#miniBag svg').cloneNode(true))
+  pack.onclick=()=>navigate(pack.classList.contains('empty')?'missions':'bag')
+ }
+ for(const btn of list.children){
+  btn.setAttribute('aria-pressed',+btn.dataset.pick===hero)
+  btn.disabled=empty
+ }
+ mountPortraits(list)
+ const bags=b.bags+Number(b.pending)
+ pack.disabled=empty
+ pack.classList.toggle('empty',!bags)
+ pack.querySelector('strong').textContent=bags?bags>999?'999+':bags:''
+ pack.setAttribute('aria-label',bags?'Open Sport Bag, '+bags+' available':'No Sport Bags. View missions.')
+ if(!courts[court])previewCourt()
 }
 function navigate(page){
  if(working||live.queue||zipBusy)return
@@ -486,8 +536,8 @@ function navigate(page){
   else if(i>=0)roomTrail.length=i
   else if(tab!=='fit')roomTrail.push(tab)
  }
- if(page==='kit'){subtab='ability';chosenSkill=-1}
- if(page==='profile')profileTab='overview'
+ if(page==='kit'){subtab='attributes';chosenSkill=-1}
+ if(page==='profile')profileTab='achievements'
  if(page==='tour'){
   const max=playerBook().stage
   tourStage=max
@@ -509,27 +559,7 @@ async function changeBook(command,id,callback,person=hero){
  }catch(e){
   tip(e.message);if(view==='setup'&&$('#reward').hidden)openSheet()
   return false
- }finally{working=false;$('#setup').classList.remove('saving')}
-}
-async function shopChoice(cmd,id){
- const [,name,type,idx,cost,gems,own]=catalog(cmd).find(row=>row[0]===id)
- const isGear=type===9,equip=isGear?'gear':type===8?'trail':'skin'
- if(own){subtab='look';lookMode=equip;tab='kit';return changeBook(equip,idx)}
- if(type){
-  posePreview={h:hero,skin:type===5||type===3?idx:bookData.skin,gear:isGear?idx:bookData.gear}
-  $('#question').classList.add('fitting')
- }
- const answer=spend(type?cap(name):'EXCHANGE',type?'Buy for '+heroes[hero]+'?':'Confirm exchange?',type?'BUY':'EXCHANGE',cost,gems,type?0:parseInt(name))
- if(type===8)$('#question p').insertAdjacentHTML('beforebegin',trailPreview(idx))
- const yes=await answer
- $('#question .trailSample')?.remove()
- $('#question').classList.remove('fitting');posePreview=null
- if(!yes)return
- await changeBook(cmd,id,()=>{
-  fx(15)
-  if(type)showPurchased(type,idx,name,equip)
-  else{openSheet();tip('Added '+name+'.')}
- })
+ }finally{working=false;$('#setup').classList.remove('saving');queueMicrotask(showInvitation)}
 }
 function guideSheet(){
  return heading('HOW TO','PLAY')+
@@ -539,7 +569,7 @@ function guideSheet(){
 function bindGuide(){
  const set=()=>{
   const video=$('.guidePage video'),[file,title,note]=Object.values(drills).flat()[$('#drill').selectedIndex]
-  video.src='lessons/'+file+'.mp4?v=093';video.setAttribute('aria-label',title)
+  video.src='lessons/'+file+'.mp4?v=094';video.setAttribute('aria-label',title)
   $('.guidePage p').textContent=note
   if(!reduced.matches)video.play().catch(()=>{})
  }
@@ -554,7 +584,7 @@ function roomEvents(){
   live.kind='casual'
   switchAccount(online)
   const offer=picks()
-  if(online)casualEvent=(selected===offer.rotation||selected===offer.favorite)&&offersEvents()?selected:0
+  if(online)casualEvent=(selected===offer.rotation||selected===offer.favorite||selected===playground&&hall.edition>=94)&&offersEvents()?selected:0
   else kind=selected
   openSheet('match')
  }
@@ -588,9 +618,17 @@ function roomEvents(){
   if(turn.open)return
   if(!['open','cancel','connect'].includes(cmd))fx(14)
   switch(cmd){
+   case 'quickFit':return startFit()
+   case 'quickStyle':navigate('kit');subtab='style';return openSheet()
+   case 'lastMatch':return filmControl(2)
+   case 'changeCourt':{
+    do{court=(court+id+courses.length)%courses.length}while(court===5)
+    if(hero===6)hero=0
+    return choose(0)
+   }
    case 'fitHero':return pickFit(id)
    case 'fitMove':fit.move=id;break
-   case 'fitSkin':fit.skin=id;break
+   case 'gallery':return openGallery(tab==='fit')
    case 'fitCancel':return cancelFit()
    case 'fitDone':return saveFit()
    case 'goto':return navigate(key)
@@ -601,6 +639,8 @@ function roomEvents(){
    case 'library':allModes=!!id;break
    case 'play':return begin(id===1)
    case 'find':return findMatch()
+   case 'createParty':return navigate('team')
+   case 'joinCode':return hall.room?navigate('team'):playerEntry(true)
    case 'google':return googleLogin()
    case 'friends':return openFriends()
    case 'tutorial':return teach()
@@ -618,14 +658,31 @@ function roomEvents(){
    case 'switch':
     if(tab==='match'){live.kind=key;if(live.kind!=='casual')casualEvent=0;if(live.kind==='private'&&!live.group)live.group=roomKey()}
     if(tab==='kit')subtab=key
-    if(tab==='store')shopMode=key
+    if(tab==='store')browseMarket(key,marketHero)
     if(tab==='missions')goalsMode=key
     break
    case 'stage':tourStage=id;break
    case 'pickMove':chosenSkill=id;break
-   case 'profileTab':profileTab=key;return openSheet('profile')
+   case 'editName':return playerEntry(false)
+   case 'profileTab':profileTab=key;trialFrame=-1;return openSheet('profile')
+   case 'medal':{
+    const [,name,n,total,goal]=catalog('achievements')[id]
+    if(n>=total&&bookData.title!==name)await changeBook('title',id+1)
+    if($('#medalNote'))$('#medalNote').textContent=goal+'  ('+n+' / '+total+')'
+    return
+   }
+   case 'previewFrame':trialFrame=id;return openSheet('profile')
+   case 'rival':{
+    if(live.active||id<0||id>=courses.length||!courses[id])return
+    const h=courses[id][5],target=bookData.boss===id?-1:id
+    if(!catalog('courses')[id][6])return tip('Beat this rival in World Tour to unlock them.')
+    return changeBook('boss',target,()=>{
+     if(target!==-1){hero=h;if(h===6)court=5;localStorage.hero=h}
+     openSheet('profile')
+    },h)
+   }
    case 'looks':
-    if(key==='frame'||key==='title'){profileTab=key;return openSheet('profile')}
+    if(key==='frame'||key==='title'){trialFrame=-1;profileTab=key;return openSheet('profile')}
     lookMode=key;subtab='look';return openSheet('kit')
    case 'path':{
     if(id>2){
@@ -651,7 +708,9 @@ function roomEvents(){
     if(!row[3]&&!await spend(row[2],'Buy this frame?','BUY',row[5]))return
     return changeBook(cmd,id)
    }
-   case 'shelf':case 'shop':return shopChoice(cmd,id)
+   case 'shopHero':browseMarket(shopMode,id);break
+   case 'shopCard':marketIndex=id;shopToken='';break
+   case 'buyItem':return buyListing(key)
    case 'open':return unzip()
    case 'odds':return showOdds()
    case 'stickMode':localStorage.stick=key;break
