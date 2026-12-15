@@ -182,7 +182,7 @@ function ghostRing(a,h){
 }
 const meterSlots=[]
 function drawStacks(a,scale){
- if(!a.cost||a.up>0||a.morph>0||round.mode!==1)return
+ if(sea.on||!a.cost||a.up>0||a.morph>0||round.mode!==1)return
  const head=point(a,3.10+a.lift)
  if(!head||head[2]<1.2||head[0]<0||head[0]>stage.clientWidth||head[1]<0||head[1]>stage.clientHeight)return
  const self=!a.id&&!follow.active,ally=a.side===1&&round.kind!==5

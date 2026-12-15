@@ -144,7 +144,7 @@ function fitSheet(){
   '<div class="fitRule"><b>ABILITY</b><span>'+safe(powers[inspect][2])+'</span>'+button('fitLesson',0,'DEMO',false,false,'showMove')+'</div>'+
   '<div class="chooseSeven">'+powers.map(([i,name,,owned])=>button('fitMove',i,
    symbol(name)+name+(owned?'':'<i aria-label="Locked"></i>'),i===move,false,(owned?'':'locked ')+(inspect===i?'inspected':''))).join('')+'</div>'+
-  '<div class="fitUlt"><div><b>ULT &nbsp; / &nbsp; '+cap(ult)+'</b><strong>'+need+(need===1?' CATCH':' CATCHES')+'</strong></div>'+
+  '<div class="fitUlt"><div><b>ULT &nbsp; / &nbsp; '+cap(ult)+'</b><strong>'+need+(need===1?' HIT OR CATCH':' HITS / CATCHES')+'</strong></div>'+
    '<span>'+safe(rule)+'</span>'+button('fitLesson',1,'DEMO',false,false,'showMove')+'</div>'+
   '<div class="fitSkin"><b>SKIN</b><strong>'+cap(safe(chosen?.[2]||'Boss'))+'</strong>'+
    button('gallery',0,'BROWSE SKINS &nbsp; / &nbsp; '+looks.filter(r=>r[3]).length+' OWNED',false,false,'accent')+'</div>'+
@@ -421,7 +421,7 @@ function statsPanel(b,rows){
   '<div class="trainDetail"><div><strong>'+cap(stat)+'</strong><span>'+status+'</span><small>'+
    safe(upgrade?help:rank===10?'All ten upgrades earned.':'Level up to unlock the next slot.')+'</small></div>'+action+'</div>'+
   '<div class="statDemos">'+button('watchStat',0,'<strong>ABILITY &nbsp; / &nbsp; '+skills[b.move]+'</strong><span>'+(b.move===0?'On throw':delay+' reset')+'</span>')+
-   button('watchStat',1,'<strong>ULT &nbsp; / &nbsp; '+cap(name)+'</strong><span>'+n+(n>1?' catches':' catch')+'</span>')+'</div>'+
+   button('watchStat',1,'<strong>ULT &nbsp; / &nbsp; '+cap(name)+'</strong><span>'+n+(n>1?' hits / catches':' hit or catch')+'</span>')+'</div>'+
   helper('Catch window '+windowTime+' &nbsp; / &nbsp; Ranked uses equal levels.')
 }
 let previewLevel=0
@@ -533,11 +533,11 @@ function ultLabSheet(){
  const rows=heroes.map((name,i)=>{
   const [ult]=catalog('attributes',i,0,false)[0]
   const selected=(ultLab.code>>(2*i))&3
-  return '<div class="ultRow" role="group" aria-label="'+name+' catches to charge">'+
+  return '<div class="ultRow" role="group" aria-label="'+name+' hits or catches to charge">'+
     '<strong style="color:'+colors[i]+'">'+name+'</strong><span>'+safe(ult)+'</span>'+
     [1,2,3].map(n=>button('ultCost',i*4+n,n,selected===n)).join('')+'</div>'
  }).join('')
- return '<div class="ultEditor"><div><b>CATCHES TO CHARGE</b>'+
+ return '<div class="ultEditor"><div><b>HITS OR CATCHES</b>'+
   button('ultToggle',0,ultLab.active?'TESTING ON':'TESTING OFF',ultLab.active)+'</div>'+
   rows+helper('Practice and private matches only. Match settings with friends. No rewards.')+
   strip(button('ultReset',0,'RESET DEFAULTS')+primary('ultDone',0,'DONE'))+'</div>'
@@ -701,7 +701,7 @@ function guideSheet(){
 function bindGuide(){
  const set=()=>{
   const video=$('.guidePage video'),[file,title,note]=Object.values(drills).flat()[$('#drill').selectedIndex]
-  video.src='lessons/'+file+'.mp4?v=096';video.setAttribute('aria-label',title)
+  video.src='lessons/'+file+'.mp4?v=097';video.setAttribute('aria-label',title)
   $('.guidePage p').textContent=note
   if(!reduced.matches)video.play().catch(()=>{})
  }
