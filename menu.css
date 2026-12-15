@@ -2,7 +2,7 @@
 #stage{overflow:hidden}
 #scene{top:auto;bottom:0;right:auto;left:0}
 body[data-view=menu] #stage{position:fixed;inset:0;width:100%;height:100dvh;background:#162747}
-body[data-view=menu] #stage:not(.live){background:#182341 url(rally.webp?v=095) center/cover no-repeat}
+body[data-view=menu] #stage:not(.live){background:#182341 url(rally.webp?v=096) center/cover no-repeat}
 body[data-view=menu] #stage.live{background:none}
 #menu{
  --top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px);
@@ -211,6 +211,42 @@ body[data-view=menu] #stage.live{background:none}
  #menu .menuMain span{font-size:32em}
  #menu #homeCharacters span{font-size:30em;transform:scaleX(1.03)}
 
+}
+/* A single, always-visible route from the selected athlete to hero XP. */
+#setup .character .levelLink[hidden]{display:none}
+#setup .character button.levelLink{
+ display:grid;grid-template-columns:minmax(0,1fr) 45%;gap:.36em;align-items:center;
+ background:#17294f;color:white;text-shadow:none;clip-path:var(--cut);font:1em Sport;
+ height:8.2dvh;min-height:8.2dvh;padding:0 0 0 .83em;letter-spacing:0
+}
+.levelLink span{font:1em/1.08 Sport;white-space:nowrap}
+.levelLink i{display:block;background:#465881;transform:skewX(-10deg);height:.36em;margin-top:.39em}
+.levelLink i:before{content:"";display:block;width:var(--fill);height:100%;background:var(--aqua)}
+.levelLink strong{display:grid;place-items:center;height:100%;color:var(--rink);background:var(--gold);clip-path:var(--cut);font:1.18em/1 Sport}
+.levelLink.complete strong{background:var(--aqua)}
+.levelLink:is(:hover,:focus-visible) strong{background:var(--fg)}
+#setup.lockerPage .heroName:has(#lockerLevel:not([hidden])) #characterName{
+ width:26%;background:var(--hero);padding:.25em;min-height:8.2dvh
+}
+#setup.lockerPage .heroName:has(#lockerLevel:not([hidden])) #characterName strong{display:grid;justify-content:center;gap:.08em}
+#setup.lockerPage .heroName:has(#lockerLevel:not([hidden])) #characterName .name{font-size:1.29em;color:var(--rink)}
+#setup.lockerPage #characterName:has(+#lockerLevel:not([hidden])) #heroLevel{font:.81em/1 Sport;color:var(--rink)}
+#setup.lockerPage #characterName:has(+#lockerLevel:not([hidden])) #heroLevel:before{content:none}
+#setup #lockerLevel{width:calc(70% - 5em)}
+#setup #editLevel{width:90%;margin:auto auto .85dvh}
+#setup .character:has(#editLevel:not([hidden])) .tagline{margin-top:0}
+#setup.fitPage #characterName{cursor:default}
+#setup.fitPage #sheet:has(.xpHeader){gap:1.56dvh;justify-content:space-evenly}
+#sheet .xpGoal>div>span{background:#21345a;line-height:1.6}
+#sheet .growthTitle{display:flex;justify-content:space-between;align-items:center}
+#sheet .growthTitle strong{font:1.36em/1 Sport;color:var(--hero)}
+#sheet .growthTitle button{font:1.07em Sport;background:var(--aqua);color:var(--rink)}
+#sheet[data-page=tour]{gap:1.1dvh;justify-content:safe space-evenly}
+#sheet .tourCue{font:.91em/1.1 Body;color:var(--aqua);text-align:center}
+#sheet[data-page=tour] .helper{margin:0}
+@media(max-aspect-ratio:1.62){
+ #setup .character button.levelLink{font-size:.91em}
+ #setup #lockerLevel{width:calc(70% - 5.7em)}
 }
 /* The whole jersey strip opens one fitting, including the name and the selected move. */
 #setup .heroName #characterName{

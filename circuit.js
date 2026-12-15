@@ -107,6 +107,7 @@ function ask(title,text,yes='CONFIRM'){
 // A fitting is a draft. Use the selected account's inventory, never the shop.
 let fit=null
 function cancelFit(){
+ if(fit.leveling)return toggleGrowth()
  if(fit.back==='team')draft.sync()
  openSheet(fit.back)
 }
@@ -117,6 +118,7 @@ function startFit(){
 }
 function pickFit(id){
  if(id===6&&fit.arena!==5)return
+ previewLevel=0
  const b=playerBook(id)
  Object.assign(fit,{id,inspect:b.move,move:b.move,skin:b.boss>=0&&courses[b.boss][5]===id?-1:b.skin})
  frontTime=0;openSheet('fit')
@@ -130,6 +132,12 @@ function fitSheet(){
  const chosen=looks.find(r=>r[1]===skin)
  if(chosen)Object.assign(gearPreview,{skin,gear:b.gear})
  $('#kitAbility').innerHTML=symbol(skills[move])+'<b>'+skills[move]+'</b><small>'+(chosen?cap(chosen[2]):'BOSS')+'</small>'
+ if(fit.leveling){
+  const title=b.level===15?'LEVELS':'LEVEL UP'
+  return '<div class="growthTitle"><strong>'+heroes[id]+' &nbsp; / &nbsp; '+title+'</strong>'+
+   button('editBack',0,'BACK TO EDIT',false,false,'accent')+'</div>'+
+   xpPanel(b,catalog('level',id),id,true)
+ }
  return '<div class="fitTop"><b>CHARACTER</b><b>'+cap(courses[arena][1])+'</b></div>'+
   '<div class="chooseSeven">'+heroes.map((name,i)=>button('fitHero',i,
    '<span class="headshot" style="--tint:'+colors[i]+'" data-portrait="'+i+'"></span>'+name,id===i,i===6&&arena!==5)).join('')+'</div>'+
@@ -176,7 +184,37 @@ function choose(delta){
  paintCharacter(next)
  if(view==='setup')openSheet(tab)
 }
+// Use the inventory of the fitted hero, even before Equip. This step
+// only opens the cost and play options. The spend dialog is separate.
+function paintGrowth(b,who){
+ const inRoom=tab==='kit',inEdit=tab==='fit',viewing=inEdit&&fit?.leveling
+ const link=inRoom?$('#lockerLevel'):$('#editLevel')
+ $('#lockerLevel').hidden=!inRoom||subtab==='level'
+ $('#editLevel').hidden=!inEdit&&tab!=='characters'
+ if(link.hidden)return
+ const full=b.level===15,count=full?'MAX LEVEL':b.xp+' / '+b.xpTarget+' XP'
+ const action=viewing?'EDIT HERO':full?'LEVELS':'LEVEL UP'
+ link.style.setProperty('--fill',(full?100:100*b.xp/b.xpTarget)+'%')
+ link.classList.toggle('complete',full||!!viewing)
+ link.innerHTML='<span>'+count+'<i></i></span><strong>'+action+'</strong>'
+ link.setAttribute('aria-label',action+' for '+heroes[who]+', level '+b.level+', '+count)
+}
+function toggleGrowth(){
+ if(working||live.queue||zipBusy||rise||live.active&&!live.account?.inventory)return
+ if(tab==='fit'){
+  fit.leveling=!fit.leveling
+  fx(14)
+ }else if(tab==='kit'||tab==='characters'){
+  if(tab==='characters')navigate('kit')
+  subtab='level'
+  fx(14)
+ }else return
+ previewLevel=0
+ openSheet()
+ $('#sheet').scrollTop=0
+}
 function paintCharacter(b,heroId=hero){
+ paintGrowth(b,heroId)
  document.documentElement.style.setProperty('--hero',colors[heroId])
  all('.name').forEach(el=>el.textContent=heroes[heroId])
  $('.skill').textContent=skills[b.move]
@@ -310,11 +348,11 @@ function matchSheet(b){
   '<h3>'+cap(modes[id][1])+'</h3><p class="qRule">'+safe(explainer)+'</p>'+fitButton+go+'</section></div>'
 }
 function tourSheet(){
- const w=Math.floor(tourStage/15),venues=catalog('courses'),stages=catalog('tour',hero,w),[id,num,open,medals,n,a,b,fin]=stages[tourStage%15]
+ const w=Math.floor(tourStage/15),venues=catalog('courses'),stages=catalog('tour',hero,w),[id,num,open,medals,n,a,b,fin,tip]=stages[tourStage%15]
  return '<label>WORLD<select id="world">'+venues.map(([i,name,info,stars])=>option(i,(i+1)+'   '+name+'   /   '+stars+' of 45')).join('')+'</select></label>'+
   '<div class="stages">'+stages.map(([i,label,ok,stars])=>button('stage',i,'<strong>'+label+'</strong><span>'+(ok?[1,2,4].map(bit=>stars&bit?'★':'☆').join(''):'LOCKED')+'</span>',i===id,!ok)).join('')+'</div>'+
   '<div class="passLine"><strong>'+(fin?'BOSS   /   '+cap(venues[w][4]):'STAGE '+num+'   /   '+n+'v'+n)+'</strong><span>'+cap(venues[w][7])+(fin?'':' at '+(w+1)+'-15')+'</span></div>'+
-  helper('Win the match. '+a+'. '+b+'.')+primary('play',1,!open?'FINISH THE PREVIOUS STAGE':loaded?'PLAY STAGE '+num:'LOADING…',!open||!loaded)
+  helper('Win the match. '+a+'. '+b+'.')+'<div class="tourCue">'+safe(tip)+'</div>'+primary('play',1,!open?'FINISH THE PREVIOUS STAGE':loaded?'PLAY STAGE '+num:'LOADING…',!open||!loaded)
 }
 function priceTag(n,gems=false){
  const kind=gems?'diamond':'coin'
@@ -374,7 +412,7 @@ function statsPanel(b,rows){
  const [,value,,rank,,next,open,cost,quote,help,,stat]=stats[trainingSlot]
  const upgrade=open===b.level
  const status=upgrade?value+' &nbsp; &gt; &nbsp; '+next:open?'Level cap reached':'Fully trained'
- const action=upgrade?button('raiseStat',quote,'UPGRADE '+priceTag(cost),false,false,b.coins>=cost?'primary':'poor'):
+ const action=upgrade?button('raiseStat',quote,'TRAIN STAT '+priceTag(cost),false,false,b.coins>=cost?'primary':'poor'):
    button('switch','level',open?'NEXT AT LV '+open:'MAX',false,!open,'accent')
  return '<div class="statHead"><h3>ATTRIBUTES</h3><span>'+safe(role)+' &nbsp; / &nbsp; '+safe(b.styleName)+'</span></div>'+
   '<div class="statGauges trainingSlots">'+stats.map(([text,amount,,count,limit],i)=>
@@ -387,9 +425,9 @@ function statsPanel(b,rows){
   helper('Catch window '+windowTime+' &nbsp; / &nbsp; Ranked uses equal levels.')
 }
 let previewLevel=0
-function xpPanel(b,rows){
+function xpPanel(b,rows,who=hero,editing=false){
  const [level,active,guard]=rows,full=b.level===15,target=previewLevel||Math.min(b.level+1,15)
- const [goal,...data]=catalog('growth',hero,target),[,growth,gift,step,first,second]=goal
+ const [goal,...data]=catalog('growth',who,target),[,growth,gift,step,first,second]=goal
  const show=gift||b.nextLevel
  const progress='<div class="xpHeader"><div><strong>HERO XP</strong> &nbsp; '+(full?'MAX LEVEL':b.xp+' / '+b.xpTarget)+
   '<div><i style="width:'+(full?100:100*b.xp/b.xpTarget)+'%"></i></div></div>'+
@@ -409,15 +447,18 @@ function xpPanel(b,rows){
  const [,quote,,,gold,,gems,fast]=level
  const comparison=i=>{
   const [,name,was,next]=data[i]
-  return button('focusStat',i,name.split(' ').pop().replace('RESET',name.split(' ')[0])+' &nbsp; '+(full?next:was+' &gt; '+next))
+  const text=name.split(' ').pop().replace('RESET',name.split(' ')[0])+' &nbsp; '+(full?next:was+' &gt; '+next)
+  return editing?'<span>'+text+'</span>':button('focusStat',i,text)
  }
- return progress+helper(full?'Level 15 reached. Train any open slots in Stats.':'Finish +20 XP &nbsp; / &nbsp; Win +10 &nbsp; / &nbsp; Plays up to +20')+
+ const body=progress+helper(full?'Level 15 reached. Train any open slots in Stats.':'Finish a match +20 XP &nbsp; / &nbsp; Win +10 &nbsp; / &nbsp; Plays up to +20')+
   '<div class="xpGoal"><strong>'+(full?'MAX':'LV '+target)+' &nbsp; / &nbsp; '+cap(growth)+'</strong><div>'+
    comparison(first)+comparison(second)+'</div><small>'+show+'</small></div>'+
-  (full?primary('switch','attributes','TRAIN ATTRIBUTES'):helper('Level up free at '+b.xpTarget+' XP or finish the last '+(b.xpTarget-b.xp)+' XP now')+
+  (full?(editing?'':primary('switch','attributes','TRAIN ATTRIBUTES')):helper('Play as '+heroes[who]+' to level up automatically, or skip '+(b.xpTarget-b.xp)+' XP')+
    '<div class="xpOptions">'+button('level',quote,'LV '+target+' NOW '+priceTag(gold),false,false,b.coins<gold?'poor':'gold')+
-    button('fastLevel',fast,'LV '+target+' NOW '+priceTag(gems,true),false,false,b.gems<gems?'poor':'gem')+'</div>')+
-  '<div class="xpTraining">'+[active,guard].map(([cmd,id,name,help,cost,max])=>button(cmd,id,
+    button('fastLevel',fast,'LV '+target+' NOW '+priceTag(gems,true),false,false,b.gems<gems?'poor':'gem')+'</div>')
+ if(editing)return body+helper('Hit +2 XP &nbsp; Catch +3 &nbsp; Rescue +5 &nbsp; Elimination +2')+
+  helper('Level changes are saved separately from your outfit.')
+ return body+'<div class="xpTraining">'+[active,guard].map(([cmd,id,name,help,cost,max])=>button(cmd,id,
    '<span>'+(id?'CATCH':'ABILITY')+' &nbsp; '+name.split(' ').pop()+'<small>'+(id?'Window +6 ms':name.split('  ')[0]+' '+help)+'</small></span>'+(max?'MAX':priceTag(cost)),false,max)).join('')+
   '</div>'+helper('Gold trains abilities and catch timing separately. Ranked uses equal power.')
 }
@@ -660,7 +701,7 @@ function guideSheet(){
 function bindGuide(){
  const set=()=>{
   const video=$('.guidePage video'),[file,title,note]=Object.values(drills).flat()[$('#drill').selectedIndex]
-  video.src='lessons/'+file+'.mp4?v=095';video.setAttribute('aria-label',title)
+  video.src='lessons/'+file+'.mp4?v=096';video.setAttribute('aria-label',title)
   $('.guidePage p').textContent=note
   if(!reduced.matches)video.play().catch(()=>{})
  }
@@ -695,6 +736,7 @@ function roomEvents(){
  $('#openKit').onclick=()=>navigate(tab==='kit'?'characters':'kit')
  $('#passiveDemo').onclick=()=>tab==='fit'?fitLesson(2):playLesson(2,hero,bookData.move,bookData.skin,bookData.gear,bookData.level)
  $('#editHero').onclick=$('#characterName').onclick=startFit
+ $('#lockerLevel').onclick=$('#editLevel').onclick=toggleGrowth
  $('#trophy').onclick=()=>navigate('leaders');$('#coin').onclick=()=>navigate('store');$('#diamond').onclick=()=>navigate('store')
  $('.character .prev').onclick=()=>choose(-1);$('.character .next').onclick=()=>choose(1)
  $('#sections').onclick=e=>{const el=e.target.closest('[data-page]');if(el)navigate(el.dataset.page)}
@@ -736,6 +778,7 @@ function roomEvents(){
     break
    case 'fitLesson':return fitLesson(id)
    case 'gallery':return openGallery(tab==='fit')
+   case 'editBack':return toggleGrowth()
    case 'fitCancel':return cancelFit()
    case 'fitDone':return saveFit()
    case 'goto':return navigate(key)
@@ -827,16 +870,21 @@ function roomEvents(){
    }
    case 'previewLevel':previewLevel=clamp(id,0,15);break
    case 'level':case 'fastLevel':case 'train':{
-    const who=hero,account=live.active,gems=cmd==='fastLevel',level=cmd!=='train'
+    const editing=tab==='fit'&&fit?.leveling
+    if(!editing&&tab!=='kit'||editing&&cmd==='train')return
+    const who=editing?fit.id:hero,account=live.active,gems=cmd==='fastLevel',level=cmd!=='train'
+    const actor=playerBook(who)
     const row=catalog('level',who)[level?0:1+id],cost=gems?row[6]:row[4]
     if(row[5]||level&&id!==(gems?row[7]:row[1]))return openSheet()
-    const missing=cost-(gems?bookData.gems:bookData.coins)
+    const missing=cost-(gems?actor.gems:actor.coins)
     if(missing>0)return tip('Need '+missing+(gems?' more diamonds.':' more Gold.'))
-    const lv=bookData.level
-    const text=level?'Complete '+(bookData.xpTarget-bookData.xp)+' XP now. '+row[3]+'. You can also play to level up for free.':
+    const lv=actor.level
+    const text=level?'Complete '+(actor.xpTarget-actor.xp)+' XP now. '+row[3]+'. You can also play to level up for free.':
       id===0?'Train all '+heroes[who]+' abilities. '+row[2].split('  ')[0]+' '+row[3]+'.':row[3]
     if(!await spend(heroes[who]+' / '+row[2],text,level?'LEVEL UP':'TRAIN',cost,gems))return
-    if(who!==hero||account!==live.active||tab!=='kit')return
+    if(account!==live.active||(editing?tab!=='fit'||!fit.leveling||who!==fit.id:tab!=='kit'||who!==hero))return
+    const fresh=playerBook(who)
+    if(fresh.level!==lv||level&&fresh.xp!==actor.xp)return openSheet()
     return changeBook(level?'level':'train',id,()=>{
      previewLevel=0;openSheet()
      if(level&&playerBook(who).level===lv+1&&celebrateHero(who))return
