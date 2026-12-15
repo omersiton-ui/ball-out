@@ -141,7 +141,57 @@ function endGrip(abort){
 }
 let abilityTouch=null
 function integratedMove(a){return a.move===0||a.move===5}
+let reactionFan=null,lastQuick=-1
+const fanEdge=(cmd,x=0,y=0)=>fanInput(cmd,x,y,performance.now())
+function closeFan(send=false){
+ if(!reactionFan)return
+ reactionFan=null
+ $('#emote').classList.remove('openFan')
+ fanEdge(send?4:0)
+}
+function openFan(id,x,y,keys=false){
+ if(reactionFan||view!=='game'||editing||paused||!running||round.mode!==1||$('#emote').hidden||!(cue.actions&can.emote))return false
+ const scale=innerHeight/720
+ reactionFan={id,scale,keys}
+ fanEdge(keys?2:1,x/scale,y/scale)
+ return true
+}
+function drawFan(scale){
+ const el=$('#emote'),n=quickSticker()
+ if(lastQuick!==n){
+  const ctx=el.querySelector('canvas').getContext('2d')
+  ctx.clearRect(0,0,120,120)
+  stickerFrame(ctx,()=>paintSticker(n,60,61,52,0))
+  lastQuick=n
+ }
+ if(!reactionFan)return
+ const visible=stickerFrame(pen,()=>{pen.scale(scale,scale);return fanEdge(10)})
+ if(visible===-1){closeFan();return}
+ el.classList.toggle('openFan',visible===1)
+}
+function bindFan(){
+ const el=$('#emote')
+ el.innerHTML='<canvas width="120" height="120" aria-hidden="true"></canvas>'
+ el.addEventListener('pointerdown',e=>{
+  if(e.button!==0||!openFan(e.pointerId,e.clientX,e.clientY))return
+  e.preventDefault();e.stopPropagation();el.setPointerCapture(e.pointerId)
+ })
+ function slide(e){
+  if(!reactionFan||reactionFan.keys||reactionFan.id!==e.pointerId)return false
+  e.stopPropagation()
+  fanEdge(3,e.clientX/reactionFan.scale,e.clientY/reactionFan.scale)
+  return true
+ }
+ el.addEventListener('pointermove',slide)
+ el.addEventListener('pointerup',e=>{if(slide(e))closeFan(true)})
+ for(const kind of ['pointercancel','lostpointercapture'])el.addEventListener(kind,e=>{
+  if(reactionFan?.id===e.pointerId)closeFan()
+ })
+ // Keyboard and screen reader activation. A pointer release already sent it.
+ el.addEventListener('click',e=>{if(e.detail===0&&!e.pointerType)cmd(9)})
+}
 function stopInputs(){
+ closeFan()
  keys.clear();swipeTouch=null;abilityTouch=null
  if(origin)endGrip(true)
  cmd(4);thumbUp()
@@ -244,7 +294,22 @@ const gameKeys=new Set(['KeyW','KeyA','KeyS','KeyD','Space','ArrowLeft','ArrowRi
 function keyStart(e){
  const k=e.code
  if(e.metaKey||e.ctrlKey||e.altKey||$('#question').open||$('#turn').open)return
+ if(emoteStudio){
+  if(k==='Escape'&&!e.repeat){e.preventDefault();chooseEmote(1)}
+  return
+ }
+ if(rise){
+  if(k==='Escape'&&!e.repeat){e.preventDefault();dismissLevel()}
+  return
+ }
  if(panel.open||course.open||playerDialog.open)return
+ if(heroLesson){
+  if(['Escape','Space','KeyR'].includes(k)){
+   e.preventDefault()
+   if(!e.repeat)lessonControl(k==='Escape'?'back':k==='KeyR'?'again':'play')
+  }
+  return
+ }
  if(showcase){
   if(k==='Escape')hideGallery()
   if(k==='ArrowLeft'||k==='ArrowRight')turnGallery(k==='ArrowLeft'?-1:1)
@@ -253,6 +318,12 @@ function keyStart(e){
  if(view==='menu'&&k==='Escape'&&!e.repeat){leaveMenu();return}
  if(view==='setup'&&k==='Escape'&&!e.repeat&&$('#reward').hidden){$('#back').click();return}
  if(view==='end'&&paused&&['Escape','KeyP'].includes(k)&&!e.repeat){e.preventDefault();$('#again').click();return}
+ if(view==='game'&&reactionFan?.keys&&/^Digit[1-5]$/.test(k)){
+  e.preventDefault()
+  if(!e.repeat)fanEdge(4+Number(k.at(-1)))
+  return
+ }
+ if(view==='game'&&reactionFan&&k==='Escape'){e.preventDefault();closeFan();return}
  if(view!=='game'||!gameKeys.has(k))return
  if(editing){if(k==='Escape')leavePads(false);return}
  if(round.mode===17){
@@ -267,7 +338,13 @@ function keyStart(e){
  if(k==='Space'){aimX=0;aimY=62;lockThrow()}
  if(k==='KeyX'){cmd(4);keys.delete('Space');origin=null;cancel=false;indicateAim();resumeStick()}
  if(k==='KeyC')cmd(8)
- if(k==='KeyF')cmd(9)
+ if(k==='KeyF'){
+  if(actors[0].orb)cmd(9)
+  else{
+   const {x,y,width,height}=$('#emote').getBoundingClientRect()
+   openFan('keys',x+width/2,y+height/2,true)
+  }
+ }
  if(k.startsWith('Shift'))cmd(5)
  if(k==='KeyE')cmd(6)
  if(k==='KeyQ')cmd(7)
@@ -276,6 +353,7 @@ function keyStart(e){
 }
 function keyEnd(e){
  if(!keys.delete(e.code)||view!=='game')return
+ if(e.code==='KeyF'&&reactionFan?.keys)closeFan(true)
  e.preventDefault();if(e.code==='Space'){cmd(3);resumeStick()}keyboard()
 }
 function bindControls(){
@@ -290,7 +368,7 @@ function bindControls(){
  window.addEventListener('blur',()=>{if(view==='game'&&!editing)stopInputs()})
  window.addEventListener('resize',()=>{if(!editing&&view==='game')stopInputs();placePads()})
  $('#lastWatch').onclick=()=>cmd(11,-1);$('#nextWatch').onclick=()=>cmd(11,1)
- $('#emote').innerHTML=symbol('emote');$('#emote').onclick=()=>cmd(9)
+ bindFan()
  $('#pause').onclick=pauseGame
  for(const [id,n] of [['leaveFilm',0],['clipPlay',3],['angle',4],['follow',6]])$('#'+id).onclick=()=>filmControl(n)
  $('#seek').oninput=e=>filmControl(5,e.target.value/1000)

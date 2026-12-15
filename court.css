@@ -235,6 +235,9 @@ body.fitting .power .revealCard{height:60dvh;width:min(39vw,65dvh)}
 #game>button,#stick{touch-action:none;user-select:none}
 #game>button{display:flex;justify-content:center;align-items:center;flex-direction:column;gap:.03em}
 #game>button svg{height:1.38em;width:1.38em}
+#game #emote canvas{width:7dvh;height:7dvh;pointer-events:none}
+#game #emote.waiting canvas{opacity:0}
+#game #emote.openFan{opacity:0}
 #game #emote{left:var(--safe);top:3.2dvh;width:9dvh;height:9dvh;border-width:.3dvh;color:var(--aqua)}
 #game #pause{top:3.2dvh;right:var(--safe);height:9dvh;width:9dvh;font-size:3.3dvh;border-width:.34dvh}
 #game #pickup{border-color:white}

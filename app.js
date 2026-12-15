@@ -19,7 +19,7 @@ function unlock(){
    buf.forEach((b,i)=>{const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=true;s.connect(g).connect(ctx.destination);g.gain.value=0;levels[i+1]=g.gain;s.start(when)})
    levels.forEach((g,i)=>g.setTargetAtTime(i===track?.32:0,ctx.currentTime,.08))
   }).catch(console.warn)
-  for(let i=0;i<64;i++)decode('fx'+i+'.wav?v=094').then(b=>samples[i]=b).catch(console.warn)
+  for(let i=0;i<64;i++)decode('fx'+i+'.wav?v=095').then(b=>samples[i]=b).catch(console.warn)
  }
  ctx.resume()
 }
@@ -84,6 +84,10 @@ window.fx=(id,pitch=1)=>{
 }
 let loadingCourt=false,lastPlayed=null,resultsOpen=false,playedAt=0
 function viewAs(next){
+ if(emoteStudio&&next!==view)exitEmotes()
+ if(rise&&next!==view)dismissLevel()
+ if(next!=='end')matchRise=null
+ if(heroLesson&&next!=='setup')closeLesson()
  if(showcase&&next!=='setup')hideGallery()
  if(view==='game'&&next!=='game'&&!editing)stopInputs()
  if(view!==next)roomEpoch++
@@ -164,17 +168,23 @@ function showPayout(){
  const payout=$('#payout')
  reportBalances()
  if(follow.finished){payout.textContent='WATCHED   /   '+follow.finished;return}
+ if(isUltTest()){payout.textContent='ULT LAB   /   NO REWARDS';return}
+ const progress=(account)=>{
+  const h=actors[0].h,b=playerBook(h)
+  if(!account.xpEarned)return ''
+  return '    /    '+heroes[h]+' +'+account.xpEarned+' XP   '+(b.level>account.levelFrom?'LV '+b.level+' UP':(b.xpTarget-b.xp)+' XP TO LV '+(b.level+1)+(b.xpTarget-b.xp<=20?' · FINISH ONE MATCH':''))
+ }
  const extras=(bags,gems)=>(bags?'    +'+bags+(bags===1?' BAG':' BAGS'):'')+(gems?'    +'+gems+(gems===1?' DIAMOND':' DIAMONDS'):'')
  if(live.active){
   const a=live.account
   if(!live.lastMatch||a?.match!==live.lastMatch){payout.textContent='Waiting for the referee\u2026';return}
   const label=live.kind==='ranked'?cap(a.tier)+'  '+a.trophies+'  '+(a.gain>0?'+':'')+a.gain:cap(live.kind)
-  payout.textContent=label+'   /   +'+a.earned+' COINS'+extras(a.bags,a.gemsGained)
+  payout.textContent=label+'   /   +'+a.earned+' GOLD'+extras(a.bags,a.gemsGained)+progress(a)
   return
  }
  const b=playerBook()
  payout.textContent=(round.stage>=0?[1,2,4].map(bit=>round.stars&bit?'★':'☆').join('')+'     ':'')+
-  '+'+b.earned+' COINS    '+(b.gain>=0?'+':'')+b.gain+' TROPHIES'+extras(b.bonus,b.gemsGained)+(b.streak>=2?'    '+b.streak+' STRAIGHT':'')
+  '+'+b.earned+' GOLD    '+(b.gain>=0?'+':'')+b.gain+' TROPHIES'+extras(b.bonus,b.gemsGained)+(b.streak>=2?'    '+b.streak+' STRAIGHT':'')+progress(b)
 }
 function showResults(rewatch=false){
  const resultCourt=court
@@ -186,6 +196,8 @@ function showResults(rewatch=false){
  running=false;resultsOpen=true;viewAs('end')
  const title=paused?'TIME OUT':k.next?'ROUND '+(k.blue+k.red+Number(!s.won)):s.won>0?'VICTORY':s.won<0?'DEFEATED':'DRAW'
  const announce=!paused&&!k.next&&!rewatch&&s.won!==0
+ matchRise=!paused&&!k.next&&!rewatch&&!follow.finished&&!isUltTest()?
+  {h:actors[0].h,delay:announce&&!reduced.matches?3120:450,id:live.lastMatch}:null
  $('#end').classList.toggle('celebrate',announce)
  $('#end').classList.toggle('loss',s.won<0)
  $('#end').classList.toggle('paused',paused)
@@ -281,7 +293,11 @@ function loop(t){
  const dt=clamp((t-last)/1000,0,.1);last=t
  // Live rooms keep receiving authoritative time. Practice and replays wait for landscape.
  if(loaded&&!document.hidden&&(!turn.open||view==='game'&&live.queue)&&(view!=='home'||scrollY<innerHeight)){
-  if(view==='game'&&running&&!editing){
+  if(view==='setup'&&tab==='store'&&shopMode==='shelf')tickShelf(t)
+  if(matchRise)checkMatchLevel(t)
+  if(emoteStudio){drawEmotes(t);render(reduced.matches?0:dt)}
+  else if(rise){paintTicket(t);render(reduced.matches?0:dt)}
+  else if(view==='game'&&running&&!editing){
    if(follow.active&&Date.now()-follow.last>12000){endViewing(false,'Viewing interrupted.');requestAnimationFrame(loop);return}
    let steps=0
    if(live.queue?.inputTimer!=null)seatTick(live.queue)
@@ -295,7 +311,7 @@ function loop(t){
   }else if(view==='end'){
    if(!paused&&!round.next&&!reduced.matches&&t-playedAt<3100)render(dt)
   }else if(!editing){
-   render(reduced.matches?0:dt);$('#stage').classList.add('live')
+   render(reduced.matches&&!heroLesson?0:dt);$('#stage').classList.add('live')
   }else pen.clearRect(0,0,effects.width,effects.height)
  }
  requestAnimationFrame(loop)
@@ -350,7 +366,7 @@ function lesson(group,index){
  $('#lesson').textContent=copy
  all('.chapters button').forEach((el,i)=>el.setAttribute('aria-pressed',i===index))
  clip.setAttribute('aria-label',label)
- clip.src='lessons/'+file+'.mp4?v=094'
+ clip.src='lessons/'+file+'.mp4?v=095'
  clip.poster=file==='curve'?'curve.png':file==='super'?'shield.png':file==='roll'?'roll.png':''
  if(!reduced.matches&&view==='home'&&clip.getBoundingClientRect().top<innerHeight)clip.play().catch(()=>{})
 }

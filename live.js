@@ -13,7 +13,7 @@ const giveTime=ms=>new Promise(ok=>setTimeout(ok,ms))
 function loadSDK(part){
  return new Promise((resolve,reject)=>{
   const script=document.createElement('script')
-  script.src='firebase-'+part+'-compat.js?v=094'
+  script.src='firebase-'+part+'-compat.js?v=095'
   script.onload=resolve;script.onerror=reject
   document.head.append(script)
  })
@@ -53,7 +53,7 @@ async function initLive(){
  if(live.app||live.loading)return
  live.loading=true;live.error=''
  try{
-  const config=await fetch('court-config.json?v=094',{cache:'no-store'}).then(r=>r.json())
+  const config=await fetch('court-config.json?v=095',{cache:'no-store'}).then(r=>r.json())
   if(!config.databaseURL)throw Error('Online is unavailable in this build.')
   if(!globalThis.firebase)await loadSDK('app')
   await Promise.all(['auth','database'].map(part=>firebase[part]?null:loadSDK(part)))
@@ -84,7 +84,7 @@ async function initLive(){
     watch('leaders',x=>{live.leaders=x?Object.values(x):[];if(tab==='leaders')liveChanged(true)})
     watch('accounts/'+user.uid,x=>{
      if(!x||generation!==live.generation)return
-     if(x.inventory94)x.inventory=x.inventory94
+     if(x.inventory95||x.inventory94)x.inventory=x.inventory95||x.inventory94
      if(x.inventory&&!restore(x.inventory,0,true)){live.error='Update the game to sync this locker.';liveChanged();return}
      const first=!live.account?.inventory,rev=live.account?.revision
      live.account=x
@@ -254,9 +254,10 @@ async function findMatch(party=null){
    search.socket=true
    if(event)entry.event=event
    if(party)entry.squad=party.squad
+   if(!ranked&&group!=='PUBLIC'&&!party?.versus&&ultLab.active)entry.testCosts=ultLab.code
    if(!sendLobby('queue',{...entry,stream:1}))throw Error('Lobby unavailable')
   }else{
-   if(event||party)throw Error('Lobby unavailable')
+   if(event||party||group!=='PUBLIC'&&ultLab.active)throw Error('Lobby unavailable')
    watch('messages/'+uid,search.note,live.playing)
    watch('seats/'+uid,search.seat,live.playing)
    await wait.onDisconnect().remove()

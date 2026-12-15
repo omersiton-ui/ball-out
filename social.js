@@ -28,7 +28,7 @@ async function checkCourt(force=false){
  if(view!=='menu'||checkingPulse||!force&&Date.now()-pulseAt<16000)return
  checkingPulse=true;pulseAt=Date.now()
  try{
-  const conf=await fetch('court-config.json?v=094',{cache:'no-store'}).then(r=>r.json())
+  const conf=await fetch('court-config.json?v=095',{cache:'no-store'}).then(r=>r.json())
   if(!conf.databaseURL)throw Error()
   const read=k=>fetch(conf.databaseURL.replace(/\/$/,'')+'/referee/'+k+'.json',{cache:'no-store'}).then(r=>r.json())
   const [version,last]=await Promise.all([read('version'),read('stamp')])
@@ -58,7 +58,7 @@ function connectLobby(){
  ws.onopen=async()=>{
   try{
    const token=await user.getIdToken()
-   if(hall.socket===ws&&user===live.user)ws.send(JSON.stringify({type:'hello',token,squads:1,edition:94}))
+   if(hall.socket===ws&&user===live.user)ws.send(JSON.stringify({type:'hello',token,squads:1,edition:94,growth:1}))
   }catch{ws.close()}
  }
  ws.onmessage=event=>{
@@ -441,7 +441,7 @@ function nameResult(msg){
 function showInvitation(){
  const el=$('#inviteBanner'),i=hall.invites.find(x=>x.modern)
  if(!i||hall.room||!hall.ready||!liveLevel()||live.queue||follow.active||!['menu','setup','end'].includes(view)||
-    turn.open||editing||zipBusy||awardActive||working||live.busy||paused||round?.next||$('#tutorial').open||$('#question').open){
+    turn.open||editing||zipBusy||awardActive||rise||emoteStudio||working||live.busy||paused||round?.next||$('#tutorial').open||$('#question').open){
   el.hidden=true;return
  }
  const parent=playerDialog.open?playerDialog:panel.open?panel:document.body
@@ -515,8 +515,8 @@ function teach(i=0){
  $('#lessonName').textContent=name
  $('#lessonA').textContent=a;$('#lessonB').textContent=b;$('#lessonKeys').textContent=keys
  const video=$('#lessonVideo')
- video.poster='lessons/'+file+'.webp?v=094'
- video.src='lessons/'+file+'.mp4?v=094'
+ video.poster='lessons/'+file+'.webp?v=095'
+ video.src='lessons/'+file+'.mp4?v=095'
  video.setAttribute('aria-label','Play or pause '+name)
  if(!reduced.matches)video.play().catch(()=>{})
  $('#lessonProgress').value=i+1

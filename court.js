@@ -180,6 +180,39 @@ function ghostRing(a,h){
  }
  pen.restore()
 }
+const meterSlots=[]
+function drawStacks(a,scale){
+ if(!a.cost||a.up>0||a.morph>0||round.mode!==1)return
+ const head=point(a,3.10+a.lift)
+ if(!head||head[2]<1.2||head[0]<0||head[0]>stage.clientWidth||head[1]<0||head[1]>stage.clientHeight)return
+ const self=!a.id&&!follow.active,ally=a.side===1&&round.kind!==5
+ const color=self?'#56ff9a':ally?'#4caaff':'#ff526d'
+ const hot=a.armed||a.stacks>=a.cost,width=self?82:clamp(1650/head[2],42,66),height=self?14:11
+ const offset=a.emote>0?92:a.daze>0?72:a.power>.01||a.armor||a.ward>0?53:14
+ const x=head[0]/scale,initial=Math.max(111,head[1]/scale-offset)
+ let y=initial
+ for(let i=0;i<meterSlots.length;i++){
+  const p=meterSlots[i]
+  if(Math.abs(p.x-x)<(p.width+width)/2+9&&Math.abs(p.y-y)<19){y=p.y-20;i=-1}
+ }
+ if(y<95)y=initial+20
+ meterSlots.push({x,y,width})
+ pen.save();pen.translate(x*scale,y*scale);pen.scale(scale,scale);pen.transform(1,0,-.16,1,0,0)
+ const left=-width/2,step=width/a.cost
+ if(hot){pen.fillStyle=color;pen.globalAlpha=.4;pen.fillRect(left-6,-height/2-5,width+12,height+10);pen.globalAlpha=1}
+ pen.fillStyle=ink;pen.fillRect(left-4,-height/2-3,width+8,height+6)
+ pen.fillStyle=color;pen.fillRect(left-2,-height/2-2,width+4,height+4)
+ for(let i=0;i<a.cost;i++){
+  pen.fillStyle=ink;pen.fillRect(left+i*step,-height/2,step,height)
+  pen.fillStyle=a.armed||i<a.stacks?color:color+"36";pen.fillRect(left+i*step+1,-height/2+1,step-2,height-2)
+ }
+ if(hot){pen.fillStyle='white';pen.fillRect(left,-height/2,width,2)}
+ pen.fillStyle=color;pen.beginPath()
+ if(self){pen.moveTo(-5,10);pen.lineTo(5,10);pen.lineTo(0,15)}
+ else if(ally)pen.arc(left-5,0,3.5,0,Math.PI*2)
+ else{pen.moveTo(left-10,-5);pen.lineTo(left-3,0);pen.lineTo(left-10,5)}
+ pen.fill();pen.restore()
+}
 function personFx(a,h){
  const scale=h/720
  if(a.contact>0){
@@ -231,7 +264,7 @@ function personFx(a,h){
   if(charged){
    ring(pos,sz*(.57+Math.sin(time*15)*.068),'#ffee83',false,3*scale)
   }
- }else if(a.id)ring(pos,Math.max(3,6*scale),color,true)
+ }else if(a.id&&!a.cost)ring(pos,Math.max(3,6*scale),color,true)
  if(a.armor||a.armorPulse>0){
   pen.save()
   const q=a.armor?0:unit(1-a.armorPulse/.65)
@@ -244,22 +277,16 @@ function personFx(a,h){
   pen.restore()
  }
  if(a.captain)ribbon('C',x+18*scale,y,16*scale,ink,gold)
- if(a.emote>0)ribbon(["LET'S GO!",'NICE!','GOTCHA!','BOOM!','WELL PLAYED!','CATCH ME!','POOF!'][a.h],x,y-33*scale,24*scale,color)
- if(a.id===0&&round.mode===1&&!follow.active){
-  dashSignal(a,scale)
-  if(a.cost>0&&a.daze<=0&&a.emote<=0&&a.up<=0&&a.morph<=0){
-   const hot=a.armed||a.stacks>=a.cost,color=a.armed?azure:hot?gold:colors[a.h],part=86/a.cost
-   pen.save();pen.translate(x,Math.max(115*scale,(point(a,2.97+a.lift)?.[1]||y)-(a.armor||a.ward>0?70:16)*scale))
-   pen.scale(scale,scale);pen.transform(1,0,-.16,1,0,0)
-   if(hot){
-    pen.fillStyle=color;pen.globalAlpha=.42;pen.fillRect(-49,-10,98,20);pen.globalAlpha=1
-    pen.beginPath();pen.moveTo(-6,-12);pen.lineTo(0,-19);pen.lineTo(6,-12);pen.fill()
-   }
-   pen.fillStyle=ink;pen.fillRect(-46,-8,92,16)
-   for(let i=0;i<a.cost;i++){pen.fillStyle=a.armed||i<a.stacks?color:'#616d88';pen.fillRect(-42+i*part,-5,part-2,10)}
-   pen.restore()
-  }
+ if(a.emote>0&&x>0&&x<innerWidth&&y>0){
+  const head=point(a,3.1+a.lift)
+  if(head)stickerFrame(pen,()=>{
+   pen.scale(scale,scale)
+   const r=a.id===0&&!follow.active?29:clamp(620/head[2],19,26)
+   paintReaction(a.emoteId,clamp(head[0]/scale,3.2*r,innerWidth/scale-3.2*r),Math.max(158,head[1]/scale-r-6),r,a.emote,a.id===0&&!follow.active||a.side===1&&round.kind!==5)
+  })
  }
+ if(a.id===0&&round.mode===1&&!follow.active)dashSignal(a,scale)
+ drawStacks(a,scale)
 }
 // The primary pad throws or catches. The auxiliary pad drops or picks up.
 const can={throw:1,catch:2,pickup:4,skill:8,dash:16,call:32,emote:64,drop:128,ult:256}
@@ -387,6 +414,10 @@ function aimTrace(h){
  const nodes=guide.map(t=>project(t.pt)),col=status.curve?'#d5a2ff':'#87fbff',scale=h/720
  pathLine(nodes,ink+'97',6*scale);pathLine(nodes,col,4*scale);pathLine(nodes,'#ffffff',1.65*scale)
  ring(nodes.at(-1),8*scale,col,false,3*scale)
+ if(sea.on){ // Pirate Ship: everyone inside this circle sinks when the cannonball lands
+  const [x,y]=guide.at(-1).pt
+  pathLine(Array.from({length:33},(_,i)=>project([x+sea.blast*Math.cos(Math.PI*i/16),y+sea.blast*Math.sin(Math.PI*i/16),.05])),'#ff7a2a',3*scale)
+ }
  const mid=nodes[32]
  if(mid&&status.curve)ring(mid,6*scale,col,true)
  if(!round.lab)return
@@ -409,6 +440,7 @@ function overlay(){
  if(follow.active)textOf('#watchBar span',actors[k.viewer]?.name||follow.name)
  trackActions(allowed)
  $('#transport').hidden=!replay;$('#pause').hidden=follow.active||replay||!active&&!(k.mode===8&&live.queue);$('#emote').hidden=!allowed||a.orb||k.kind===7
+ if(reactionFan&&($('#emote').hidden||!(cue.actions&can.emote)))closeFan()
  $('#spectator').hidden=!a.out||!active||follow.active
  if(a.out&&active)textOf('#spectator span','OUT   /   '+cap(actors[k.viewer]?.name||'TEAM'))
  $('#stick').hidden=!allowed||!s.canMove
@@ -427,8 +459,13 @@ function overlay(){
   g.addColorStop(0,'transparent');g.addColorStop(1,'rgba(255,20,35,'+(.27+(reduced.matches?0:.11*Math.cos(time*6.28)))+')')
   pen.fillStyle=g;pen.fillRect(0,0,w,h)
  }
+ meterSlots.length=0
  for(const player of actors)personFx(player,h)
  balls.forEach(b=>ballFx(b,h));aimTrace(h)
+ if(sea.on)for(let k=0;k<4;k++){
+  const p=project([k%2?sea.px:-sea.px,k<2?-sea.py:sea.py,1.9]),n=sea.counts[k]
+  if(p)ribbon(n+'/'+sea.pile,p[0],p[1],h*.034,n>0?'#ffffff':'#ff7344')
+ }
  if(k.impact>0)spark(project([cue.x,cue.y,cue.z]),1-k.impact/.34,rgb(cue.color),h*.10*cue.power)
  if(cue.data>0){
   const x=cue.flash>0?w*.83:w*.17
@@ -499,6 +536,7 @@ function overlay(){
  stateOfPad('skill',fireUlt?can.ult:can.skill,fireUlt?gold:'#c8aaff',fireUlt?0:s.cd)
  if(ult)skill.setAttribute('aria-disabled','false')
  stateOfPad('emote',can.emote,azure,cue.emote)
+ if(!$('#emote').hidden)drawFan(h/720)
  $('#skill').classList.toggle('armed',cue.armed)
  $('#throw').classList.toggle('ready',!!green&&catching)
  $('#throw').classList.toggle('held',s.charging)

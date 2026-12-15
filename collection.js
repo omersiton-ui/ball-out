@@ -1,5 +1,111 @@
 // The runway reuses the actual in-match geometry. Browsing a skin never mutates a save.
 let showcase=null
+// A preview has its own Java court. Never enter a queue or borrow a progression save.
+let heroLesson=null
+const theater=document.createElement('section')
+theater.id='heroLab'
+theater.hidden=true
+theater.setAttribute('aria-label','Hero demonstration')
+theater.innerHTML='<canvas aria-hidden="true"></canvas><button type="button" data-lab="back">BACK</button>'+
+ '<div class="labName"><b></b><strong></strong></div><span class="labLock">LOCKED PREVIEW</span>'+
+ '<div class="labFooter"><i></i><button data-lab="play">PAUSE</button><button data-lab="again">REPLAY</button>'+
+ '<div><b></b><span aria-live="polite"></span></div></div>'
+document.body.append(theater)
+const labCanvas=theater.querySelector('canvas'),brush=labCanvas.getContext('2d')
+const labControl=cmd=>theater.querySelector('[data-lab='+cmd+']')
+function playLesson(kind,id,ability,skin,gear,level,locked=false){
+ if(live.queue||working||view!=='setup'||!loaded)return
+ const focus=document.activeElement
+ heroLesson={args:[kind,id,ability,skin,gear,level,lessonRules()],paused:reduced.matches,t:0,focus}
+ Promise.resolve(loadCourt(0)).catch(()=>{})
+ startExample(...heroLesson.args)
+ theater.style.setProperty('--tint',kind===1?'var(--gold)':'var(--aqua)')
+ theater.querySelector('.labName b').textContent=['ABILITY','ULTIMATE','PASSIVE'][kind]
+ theater.querySelector('.labLock').hidden=!locked
+ theater.querySelector('.labFooter span').textContent=''
+ labControl('play').textContent=heroLesson.paused?'PLAY':'PAUSE'
+ document.body.classList.add('studying')
+ $('#setup').inert=true;theater.hidden=false;labControl('back').focus({preventScroll:true})
+ pen.clearRect(0,0,effects.width,effects.height)
+}
+function fitLesson(kind){
+ const {id,skin,move,inspect}=fit,b=playerBook(id)
+ const item=kind===0?inspect:move
+ playLesson(kind,id,item,skin<0?6+b.boss%3:skin,skin<0?5+b.boss:b.gear,b.level,kind===0&&!catalog('ability',id)[item][3])
+}
+function closeLesson(){
+ if(!heroLesson)return
+ const {focus}=heroLesson
+ heroLesson=null;startExample(-1,0,0,0,0,1,0);theater.hidden=true
+ document.body.classList.remove('studying');$('#setup').inert=false
+ actors.length=balls.length=guide.length=0
+ cam=null;window.labVP=null
+ if(focus?.isConnected)focus.focus({preventScroll:true})
+}
+function lessonControl(cmd){
+ if(!heroLesson)return
+ if(cmd==='back')return closeLesson()
+ if(cmd==='again'){
+  startExample(...heroLesson.args);heroLesson.paused=false;heroLesson.t=0
+ }else heroLesson.paused=!heroLesson.paused
+ labControl('play').textContent=heroLesson.paused?'PLAY':'PAUSE'
+}
+theater.onclick=e=>lessonControl(e.target.closest('button')?.dataset.lab||'play')
+window.labView=(ex,ey,ez,x,y,z,fov,name,cue,progress,phase)=>{
+ if(!heroLesson)return
+ heroLesson.eye=[ex,ey,ez];heroLesson.target=[x,y,z];heroLesson.fov=fov
+ const label=theater.querySelector('.labName strong'),text=theater.querySelector('.labFooter span')
+ if(label.textContent!==cap(name))label.textContent=cap(name)
+ if(text.textContent!==cue){
+  text.textContent=cue
+  theater.querySelector('.labFooter b').textContent=phase?'ON COURT':'HOW TO USE'
+ }
+ theater.querySelector('i').style.transform='scaleX('+progress+')'
+}
+function labColor(c){return 'rgba('+(c>>16&255)+','+(c>>8&255)+','+(c&255)+','+(c>>>24)/255+')'}
+window.labStroke=(x,y,u,v,color,width,ring)=>{
+ brush.beginPath()
+ if(ring)brush.arc(x,y,u,0,Math.PI*2)
+ else{brush.moveTo(x,y);brush.lineTo(u,v)}
+ if(width>0){brush.lineWidth=width;brush.strokeStyle=labColor(color);brush.stroke()}
+ else{brush.fillStyle=labColor(color);brush.fill()}
+}
+window.labBadge=(x,y,name,color)=>{
+ const g=brush
+ g.save();g.font='17px Sport';g.textBaseline='middle';g.textAlign='center'
+ const dx=g.measureText(name).width/2+12
+ g.translate(x,y);g.transform(1,0,-.17,1,0,0)
+ g.fillStyle='#0a1433';g.fillRect(-dx-3,-15,2*dx+6,30)
+ g.fillStyle=labColor(color);g.fillRect(-dx,-12,2*dx,24)
+ g.fillStyle='#0a1433';g.fillText(name,0,1);g.restore()
+}
+function renderLesson(dt,w,h,ratio,pixelsX,pixelsY){
+ const d=heroLesson
+ if(!d.paused)d.t+=dt*120
+ const ticks=Math.floor(d.t);d.t-=ticks
+ actors.length=balls.length=guide.length=0
+ exampleFrame(ticks,ratio)
+ const {eye,target,fov}=d
+ vp=M.perspective(M.create(),fov*deg,ratio,.13,132)
+ const look=M.lookAt(M.create(),eye,target,[0,0,1])
+ M.multiply(vp,vp,look)
+ const arena=court
+ try{
+  court=0
+  backdrop(ratio,clamp(look[10],0,1));projection(eye)
+  gl.uniform2f(uniform.limits,12,12)
+  drawAthletes(Math.hypot(...eye.map((v,i)=>v-target[i]))-3.5,true)
+ }finally{court=arena}
+ if(labCanvas.width!==pixelsX||labCanvas.height!==pixelsY){
+  labCanvas.width=pixelsX;labCanvas.height=pixelsY
+ }
+ const scale=Math.min(w/1190,h/720),mw=w/scale,mh=h/scale
+ brush.setTransform(1,0,0,1,0,0);brush.clearRect(0,0,pixelsX,pixelsY)
+ brush.setTransform(pixelsX/mw,0,0,pixelsY/mh,0,pixelsY*(.5-360/mh))
+ brush.lineCap='round';window.labVP=vp
+ paintExample(mw,mh)
+}
+
 const gallery=$('#gallery')
 function hideGallery(){
  showcase=null;gallery.hidden=true;gallery.replaceChildren()
@@ -19,8 +125,9 @@ function refreshGallery(){
  if(!s.showAll&&!s.looks[s.index][3])s.index=s.on
  const i=s.options.findIndex(r=>r[1]===s.index),n=s.options.length
  s.slots=[s.options[(i+n-1)%n],s.options[i],s.options[(i+1)%n]]
- const [,id,name,has,,,,tone]=s.slots[1]
- const reason=id===9?'Complete all six Mastery goals.':'Check the Shop or open Sport Bags.'
+ const [,id,name,has,,price,desc,tone,,original]=s.slots[1],confirm=s.confirm===id
+ const reason=id===9?'Complete all six Mastery goals.':'Earn this look in the Locker Room.'
+ const [perk,ball]=desc.split(/\s+\/\s+/),gems=playerBook(s.h).gems
  gallery.style.setProperty('--dye',rgb(tone))
  const neighbour=(row,way)=>'<button data-ui="'+way+'" class="sideModel" style="--edge:'+rgb(row[7])+'"><span>'+cap(row[2])+'</span></button>'
  gallery.innerHTML='<div class="runwayBar"><button data-ui="close">BACK</button><strong>'+heroes[s.h]+'  /  SKINS</strong>'+
@@ -29,13 +136,18 @@ function refreshGallery(){
    '<div class="rail">'+neighbour(s.slots[0],'prev')+'<h2 aria-live="polite">'+cap(name)+'</h2>'+neighbour(s.slots[2],'next')+'</div>'+
    '<button class="turner" aria-label="Previous skin" data-ui="prev">‹</button><button class="turner" aria-label="Next skin" data-ui="next">›</button></div>'+
    '<div class="samples">'+s.options.map(r=>'<button data-ui="pick" data-index="'+r[1]+'" aria-label="'+safe(r[2])+'" aria-pressed="'+(r[1]===id)+'"></button>').join('')+'</div>'+
-   (has?'<button class="wearNow" data-ui="equip">'+(s.draft?'SELECT':id===s.on?'EQUIPPED':'EQUIP')+'</button>':'<p class="lockedLook"><b>LOCKED</b>'+reason+'</p>')+
+   '<div class="skinOffer"><div><strong>'+perk+'</strong><span>'+(ball?ball+' · Perk off in Ranked':id===9?'Mastery ball':'Standard ball')+'</span></div>'+
+   (has?'<button class="wearNow" data-ui="equip">'+(s.draft?'SELECT':id===s.on?'EQUIPPED':'EQUIP')+'</button>':
+   price?'<button class="wearNow" data-ui="buy">'+(confirm?'CONFIRM':'BUY')+' '+priceTag(price,true)+'</button>':
+   '<p class="lockedLook"><b>LOCKED</b>'+reason+'</p>')+
+   '<div>'+(has||!price?'<strong>'+heroes[s.h]+'</strong><span>'+(has?'In your collection':'Exclusive reward')+'</span>':
+   priceTag(gems,true)+'<span>'+(confirm?'For '+heroes[s.h]+' only':original>price?'Daily pick · Save '+(original-price):'Your diamonds')+'</span>')+'</div></div>'+
    '<output role="status"></output>'
 }
 function turnGallery(d){
  const s=showcase
  if(!s||working)return
- s.index=s.slots[1+d][1];s.back=false;s.entered=performance.now()
+ s.confirm=-1;s.index=s.slots[1+d][1];s.back=false;s.entered=performance.now()
  s.shift=reduced.matches?0:94*d;s.pointer=null
  fx(14,1+d*.04);refreshGallery()
 }
@@ -44,6 +156,26 @@ gallery.onclick=async e=>{
  if(!s||!el||working)return
  const k=el.dataset.ui
  if(k==='close')return hideGallery()
+ if(k==='buy'){
+  const row=s.looks[s.index]
+  if(row[3]||!row[5])return
+  const current=catalog('look',s.h).filter(r=>r[0]==='skin')
+  if(row[8]!==current[s.index][8]){
+   s.confirm=-1;s.looks=current;refreshGallery()
+   $('#gallery output').textContent='New daily picks. Check the updated price.';return
+  }
+  const missing=row[5]-playerBook(s.h).gems
+  if(missing>0){$('#gallery output').textContent='Need '+missing+' more diamonds.';return}
+  if(s.confirm!==s.index){s.confirm=s.index;refreshGallery();return}
+  s.confirm=-1;el.disabled=true;el.textContent='SAVING'
+  const ok=await changeBook('skin',row[8],()=>{},s.h)
+  if(showcase!==s)return
+  s.looks=catalog('look',s.h).filter(r=>r[0]==='skin');refreshGallery()
+  if(ok)fx(15)
+  else $('#gallery output').textContent='Could not buy. Check your balance and connection.'
+  return
+ }
+ s.confirm=-1
  if(k==='turn')s.back=!s.back
  if(k==='owned'||k==='all'){s.showAll=k==='all';s.back=false}
  if(k==='pick'){s.index=+el.dataset.index;s.back=false}
@@ -224,6 +356,32 @@ function offerings(){
    token:[marketHero,cmd,idx,cost,+owned,+free].join('-')
   }))
 }
+// The shelf really rotates every day. A changed quote always needs a new tap.
+let marketMinute=0,marketLastSync=-1
+function rotationClock(){
+ const online=live.active,now=Date.now()+(online?live.delta||0:0)
+ const date=new Date(now),offset=online?0:-date.getTimezoneOffset()
+ const today=Math.floor((now+offset*60000)/86400000)
+ const next=online?(today+1)*86400000:new Date(date.getFullYear(),date.getMonth(),date.getDate()+1).getTime()
+ const mins=Math.max(1,Math.ceil((next-now)/60000))
+ return {today,label:'New picks in '+(mins>=60?Math.floor(mins/60)+'h ':'')+mins%60+'m'}
+}
+function tickShelf(t){
+ if(t<marketMinute||working||awardActive||rise||showcase||$('#question').open)return
+ marketMinute=t+1000
+ const clock=$('#refreshShelf')
+ if(!clock)return
+ const {today,label}=rotationClock()
+ if(clock.dataset.day===String(today)){
+  if(clock.textContent!==label)clock.textContent=label
+  return
+ }
+ if(!live.active){shopToken='';openSheet();return}
+ if(marketLastSync!==today&&!live.busy&&fresh()){
+  marketLastSync=today;shopToken=''
+  liveAction('sync',0).then(()=>{if(view==='setup'&&tab==='store')openSheet()}).catch(()=>tip('Reopen the shop to refresh.'))
+ }
+}
 function storeSheet(){
  const h=marketHero,b=playerBook(h),items=offerings(),q=items[marketIndex]
  const selecting=shopToken===q.token
@@ -246,16 +404,17 @@ function storeSheet(){
  }else{
   summary='<div class="offerings">'+items.map((p,i)=>button('shopCard',i,
     '<span style="--swatch:'+p.tint+'">'+inventoryArt(p.type<=2?0:p.type,p.id,p.gems)+'<b>'+safe(p.name)+'</b>'+
-    '<small>'+(p.type<=2?'EXCHANGE':cap(p.caption))+'</small>'+(p.owned?'<strong>'+(p.equipped?'EQUIPPED':'OWNED')+'</strong>':priceTag(p.cost,p.gems))+'</span>',marketIndex===i)).join('')+'</div>'+
+    '<small>'+(p.type<=2?'EXCHANGE':shopMode==='shelf'&&i===3&&!p.owned?'SAVE 5':cap(p.caption))+'</small>'+(p.owned?'<strong>'+(p.equipped?'EQUIPPED':'OWNED')+'</strong>':priceTag(p.cost,p.gems))+'</span>',marketIndex===i)).join('')+'</div>'+
     '<p class="listingCopy">'+safe(q.detail)+'</p>'
  }
  const action=q.equipped?'EQUIPPED':q.owned?'EQUIP FOR '+heroName:q.free?selecting?'CONFIRM FREE PICK':'USE FREE PICK':
     (shortage?'STILL NEEDED':selecting?exchange?'CONFIRM EXCHANGE':'CONFIRM FOR '+heroName:
     exchange?'EXCHANGE':ability?'UNLOCK AND EQUIP':'BUY FOR '+heroName)+' '+priceTag(shortage?q.cost-money:q.cost,q.gems)
  const note=selecting?(exchange?q.detail:q.name+' for '+heroName+'.')+' Tap confirm to finish.':shortage?
-   q.gems?'Earn diamonds in bags and achievements.':'Earn coins in matches and bags.':ability?
-   'Abilities unlock separately for each hero.':shopMode==='shelf'?'New drops every day. Tap an item to try it on.':'Outfits and gear belong to the selected hero.'
- return left+tabs+summary+button('buyItem',q.token,action,false,shortage||q.equipped,'primary')+helper(safe(note))
+   q.gems?'Earn diamonds in bags and achievements.':'Earn Gold in matches and bags.':ability?
+   'Abilities unlock separately for each hero.':shopMode==='shelf'?marketIndex===3&&!q.owned?'Save 5 diamonds today':'Tap an item to try it on':'Outfits and gear belong to the selected hero.'
+ const refresh=shopMode==='shelf'?'<time id="refreshShelf" data-day="'+catalog('shelfDay',h)[0][0]+'">'+rotationClock().label+'</time> &nbsp; / &nbsp; ':''
+ return left+tabs+summary+button('buyItem',q.token,action,false,shortage||q.equipped,'primary')+helper(refresh+safe(note))
 }
 async function buyListing(token){
  const q=offerings()[marketIndex],who=marketHero
@@ -266,6 +425,6 @@ async function buyListing(token){
  const ok=await changeBook(q.owned?q.equip:q.cmd,q.owned?q.id:q.idx,()=>{},who)
  if(!ok||view!=='setup'||tab!=='store')return
  openSheet()
- if(!q.owned&&q.type>2&&q.type!==6){fx(15);showPurchased(q.type,q.id,q.name,q.equip,who)}
+ if(!q.owned&&q.type>2){fx(15);showPurchased(q.type,q.id,q.name,q.equip,who)}
  else {fx(14);tip(q.name+(q.type<=2?' added.':' equipped on '+heroes[who]+'.'))}
 }

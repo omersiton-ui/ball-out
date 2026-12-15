@@ -29,7 +29,7 @@ function mesh(points,idx){
  return {vao,n:idx.length}
 }
 async function read(file,rig=false){
- const r=await fetch(file+'?v=094');if(!r.ok)throw Error(file)
+ const r=await fetch(file+'?v=095');if(!r.ok)throw Error(file)
  const b=await r.arrayBuffer(),v=new DataView(b);let offset=0
  function int(){let n=v.getUint32(offset,true);offset+=4;return n}
  function bytes(n){let p=offset;offset+=n;return b.slice(p,offset)}
@@ -52,12 +52,18 @@ const avatars=[],wear=[],wrists=[],feet=new Float32Array(40),gearPreview={h:-1,s
 const frameTints=['#40e8ff','#ff9246','#d484ff','#ffdc4b','#73ff9e','#a1d8ff','#ff7652','#ffdd55','#9cfeff','#ff9854','#b9a2ff','#ff84ba']
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),unit=x=>clamp(x,0,1),smooth=x=>unit(x)**2*(3-2*unit(x))
 const mix=(a,b,q)=>a+(b-a)*q,deg=Math.PI/180
+function ballSkin(p){
+ return p?.skin>=10?p.skin:p?.signature||(p?.honors&1)?9:0
+}
 const team=(h,side)=>h>=3&&side===1?1:h<3&&side===-1?2:0
 let round={},frameProgram,framed,posePreview=null,frontTime=0,camKey=''
-window.motion=(id,out,armor,move,held,outs,catches,shatter,sx,sy,sz,emote,skin,gear,trail,lean,turn,stride,across,plant,brake,lift,hitX,hitY,impact,captain,name,frame,echo,echoX,echoY,title,crest,fromX,fromY,honors,armorPulse,daze)=>
- Object.assign(actors[id],{out,armor,move,held,outs,catches,shatter,sx,sy,sz,emote,skin,gear,trail,lean,turn,stride,across,plant,brake,lift,hitX,hitY,impact,captain,name,frame,echo,echoX,echoY,title,crest,fromX,fromY,honors,armorPulse,daze})
+window.motion=(id,out,armor,move,held,outs,catches,shatter,sx,sy,sz,emote,emoteId,skin,gear,trail,lean,turn,stride,across,plant,brake,lift,hitX,hitY,impact,captain,name,frame,echo,echoX,echoY,title,crest,fromX,fromY,honors,armorPulse,daze)=>
+ Object.assign(actors[id],{out,armor,move,held,outs,catches,shatter,sx,sy,sz,emote,emoteId,skin,gear,trail,lean,turn,stride,across,plant,brake,lift,hitX,hitY,impact,captain,name,frame,echo,echoX,echoY,title,crest,fromX,fromY,honors,armorPulse,daze})
 window.ultimateState=(id,stacks,cost,armed,ward,caster,blitz,overclock,contact,cx,cy,cz)=>Object.assign(actors[id],{stacks,cost,armed,ward,caster,blitz,overclock,contact,cx,cy,cz})
-window.flight=(id,source,attack,chain,buddy,hot,flash,ability,signature,fall,ground,ultimate)=>Object.assign(balls[id],{source,attack,chain,buddy,hot,flash,ability,signature,fall,ground,ultimate})
+let sea={on:false,counts:[0,0,0,0]}
+window.ships=(on,half,end,gap,blast,barrel,px,py,counts,pile)=>sea={on,half,end,gap,blast,barrel,px,py,counts,pile}
+window.landing=(id,ex,ey,lob)=>Object.assign(balls[id],{ex,ey,lob})
+window.flight=(id,source,attack,chain,buddy,hot,flash,ability,signature,fall,ground,ultimate,grip,gx,gy,gz)=>Object.assign(balls[id],{source,attack,chain,buddy,hot,flash,ability,signature,fall,ground,ultimate,grip,gx,gy,gz})
 window.roundState=(mode,kind,stage,viewer,now,intro,go,twist,edge,barrier,fuse,chain,crowd,groan,mvp,lab,hits,tosses,blue,red,next,angle,cursor,paused,complete,tag,precision,extra,stars,finish,impact,strength,pickSide,pickHint,ballHint,canCall,holeX,gap,overtime)=>
  round={mode,kind,stage,viewer,now,intro,go,twist,edge,barrier,fuse,chain,crowd,groan,mvp,lab,hits,tosses,blue,red,next,angle,cursor,paused,complete,tag,precision,extra,stars,finish,impact,strength,pickSide,pickHint,ballHint,canCall,holeX,gap,overtime}
 const ident=M.create(),tmp=M.create(),joint=M.create()
@@ -103,7 +109,7 @@ function athlete(a,show=false,ghost=false){
    M.rotateX(root,root,(4.2+9*a.plant-13*a.brake)*a.turn*deg)
   }
  }
- const face=a.intro||show&&a.f>=104&&a.f<123||a.f>=315&&a.f<347?2:a.f>=347?4:a.morph>0||a.f>=242&&a.f<289?3:(time+a.h*.48)%3.75<.09?5:1
+ const face=a.studio||a.intro||show&&a.f>=104&&a.f<123||a.f>=315&&a.f<347||a.f>=379?2:a.f>=347?4:a.morph>0||a.f>=242&&a.f<289?3:(time+a.h*.48)%3.75<.09?5:1
  const side=show&&!a.intro?0:team(a.h,a.side)
  for(const p of parts[a.h]){
   if(p.face>0&&p.face!==face)continue
@@ -114,7 +120,7 @@ function athlete(a,show=false,ghost=false){
    if(a.skin>=10&&wear[a.skin+4])draw(wear[a.skin+4],tmp,2,side)
   }
   if(!ghost&&p.palm){
-   if(show&&a.displayBall)draw(spheres[a.h],transform(tmp[12]-.085*k,tmp[13]+.068*k,tmp[14]+.596*k,(12+19*Math.sin(time*1.65))*deg,1.13*k),3,0,.2,a.signature?9:0)
+   if(show&&a.displayBall)draw(spheres[a.h],transform(tmp[12]-(a.dancing?.035:.085)*k,tmp[13]+(a.dancing?0:.068)*k,tmp[14]+(a.dancing?.48:.596)*k,(12+19*Math.sin(time*1.65))*deg,1.13*k),3,0,.2,ballSkin(a))
    else if(!show&&a.held>=0)wrists[a.id]=[tmp[12]-.035*Math.cos(a.yaw),tmp[13]-.026*Math.sin(a.yaw),tmp[14]]
   }
  }
@@ -129,7 +135,7 @@ function standVisible(eye,axis,side,edge){
  return !eye||eye[axis]*side<edge-.65
 }
 function audience(crowd,groan,eye){
- const n=court===5?42:34,w=court===5?16:12
+ const n=court===5?42:34,w=court===5?16:12,deck=view==='game'&&sea.on // crew stands on the side decks, clear of the sea and masts
  function show(x,y,z,angle,color,tilt){
   const d=vp[3]*x+vp[7]*y+vp[11]*z+vp[15]
   if(d<(view==='menu'?10:4.4)||Math.abs(vp[0]*x+vp[4]*y+vp[8]*z+vp[12])>d+.9)return
@@ -146,7 +152,8 @@ function audience(crowd,groan,eye){
   if(standVisible(eye,0,side,w))for(let i=-Math.floor(n/2.55);i<=Math.floor(n/2.55);i++){
    const y=i*2.55
    if(court===5&&Math.abs(Math.abs(y)-16)<4)continue
-   show(side*(w+1.6),y,1.54+(.24+.58*crowd)*Math.abs(Math.sin(time*5+i*.83))*(i%2?1-groan:1),-side*Math.PI/2,i%2?0:1)
+   if(deck&&(Math.abs(y)<sea.gap+.5||Math.abs(Math.abs(y)-n*.5)<1.6))continue
+   show(side*(w+(deck?4.4:1.6)),y,1.54+(.24+.58*crowd)*Math.abs(Math.sin(time*5+i*.83))*(i%2?1-groan:1),-side*Math.PI/2,i%2?0:1)
   }
  }
 }
@@ -161,7 +168,7 @@ function rescueTrail(p){
   const pt=rescuePosition(p,i*.013)
   if(!pt)continue
   const [x,y,z,t,k]=pt
-  draw(spheres[p.h],transform(x,y,z,17*t,k*(1.14-.205*i)),3,team(p.h,p.side),1,p.honors&1?9:0)
+  draw(spheres[p.h],transform(x,y,z,17*t,k*(1.14-.205*i)),3,team(p.h,p.side),1,ballSkin(p))
  }
 }
 function matchBall(b){
@@ -172,7 +179,10 @@ function matchBall(b){
   spin=0
   s+=(actors[b.owner]?.power||0)*.28
   const hand=wrists[b.owner]
-  if(hand){x=hand[0];y=hand[1];z=hand[2]+(b.buddy?.44:.337)*s+.091}
+  if(hand){
+   x=hand[0];y=hand[1];z=hand[2]+(b.buddy?.44:.337)*s+.091
+   if(b.grip>0){x+=(b.gx-x)*b.grip;y+=(b.gy-y)*b.grip;z+=(b.gz-z)*b.grip}
+  }
  }
  if(b.hot)s*=1.05+.064*Math.sin(time*(round.fuse<3?16:8))
  if(b.buddy&&actors[b.id-2]?.morph>0){
@@ -182,7 +192,11 @@ function matchBall(b){
   z+=(.41+.4*Math.abs(Math.sin(Math.PI*u*1.8)))*(1-u);spin-=4.8*(1-u)**2
  }
  b.pin=b.state===1?[x,y,z]:null
- if(round.kind===meteorKind&&!b.buddy&&b.h===8&&b.id<72){
+ if((round.kind===meteorKind||sea.on)&&!b.buddy&&b.h===8&&b.id<72){
+  if(sea.on&&b.lob>0&&b.state===2){
+   const ring=transform(b.ex,b.ey,.06),r=sea.blast/.85
+   draw(ground,M.scale(ring,ring,[r/12,r/34,1]),10)
+  }
   if(b.fall>0){
    const radius=.66+.61*b.fall,ring=transform(x,y,b.ground+.06)
    draw(ground,M.scale(ring,ring,[radius/12,radius/34,1]),10)
@@ -196,7 +210,7 @@ function matchBall(b){
  }
  const root=transform(x,y,z,b.side===1?Math.PI:0,s)
  M.rotate(root,root,b.state===0&&b.buddy?spin*.6:spin,[1,0,.11])
- draw(spheres[b.h],root,3,b.h<7?team(b.h,b.side):0,Math.max(b.power,.17*(b.chain||0)),b.buddy&&actors[b.id-2]?.honors&1?9:0)
+ draw(spheres[b.h],root,3,b.h<7?team(b.h,b.side):0,Math.max(b.power,.17*(b.chain||0)),ballSkin(actors[b.buddy?b.id-2:b.state===1?b.owner:b.state===2?b.source:-1]))
 }
 function frameLayout(a,w,h){
  const n=actors.length/2,scale=Math.min(w/1190,h/720)
@@ -235,20 +249,26 @@ function projection(eye){
  gl.uniformMatrix4fv(uniform.vp,false,vp);gl.uniform3fv(uniform.eye,eye)
  gl.uniform1i(uniform.theme,court);gl.uniform1f(uniform.clock,view==='game'?round.now??time:time)
  gl.uniform2f(uniform.limits,round.edge??12,round.barrier??12);gl.uniform1f(uniform.clearance,0)
+ gl.uniform1i(uniform.ship,sea.on&&view==='game'?1:0)
  gl.uniform3f(uniform.badge,0,0,0)
 }
 function previewActor(ratio){
  const data=posePreview||gearPreview,h=data.h<0?hero:data.h
- const t=(frontTime*(h===3?14:h===4?22:18))%(data.podium?32:48)
- const f=Math.floor(t),eye=[0,view==='setup'&&!posePreview?-5.25:-6.3,1.95]
+ const t=data.rise?data.phase:(frontTime*(h===3?14:h===4?22:18))%(data.podium?32:48)
+ const f=Math.floor(t),eye=[0,data.studio?-7.36:data.rise?-7.05:view==='setup'&&!posePreview?-5.25:-6.3,1.95]
  const podium=data.podium
  const fov=(ratio<.85?48:41)*deg
  vp=M.perspective(M.create(),fov,ratio,.12,200)
  M.multiply(vp,vp,M.lookAt(M.create(),eye,[0,0,1.54],[0,0,1]))
  projection(eye)
+ if(data.studio){
+  athlete({...data,h,x:0,y:0,z:0,yaw:.08,stride:0,f:data.dancing?data.f:f%48+98,
+    g:data.dancing?data.g:98+(f+1)%48,w:data.dancing?data.w:t-f,displayBall:true},true)
+  return
+ }
  const base=podium?315:98,cycle=podium?32:48
  const beat=podium&&data.honors&8?frontTime:0
- athlete({...data,h,x:0,y:0,z:.3*Math.abs(Math.sin(beat*4)),yaw:-.1+.14*Math.sin(frontTime*.93)+Math.PI*2*smooth(beat/.83),stride:0,f:f%cycle+base,g:base+(f+1)%cycle,w:t-f,displayBall:!podium},true)
+ athlete({...data,h,x:0,y:0,z:data.rise?data.riseZ:.3*Math.abs(Math.sin(beat*4)),yaw:data.rise?data.yaw:-.1+.14*Math.sin(frontTime*.93)+Math.PI*2*smooth(beat/.83),stride:0,f:f%cycle+base,g:base+(f+1)%cycle,w:t-f,displayBall:!podium},true)
 }
 function camera(dt,ratio){
  const a=actors[round.viewer]||actors[0],b=balls[a.id+2],onBall=a.orb&&b&&b.state!==3&&a.morph<.16
@@ -353,14 +373,59 @@ function drawArena(clearance,home=false){
  }else draw(ground,transform(0,0,-.04,0,16),5)
  const floor=M.create();if(court===5)M.scale(floor,floor,[16/12,42/34,1])
  draw(ground,floor,0);gl.uniform1f(uniform.clearance,clearance)
- if(courts[court])draw(courts[court],ident,1)
+ const ocean=!home&&sea.on
+ if(ocean){const water=transform(0,0,-.55);draw(ground,M.scale(water,water,[14,5,1]),0)} // open sea instead of the beach
+ else if(courts[court])draw(courts[court],ident,1)
  gl.uniform1f(uniform.clearance,0)
  if(!home&&round.kind===breachKind){
   gl.uniform2f(uniform.opening,round.holeX,round.gap)
   draw(gatePost,wallTransforms[court===5?42:34],7)
  }
  if(!home&&round.kind===gateKind)for(const goal of goalTransforms[court===5?42:34])draw(gatePost,goal,4)
- audience(home?0:round.crowd,home?0:round.groan,home?null:cam?.eye)
+ if(ocean)drawShips()
+ audience(home?0:round.crowd,home?0:round.groan,heroLesson?heroLesson.eye:home?null:cam?.eye)
+}
+// Pirate Ship Ambush, the same pieces as Stage.ships() on Android.
+function box(x,y,z0,sx,sy,sz,r,g,b,a=0,off=0){
+ const m=transform(x,y,z0+sz/2,a);if(off)M.translate(m,m,[off,0,0]);M.scale(m,m,[sx,sy,sz])
+ gl.uniform3f(uniform.tint,r,g,b);draw(gatePost,m,11)
+}
+function crates(x,y){
+ box(x,y,0,1.3,1.3,1.2,.6,.4,.2);box(x,y,.5,1.36,1.36,.16,.3,.19,.1)
+ box(x+.1,y+.15,1.2,.9,.9,.85,.66,.45,.24);box(x+.1,y+.15,1.5,.95,.95,.12,.3,.19,.1)
+}
+function barrel(x,y,full){
+ const R=sea.barrel
+ for(let i=0;i<10;i++){
+  const a=i*36*deg
+  box(x,y,0,.11,R*.69,1.6,i%2?.44:.5,i%2?.27:.31,.14,a,R)
+  for(const z of [.3,1.3])box(x,y,z-.06,.05,R*.72,.12,.2,.2,.22,a,R+.06)
+ }
+ box(x,y,1.36,1.4*R,1.4*R,.03,.09,.05,.03)
+ if(full)for(let i=0;i<4;i++){
+  const a=i*Math.PI/2+.6,u=i===3?0:.38
+  draw(spheres[9],transform(x+u*Math.cos(a),y+u*Math.sin(a),i===3?1.78:1.5,0,.4),8,0,.18)
+ }
+}
+function drawShips(){
+ const H=sea.half,E=sea.end,S=sea.gap-.2,W=H+5,B=E+3.8,len=B-S,rail=.35
+ for(const s of [-1,1]){
+  const mid=s*(S+len/2)
+  box(0,mid,-1.4,2*W,len,1.37,.52,.33,.17)
+  box(0,mid,-1.4,2*W+.1,len+.1,.8,.27,.15,.08)
+  for(const k of [-1,1])box(k*(W-rail/2),mid,-.03,rail,len,1.05,.39,.23,.12)
+  box(0,s*(B-rail/2),-.03,2*W,rail,1.6,.36,.21,.11)
+  box(0,s*(S+rail/2),-.03,2*W,rail,.8,.39,.23,.12)
+  for(const k of [-1,1]){
+   const x=k*(H+2.2),y=s*E*.5,blue=s<0 // blue (side 1) plays at y<0
+   box(x,y,0,.55,.55,13,.42,.26,.13);box(x,y,10.4,.3,8,.3,.42,.26,.13)
+   box(x,y,4.6,.12,7.2,5.6,blue?.2:.93,blue?.4:.25,blue?.95:.28);box(x,y,4.6,.14,7.4,.5,.97,.95,.88)
+   crates(x,s*(S+3.2));crates(x,s*(E-3.5))
+   for(let i=0;i<4;i++)box(x+(i%2)*.1,s*(S+7),i*.22,1.5,4.2-.3*i,.2,.66-.04*i,.47-.03*i,.27)
+   box(x,s*(E+1.6),0,1.8,1.4,1.1,.27,.36,.21);box(x,s*(E+1.6),1.1,1.5,1.1,.18,.33,.43,.25)
+  }
+ }
+ for(let k=0;k<4;k++)barrel(k%2?sea.px:-sea.px,k<2?-sea.py:sea.py,sea.counts[k]>0)
 }
 const sideline=[17,-11,9.4]
 let framing=null
@@ -411,6 +476,7 @@ function render(dt){
   drawnWidth=width;drawnHeight=height
  }
  gl.viewport(0,0,width,height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+ if(view==='setup'&&heroLesson){renderLesson(dt,w,h,ratio,width,height);return}
  if(view==='setup'&&showcase){renderGallery(ratio);return}
  if(view==='menu'||view==='setup'&&$('#setup').classList.contains('quick')&&!posePreview){renderHome(ratio);return}
  if(view==='setup'&&!posePreview&&!awardActive){
@@ -420,10 +486,12 @@ function render(dt){
  if(view!=='game'&&view!=='break'){previewActor(ratio);return}
  if(!actors.length)return
  if(round.mode===8&&status.countdown>2){lineup(width,height);return}
- const clearance=camera(dt,ratio)
+ drawAthletes(camera(dt,ratio))
+}
+function drawAthletes(clearance,preview=false){
  feet.fill(0);wrists.length=0
  for(const p of actors)feet.set([p.x,p.y,p.out?0:p.orb?.26:1,p.orb?0:1],4*p.id)
- drawArena(clearance)
+ drawArena(clearance,preview)
  for(const p of actors){if(p.up>0)rescueTrail(p);athlete(p)}
  balls.forEach(matchBall)
  for(const p of actors)if(p.echo>0&&!p.orb){
@@ -454,7 +522,7 @@ async function initScene(){
  program=link(shaders.VS,shaders.FS);sky=link(shaders.SKYV,shaders.SKYF);frameProgram=link(shaders.SKYV,shaders.WINDOW)
  const locate=(shader,keys)=>Object.fromEntries(keys.map(k=>[k,gl.getUniformLocation(shader,k)]))
  framed=locate(frameProgram,['edge','clock','pattern'])
- uniform=locate(program,['vp','model','eye','kind','team','theme','power','clock','feet','clearance','skin','limits','opening','badge'])
+ uniform=locate(program,['vp','model','eye','kind','team','theme','power','clock','feet','clearance','skin','limits','opening','badge','tint','ship'])
  ground=mesh(new Float32Array([[-12,-34],[12,-34],[-12,34],[12,34]].flatMap(p=>[...p,0,0,0,1,1,1,1])),new Uint16Array([0,1,2,1,3,2]))
  prepareGates()
  const results=await Promise.all([read('fans.bin'),read('players.bin',true),read('gear.bin','wear'),read('meteor.bin','meteor')])

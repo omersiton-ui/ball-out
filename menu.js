@@ -7,6 +7,16 @@ function homeWallet(){
  const b=playerBook()
  const waiting=onlineHome()&&!liveLevel()
  const bagCount=waiting?0:b.bags+Number(b.pending)
+ const xp=$('#homeCharacters small'),pick=$('#homeShop small')
+ xp.hidden=waiting;pick.hidden=true
+ if(!waiting){
+  const left=b.xpTarget-b.xp
+  xp.textContent=heroes[hero]+'   LV '+b.level+(left>0?'   /   '+left+' XP LEFT':'   /   MAX')
+  xp.classList.toggle('near',left>0&&left<=20)
+  xp.parentElement.style.setProperty('--progress',(b.xpTarget?100*b.xp/b.xpTarget:100)+'%')
+  const offer=catalog('shelf',hero)[3]
+  if(offer&&!offer[6]){pick.hidden=false;pick.textContent=offer[1]+'   /   Save 5 diamonds'}
+ }
  $('#homeBag b').textContent=bagCount>999?'999+':bagCount||''
  $('#homeBag').classList.toggle('empty',bagCount===0)
  $('#homeBag').classList.toggle('large',bagCount>99)
@@ -23,7 +33,7 @@ function homeWallet(){
   streak.setAttribute('aria-label',b.streak+' wins in a row')
  }
  for(const [key,title,value,action] of [
-  ['trophy','Trophies',b.cups,'League'],['coin','Coins',b.coins,'Shop'],['diamond','Diamonds',b.gems,'Shop']
+  ['trophy','Trophies',b.cups,'League'],['coin','Gold',b.coins,'Shop'],['diamond','Diamonds',b.gems,'Shop']
  ]){
   const btn=$('#homeWallet [data-currency='+key+']')
   btn.innerHTML=symbol(key)+'<strong class="'+(value>999999?'large':'')+'">'+(key==='trophy'?'<small>'+cap(title)+'</small>':'')+'<b>'+(waiting?'–':value)+'</b></strong><i aria-hidden="true"></i>'
@@ -109,6 +119,7 @@ function backToMenu(){
  else showMenu()
 }
 function roomBack(){
+ if(tab==='settings'&&ultLab.open){ultLab.open=false;return openSheet()}
  if(showcase)return hideGallery()
  if(working||zipBusy||awardActive)return
  if(live.queue){leaveQueue();openSheet();music();return}

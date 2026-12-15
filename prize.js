@@ -1,5 +1,105 @@
 const tones=['#32eff4','#ce92ff','#ffdb39']
 let zipSound=null,zipTimer,zipBusy=false,awardActive=null,awarding=false
+// The shared match book draws the same ticket as Android, including the
+// measured before/after units. This layer never runs an inventory command.
+let rise=null,matchRise=null
+const ticket=$('#levelShow'),levelCanvas=ticket.querySelector('canvas')
+let levelInk=levelCanvas.getContext('2d')
+function levelColor(argb){
+ return 'rgba('+(argb>>>16&255)+','+(argb>>>8&255)+','+(argb&255)+','+(argb>>>24)/255+')'
+}
+// The shared Java painter writes to the current canvas only within a
+// synchronous frame. Always restore both the ticket context and drawing state.
+function stickerFrame(ctx,fn){
+ const previous=levelInk
+ levelInk=ctx;ctx.save()
+ try{return fn()}finally{ctx.restore();levelInk=previous}
+}
+window.scoreCanvas={
+ portrait(id,x,y,r,ink){
+  if(!avatars[id])return
+  this.dot(x,y,r+Math.max(2,r*.08),ink);this.dot(x,y,r,0xff0a102d)
+  levelInk.save();levelInk.beginPath();levelInk.arc(x,y,r,0,Math.PI*2);levelInk.clip()
+  levelInk.drawImage(avatars[id],x-r,y-r,2*r,2*r);levelInk.restore()
+ },
+ dot(x,y,r,ink){
+  levelInk.fillStyle=levelColor(ink);levelInk.beginPath();levelInk.arc(x,y,r,0,Math.PI*2);levelInk.fill()
+ },
+ arc(x,y,r,from,sweep,ink,w){
+  levelInk.lineWidth=w;levelInk.lineCap='round';levelInk.strokeStyle=levelColor(ink)
+  levelInk.beginPath();levelInk.arc(x,y,r,from*Math.PI/180,(from+sweep)*Math.PI/180);levelInk.stroke()
+ },
+ plate(x,y,w,h,ink){
+  const cut=Math.min(w*.25,h*.21)
+  levelInk.fillStyle=levelColor(ink);levelInk.beginPath()
+  levelInk.moveTo(x+cut,y);levelInk.lineTo(x+w,y);levelInk.lineTo(x+w-cut,y+h);levelInk.lineTo(x,y+h);levelInk.fill()
+ },
+ line(x,y,x2,y2,w,ink){
+  levelInk.lineWidth=w;levelInk.lineCap='round';levelInk.strokeStyle=levelColor(ink)
+  levelInk.beginPath();levelInk.moveTo(x,y);levelInk.lineTo(x2,y2);levelInk.stroke()
+ },
+ label(s,x,y,size,limit,ink){
+  levelInk.save();levelInk.translate(x,y);levelInk.transform(1,0,-.12,1,0,0)
+  levelInk.textAlign='center';levelInk.textBaseline='middle';levelInk.fillStyle=levelColor(ink)
+  levelInk.font='bold '+size+'px Sport, sans-serif'
+  levelInk.fillText(s,0,1,limit);levelInk.restore()
+ }
+}
+function celebrateHero(h,points=0){
+ if(rise||emoteStudio||awardActive||showcase||heroLesson||!['setup','end'].includes(view))return false
+ const b=playerBook(h),label=openPromotion(h,points,live.active)
+ if(!label)return false
+ const actor={h,skin:b.skin,gear:b.gear,podium:true,rise:true}
+ rise={actor,start:performance.now(),at:-1,focus:document.activeElement,view,previous:posePreview,width:0}
+ posePreview=actor;ticket.setAttribute('aria-label',label);ticket.hidden=false
+ $('#'+view).inert=true;document.body.classList.add('showingLevel')
+ ticket.querySelector('button').focus({preventScroll:true})
+ if(reduced.matches)fx(24)
+ if(typeof showInvitation==='function')showInvitation()
+ paintTicket(rise.start);render(0)
+ return true
+}
+function paintTicket(t){
+ const r=rise,box=ticket.getBoundingClientRect(),w=box.width,h=box.height
+ if(!w||!h)return
+ const px=Math.min(devicePixelRatio,2),unit=Math.min(w/1190,h/720)
+ if(r.width!==w||r.height!==h||r.scale!==px){
+  r.width=w;r.height=h;r.scale=px
+  levelCanvas.width=Math.round(w*px);levelCanvas.height=Math.round(h*px)
+  ticket.style.setProperty('--ticket',unit+'px');document.body.style.setProperty('--awardU',unit+'px')
+  r.dirty=true
+ }
+ const seconds=Math.max(0,(t-r.start)*.001),elapsed=r.skip||reduced.matches?1.56:Math.min(1.56,seconds)
+ r.actor.phase=reduced.matches?14:(elapsed<1.56?elapsed*20:31.2+Math.max(0,seconds-1.56)*17)%32
+ if(elapsed===r.at&&!r.dirty)return
+ r.dirty=false;levelInk.setTransform(1,0,0,1,0,0);levelInk.clearRect(0,0,levelCanvas.width,levelCanvas.height)
+ levelInk.setTransform(unit*px,0,0,unit*px,w*px*.5,(h-720*unit)*.5*px)
+ r.actor.riseZ=paintPromotion(elapsed,r.skip||reduced.matches?elapsed:r.at)
+ r.actor.yaw=.17-.36*Math.sin(Math.PI*clamp((elapsed-.16)/.75,0,1))
+ r.at=elapsed
+}
+function dismissLevel(){
+ if(!rise)return
+ const r=rise;rise=null;posePreview=r.previous;ticket.hidden=true
+ document.body.classList.remove('showingLevel');document.body.style.removeProperty('--awardU')
+ $('#'+r.view).inert=false
+ if(view===r.view&&r.focus?.isConnected)r.focus.focus({preventScroll:true})
+ queueMicrotask(showInvitation)
+}
+ticket.addEventListener('click',e=>{
+ if(!rise||performance.now()-rise.start<235)return
+ if(e.target.closest('button')){dismissLevel();fx(14)}
+ else rise.skip=true
+})
+function checkMatchLevel(t){
+ if(!matchRise||view!=='end'||t-playedAt<matchRise.delay)return
+ const a=live.active?live.account:playerBook(matchRise.h)
+ if(!a||live.active&&(!matchRise.id||a.match!==matchRise.id))return
+ const h=matchRise.h
+ if(!a.xpEarned||!a.levelFrom||playerBook(h).level!==a.levelFrom+1)return
+ if(celebrateHero(h,a.xpEarned))matchRise=null
+}
+
 function bagSVG(tier){
  const color=tones[tier]
  return '<svg class="duffel" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 430" fill="none" aria-hidden="true">'+
@@ -22,9 +122,10 @@ function bagSVG(tier){
   '<rect x="-15" y="3" width="30" height="78" rx="9" fill="#ffdb39" stroke="#080e28" stroke-width="6"/><rect x="-6" y="42" width="12" height="27" rx="6" fill="#101431"/></g></svg>'
 }
 function bagSheet(b){
- const all=catalog('chest'),tier=all[2][1]?2:all[1][1]?1:0
+ const all=catalog('chest'),tier=all.find(a=>a[12])?.[0]??(all[2][1]?2:all[1][1]?1:0)
  const reset=Math.max(0,Math.ceil((b.reset-Date.now())/60000))
  return '<div class="bagTab" style="--tier:'+tones[tier]+'">'+heading(b.pending?'YOUR':b.bags?bagNames[tier]:'SPORT',b.pending?'REWARD':'BAG')+
+  (b.bags&&!b.pending?'<p class="bagChance">'+all[tier][10]+' Gold &nbsp; / &nbsp; '+all[tier][11]+' skins</p>':'')+
   '<div class="bagStack">'+all.map(([i,n])=>'<span style="color:'+tones[i]+'">'+cap(bagNames[i])+' &nbsp; '+n+'</span>').join('')+'</div>'+
   '<button id="zipper" aria-label="Slide the zipper to the right or press Enter to open" '+(b.bags&&!b.pending?'':'disabled')+'>'+bagSVG(tier)+'</button>'+
   (b.pending?primary('open',0,'VIEW REWARD'):b.bags?'<p id="pullHint">SLIDE THE ZIPPER TO OPEN</p>':'<p id="pullHint">WIN MATCHES OR COMPLETE GOALS</p>')+
@@ -103,7 +204,7 @@ async function unzip(){
  zipBusy=false
 }
 function showPurchased(type,idx,name,cmd,who=hero){
- showAward([cmd,type,who,idx,name,groups[type],true,1,0,1,'Added to your locker.'])
+ showAward([cmd,type,who,idx,name,groups[type],type!==6,1,0,1,type===6?'Equipped on '+heroes[who]+'.':'Added to your locker.'])
 }
 function trailPreview(id){
  return '<div class="trailSample strand'+id+'" style="--trail:'+(traces[id]||'#49e9ff')+'"><i></i>'+(id===7?'<b>✦</b><b>✦</b><b>✦</b>':'')+'</div>'
@@ -111,16 +212,16 @@ function trailPreview(id){
 function statReceipt(h,id){
  const [,,count,limit]=catalog('stats',h)[id]
  const steps=Array.from({length:limit},(_,i)=>'<i class="'+(i<count-1?'past':i===count-1?'new':'')+'"></i>')
- return '<div class="statReceipt"><div aria-hidden="true">'+steps.join('')+'</div>'+count+' / '+limit+(count===limit?' &nbsp; MAX':'')+'</div>'
+ return '<div class="statReceipt"><div aria-hidden="true">'+steps.join('')+'</div>'+count+' / '+limit+(count===limit?limit===10?' &nbsp; MAX':' &nbsp; LV CAP':'')+'</div>'
 }
 function showAward(info=catalog('award')[0]){
  if(!info||view!=='setup')return
  const [cmd,type,h,id,name,family,equip,rarity,value,tier,caption]=info
  const wrap=$('#reward'),b=playerBook(h)
- const dress=[3,5,9,12].includes(type),power=type===6||type===7
+ const dress=[3,5,9,12].includes(type),power=[6,7,8,11,13].includes(type)
  awardActive=info;$('#inviteBanner').hidden=true
  document.body.classList.toggle('fitting',dress||power)
- if(dress||power)posePreview={h,skin:power||type===9?b.skin:type===12?6+id%3:id,gear:type===9?id:type===12?5+id:b.gear}
+ if(dress||power)posePreview={h,skin:type===11&&id===6?9:power||type===9?b.skin:type===12?6+id%3:id,gear:type===9?id:type===12?5+id:b.gear}
  const remaining=cmd==='take'?b.bags:0
  const label=cmd==='take'?cap(bagNames[tier])+' SPORT BAG':cmd==='receipt'?'UNLOCKED':'PURCHASED'
  const badge=type===6?skills[id]:type===10?'trophy':skinIcon(type)
@@ -130,7 +231,7 @@ function showAward(info=catalog('award')[0]){
  const wearer=power?'<div class="rewardHero">'+heroes[h]+' <span>LV '+b.level+'</span></div>':''
  wrap.innerHTML=wearer+'<div class="revealPanel'+(power?' power':'')+'"><h2>'+label+'</h2><div class="revealCard"><b>'+cap(family)+'</b>'+
   (dress?'':focus)+'<strong>'+safe(cap(name))+'</strong><span>'+(type===7?'+0.4% PERMANENT':!power&&type>2&&type!==4&&type<10?heroes[h]:'')+'</span>'+
-  '<small>'+safe(caption)+'</small></div><div class="strip'+(remaining?' multi':'')+'"><button id="collect">'+(type<3?'TAP TO COLLECT':'CONTINUE')+'</button>'+
+  '<small>'+safe(type===5?catalog('look',h)[id][6]:caption)+'</small></div><div class="strip'+(remaining?' multi':'')+'"><button id="collect">'+(type<3?'TAP TO COLLECT':'CONTINUE')+'</button>'+
   (equip?'<button id="wear" class="primary">EQUIP</button>':'')+
   (remaining?'<button id="another"><strong>'+remaining+'</strong>OPEN ANOTHER ONE</button>':'')+'</div></div>'
  $('#setup').inert=true
@@ -198,10 +299,11 @@ async function collectAward(equip,again=false){
 }
 function showOdds(){
  const d=$('#question')
+ const all=catalog('chest')
  d.querySelector('h2').textContent='BAG ODDS'
  d.querySelector('p').innerHTML='<span>Final tier after the zipper opens</span><table><tr><th>Prize</th><th>Court</th><th>All-Star</th><th>Legend</th></tr>'+
-  ['Coins','Diamonds','Outfit','Frame, gear or trail','Skin','Ability','Stat boost'].map((v,i)=>'<tr><td>'+v+'</td>'+catalog('chest').map(a=>'<td>'+a[i+4]+'%</td>').join('')+'</tr>').join('')+
-  '</table><span>Higher tiers can appear as you pull. Completed collections redirect to other available prizes. Every bag gives one reward.</span>'
+  ['Gold','Diamonds','Skins incl. outfits','Frame, gear or trail','Ability','Stat boost'].map((v,i)=>'<tr><td>'+v+'</td>'+all.map(a=>'<td>'+a[i+4]+'</td>').join('')+'</tr>').join('')+
+  '</table><span>One reward. Each of three pulls can raise Court to All-Star (24%) or All-Star to Legend (12%). Full categories pay Gold. No duplicates.</span>'
  d.querySelector('[value=cancel]').hidden=true;d.querySelector('[value=yes]').textContent='DONE'
  d.addEventListener('close',()=>d.querySelector('[value=cancel]').hidden=false,{once:true})
  d.showModal()
