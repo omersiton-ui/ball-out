@@ -19,7 +19,7 @@ function unlock(){
    buf.forEach((b,i)=>{const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=true;s.connect(g).connect(ctx.destination);g.gain.value=0;levels[i+1]=g.gain;s.start(when)})
    levels.forEach((g,i)=>g.setTargetAtTime(i===track?.32:0,ctx.currentTime,.08))
   }).catch(console.warn)
-  for(let i=0;i<64;i++)decode('fx'+i+'.wav?v=097').then(b=>samples[i]=b).catch(console.warn)
+  for(let i=0;i<64;i++)decode('fx'+i+'.wav?v=098').then(b=>samples[i]=b).catch(console.warn)
  }
  ctx.resume()
 }
@@ -283,11 +283,20 @@ function resultsEvents(){
 function postGame(again){
  if(follow.finished){follow.finished='';showRoom();openFriends();return}
  if(!live.active)return showRoom(round.stage>=0?'tour':'match')
- showRoom()
- if(live.previousParty&&hall.edition>=94){
+ if(live.previousParty){
+  if(hall.edition<94||!sendLobby('returnParty',{id:live.previousParty,hero,again})){
+   connectLobby()
+   const button=$(again?'#again':'#backLobby')
+   button.textContent='RECONNECTING'
+   setTimeout(()=>{if(button.textContent==='RECONNECTING')button.textContent=again?'PLAY AGAIN':'RETURN TO LOBBY'},1800)
+   return
+  }
   hall.expect=true
-  if(!sendLobby('returnParty',{id:live.previousParty,hero,again})){hall.expect=false;tip('Reconnect to return to the lobby.')}
- }else if(again)findMatch()
+  showRoom()
+ }else{
+  showRoom()
+  if(again)findMatch()
+ }
 }
 function loop(t){
  const dt=clamp((t-last)/1000,0,.1);last=t
@@ -351,7 +360,7 @@ const drills={
  ['parry','Luna / Parry','Tap Parry (Q) just before impact. Shots bounce off while the ring is active. Watch the cooldown before trying again.'],
  ['dash','Leo / Dash','Swipe across open space on the right or press Shift while moving. With Dash equipped, a ready dash travels farther and protects you briefly.'],
  ['phase','Flux / Switch','Tap Switch (Q) before charging for an S-curve. Use the left stick to reverse its first bend. Cover still blocks the ball.'],
- ['ultimate','Charge an ultimate','Hit an opponent or catch a throw to fill one slot above your head. At full charge swipe up from your ability or press R. With Curve or Dash, tap ULT. Luna reflects one shot per ally for 15 seconds. Hit Luna to break all shields.']],
+ ['ultimate','Charge an ultimate','Take down an opponent with a throw or catch a ball to fill one slot. At full charge swipe up from your ability or press R. With Curve or Dash, tap ULT. Luna reflects one shot per ally for 15 seconds. Hit Luna to break all shields.']],
  'Play as the ball':[
  ['roll','Roll and push','Roll with the left stick (WASD). Cross midfield to get home. Push loose balls and other players in ball form by rolling into them. They can push back. On your side, tap Call (F).'],
  ['push','Push another player','Roll into the back or side of a player in ball form. Keep pressing forward to move them away from a pickup. If they roll against you, the two pushes can cancel out.'],
@@ -366,7 +375,7 @@ function lesson(group,index){
  $('#lesson').textContent=copy
  all('.chapters button').forEach((el,i)=>el.setAttribute('aria-pressed',i===index))
  clip.setAttribute('aria-label',label)
- clip.src='lessons/'+file+'.mp4?v=097'
+ clip.src='lessons/'+file+'.mp4?v=098'
  clip.poster=file==='curve'?'curve.png':file==='super'?'shield.png':file==='roll'?'roll.png':''
  if(!reduced.matches&&view==='home'&&clip.getBoundingClientRect().top<innerHeight)clip.play().catch(()=>{})
 }
