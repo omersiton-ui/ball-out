@@ -29,7 +29,7 @@ function mesh(points,idx){
  return {vao,n:idx.length}
 }
 async function read(file,rig=false){
- const r=await fetch(file+'?v=0912');if(!r.ok)throw Error(file)
+ const r=await fetch(file+'?v=0913');if(!r.ok)throw Error(file)
  const b=await r.arrayBuffer(),v=new DataView(b);let offset=0
  function int(){let n=v.getUint32(offset,true);offset+=4;return n}
  function bytes(n){let p=offset;offset+=n;return b.slice(p,offset)}
@@ -216,7 +216,7 @@ function matchBall(b){
   const fold=tucks[i]=elapsed>.25||b.state!==1?target:Math.min(1,tucks[i]+elapsed*7)
   const run=b.state===0?unit(Math.hypot(p.vx,p.vy)/5):0,phase=round.now*(12.19+.22*h)+i*1.45
   let yaw=(b.state===2?b.attack:p.side)===1?Math.PI:0
-  if(b.state===0)yaw+=deg*(Math.sin(phase)*run*14-26*p.side*clamp(p.vx/9,-1,1))
+  if(b.state===0)yaw=p.yaw+deg*Math.sin(phase)*run*8
   const r=transform(x,y,z,yaw,s)
   if(b.state===2)M.rotateX(r,r,4*Math.PI*smooth((b.progress-.025)/.89))
   for(const limb of [1,2,-2,3,-3]){
