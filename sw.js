@@ -1,6 +1,6 @@
-const version='ballout-0913-1'
-const files=['./','index.html','math.js','logo.svg','icon192.png','icon512.png','barlow.woff2','barlow-condensed.woff2','manifest.webmanifest','kai.webp','curve.png','roll.png','shield.png',
- ...['app.js','site.css','court.css','circuit.js','controls.js','court.js','prize.js','live.js','social.js','engine.js','render.js','shaders.js','menu.css','menu.js','collection.js','emotes.js','teams.css','teams.js'].map(file=>file+'?v=0913'),'rally.webp?v=0913',
+const version='ballout-0913-2'
+const files=['policies/privacy.html','policies/delete-account.html','policies/purchases.html','policies/terms.html','policies/policy.css','./','index.html','math.js','logo.svg','icon192.png','icon512.png','barlow.woff2','barlow-condensed.woff2','manifest.webmanifest','kai.webp','curve.png','roll.png','shield.png',
+ ...['app.js','site.css','court.css','circuit.js','controls.js','court.js','prize.js','live.js','social.js','engine.js','render.js','shaders.js','menu.css','menu.js','collection.js','emotes.js','teams.css','teams.js'].map(file=>file+(['controls.js','menu.js','circuit.js','menu.css','live.js','social.js'].includes(file)?'?v=0913a':'?v=0913')),'rally.webp?v=0913',
  ...'dodge throw curve catch super parry ultimate push rescue out extra boost'.split(' ').map(name=>'lessons/'+name+'.webp?v=0913'),
  ...['players.bin','runners.bin','fans.bin','gear.bin','meteor.bin'].map(file=>file+'?v=0913'),
  ...Array.from({length:9},(_,i)=>'court'+i+'.bin?v=0913'),...Array.from({length:64},(_,i)=>'fx'+i+'.wav?v=0913'),
@@ -10,6 +10,10 @@ self.onactivate=e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(
 self.onfetch=e=>{
  if(e.request.method!=='GET'||!e.request.url.startsWith(self.registration.scope)||new URL(e.request.url).pathname.endsWith('.apk'))return
  if(e.request.mode==='navigate'){
+  if(new URL(e.request.url).pathname.includes('/policies/')){
+   e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)))
+   return
+  }
   // Home must refresh even when an earlier install has cached the same URL.
   e.respondWith((async()=>{
    const cache=await caches.open(version)

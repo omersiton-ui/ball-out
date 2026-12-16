@@ -579,6 +579,7 @@ function goalsSheet(){
   helper(goalsMode==='goals'?'Open bags beside Locker Room. Mission rewards do not count toward the win limit.':'Each achievement earns a title, 5 diamonds and a Legend bag.')
 }
 function switchAccount(use){
+ if(use&&!onlineAllowed())return
  if(live.queue||working||zipBusy)return
  roomTrail.length=0;allModes=false
  if(live.active===use&&view==='setup'&&tab==='match'&&(!use||live.account?.inventory))return
@@ -726,6 +727,7 @@ function bindGuide(){
 function roomEvents(){
  $('#prefs').innerHTML=symbol('prefs');$('#prefs').onclick=()=>navigate('settings')
  function quickMode(online){
+  if(online&&!onlineAllowed())return
   if(working||live.queue||zipBusy||awardActive||tab!=='match'||online===live.active)return
   const selected=live.active?live.kind==='casual'?casualEvent:0:kind
   hall.practice=!online;hall.pending=hall.friendsFromHome=false

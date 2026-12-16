@@ -8,7 +8,7 @@ const hall={
 }
 const lobbyURL='wss://178.104.245.139/lobby'
 const panel=document.getElementById('friendsPanel')
-const onlineHome=()=>hall.menuOnline&&!hall.practice
+const onlineHome=()=>onlineAllowed()&&hall.menuOnline&&!hall.practice
 const liveLevel=()=>live.user&&live.account?.inventory
 const countInvites=()=>hall.invites.length+hall.requests.length+(hall.legacy?1:0)
 function refreshMenu(){
@@ -25,6 +25,7 @@ function refreshMenu(){
 // Check public status only while the menu is visible. A manual Practice selection wins for this visit.
 let pulseAt=0,checkingPulse=false
 async function checkCourt(force=false){
+ if(!onlineAllowed())return
  if(view!=='menu'||checkingPulse||!force&&Date.now()-pulseAt<16000)return
  checkingPulse=true;pulseAt=Date.now()
  try{
@@ -147,6 +148,7 @@ function socialReady(){
  }
 }
 function openFriends(){
+ if(!onlineAllowed())return
  if(!liveLevel()||live.queue)return
  if(turn.open){hall.pending=true;return}
  hall.note=hall.query='';hall.hits=[];hall.lookup=false

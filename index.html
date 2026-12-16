@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Ball Out &bull; Arcade Dodgeball</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#101431">
-<meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon192.png"><link rel="icon" href="logo.svg"><link rel="stylesheet" href="site.css?v=0913"><link rel="stylesheet" href="court.css?v=0913"><link rel="stylesheet" href="menu.css?v=0913"><link rel="stylesheet" href="teams.css?v=0913">
+<meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon192.png"><link rel="icon" href="logo.svg"><link rel="stylesheet" href="site.css?v=0913"><link rel="stylesheet" href="court.css?v=0913"><link rel="stylesheet" href="menu.css?v=0913a"><link rel="stylesheet" href="teams.css?v=0913">
 <style>
 .actions{display:grid;grid-template-columns:1fr 1.15fr 1.55fr;width:min(100%,680px)}
 .actions .cta{display:grid;color:#101431;margin:0;border:0;place-items:center;width:100%;padding:0;min-height:clamp(48px,4.8vw,74px);font-size:clamp(16px,1.65vw,26px);clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
@@ -52,6 +52,7 @@
 <p>Open the APK on your phone to install the playtest. For a local match, open Friends on both phones on the same Wi-Fi.</p>
 <a class="apk" href="Ball-Out.apk?v=0913" download>Download Ball Out 0.9.13 for Android</a></details>
 <p class="fine">Open Quick Play and choose Practice to play offline. Sign in to join friends or play ranked. Your online Locker Room carries over to Android.</p>
+<p class="fine"><a href="mailto:omer.siton2@gmail.com?subject=Ball%20Out%20support">Support</a> &nbsp; <a href="policies/privacy.html">Privacy</a> &nbsp; <a href="policies/delete-account.html">Delete account</a> &nbsp; <a href="policies/purchases.html">Purchases</a> &nbsp; <a href="policies/terms.html">Terms</a></p>
 </div></section></main>
 <section id="menu" hidden aria-label="Ball Out home">
  <div class="menuLayout">
@@ -104,6 +105,16 @@
  <label for="nameSearch">SEARCH BY USERNAME</label>
  <input id="nameSearch" type="search" maxlength="12" placeholder="Player name" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
  <div id="friendList"></div>
+</dialog>
+<dialog id="agePrompt" class="courtWindow" aria-labelledby="ageHeading" aria-describedby="ageHelp">
+ <form id="ageForm" autocomplete="off" novalidate>
+  <header><h2 id="ageHeading">WHAT'S YOUR AGE?</h2><button type="button" id="ageSkip">SKIP</button></header>
+  <p id="ageHelp">We use your age to choose game features. Only your age group is saved on this device.</p>
+  <label for="ageYears">AGE IN YEARS</label>
+  <input type="text" inputmode="numeric" id="ageYears" placeholder="Enter your age" autocomplete="off" aria-describedby="ageError">
+  <p id="ageError" role="alert"></p>
+  <button type="submit" id="ageContinue">CONTINUE</button>
+ </form>
 </dialog>
 <dialog id="tutorial" class="courtWindow" aria-labelledby="lessonName">
  <header><strong id="lessonPage"></strong><button id="lessonSkip">SKIP</button></header>
@@ -176,4 +187,4 @@
 </dialog>
 <div id="error" hidden></div>
 <script src="math.js"></script><script src="engine.js?v=0913"></script><script src="shaders.js?v=0913"></script><script src="render.js?v=0913"></script>
-<script src="live.js?v=0913"></script><script src="circuit.js?v=0913"></script><script src="prize.js?v=0913"></script><script src="controls.js?v=0913"></script><script src="court.js?v=0913"></script><script src="menu.js?v=0913"></script><script src="social.js?v=0913"></script><script src="teams.js?v=0913"></script><script src="collection.js?v=0913"></script><script src="emotes.js?v=0913"></script><script src="app.js?v=0913"></script></body></html>
+<script src="live.js?v=0913a"></script><script src="circuit.js?v=0913a"></script><script src="prize.js?v=0913"></script><script src="controls.js?v=0913a"></script><script src="court.js?v=0913"></script><script src="menu.js?v=0913a"></script><script src="social.js?v=0913a"></script><script src="teams.js?v=0913"></script><script src="collection.js?v=0913"></script><script src="emotes.js?v=0913"></script><script src="app.js?v=0913"></script></body></html>

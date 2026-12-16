@@ -293,7 +293,7 @@ function keyboard(dt=0){
 const gameKeys=new Set(['KeyW','KeyA','KeyS','KeyD','Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','ShiftLeft','ShiftRight','KeyC','KeyQ','KeyR','KeyF','KeyX','KeyE','Escape','KeyP','Tab'])
 function keyStart(e){
  const k=e.code
- if(e.metaKey||e.ctrlKey||e.altKey||$('#question').open||$('#turn').open)return
+ if(agePrompt.open||e.metaKey||e.ctrlKey||e.altKey||$('#question').open||$('#turn').open)return
  if(emoteStudio){
   if(k==='Escape'&&!e.repeat){e.preventDefault();chooseEmote(1)}
   return

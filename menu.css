@@ -305,6 +305,17 @@ body[data-view=menu] #stage.live{background:none}
 #login input{flex:1;max-width:73%;margin-left:auto}
 #sheet #login button[data-do=peek]{width:4.5em;font-size:.82em;padding:.5em;background:#345182;color:white}
 #sheet .googleSign{display:block;width:100%;background:#fff;color:#162240;min-height:2.65em;font:600 max(.95em,16px) Body,sans-serif}
+#agePrompt{width:min(446px,94vw)}
+#agePrompt header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#agePrompt h2{font:1.65em/1 Sport,sans-serif;color:#ffdb39;margin:0}
+#agePrompt p{margin:.6em .2em;color:#d6e1f6}
+#agePrompt label{display:block;font:1em Sport,sans-serif;color:#32eff4;margin:.25em}
+#ageYears{width:100%;box-sizing:border-box;padding:.65em .9em;background:#0b1231;color:#fffaec;border:1px solid #4c6799;font:600 17px Body,sans-serif}
+#ageYears:focus{outline:2px solid #32eff4}
+#agePrompt #ageError{color:#ff9da5}
+#agePrompt #ageError:empty{display:none}
+#agePrompt #ageContinue{background:#ffdb39;color:#10132e;width:100%;margin-top:.7em}
+body.practiceOnly #homeFriends,body.practiceOnly #recentFriends,body.practiceOnly #liveMode{display:none!important}
 dialog.courtWindow{
  --deep:#0b1231;--milk:#fffaec;--slice:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%);
  box-sizing:border-box;width:min(580px,94vw);max-width:94vw;max-height:94dvh;overflow:auto;overscroll-behavior:contain;

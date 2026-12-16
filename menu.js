@@ -76,6 +76,7 @@ function openHome(){
  unlock();showMenu()
 }
 function restoreSite(){
+ if(agePrompt.open)agePrompt.close()
  roomEpoch++
  lastButton=null
  viewAs('home')
@@ -88,6 +89,7 @@ function leaveMenu(){
  restoreSite()
 }
 function menuRoom(page,remember=true){
+ if(!ageBand||!onlineAllowed()&&(page==='friends'||page==='team'))return
  if(view!=='menu')return
  unlock();fx(14)
  if(page==='bag'&&(!live.active||liveLevel())&&!playerBook().bags&&!playerBook().pending)page='missions'
@@ -154,11 +156,38 @@ function historyChanged(){
 const vertical=matchMedia('(orientation: portrait)')
 const turn=document.getElementById('turn')
 let welcomePending=false,resumeLesson=false
+const agePrompt=document.getElementById('agePrompt')
+let ageBand=localStorage.getItem('ballOutAudience')
+if(ageBand!=='junior'&&ageBand!=='adult')ageBand=null
+function onlineAllowed(){return ageBand==='adult'}
+document.body.classList.toggle('practiceOnly',!onlineAllowed())
+function chooseAge(band){
+ if(ageBand)return
+ ageBand=band
+ $('#ageYears').value=''
+ if(band!=='guest')localStorage.setItem('ballOutAudience',band)
+ agePrompt.close()
+ document.body.classList.toggle('practiceOnly',!onlineAllowed())
+ if(!onlineAllowed())hall.link=''
+ refreshMenu();checkCourt(true);welcome()
+}
+agePrompt.addEventListener('cancel',e=>{e.preventDefault();chooseAge('guest')})
+document.getElementById('ageSkip').onclick=()=>chooseAge('guest')
+document.getElementById('ageForm').onsubmit=e=>{
+ e.preventDefault()
+ const field=$('#ageYears'),n=field.value.trim()
+ if(!/^[0-9]{1,3}$/.test(n)||+n<1||+n>120){
+  $('#ageError').textContent='Enter your age in years, or tap Skip.'
+  field.setAttribute('aria-invalid','true');field.focus();return
+ }
+ chooseAge(+n>=18?'adult':'junior')
+}
 function welcome(){
  if(!welcomePending||view!=='menu'||vertical.matches)return
+ if(!ageBand){if(!agePrompt.open)agePrompt.showModal();return}
  welcomePending=false
  if(localStorage.tutorialSeen!=='yes')teach()
- else if(hall.link)queueMicrotask(()=>menuRoom('friends'))
+ else if(onlineAllowed()&&hall.link)queueMicrotask(()=>menuRoom('friends'))
 }
 async function landscapeLock(entering){
  if(!standalone()&&!matchMedia('(any-pointer: coarse)').matches)return

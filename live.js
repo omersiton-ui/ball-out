@@ -50,6 +50,7 @@ function ensureLocker(){
  liveAction('sync',0).then(()=>liveChanged(true)).catch(e=>{live.error=e.message;liveChanged()})
 }
 async function initLive(){
+ if(!onlineAllowed())return
  if(live.app||live.loading)return
  live.loading=true;live.error=''
  try{
