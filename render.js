@@ -29,12 +29,13 @@ function mesh(points,idx){
  return {vao,n:idx.length}
 }
 async function read(file,rig=false){
- const r=await fetch(file+'?v=0910');if(!r.ok)throw Error(file)
+ const r=await fetch(file+'?v=0911');if(!r.ok)throw Error(file)
  const b=await r.arrayBuffer(),v=new DataView(b);let offset=0
  function int(){let n=v.getUint32(offset,true);offset+=4;return n}
  function bytes(n){let p=offset;offset+=n;return b.slice(p,offset)}
  function model(){let n=int(),k=int();return mesh(new Float32Array(bytes(n*36)),new Uint16Array(bytes(k*2)))}
  if(!rig)return model()
+ if(rig==='runners'){for(let j=0;j<9;j++)runners.push(model());return}
  if(rig==='meteor'){spheres[9]=model();fire=model();return}
  if(rig==='wear'){const n=int();for(let i=1;i<=n;i++)wear[i]=model();return}
  let total=int(),poses=int()
@@ -48,12 +49,12 @@ async function read(file,rig=false){
   else if(h>=0){if(name.endsWith('ball form'))spheres[h]=part;else parts[h].push(part)}
  }
 }
-const avatars=[],wear=[],wrists=[],feet=new Float32Array(40),gearPreview={h:-1,skin:0,gear:0,trail:0}
+const tucks=new Float32Array(10),lastPose=new Float32Array(10),runners=[],avatars=[],wear=[],wrists=[],feet=new Float32Array(40),gearPreview={h:-1,skin:0,gear:0,trail:0}
 const frameTints=['#40e8ff','#ff9246','#d484ff','#ffdc4b','#73ff9e','#a1d8ff','#ff7652','#ffdd55','#9cfeff','#ff9854','#b9a2ff','#ff84ba']
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),unit=x=>clamp(x,0,1),smooth=x=>unit(x)**2*(3-2*unit(x))
 const mix=(a,b,q)=>a+(b-a)*q,deg=Math.PI/180
 function ballSkin(p){
- return p?.skin>=10?p.skin:p?.signature||(p?.honors&1)?9:0
+ return p?.skin?p.skin:p?.signature||(p?.honors&1)?9:0
 }
 const team=(h,side)=>h>=3&&side===1?1:h<3&&side===-1?2:0
 let round={},frameProgram,framed,posePreview=null,frontTime=0,camKey=''
@@ -63,7 +64,7 @@ window.ultimateState=(id,stacks,cost,armed,ward,caster,blitz,overclock,contact,c
 let sea={on:false,half:12,end:34,counts:[0,0,0,0]}
 window.ships=(on,half,end,gap,blast,barrel,px,py,counts,pile)=>sea={on,half,end,gap,blast,barrel,px,py,counts,pile}
 window.landing=(id,ex,ey,lob)=>Object.assign(balls[id],{ex,ey,lob})
-window.flight=(id,source,attack,chain,buddy,hot,flash,ability,signature,fall,ground,ultimate,grip,gx,gy,gz)=>Object.assign(balls[id],{source,attack,chain,buddy,hot,flash,ability,signature,fall,ground,ultimate,grip,gx,gy,gz})
+window.flight=(id,source,attack,chain,buddy,hot,flash,ability,signature,fall,ground,ultimate,grip,gx,gy,gz,progress,settle)=>Object.assign(balls[id],{source,attack,chain,buddy,hot,flash,ability,signature,fall,ground,ultimate,grip,gx,gy,gz,progress,settle})
 window.roundState=(mode,kind,stage,viewer,now,intro,go,twist,edge,barrier,fuse,chain,crowd,groan,mvp,lab,hits,tosses,blue,red,next,angle,cursor,paused,complete,tag,precision,extra,stars,finish,impact,strength,pickSide,pickHint,ballHint,canCall,holeX,gap,overtime)=>
  round={mode,kind,stage,viewer,now,intro,go,twist,edge,barrier,fuse,chain,crowd,groan,mvp,lab,hits,tosses,blue,red,next,angle,cursor,paused,complete,tag,precision,extra,stars,finish,impact,strength,pickSide,pickHint,ballHint,canCall,holeX,gap,overtime}
 const ident=M.create(),tmp=M.create(),joint=M.create()
@@ -208,8 +209,25 @@ function matchBall(b){
   draw(spheres[9],M.rotate(root,root,spin,[1,0,.11]),8,0,heat)
   return
  }
+ if(b.buddy){
+  const i=b.id-2,p=actors[i],h=p.h,elapsed=time-lastPose[i]
+  lastPose[i]=time
+  const target=b.state===0?smooth(b.settle/.095):1
+  const fold=tucks[i]=elapsed>.25||b.state!==1?target:Math.min(1,tucks[i]+elapsed*7)
+  const run=b.state===0?unit(Math.hypot(p.vx,p.vy)/5):0,phase=round.now*(12.19+.22*h)+i*1.45
+  let yaw=(b.state===2?b.attack:p.side)===1?Math.PI:0
+  if(b.state===0)yaw+=deg*(Math.sin(phase)*run*14-26*p.side*clamp(p.vx/9,-1,1))
+  const r=transform(x,y,z,yaw,s)
+  if(b.state===2)M.rotateX(r,r,4*Math.PI*smooth((b.progress-.025)/.89))
+  for(const limb of [1,2,-2,3,-3]){
+   gl.uniform4f(uniform.runner,phase,run,fold,limb)
+   draw(runners[limb===1?h:Math.abs(limb)+5],r,3,team(h,p.side),Math.max(b.power,.17*(b.chain||0)),ballSkin(p))
+  }
+  gl.uniform4f(uniform.runner,0,0,0,0)
+  return
+ }
  const root=transform(x,y,z,b.side===1?Math.PI:0,s)
- M.rotate(root,root,b.state===0&&b.buddy?spin*.6:spin,[1,0,.11])
+ M.rotate(root,root,spin,[1,0,.11])
  draw(spheres[b.h],root,3,b.h<7?team(b.h,b.side):0,Math.max(b.power,.17*(b.chain||0)),ballSkin(actors[b.buddy?b.id-2:b.state===1?b.owner:b.state===2?b.source:-1]))
 }
 function frameLayout(a,w,h){
@@ -280,13 +298,13 @@ function camera(dt,ratio){
   eye=[0,-end*.48,distance];target=[0,0,0];fov=70
  }else if(round.angle===1){
   eye=[half+10,clamp(subject[1]-7,-end+4,end-4),10];target=[subject[0]*.6,subject[1],1.1];fov=56
- }else if(round.kind===5){
+ }else if(round.kind===5&&!onBall){
   const x=clamp(a.x*.8,-9,9),y=clamp(a.y*.83,4-end,end-4)
   eye=[x,y-5,23];target=[x,y,.18];fov=64
  }else if(onBall&&b.state===0){
-  const lead=(pos,vel,bound)=>clamp(pos+clamp(vel*.30,-3,3),2-bound,bound-2)
-  const x=lead(b.x,a.vx,half),y=lead(b.y,a.vy,end)
-  eye=[x,y-6.2,b.z+8.4];target=[x,y,b.z];fov=55
+  const lead=(pos,vel,bound)=>clamp(pos+clamp(vel*.12,-1.4,1.4),2-bound,bound-2)
+  const x=lead(b.x,a.vx,half),y=b.y+clamp(a.vy*.07,-.8,.8)
+  eye=[x,y-4.45,b.z+2.16];target=[x,b.y+5.1,b.z+.18];fov=62
  }else if(onBall){
   eye=[b.x+.94*dir,b.y-dir*(flying?3.55:4.22),b.z+(flying?1.1:1.48)]
   target=[b.x,b.y+9*dir,flying?1.48:.74];fov=flying?60:48
@@ -524,9 +542,9 @@ async function initScene(){
  program=link(shaders.VS,shaders.FS);sky=link(shaders.SKYV,shaders.SKYF);frameProgram=link(shaders.SKYV,shaders.WINDOW)
  const locate=(shader,keys)=>Object.fromEntries(keys.map(k=>[k,gl.getUniformLocation(shader,k)]))
  framed=locate(frameProgram,['edge','clock','pattern'])
- uniform=locate(program,['vp','model','eye','kind','team','theme','power','clock','feet','clearance','skin','limits','opening','badge','tint','ship'])
+ uniform=locate(program,['vp','model','eye','kind','team','theme','power','clock','feet','clearance','skin','limits','opening','badge','tint','ship','runner'])
  ground=mesh(new Float32Array([[-12,-34],[12,-34],[-12,34],[12,34]].flatMap(p=>[...p,0,0,0,1,1,1,1])),new Uint16Array([0,1,2,1,3,2]))
  prepareGates()
- const results=await Promise.all([read('fans.bin'),read('players.bin',true),read('gear.bin','wear'),read('meteor.bin','meteor')])
+ const results=await Promise.all([read('fans.bin'),read('players.bin',true),read('gear.bin','wear'),read('meteor.bin','meteor'),read('runners.bin','runners')])
  fan=results[0];makePortraits();loaded=true
 }

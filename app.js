@@ -19,7 +19,7 @@ function unlock(){
    buf.forEach((b,i)=>{const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=true;s.connect(g).connect(ctx.destination);g.gain.value=0;levels[i+1]=g.gain;s.start(when)})
    levels.forEach((g,i)=>g.setTargetAtTime(i===track?.32:0,ctx.currentTime,.08))
   }).catch(console.warn)
-  for(let i=0;i<64;i++)decode('fx'+i+'.wav?v=0910').then(b=>samples[i]=b).catch(console.warn)
+  for(let i=0;i<64;i++)decode('fx'+i+'.wav?v=0911').then(b=>samples[i]=b).catch(console.warn)
  }
  ctx.resume()
 }
@@ -225,14 +225,14 @@ function showResults(rewatch=false){
  for(let side=0;side<2;side++){
   const table=document.createElement('table')
   const heading=k.kind===5?'PLAYERS':side?'RIVALS':follow.finished?'WATCHING':'YOUR TEAM'
-  table.innerHTML='<thead><tr><th>'+heading+'</th><th>HITS</th><th>OUTS</th><th>FALLS</th><th>CATCH</th></tr></thead>'
+  table.innerHTML='<thead><tr><th>'+heading+'</th>'+(k.kind===13?'<th>KILLS</th><th>K/D</th><th>DEATHS</th>':'<th>HITS</th><th>OUTS</th><th>FALLS</th>')+'<th>CATCH</th></tr></thead>'
   const body=table.createTBody(),size=actors.length/2
   for(const a of actors.slice(side*size,(side+1)*size)){
    const tr=body.insertRow(),mvp=a.id===k.mvp&&!k.next
    tr.classList.toggle('me',a.id===0)
    tr.classList.toggle('mvp',mvp)
    tr.innerHTML='<td><strong>'+heroes[a.h]+(mvp?' &nbsp; MVP':'')+'</strong><small>'+safe(a.name)+'</small></td>'+
-    [a.hits,a.outs,a.falls,a.catches].map(v=>'<td>'+v+'</td>').join('')
+    [a.hits,k.kind===13?(a.hits/Math.max(1,a.falls)).toFixed(2):a.outs,a.falls,a.catches].map(v=>'<td>'+v+'</td>').join('')
    if(avatars[a.h]){
     const head=document.createElement('canvas');head.width=head.height=96;head.className='statsPortrait'
     head.style.setProperty('--trim',mvp?'var(--gold)':crests[a.crest]||frameTints[a.frame]||'var(--aqua)')
@@ -375,7 +375,7 @@ function lesson(group,index){
  $('#lesson').textContent=copy
  all('.chapters button').forEach((el,i)=>el.setAttribute('aria-pressed',i===index))
  clip.setAttribute('aria-label',label)
- clip.src='lessons/'+file+'.mp4?v=0910'
+ clip.src='lessons/'+file+'.mp4?v=0911'
  clip.poster=file==='curve'?'curve.png':file==='super'?'shield.png':file==='roll'?'roll.png':''
  if(!reduced.matches&&view==='home'&&clip.getBoundingClientRect().top<innerHeight)clip.play().catch(()=>{})
 }

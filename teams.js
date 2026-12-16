@@ -148,7 +148,7 @@ const draft=(()=>{
   let content
   if(screen==='setup'){
    content='<h3>MATCH SETUP</h3><div class="sizes">'+[1,2,3,4,5].map(n=>option('size',n,n+'v'+n,n===p.team)).join('')+'</div>'+
-    '<div class="draftModes">'+[0,...eventIds,...(hall.edition>=94?[playground]:[])].map(id=>option('mode',id,cap(modes[id][1]),p.event===id)).join('')+'</div>'+
+    '<div class="draftModes">'+[0,...eventIds,...(hall.edition>=94?[playground,deathmatch]:[])].map(id=>option('mode',id,cap(modes[id][1]),p.event===id)).join('')+'</div>'+
     (p.event===playground?'<strong>SLIDE PARK   /   Climb stairs and ride slides</strong>':'<div class="draftCourts">'+venues.map((v,id)=>id===5?'':option('court',id,cap(v),p.arena===id)).join('')+'</div>')+
     '<p>'+safe(news||'Changing the rules resets guest readiness.')+'</p>'+action('close','DONE','class="gold"')
   }else if(screen==='leave'||screen==='remove'){

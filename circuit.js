@@ -258,7 +258,7 @@ const loginPrompt=()=>!live.loading&&!live.app?primary('connect',0,'RETRY'):live
  '<form id="login" novalidate><label>EMAIL<input name="email" type="email" autocomplete="email" maxlength="254" placeholder="name@example.com" required></label>'+
  '<label>PASSWORD<input name="password" type="password" autocomplete="current-password" minlength="6" maxlength="128" placeholder="Your password" required><button type="button" data-do="peek">SHOW</button></label>'+
  '<div class="strip"><button type="submit" value="new">CREATE ACCOUNT</button><button type="submit" class="primary" value="sign">SIGN IN</button></div></form>'
-const eventIds=[1,2,3,8,9],playground=11,pirate=12
+const eventIds=[1,2,3,8,9],playground=11,pirate=12,deathmatch=13
 function courtForMode(id){
  const prev=court
  if(id===playground)court=5
@@ -279,7 +279,7 @@ function needsTeam(id){return id===2||id===8}
 function chooseMode(id){
  if(live.active){
   const p=picks()
-  if(id&&(!offersEvents()||id!==p.rotation&&id!==p.favorite&&!(hall.edition>=94&&id===playground)))return
+  if(id&&(!offersEvents()||id!==p.rotation&&id!==p.favorite&&!(hall.edition>=94&&(id===playground||id===deathmatch))))return
   casualEvent=id
  }else kind=id
  courtForMode(id)
@@ -297,7 +297,8 @@ function modePicker(id,local){
  const cards='<div class="featured" role="group" aria-label="Game mode">'+button('event',0,'CLASSIC',id===0)+
   (visible?featured(p.rotation,'DAILY ROTATION')+featured(p.favorite,p.popular?'COMMUNITY PICK':'SPOTLIGHT'):'')+'</div>'
  const more=visible?'<div class="modeRule">'+(local||hall.edition>=94?button('event',playground,'PLAYGROUND',id===playground):'')+
-    (local?button('library',1,'ALL MODES'):'')+'</div>':''
+    (!local&&hall.edition>=94?button('event',deathmatch,'DEATHMATCH',id===deathmatch):'')+
+  (local?button('library',1,'ALL MODES'):'')+'</div>':''
  return teamRow+(visible?cards:'')+more
 }
 function courtChoice(){
@@ -582,7 +583,7 @@ function switchAccount(use){
  roomTrail.length=0;allModes=false
  if(live.active===use&&view==='setup'&&tab==='match'&&(!use||live.account?.inventory))return
  if(live.active&&!use)kind=casualEvent
- else if(!live.active&&use){const p=picks();casualEvent=kind===p.rotation||kind===p.favorite||kind===playground?kind:0;live.kind='casual'}
+ else if(!live.active&&use){const p=picks();casualEvent=kind===p.rotation||kind===p.favorite||kind===playground||kind===deathmatch?kind:0;live.kind='casual'}
  live.active=use;chosenSkill=-1;rankStyle=0;tab='match';lookMode='skin';subtab='ability';live.error=''
  if(view==='setup')entryPage='match'
  if(use){initLive();ensureLocker()}
@@ -716,7 +717,7 @@ function guideSheet(){
 function bindGuide(){
  const set=()=>{
   const video=$('.guidePage video'),[file,title,note]=Object.values(drills).flat()[$('#drill').selectedIndex]
-  video.src='lessons/'+file+'.mp4?v=0910';video.setAttribute('aria-label',title)
+  video.src='lessons/'+file+'.mp4?v=0911';video.setAttribute('aria-label',title)
   $('.guidePage p').textContent=note
   if(!reduced.matches)video.play().catch(()=>{})
  }
@@ -731,7 +732,7 @@ function roomEvents(){
   live.kind='casual'
   switchAccount(online)
   const offer=picks()
-  if(online)casualEvent=(selected===offer.rotation||selected===offer.favorite||selected===playground&&hall.edition>=94)&&offersEvents()?selected:0
+  if(online)casualEvent=(selected===offer.rotation||selected===offer.favorite||(selected===playground||selected===deathmatch)&&hall.edition>=94)&&offersEvents()?selected:0
   else kind=selected
   openSheet('match')
  }
