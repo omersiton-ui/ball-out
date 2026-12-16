@@ -129,9 +129,14 @@ function refreshGallery(){
  const reason=id===9?'Complete all six Mastery goals.':'Earn this look in the Locker Room.'
  const [perk,ball]=desc.split(/\s+\/\s+/),gems=playerBook(s.h).gems
  gallery.style.setProperty('--dye',rgb(tone))
+ if(s.grid){
+  gallery.innerHTML='<div class="runwayBar"><button data-ui="single">BACK</button><strong>'+heroes[s.h]+' / COMPARE SKINS</strong></div>'+
+   '<div class="skinGrid">'+s.looks.map(row=>'<button data-ui="comparePick" data-index="'+row[1]+'" style="--edge:'+rgb(row[7])+'" aria-pressed="'+(row[1]===s.index)+'"><span>'+safe(row[2])+'</span></button>').join('')+'</div>'
+  return
+ }
  const neighbour=(row,way)=>'<button data-ui="'+way+'" class="sideModel" style="--edge:'+rgb(row[7])+'"><span>'+cap(row[2])+'</span></button>'
  gallery.innerHTML='<div class="runwayBar"><button data-ui="close">BACK</button><strong>'+heroes[s.h]+'  /  SKINS</strong>'+
-   '<div><button data-ui="owned" aria-pressed="'+!s.showAll+'">OWNED '+owned.length+'</button><button data-ui="all" aria-pressed="'+s.showAll+'">ALL '+s.looks.length+'</button></div>'+
+   '<div><button data-ui="owned" aria-pressed="'+!s.showAll+'">OWNED '+owned.length+'</button><button data-ui="all" aria-pressed="'+s.showAll+'">ALL '+s.looks.length+'</button><button data-ui="grid">COMPARE</button></div>'+
    '<button data-ui="turn">'+(s.back?'FRONT':'BACK')+' VIEW</button></div><div class="hangar">'+
    '<div class="rail">'+neighbour(s.slots[0],'prev')+'<h2 aria-live="polite">'+cap(name)+'</h2>'+neighbour(s.slots[2],'next')+'</div>'+
    '<button class="turner" aria-label="Previous skin" data-ui="prev">‹</button><button class="turner" aria-label="Next skin" data-ui="next">›</button></div>'+
@@ -156,6 +161,11 @@ gallery.onclick=async e=>{
  if(!s||!el||working)return
  const k=el.dataset.ui
  if(k==='close')return hideGallery()
+ if(k==='grid'||k==='single'||k==='comparePick'){
+  s.grid=k==='grid'
+  if(k==='comparePick'){s.index=+el.dataset.index;s.showAll=true;s.back=false}
+  s.shift=0;return refreshGallery()
+ }
  if(k==='buy'){
   const row=s.looks[s.index]
   if(row[3]||!row[5])return
@@ -259,6 +269,14 @@ function renderGallery(ratio){
  M.multiply(vp,vp,M.lookAt(M.create(),eye,[0,0,1.34],[0,0,1]));projection(eye)
  const t=frontTime*(s.h===3?14:s.h===4?22:18)%48,f=Math.floor(t)
  const shift=s.shift*(s.pointer?1:(1-unit((performance.now()-s.entered)/210))**2)
+ if(s.grid){
+  for(const row of s.looks){
+   const i=row[1]
+   athlete({h:s.h,skin:i,gear:s.gear,x:(i%8-3.5)*140/105,y:-4.65,z:1.34+(360-235-Math.floor(i/8)*193)/105,yaw:0,runwayScale:.34,
+    stride:0,f:98+f,g:98+(f+1)%48,w:t-f,displayBall:true},true)
+  }
+  return
+ }
  $('.rail').style.setProperty('--offset',shift)
  s.slots.forEach((row,i)=>{
   const side=i-1,yaw=side?-.12*side:(s.back?Math.PI:0)-.11+.12*Math.sin(time*.86)+shift*.004
@@ -297,9 +315,9 @@ function medalMark(won){
 }
 function trophyCase(b){
  const medals=catalog('achievements'),total=medals.filter(r=>r[2]>=r[3]).length
- return '<div class="caseTitle">TROPHY CASE <strong>'+total+' / 8 EARNED</strong></div><div class="medals">'+medals.map(([id,name,n,max])=>{
+ return '<div class="caseTitle">TROPHY CASE <strong>'+total+' / '+medals.length+' EARNED</strong></div><div class="medals">'+medals.map(([id,name,n,max])=>{
   const earned=n>=max
-  return button('medal',id,'<span style="--ribbon:'+medalColors[id]+'">'+medalMark(earned)+'<b>'+safe(name)+'</b>'+
+  return button('medal',id,'<span style="--ribbon:'+medalColors[id%8]+'">'+medalMark(earned)+'<b>'+safe(name)+'</b>'+
     '<small>'+(earned?b.title===name?'Current title':'Earned':n+' / '+max)+'</small>'+tinyBar(n,max)+'</span>',earned)
  }).join('')+'</div><p id="medalNote" role="status">Tap a medal to see its goal or wear its title.</p>'
 }
@@ -319,6 +337,61 @@ function frameSheet(b,id){
   button('frame',id,worn?'EQUIPPED':has?'EQUIP':!cost?safe(goal):missing>0?'STILL NEEDED '+priceTag(missing):'BUY AND EQUIP '+priceTag(cost),false,worn||!has&&(!cost||missing>0),'primary')+
   helper('Choose a frame to preview it on your player card.')
 }
+const faceGoals=[-1,13,16,18,17,19,21],lobbyGoals=[-1,14,20]
+function earnedStyle(id,medals){
+ return id===-1||!!medals[id]&&medals[id][2]>=medals[id][3]
+}
+function applyTheme(){
+ const n=+localStorage.lobbyTheme
+ document.body.dataset.lobby=n>0&&n<3&&earnedStyle(lobbyGoals[n],catalog('achievements'))?String(n):'0'
+}
+function localHead(n){return '<span class="headshot" style="--tint:'+colors[n]+'" data-portrait="'+n+'"></span>'}
+function personalCrest(b){
+ const face=Number(localStorage.ballFace??-1)
+ if(face===-2&&/^data:image\/png;base64,[a-zA-Z0-9+/=]+$/.test(localStorage.localPortrait))
+  return '<img alt="" src="'+localStorage.localPortrait+'">'
+ if(face>=0&&face<7&&earnedStyle(faceGoals[face],catalog('achievements')))return localHead(face)
+ return rankFor(b.cups).art
+}
+function editIdentity(){
+ let picker=$('#identityPicker')
+ if(!picker){picker=document.createElement('dialog');picker.id='identityPicker';document.body.append(picker)}
+ const medals=catalog('achievements')
+ function show(){
+  const face=+(localStorage.ballFace??-1),theme=+localStorage.lobbyTheme||0
+  picker.innerHTML='<header><i>'+personalCrest(playerBook())+'</i>ON THIS DEVICE<button id="choosePhoto">CHOOSE PHOTO</button><input hidden type="file" accept="image/*"><button id="clearPhoto">'+(localStorage.localPortrait?'REMOVE PHOTO':'USE RANK')+'</button></header>'+
+   '<section>'+faceGoals.map((id,i)=>'<button aria-pressed="'+(face===i)+'">'+localHead(i)+(earnedStyle(id,medals)?heroes[i]:'LOCKED')+'</button>').join('')+'</section>'+
+   '<strong>LOBBY BACKGROUND</strong><footer>'+lobbyGoals.map((id,i)=>'<button aria-pressed="'+(theme===i)+'">'+['CLASSIC','SUNSET','NEON'][i]+(earnedStyle(id,medals)?'':' / LOCKED')+'</button>').join('')+'</footer>'+
+   '<p role="status">Tap a locked item to see its goal.</p><button id="identityDone">DONE</button>'
+  const input=picker.querySelector('input'),note=picker.querySelector('p')
+  $('#choosePhoto').onclick=()=>input.click()
+  input.onchange=async()=>{
+   let image
+   try{
+    const file=input.files[0]
+    if(!file)return
+    if(file.size>16000000||!file.type.startsWith('image/'))throw Error()
+    image=await createImageBitmap(file)
+    const canvas=document.createElement('canvas'),s=Math.min(image.width,image.height)
+    canvas.width=canvas.height=192
+    canvas.getContext('2d').drawImage(image,(image.width-s)/2,(image.height-s)/2,s,s,0,0,192,192)
+    if(!picker.open||!input.isConnected)return
+    localStorage.localPortrait=canvas.toDataURL('image/png');localStorage.ballFace=-2;show()
+   }catch{note.textContent='Choose another image under 16 MB.'}finally{image?.close()}
+  }
+  $('#clearPhoto').onclick=()=>{localStorage.removeItem('localPortrait');localStorage.ballFace=-1;show()}
+  for(const [group,goals,key] of [['section',faceGoals,'ballFace'],['footer',lobbyGoals,'lobbyTheme']]){
+   picker.querySelectorAll(group+' button').forEach((btn,i)=>btn.onclick=()=>{
+    const id=goals[i]
+    if(!earnedStyle(id,medals)){note.textContent=medals[id][4].split(' / ')[0];return}
+    localStorage[key]=i;show()
+   })
+  }
+  $('#identityDone').onclick=()=>picker.close()
+  mountPortraits(picker);applyTheme()
+ }
+ show();picker.onclose=()=>{openSheet('profile');homeWallet()};picker.showModal()
+}
 function profileSheet(b){
  const p=live.active?live.account:null
  const tabs=[['achievements','ACHIEVEMENTS'],['overview','STATS'],['frame','FRAMES'],['title','TITLES']]
@@ -331,7 +404,7 @@ function profileSheet(b){
  const left='<canvas id="identityTrim" aria-hidden="true" width="456" height="470"></canvas><div class="identity" style="--frame:'+frameTints[id]+';--banner:'+(p?'#101835':frameTints[banner])+'"><strong>'+heroes[hero]+' &nbsp; / &nbsp; LV '+b.level+'</strong>'+
   '<div class="namePlate">'+button('editName',0,'<b>'+safe(p?.name||playerName())+'</b><span>EDIT</span>')+'</div>'+
   '<b>'+safe(b.title)+'</b><strong>'+(p?.wins??b.wins)+' WINS &nbsp; / &nbsp; BEST STREAK '+b.record+'</strong>'+
-  (p?button('logout',0,'SIGN OUT'):button('banner',0,'CHANGE BANNER'))+'</div>'
+  '<div class="identityButtons">'+button('lastMatch',0,'HISTORY')+button('personalize',0,'PERSONALIZE')+(p?button('logout',0,'SIGN OUT'):button('banner',0,'BANNER'))+'</div><div class="myFace">'+personalCrest(b)+'</div>'+'</div>'
  const row='<div class="playerTabs">'+tabs.map(([key,label])=>button('profileTab',key,label,key===profileTab)).join('')+'</div>'
  const body=profileTab==='overview'?standingSheet(b):profileTab==='achievements'?trophyCase(b):profileTab==='frame'?frameSheet(b,id):
   profileTab==='title'?clothesList('title',catalog('look')):

@@ -29,7 +29,7 @@ function mesh(points,idx){
  return {vao,n:idx.length}
 }
 async function read(file,rig=false){
- const r=await fetch(file+'?v=0913');if(!r.ok)throw Error(file)
+ const r=await fetch(file+'?v=0916');if(!r.ok)throw Error(file)
  const b=await r.arrayBuffer(),v=new DataView(b);let offset=0
  function int(){let n=v.getUint32(offset,true);offset+=4;return n}
  function bytes(n){let p=offset;offset+=n;return b.slice(p,offset)}
@@ -118,7 +118,7 @@ function athlete(a,show=false,ghost=false){
   draw(p,tmp,ghost?6:2,side,ghost?unit(a.echo*2.2):0,p.kit?a.skin:0)
   if(p.head&&!ghost){
    if(wear[a.gear])draw(wear[a.gear],tmp,2,side)
-   if(a.skin>=10&&wear[a.skin+4])draw(wear[a.skin+4],tmp,2,side)
+   const costume=wear[([22,21,20,18][a.skin-20]??(a.skin+4))];if(a.skin>=10&&costume)draw(costume,tmp,2,side)
   }
   if(!ghost&&p.palm){
    if(show&&a.displayBall)draw(spheres[a.h],transform(tmp[12]-(a.dancing?.035:.085)*k,tmp[13]+(a.dancing?0:.068)*k,tmp[14]+(a.dancing?.48:.596)*k,(12+19*Math.sin(time*1.65))*deg,1.13*k),3,0,.2,ballSkin(a))
@@ -302,9 +302,9 @@ function camera(dt,ratio){
   const x=clamp(a.x*.8,-9,9),y=clamp(a.y*.83,4-end,end-4)
   eye=[x,y-5,23];target=[x,y,.18];fov=64
  }else if(onBall&&b.state===0){
-  const lead=(pos,vel,bound)=>clamp(pos+clamp(vel*.12,-1.4,1.4),2-bound,bound-2)
-  const x=lead(b.x,a.vx,half),y=b.y+clamp(a.vy*.07,-.8,.8)
-  eye=[x,y-4.45,b.z+2.16];target=[x,b.y+5.1,b.z+.18];fov=62
+  const fx=Math.sin(a.yaw),fy=-Math.cos(a.yaw)
+  eye=[b.x-4.45*fx,b.y-4.45*fy,b.z+2.16]
+  target=[b.x+5.1*fx,b.y+5.1*fy,b.z+.18];fov=62
  }else if(onBall){
   eye=[b.x+.94*dir,b.y-dir*(flying?3.55:4.22),b.z+(flying?1.1:1.48)]
   target=[b.x,b.y+9*dir,flying?1.48:.74];fov=flying?60:48
@@ -321,7 +321,7 @@ function camera(dt,ratio){
  }
  const key=[dir,round.viewer,round.angle,!!flying].join('/')
  const jump=cam&&Math.hypot(cam.subject[0]-subject[0],cam.subject[1]-subject[1])>8
- if(cam&&camKey===key&&!flying&&!jump){
+ if(cam&&camKey===key&&!flying&&!jump&&!(onBall&&b.state===0&&round.angle===0)){
   const q=1-Math.exp(-dt*12)
   for(let i=0;i<3;i++){eye[i]=mix(cam.eye[i],eye[i],q);target[i]=mix(cam.target[i],target[i],q)}
   fov=mix(cam.fov,fov,q)
@@ -373,9 +373,12 @@ function prepareGates(){
  gatePost=mesh(new Float32Array(vertices),new Uint16Array([0,1,2,2,1,3,4,6,5,6,7,5,0,4,1,1,4,5,2,3,6,3,7,6,0,2,4,4,2,6,1,5,3,3,5,7]))
  const [kind,w,breach,height,meteor]=catalog('gate',0,0,false)[0],k=.32,tall=2.6
  gateKind=kind;breachKind=breach;meteorKind=meteor
- for(const end of [19,24,29,32,34,27,37,40,42]){
+ // Court length is shared by several team sizes. Scale the wall by actual width.
+ for(const span of [18,19.5,21,22.5,24,32]){
   const wall=transform(0,0,height/2)
-  wallTransforms[end]=M.scale(wall,wall,[[27,37,40,42].includes(end)?32:end===19?18:end===24?19.5:end===29?21:end===32?22.5:24,.5,height])
+  wallTransforms[span]=M.scale(wall,wall,[span,.5,height])
+ }
+ for(const end of [21,26,31,34,36,29,39,42,44]){
   const list=goalTransforms[end]=[]
   for(const side of [-1,1]){
    const goal=transform(0,side*(end-k/2),(tall+k)/2)
@@ -399,7 +402,7 @@ function drawArena(clearance,home=false){
  gl.uniform1f(uniform.clearance,0)
  if(!home&&round.kind===breachKind){
   gl.uniform2f(uniform.opening,round.holeX,round.gap)
-  draw(gatePost,wallTransforms[sea.end],7)
+  draw(gatePost,wallTransforms[2*sea.half],7)
  }
  if(!home&&round.kind===gateKind)for(const goal of goalTransforms[sea.end])draw(gatePost,goal,4)
  if(ocean)drawShips()

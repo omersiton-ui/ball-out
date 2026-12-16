@@ -2,7 +2,7 @@
 #stage{overflow:hidden}
 #scene{top:auto;bottom:0;right:auto;left:0}
 body[data-view=menu] #stage{position:fixed;inset:0;width:100%;height:100dvh;background:#162747}
-body[data-view=menu] #stage:not(.live){background:#182341 url(rally.webp?v=0913) center/cover no-repeat}
+body[data-view=menu] #stage:not(.live){background:#182341 url(rally.webp?v=0916) center/cover no-repeat}
 body[data-view=menu] #stage.live{background:none}
 #menu{
  --top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px);
@@ -315,7 +315,7 @@ body[data-view=menu] #stage.live{background:none}
 #agePrompt #ageError{color:#ff9da5}
 #agePrompt #ageError:empty{display:none}
 #agePrompt #ageContinue{background:#ffdb39;color:#10132e;width:100%;margin-top:.7em}
-body.practiceOnly #homeFriends,body.practiceOnly #recentFriends,body.practiceOnly #liveMode{display:none!important}
+body.noAccount #homeFriends,body.noAccount #recentFriends{display:none!important}
 dialog.courtWindow{
  --deep:#0b1231;--milk:#fffaec;--slice:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%);
  box-sizing:border-box;width:min(580px,94vw);max-width:94vw;max-height:94dvh;overflow:auto;overscroll-behavior:contain;
@@ -413,6 +413,18 @@ dialog #inviteBanner{top:0;position:sticky;justify-content:center;left:0;transfo
  #friendList strong{font-size:.9em}
 }
 
+#setup.quick .guestTitle{font:1.7em Sport;color:var(--aqua);text-align:right;padding-right:2em}
+#setup.quick .guestCourt{margin:1.5em 1.8em 0;padding:1em 2em;text-align:center;background:#0e1836;clip-path:polygon(3% 0,100% 0,97% 100%,0 100%)}
+.guestRow{display:grid;grid-template-columns:22% 1fr;align-items:center;margin:.4em 1em 1.35em}
+.guestHeroes{display:grid;grid-template-columns:repeat(6,1fr);gap:.25em}
+#setup.quick #sheet .guestHeroes button{font-size:1.05em;clip-path:none;background:none;color:var(--fg);padding:0}
+.guestHeroes .headshot{display:block;margin:0 auto .34em;width:3.6em;border:.18em solid #354777}
+#setup.quick #sheet .guestHeroes button[aria-pressed=true]{color:var(--aqua)}
+.guestHeroes [aria-pressed=true] .headshot{border-color:var(--aqua)}
+#sheet .guestCourt h3{margin:0;font:1.35em Sport;color:var(--aqua)}
+#sheet .guestCourt .guestRow h3{color:var(--fg)}
+#sheet .guestCourt p{margin:.4em 0 1em;font-size:1.07em}
+#setup.quick #sheet .guestCourt #go{position:static;width:50%;height:2.4em;font-size:1.6em}
 /* Match the 720-unit mobile Quick Play court, including the near edge of the two staggered strips. */
 body[data-view=setup]:not(.fitting):has(#setup.quick) #stage{inset:0;width:100vw;height:100dvh}
 body[data-view=setup]:not(.fitting):has(#setup.quick):before,body[data-view=setup]:not(.fitting):has(#setup.quick):after{display:none}
@@ -482,7 +494,11 @@ body.runway #setup,body.runway:before,body.runway:after{visibility:hidden}
 #gallery button{padding:.42em .81em;clip-path:var(--cut);font:inherit;color:var(--fg);background:#0c1231}
 #gallery button:focus-visible{outline:.14em solid white;outline-offset:-.22em}
 .runwayBar{position:absolute;left:var(--safe);right:var(--safe);top:calc(50% - 17em);height:2.82em;display:flex;align-items:center;gap:1.3em}
-.runwayBar strong{font:1.48em/1 Sport}
+.runwayBar strong{font:1.25em/1 Sport}
+.skinGrid{position:absolute;left:50%;top:50%;transform:translate(-50%,-45%);width:56em;height:28.95em;display:grid;grid-template-columns:repeat(8,1fr)}
+#gallery .skinGrid button{display:flex;align-items:end;background:transparent;clip-path:none;padding:.16em}
+#gallery .skinGrid span{width:100%;background:#0a132f;border-top:.28em solid var(--edge);padding:.4em 0;font:.9em Sport}
+#gallery .skinGrid [aria-pressed=true] span{color:var(--panel);background:var(--gold)}
 .runwayBar>div{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:.38em;height:100%}
 #gallery .runwayBar button{height:100%;min-width:6em}
 .runwayBar>button:last-child{margin-left:auto}
@@ -790,11 +806,11 @@ body.studying #setup,body.studying:before,body.studying:after,body.studying #eff
 
 
 /* Training compares measured values. The segmented row shows earned steps for this level. */
-#sheet .statGauges.trainingSlots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.27em;align-items:stretch}
+#sheet .statGauges.trainingSlots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.27em;align-items:stretch}
 #sheet .trainingSlots button{display:grid;align-content:center;justify-items:center;gap:.36em;min-width:0;padding:.66em .32em;font-size:1em;background:#192b50;color:#b7c9e8}
 #sheet .trainingSlots button[aria-pressed=true]{background:#304678;box-shadow:inset 0 -.28em var(--hero);color:var(--hero)}
-#sheet .trainingSlots b{font:1.25em Sport;color:var(--fg);white-space:nowrap}
-#sheet .trainingSlots button>span:first-child{font:.9em Sport;white-space:nowrap}
+#sheet .trainingSlots b{font:1.08em Sport;color:var(--fg);white-space:nowrap}
+#sheet .trainingSlots button>span:first-child{font:.77em Sport;white-space:nowrap}
 #sheet .trainingSlots button small{font:.82em Sport;margin:0}
 #sheet .trainingSlots .ranks{width:82%;height:.45em;display:flex;gap:.11em;transform:skewX(-10deg)}
 #sheet .trainingSlots .ranks i{flex:1;width:0;height:100%;min-width:0;aspect-ratio:auto;background:#455e8d;border-radius:0;mask:none}
@@ -906,3 +922,44 @@ body.showingLevel #end,body.showingLevel #setup{visibility:hidden}
 #pullHint button{margin-left:.8em;font-size:.91em;background:var(--aqua);color:#081128}
 #reward #another strong:has(.priceTag){background:#0f2048;color:var(--aqua)}
 @keyframes prizeEntry{from{opacity:0;transform:translateY(3vh)}}
+
+#setup .medals{overflow-y:auto;grid-auto-rows:12.5dvh;grid-template-rows:none;overscroll-behavior:contain;touch-action:pan-y}
+#setup .identityButtons{display:flex;pointer-events:auto;gap:.25em}
+#setup .identityButtons button{background:#1b3053;color:white;font:1em Sport;padding:.5em .8em}
+#setup .identityButtons button[data-do=personalize],#choosePhoto{background:#36edfc;color:#101733}
+#setup .myFace{position:absolute;top:9%;left:6%;height:12dvh;width:12dvh}
+#homeProfile i :is(img,.headshot),.myFace :is(svg,img,.headshot),#identityPicker i :is(svg,img,.headshot){display:block;width:100%;height:100%;border-radius:50%;object-fit:cover}
+#identityPicker{background:#0e1836;color:#fffbed;width:min(93vw,153dvh);border:none;text-align:center;font:3.2dvh Sport;padding:3dvh 5dvh}
+#identityPicker::backdrop{background:#050a1fe8}
+#identityPicker :is(header,section,footer){display:flex;align-items:center;justify-content:space-around;margin:2dvh 0;gap:.3em}
+#identityPicker button{font:inherit;color:white;background:#273a64;clip-path:var(--cut);padding:.6em 1em}
+#identityPicker header i{width:12dvh;height:12dvh}
+#identityPicker section button{flex:1;padding:.5em .2em}
+#identityPicker .headshot{display:block;margin:auto auto .25em;width:10dvh;height:10dvh}
+#identityPicker #choosePhoto,#identityPicker [aria-pressed=true]{color:#091636;background:#31e5f7}
+#identityPicker #identityDone{color:#091636;background:#ffda36;min-width:28%}
+#identityPicker p{font:2.8dvh Body;color:#a6f8ff}
+body[data-lobby="1"]{--lobbyLight:#e65b36a8}
+body[data-lobby="2"]{--lobbyLight:#5522d6aa}
+body[data-lobby] :is(#menu,#setup.inLobby)::before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(117deg,var(--lobbyLight,transparent),transparent 76%)}
+#teamCourt button.emptySeat{border-left:.34em solid var(--team);color:#eff9ff}
+#teamCourt button.emptySeat:hover{background:#334c79}
+
+#archive header,#identityPicker header{position:static;height:auto;min-height:0;background:transparent;padding:0}
+#archive{width:min(94vw,182dvh);font:3.6dvh Sport;max-height:94dvh}
+#archive table{border-spacing:.4em .1em;line-height:1.1}
+#archive td:first-child{text-align:left;padding-left:.5em}
+#archive td{background:#193256}
+#archive tr.red td{background:#361d3b}
+#archive td:not(:first-child){font:.88em Body;color:#fff}
+#archive footer{justify-content:center}
+#archive aside button{padding:.4em .7em}
+#archive aside small{font:.74em Body}
+#archive header{justify-content:space-between}
+#archive header small{font:.6em Body;color:#acc8ee}
+#teamCourt .draftBoard>p:has(.shareCode){gap:.6em;align-items:center}
+
+#setup .identityButtons button{font-size:.91em;padding-inline:.65em}
+#teamCourt button.shareCode{color:#08132d}
+#teamCourt button.emptySeat[data-party=invite]{background:#101c3a;color:#a4bde1;border:0}
+#teamCourt button.emptySeat[data-party=place]{background:linear-gradient(110deg,#273f69,#172c50);color:#f7fcff}

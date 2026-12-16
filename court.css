@@ -259,7 +259,21 @@ body.fitting .power .revealCard{height:60dvh;width:min(39vw,65dvh)}
 #game #transport button,#game #tuneTools button,#game #spectator button{position:static;width:auto;height:auto;min-height:2.05em;border:0;border-radius:0;padding:.46em .86em;background:#314570;font-size:1em}
 #game #spectator button{font:1.16em Body;background:var(--gold);color:var(--rink)}
 #game #spectator span{min-width:10em;text-align:center;color:var(--aqua)}
-#game #transport input[type=range]{width:27vw}
+#game #transport input[type=range]{width:20vw}
+#end #bestMoment{position:absolute;top:5dvh;left:1vw;font:3dvh Sport;background:var(--aqua);color:var(--panel);z-index:3}
+#archive{width:min(94vw,160dvh);border:0;padding:3dvh;background:#101936;color:var(--fg);font:3dvh Sport}
+#archive::backdrop{background:#040b20e8}
+#archive header,#archive footer,#archive article{display:flex;align-items:center;gap:2dvh}
+#archive aside{width:40%;display:grid;gap:1dvh}
+#archive section{width:60%}
+#archive button{background:#263961;color:white;font:inherit;padding:1.3dvh 2dvh;clip-path:var(--cut)}
+#archive button[aria-pressed=true],#archive footer button{background:var(--aqua);color:#091432}
+#archive header{font-size:1.3em;margin-bottom:2dvh}
+#archive table{width:100%;text-align:center;color:var(--aqua);margin-bottom:2dvh}
+#archive tr.red{color:#ff8590}
+#archive th{color:var(--fg)}
+#archive footer button:last-child{background:var(--gold)}
+#archive small{display:block;margin-top:.2em}
 #game #tuneTools{top:4dvh;bottom:auto}
 #game #tuneTools label{gap:.5em;font-size:.98em;margin:0}
 #game #tuneTools input{width:16vw;padding:0}

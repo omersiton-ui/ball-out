@@ -24,7 +24,9 @@ function homeWallet(){
  $('#homeBag').setAttribute('aria-label',waiting?$('#homeBag').title:b.pending?'Sport bag, view reward':'Sport bag, '+bagCount+' available')
  $('#homeProfile').style.setProperty('--frame',frameTints[b.frame])
  const crest=$('#homeProfile i')
- crest.innerHTML=waiting?'':rankFor(b.cups).art
+ crest.innerHTML=waiting?'':personalCrest(b)
+ mountPortraits(crest)
+ applyTheme()
  $('#homeProfile').classList.toggle('ranked',!waiting)
  const streak=$('#homeProfile b')
  streak.hidden=b.streak<2
@@ -89,7 +91,7 @@ function leaveMenu(){
  restoreSite()
 }
 function menuRoom(page,remember=true){
- if(!ageBand||!onlineAllowed()&&(page==='friends'||page==='team'))return
+ if(!ageBand||!accountAllowed()&&(page==='friends'||page==='team'))return
  if(view!=='menu')return
  unlock();fx(14)
  if(page==='bag'&&(!live.active||liveLevel())&&!playerBook().bags&&!playerBook().pending)page='missions'
@@ -159,16 +161,16 @@ let welcomePending=false,resumeLesson=false
 const agePrompt=document.getElementById('agePrompt')
 let ageBand=localStorage.getItem('ballOutAudience')
 if(ageBand!=='junior'&&ageBand!=='adult')ageBand=null
-function onlineAllowed(){return ageBand==='adult'}
-document.body.classList.toggle('practiceOnly',!onlineAllowed())
+function accountAllowed(){return ageBand==='adult'}
+document.body.classList.toggle('noAccount',!accountAllowed())
 function chooseAge(band){
  if(ageBand)return
  ageBand=band
  $('#ageYears').value=''
  if(band!=='guest')localStorage.setItem('ballOutAudience',band)
  agePrompt.close()
- document.body.classList.toggle('practiceOnly',!onlineAllowed())
- if(!onlineAllowed())hall.link=''
+ document.body.classList.toggle('noAccount',!accountAllowed())
+ if(!accountAllowed())hall.link=''
  refreshMenu();checkCourt(true);welcome()
 }
 agePrompt.addEventListener('cancel',e=>{e.preventDefault();chooseAge('guest')})
@@ -187,7 +189,7 @@ function welcome(){
  if(!ageBand){if(!agePrompt.open)agePrompt.showModal();return}
  welcomePending=false
  if(localStorage.tutorialSeen!=='yes')teach()
- else if(onlineAllowed()&&hall.link)queueMicrotask(()=>menuRoom('friends'))
+ else if(accountAllowed()&&hall.link)queueMicrotask(()=>menuRoom('friends'))
 }
 async function landscapeLock(entering){
  if(!standalone()&&!matchMedia('(any-pointer: coarse)').matches)return

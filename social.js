@@ -8,7 +8,7 @@ const hall={
 }
 const lobbyURL='wss://178.104.245.139/lobby'
 const panel=document.getElementById('friendsPanel')
-const onlineHome=()=>onlineAllowed()&&hall.menuOnline&&!hall.practice
+const onlineHome=()=>accountAllowed()&&hall.menuOnline&&!hall.practice
 const liveLevel=()=>live.user&&live.account?.inventory
 const countInvites=()=>hall.invites.length+hall.requests.length+(hall.legacy?1:0)
 function refreshMenu(){
@@ -25,11 +25,11 @@ function refreshMenu(){
 // Check public status only while the menu is visible. A manual Practice selection wins for this visit.
 let pulseAt=0,checkingPulse=false
 async function checkCourt(force=false){
- if(!onlineAllowed())return
+ if(!accountAllowed())return
  if(view!=='menu'||checkingPulse||!force&&Date.now()-pulseAt<16000)return
  checkingPulse=true;pulseAt=Date.now()
  try{
-  const conf=await fetch('court-config.json?v=0913',{cache:'no-store'}).then(r=>r.json())
+  const conf=await fetch('court-config.json?v=0916',{cache:'no-store'}).then(r=>r.json())
   if(!conf.databaseURL)throw Error()
   const read=k=>fetch(conf.databaseURL.replace(/\/$/,'')+'/referee/'+k+'.json',{cache:'no-store'}).then(r=>r.json())
   const [version,last]=await Promise.all([read('version'),read('stamp')])
@@ -148,7 +148,7 @@ function socialReady(){
  }
 }
 function openFriends(){
- if(!onlineAllowed())return
+ if(!accountAllowed())return
  if(!liveLevel()||live.queue)return
  if(turn.open){hall.pending=true;return}
  hall.note=hall.query='';hall.hits=[];hall.lookup=false
@@ -517,8 +517,8 @@ function teach(i=0){
  $('#lessonName').textContent=name
  $('#lessonA').textContent=a;$('#lessonB').textContent=b;$('#lessonKeys').textContent=keys
  const video=$('#lessonVideo')
- video.poster='lessons/'+file+'.webp?v=0913'
- video.src='lessons/'+file+'.mp4?v=0913'
+ video.poster='lessons/'+file+'.webp?v=0916'
+ video.src='lessons/'+file+'.mp4?v=0916'
  video.setAttribute('aria-label','Play or pause '+name)
  if(!reduced.matches)video.play().catch(()=>{})
  $('#lessonProgress').value=i+1

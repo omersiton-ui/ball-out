@@ -13,7 +13,7 @@ const giveTime=ms=>new Promise(ok=>setTimeout(ok,ms))
 function loadSDK(part){
  return new Promise((resolve,reject)=>{
   const script=document.createElement('script')
-  script.src='firebase-'+part+'-compat.js?v=0913'
+  script.src='firebase-'+part+'-compat.js?v=0916'
   script.onload=resolve;script.onerror=reject
   document.head.append(script)
  })
@@ -50,11 +50,11 @@ function ensureLocker(){
  liveAction('sync',0).then(()=>liveChanged(true)).catch(e=>{live.error=e.message;liveChanged()})
 }
 async function initLive(){
- if(!onlineAllowed())return
+ if(!accountAllowed())return
  if(live.app||live.loading)return
  live.loading=true;live.error=''
  try{
-  const config=await fetch('court-config.json?v=0913',{cache:'no-store'}).then(r=>r.json())
+  const config=await fetch('court-config.json?v=0916',{cache:'no-store'}).then(r=>r.json())
   if(!config.databaseURL)throw Error('Online is unavailable in this build.')
   if(!globalThis.firebase)await loadSDK('app')
   await Promise.all(['auth','database'].map(part=>firebase[part]?null:loadSDK(part)))
@@ -160,10 +160,58 @@ async function liveAction(command,item,person=hero){
   if(live.pending===job){live.pending=null;live.busy=false;liveChanged()}
  }
 }
+// Account-free Quick Play. The only app data sent is team size, hero and match inputs.
+let guestOnline=true,guestResult=false
+function guestMode(){return !!ageBand&&!accountAllowed()&&guestOnline}
+function findGuest(){
+ if(!loaded||live.queue||!guestMode()||view!=='setup'||tab!=='match')return
+ const team=clamp(+localStorage.size||3,1,5)
+ const search=live.queue={guest:true,group:'PUBLIC',team,ranked:false,last:Date.now(),court,hero}
+ const current=()=>live.queue===search
+ const fail=message=>{if(current()&&!search.done)onlineLost(message)}
+ live.error='';live.lastMatch=null;openSheet('match');music()
+ search.watchdog=setInterval(()=>{
+  if(Date.now()-search.last>(live.slot?12000:100000))fail('No match found. Try again.')
+ },1000)
+ let ws
+ try{ws=search.guestSocket=new WebSocket(lobbyURL)}catch{return fail('Cannot connect. Try again.')}
+ ws.onopen=()=>{
+  if(current())ws.send(JSON.stringify({type:'quick',v:1,team,hero:hero===6?0:hero}))
+ }
+ ws.onmessage=async event=>{
+  if(!current()||search.done)return
+  try{
+   const p=JSON.parse(event.data)
+   search.last=Date.now()
+   if(p.type==='waiting')return liveQueueNote('WAITING FOR AN OPPONENT')
+   if(p.type==='timeout')return fail('No opponent found. Try again.')
+   if(p.type==='seat'&&!live.slot){
+    const setup=receive(atob(p.hello),aimGain(),false)
+    if(setup<0)throw Error('version')
+    live.slot='guest'
+    liveQueueNote('OPENING COURT')
+    await loadCourt(setup%100)
+    if(!current())return
+    court=setup%100;hero=Math.floor(setup/100)%10
+    enterGame()
+   }else if(p.type==='frame'&&live.slot){
+    receive(atob(p.data),aimGain(),false)
+    search.done=!!p.final
+   }
+  }catch{search.done=false;fail('Could not load this match. Try again.')}
+ }
+ ws.onerror=ws.onclose=()=>fail('Match disconnected. Try again.')
+}
 function leaveQueue(forfeit=false){
  const prev=live.queue,session=live.slot
  live.attempt++;live.queue=live.slot=null
  detach(live.playing)
+ if(prev?.guest){
+  clearInterval(prev.watchdog);clearInterval(prev.inputTimer)
+  prev.guestSocket?.close()
+  court=prev.court;hero=prev.hero
+  return
+ }
  if(prev){
   if(forfeit&&session){
    // Explicit leave is bound to this authenticated seat. A tab going to
@@ -275,6 +323,11 @@ function actionFrame(text){
 window.courtPacket=text=>{
  const q=live.queue
  if(!live.slot||!q)return
+ if(q.guest){
+  const ws=q.guestSocket
+  if(ws.readyState===1&&ws.bufferedAmount<8192)ws.send(JSON.stringify({type:'input',data:btoa(text)}))
+  return
+ }
  if(q.stream){
   if(hall.socket?.bufferedAmount<8192&&sendLobby('input',{nonce:q.nonce,session:live.slot,data:btoa(text)}))return
   q.relay()

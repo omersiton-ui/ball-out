@@ -133,7 +133,7 @@ function fitSheet(){
  if(chosen)Object.assign(gearPreview,{skin,gear:b.gear})
  $('#kitAbility').innerHTML=symbol(skills[move])+'<b>'+skills[move]+'</b><small>'+(chosen?cap(chosen[2]):'BOSS')+'</small>'
  if(fit.leveling){
-  const title=b.level===15?'LEVELS':'LEVEL UP'
+  const title=b.level===20?'LEVELS':'LEVEL UP'
   return '<div class="growthTitle"><strong>'+heroes[id]+' &nbsp; / &nbsp; '+title+'</strong>'+
    button('editBack',0,'BACK TO EDIT',false,false,'accent')+'</div>'+
    xpPanel(b,catalog('level',id),id,true)
@@ -192,7 +192,7 @@ function paintGrowth(b,who){
  $('#lockerLevel').hidden=!inRoom||subtab==='level'
  $('#editLevel').hidden=!inEdit&&tab!=='characters'
  if(link.hidden)return
- const full=b.level===15,count=full?'MAX LEVEL':b.xp+' / '+b.xpTarget+' XP'
+ const full=b.level===20,count=full?'MAX LEVEL':b.xp+' / '+b.xpTarget+' XP'
  const action=viewing?'EDIT HERO':full?'LEVELS':'LEVEL UP'
  link.style.setProperty('--fill',(full?100:100*b.xp/b.xpTarget)+'%')
  link.classList.toggle('complete',full||!!viewing)
@@ -286,6 +286,8 @@ function chooseMode(id){
  if(needsTeam(id)&&+localStorage.size===1)localStorage.size=2
  allModes=false
 }
+const botLevels=['EASY','NORMAL','HARD','SUPER HARD']
+const offlineDifficulty=()=>[0,1,2,3].includes(+localStorage.botDifficulty)?+localStorage.botDifficulty:1
 function modePicker(id,local){
  const visible=local||offersEvents(),p=picks(),team=clamp(+localStorage.size||3,1,5)
  const featured=(key,tag)=>button('event',key,
@@ -299,7 +301,7 @@ function modePicker(id,local){
  const more=visible?'<div class="modeRule">'+(local||hall.edition>=94?button('event',playground,'PLAYGROUND',id===playground):'')+
     (!local&&hall.edition>=94?button('event',deathmatch,'DEATHMATCH',id===deathmatch):'')+
   (local?button('library',1,'ALL MODES'):'')+'</div>':''
- return teamRow+(visible?cards:'')+more
+ return teamRow+(visible?cards:'')+more+(local&&id!==7?button('bots',0,'BOTS &nbsp; / &nbsp; '+botLevels[offlineDifficulty()]+' &nbsp; &gt;',false,false,'botPick'):'')
 }
 function courtChoice(){
  const ink=rgb(courses[court][8])
@@ -327,10 +329,21 @@ function matchSheet(b){
    '<div class="search"><img src="logo.svg" alt=""><strong id="searchLabel">FINDING A MATCH</strong>'+
    (q.group==='PUBLIC'?'':'<b>'+q.group+'</b>')+'</div>'+button('cancel',0,'CANCEL SEARCH')
  }
+ if(guestMode()){
+  const picks=heroes.slice(0,6).map((name,i)=>button('guestHero',i,
+   '<span class="headshot" data-portrait="'+i+'"></span>'+name,(hero===6?0:hero)===i)).join('')
+  return '<div class="quickTabs"><h2>QUICK PLAY</h2><strong class="guestTitle">GUEST MATCH</strong></div>'+
+   '<section class="guestCourt"><div class="guestRow"><h3>TEAM SIZE</h3><div class="teams">'+
+   [1,2,3,4,5].map(n=>button('team',n,n+'v'+n,n===team)).join('')+'</div></div>'+
+   '<div class="guestRow"><h3>HERO</h3><div class="guestHeroes">'+picks+'</div></div>'+
+   '<h3>CLASSIC   /   '+cap(courses[0][1])+'   /   UNRANKED</h3><p role="status">'+
+   safe(live.error||'Play with temporary names. CPU players fill empty team spots.')+'</p>'+
+   '<button id="go" data-do="guest" class="primary" '+(loaded?'':'disabled')+'>'+(loaded?'FIND MATCH':'LOADING...')+'</button></section>'
+ }
  if(live.active&&!live.account?.inventory)return heading('Quick','Play')+'<p id="connection" role="status"></p>'+button('connect',0,'RETRY')
  const practice=!live.active,ranked=!practice&&live.kind==='ranked',privateRoom=!practice&&live.kind==='private'
  const active=practice?strip(button('library',0,'MODES',true)+button('goto','tour','WORLD TOUR')+button('goto','missions','MISSIONS')+
-  (round.complete?button('lastMatch',0,'LAST MATCH'):'')):hall.edition>=94?strip(button('switch','casual','CASUAL',live.kind==='casual')+button('switch','ranked','RANKED',ranked)+
+  button('lastMatch',0,'HISTORY')):hall.edition>=94?strip(button('switch','casual','CASUAL',live.kind==='casual')+button('switch','ranked','RANKED',ranked)+
   button('createParty',0,hall.room?'MY LOBBY':'CREATE A LOBBY',false,false,'accent')+button('joinCode',0,'JOIN A LOBBY')):
   selectors([['casual','CASUAL'],['ranked','RANKED'],['private','ROOM CODE']],live.kind)
  const styles=ranked?'<label>STYLE<select id="rankStyle">'+catalog('style').map(([id,name])=>option(id,name)).join('')+'</select></label>':
@@ -357,15 +370,15 @@ function tourSheet(){
 }
 function drillButton(h,move){
  const [,name,rank,price,quote]=catalog('training',h)[move]
- return button('drill',quote,rank>=5?'MAX':(move===7?'TRAIN ULT ':'TRAIN ')+priceTag(price),false,rank>=5,move===7?'ultTrain':'primary')
+ return button('drill',quote,rank>=7?'MAX':(move===7?'TRAIN ULT ':'TRAIN ')+priceTag(price),false,rank>=7,move===7?'ultTrain':'primary')
 }
 async function trainMove(quote){
  const page=tab,h=page==='store'?marketHero:hero,online=live.active
  const row=catalog('training',h).find(r=>r[4]===quote)
- if(!row||row[2]>=5)return
+ if(!row||row[2]>=7)return
  const [i,name,rank,price,,text]=row
  if(playerBook(h).coins<price)return tip('Need '+(price-playerBook(h).coins)+' more Gold.')
- if(!await spend(heroes[h]+' / '+name,text+' to rank '+(rank+1)+' of 5.','TRAIN',price))return
+ if(!await spend(heroes[h]+' / '+name,text+' to rank '+(rank+1)+' of 7.','TRAIN',price))return
  if(tab!==page||online!==live.active||(tab==='store'?marketHero:hero)!==h||catalog('training',h)[i][4]!==quote)return
  return changeBook('train',quote,()=>{fx(15);openSheet();tip(name+' upgraded')},h)
 }
@@ -434,14 +447,14 @@ function statsPanel(b,rows){
    button('focusStat',i,'<span>'+text+'</span><b>'+amount+'</b><span class="ranks">'+Array.from({length:limit},(_,j)=>'<i class="'+(j<count?'filled':'')+'"></i>').join('')+
     '</span><small>'+count+' / '+limit+'</small>',trainingSlot===i)).join('')+'</div>'+
   '<div class="trainDetail"><div><strong>'+cap(stat)+'</strong><span>'+status+'</span><small>'+
-   safe(upgrade?help:rank===10?'All ten upgrades earned.':'Level up to unlock the next slot.')+'</small></div>'+action+'</div>'+
+   safe(upgrade?help:!open?'All upgrades earned.':'Level up to unlock the next slot.')+'</small></div>'+action+'</div>'+
   '<div class="statDemos">'+button('watchStat',0,'<strong>ABILITY &nbsp; / &nbsp; '+skills[b.move]+'</strong><span>'+(b.move===0?'On throw':delay+' reset')+'</span>')+
    button('watchStat',1,'<strong>ULT &nbsp; / &nbsp; '+cap(name)+'</strong><span>'+n+(n>1?' takedowns / catches':' takedown or catch')+'</span>')+'</div>'+
   helper('Catch window '+windowTime+' &nbsp; / &nbsp; Ranked uses equal levels.')
 }
 let previewLevel=0
 function xpPanel(b,rows,who=hero,editing=false){
- const [level,active,guard]=rows,full=b.level===15,target=previewLevel||Math.min(b.level+1,15)
+ const [level,active,guard]=rows,full=b.level===20,target=previewLevel||Math.min(b.level+1,20)
  const [goal,...data]=catalog('growth',who,target),[,growth,gift,step,first,second]=goal
  const show=gift||b.nextLevel
  const progress='<div class="xpHeader"><div><strong>HERO XP</strong> &nbsp; '+(full?'MAX LEVEL':b.xp+' / '+b.xpTarget)+
@@ -451,7 +464,7 @@ function xpPanel(b,rows,who=hero,editing=false){
   const start=Math.floor((target-1)/5)*5+1
   const tab=offset=>button('previewLevel',start+offset,'LV '+(start+offset),start+offset===target,false,start+offset<=b.level?'earned':'')
   return progress+'<div class="xpRoad">'+button('previewLevel',target-5,'‹',false,start===1)+[0,1,2,3,4].map(tab).join('')+
-   button('previewLevel',target+5,'›',false,start===11)+'</div>'+
+   button('previewLevel',target+5,'›',false,start===16)+'</div>'+
    '<div class="xpGoal"><strong>LV '+target+' &nbsp; / &nbsp; '+(step?step+' XP':'BASE')+(target<=b.level?' &nbsp; OWNED':'')+'</strong>'+
    '<span>'+growth+'</span><small>'+(gift||'Each cap limits the ranks you can train.')+'</small></div>'+
    '<div class="xpDetails">'+data.map(([i,text,was,next,cap,old])=>
@@ -465,7 +478,7 @@ function xpPanel(b,rows,who=hero,editing=false){
   const text=name.split(' ').pop().replace('RESET',name.split(' ')[0])+' &nbsp; '+(full?next:was+' &gt; '+next)
   return editing?'<span>'+text+'</span>':button('focusStat',i,text)
  }
- const body=progress+helper(full?'Level 15 reached. Train any open slots in Stats.':'Finish a match +20 XP &nbsp; / &nbsp; Win +10 &nbsp; / &nbsp; Plays up to +20')+
+ const body=progress+helper(full?'Level 20 reached. Train any open slots in Stats.':'Finish a match +20 XP &nbsp; / &nbsp; Win +10 &nbsp; / &nbsp; Plays up to +20')+
   '<div class="xpGoal"><strong>'+(full?'MAX':'LV '+target)+' &nbsp; / &nbsp; '+cap(growth)+'</strong><div>'+
    comparison(first)+comparison(second)+'</div><small>'+show+'</small></div>'+
   (full?(editing?'':primary('switch','attributes','TRAIN ATTRIBUTES')):helper('Play as '+heroes[who]+' to level up automatically, or skip '+(b.xpTarget-b.xp)+' XP')+
@@ -576,10 +589,10 @@ function goalsSheet(){
   (goalsMode==='goals'?'<div class="taskList">'+catalog('goals').map(([i,name,n,total,gift])=>
    '<div><strong><i>'+(i<4?'DAY':'WEEK')+'</i>'+safe(name)+'</strong><b>'+n+'/'+total+'</b><span>'+safe(gift)+'</span>'+tinyBar(n,total)+'</div>').join('')+'</div>':
    '<div class="achList">'+catalog('achievements').map(([,name,n,total,detail])=>'<div><strong>'+name+'</strong><b>'+n+'/'+total+'</b><small>'+detail+'</small>'+tinyBar(n,total)+'</div>').join('')+'</div>')+
-  helper(goalsMode==='goals'?'Open bags beside Locker Room. Mission rewards do not count toward the win limit.':'Each achievement earns a title, 5 diamonds and a Legend bag.')
+  helper(goalsMode==='goals'?'Open bags beside Locker Room. Mission rewards do not count toward the win limit.':'Finish games to earn Gold, diamonds, portraits and lobby themes. Legends unlock bonus bags.')
 }
 function switchAccount(use){
- if(use&&!onlineAllowed())return
+ if(use&&!accountAllowed())return
  if(live.queue||working||zipBusy)return
  roomTrail.length=0;allModes=false
  if(live.active===use&&view==='setup'&&tab==='match'&&(!use||live.account?.inventory))return
@@ -623,8 +636,9 @@ function openSheet(page=tab){
  $('#screenTitle').hidden=!title
  $('#screenTitle').innerHTML=title?title+(['kit','store','profile','bag'].includes(page)?'<small>'+(live.active?'ONLINE':'PRACTICE')+'</small>':''):''
  $('#back').textContent='BACK'
- $('#soloMode').setAttribute('aria-pressed',!live.active)
- $('#liveMode').setAttribute('aria-pressed',live.active)
+ const online=live.active||guestMode()&&page==='match'
+ $('#soloMode').setAttribute('aria-pressed',!online)
+ $('#liveMode').setAttribute('aria-pressed',online)
  for(const btn of all('#sections button')){
   btn.setAttribute('aria-pressed',btn.dataset.page===page)
   btn.disabled=empty||!!live.queue
@@ -644,7 +658,7 @@ function openSheet(page=tab){
  }
  if($('#connection')){$('#connection').textContent=onlineNote();$('#connection').classList.toggle('online',fresh())}
  if($('#find'))$('#find').disabled=!loaded||!fresh()||!live.account?.inventory||live.busy
- if(page==='characters'||page==='fit'||page==='store')mountPortraits()
+ if(page==='profile'||page==='characters'||page==='fit'||page==='store'||page==='match'&&guestMode())mountPortraits()
  if(page==='bag')bindZip()
  if(page==='guide')bindGuide()
  if(!live.active)saveLocal()
@@ -718,7 +732,7 @@ function guideSheet(){
 function bindGuide(){
  const set=()=>{
   const video=$('.guidePage video'),[file,title,note]=Object.values(drills).flat()[$('#drill').selectedIndex]
-  video.src='lessons/'+file+'.mp4?v=0913';video.setAttribute('aria-label',title)
+  video.src='lessons/'+file+'.mp4?v=0916';video.setAttribute('aria-label',title)
   $('.guidePage p').textContent=note
   if(!reduced.matches)video.play().catch(()=>{})
  }
@@ -727,7 +741,10 @@ function bindGuide(){
 function roomEvents(){
  $('#prefs').innerHTML=symbol('prefs');$('#prefs').onclick=()=>navigate('settings')
  function quickMode(online){
-  if(online&&!onlineAllowed())return
+  if(!accountAllowed()){
+   if(!ageBand||live.queue||working||zipBusy||awardActive||tab!=='match')return
+   guestOnline=online;live.error='';allModes=false;return openSheet('match')
+  }
   if(working||live.queue||zipBusy||awardActive||tab!=='match'||online===live.active)return
   const selected=live.active?live.kind==='casual'?casualEvent:0:kind
   hall.practice=!online;hall.pending=hall.friendsFromHome=false
@@ -782,7 +799,7 @@ function roomEvents(){
   switch(cmd){
    case 'quickFit':return startFit()
    case 'quickStyle':navigate('kit');subtab='style';return openSheet()
-   case 'lastMatch':return filmControl(2)
+   case 'lastMatch':return openArchive()
    case 'changeCourt':{
     do{court=(court+id+courses.length)%courses.length}while(court===5)
     if(hero===6)hero=0
@@ -803,9 +820,12 @@ function roomEvents(){
    case 'character':return choose(id-hero)
    case 'confirmHero':return roomBack()
    case 'event':chooseMode(id);break
+   case 'bots':localStorage.botDifficulty=(offlineDifficulty()+1)%4;break
    case 'team':localStorage.size=id;break
    case 'library':allModes=!!id;break
    case 'play':return begin(id===1)
+   case 'guestHero':hero=id;return choose(0)
+   case 'guest':return findGuest()
    case 'find':return findMatch()
    case 'createParty':return navigate('team')
    case 'joinCode':return hall.room?navigate('team'):playerEntry(true)
@@ -818,6 +838,7 @@ function roomEvents(){
    }
    case 'connect':return switchAccount(true)
    case 'code':live.group=roomKey();break
+   case 'personalize':return editIdentity()
    case 'logout':{
     if(await ask('Sign out?', 'Your online progress stays with your account.', 'SIGN OUT'))await signOut()
     return
@@ -835,7 +856,7 @@ function roomEvents(){
    case 'profileTab':profileTab=key;trialFrame=-1;return openSheet('profile')
    case 'medal':{
     const [,name,n,total,goal]=catalog('achievements')[id]
-    if(n>=total&&bookData.title!==name)await changeBook('title',id+1)
+    if(id<8&&n>=total&&bookData.title!==name)await changeBook('title',id+1)
     if($('#medalNote'))$('#medalNote').textContent=goal+'  ('+n+' / '+total+')'
     return
    }
@@ -886,7 +907,7 @@ function roomEvents(){
      tip(title+' +1')
     },who)
    }
-   case 'previewLevel':previewLevel=clamp(id,0,15);break
+   case 'previewLevel':previewLevel=clamp(id,0,20);break
    case 'level':case 'fastLevel':case 'train':{
     const editing=tab==='fit'&&fit?.leveling
     if(!editing&&tab!=='kit'||editing&&cmd==='train')return
