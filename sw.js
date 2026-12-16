@@ -1,9 +1,9 @@
-const version='ballout-0911-1'
+const version='ballout-0912-1'
 const files=['./','index.html','math.js','logo.svg','icon192.png','icon512.png','barlow.woff2','barlow-condensed.woff2','manifest.webmanifest','kai.webp','curve.png','roll.png','shield.png',
- ...['app.js','site.css','court.css','circuit.js','controls.js','court.js','prize.js','live.js','social.js','engine.js','render.js','shaders.js','menu.css','menu.js','collection.js','emotes.js','teams.css','teams.js'].map(file=>file+'?v=0911'),'rally.webp?v=0911',
- ...'dodge throw curve catch super parry ultimate push rescue out extra boost'.split(' ').map(name=>'lessons/'+name+'.webp?v=0911'),
- ...['players.bin','runners.bin','fans.bin','gear.bin','meteor.bin'].map(file=>file+'?v=0911'),
- ...Array.from({length:9},(_,i)=>'court'+i+'.bin?v=0911'),...Array.from({length:64},(_,i)=>'fx'+i+'.wav?v=0911'),
+ ...['app.js','site.css','court.css','circuit.js','controls.js','court.js','prize.js','live.js','social.js','engine.js','render.js','shaders.js','menu.css','menu.js','collection.js','emotes.js','teams.css','teams.js'].map(file=>file+'?v=0912'),'rally.webp?v=0912',
+ ...'dodge throw curve catch super parry ultimate push rescue out extra boost'.split(' ').map(name=>'lessons/'+name+'.webp?v=0912'),
+ ...['players.bin','runners.bin','fans.bin','gear.bin','meteor.bin'].map(file=>file+'?v=0912'),
+ ...Array.from({length:9},(_,i)=>'court'+i+'.bin?v=0912'),...Array.from({length:64},(_,i)=>'fx'+i+'.wav?v=0912'),
  'm1.mp3','m2.mp3','home0.mp3','home1.mp3','home2.mp3','overtime.mp3','victory.wav','defeated.wav','victoryVoice.mp3','defeatedVoice.mp3']
 self.oninstall=e=>e.waitUntil(caches.open(version).then(c=>c.addAll(files.map(url=>new Request(url,{cache:"reload"})))).then(()=>self.skipWaiting()))
 self.onactivate=e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('ballout-')&&k!==version).map(k=>caches.delete(k)))).then(()=>clients.claim()))
