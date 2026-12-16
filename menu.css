@@ -2,7 +2,7 @@
 #stage{overflow:hidden}
 #scene{top:auto;bottom:0;right:auto;left:0}
 body[data-view=menu] #stage{position:fixed;inset:0;width:100%;height:100dvh;background:#162747}
-body[data-view=menu] #stage:not(.live){background:#182341 url(rally.webp?v=098) center/cover no-repeat}
+body[data-view=menu] #stage:not(.live){background:#182341 url(rally.webp?v=099) center/cover no-repeat}
 body[data-view=menu] #stage.live{background:none}
 #menu{
  --top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px);
@@ -882,3 +882,16 @@ body.showingLevel #end,body.showingLevel #setup{visibility:hidden}
 }
 #levelShow button:focus-visible{outline:3px solid var(--aqua);outline-offset:3px}
 #levelShow button:active{background:#14234722}
+
+.ultDrill{display:flex;align-items:center;gap:1vw;justify-content:space-between;padding:.3em .7em;background:#1b2b53;color:var(--aqua);font:1em Body}
+#sheet .ultDrill button{font-size:1em;min-height:6.7dvh;flex:none;background:var(--aqua);color:#0a1230}
+#setup.marketPage #sheet>.strip:has([data-do=drill]) button{height:100%;font-size:1.08em}
+#reward .batchNext{position:absolute;top:4dvh;left:4vw;background:var(--aqua);color:#09102a}
+#reward .batchPrize{text-align:center;background:#132143;padding:5dvh 6vw;width:min(80vw,42em);color:white;animation:prizeEntry .32s ease-out}
+#reward .batchPrize h2{font:2.3em Sport;margin:0 0 .45em;color:var(--gold)}
+.batchPrize>div{display:flex;gap:2em;justify-content:center;font:1.65em Sport}
+.batchPrize section{margin:2dvh auto;max-height:37dvh;overflow:auto;touch-action:pan-y}
+.batchPrize p{padding:.4em;margin:.28em;background:#243965}
+#pullHint button{margin-left:.8em;font-size:.91em;background:var(--aqua);color:#081128}
+#reward #another strong:has(.priceTag){background:#0f2048;color:var(--aqua)}
+@keyframes prizeEntry{from{opacity:0;transform:translateY(3vh)}}

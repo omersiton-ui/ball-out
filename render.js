@@ -29,7 +29,7 @@ function mesh(points,idx){
  return {vao,n:idx.length}
 }
 async function read(file,rig=false){
- const r=await fetch(file+'?v=098');if(!r.ok)throw Error(file)
+ const r=await fetch(file+'?v=099');if(!r.ok)throw Error(file)
  const b=await r.arrayBuffer(),v=new DataView(b);let offset=0
  function int(){let n=v.getUint32(offset,true);offset+=4;return n}
  function bytes(n){let p=offset;offset+=n;return b.slice(p,offset)}
@@ -60,7 +60,7 @@ let round={},frameProgram,framed,posePreview=null,frontTime=0,camKey=''
 window.motion=(id,out,armor,move,held,outs,catches,shatter,sx,sy,sz,emote,emoteId,skin,gear,trail,lean,turn,stride,across,plant,brake,lift,hitX,hitY,impact,captain,name,frame,echo,echoX,echoY,title,crest,fromX,fromY,honors,armorPulse,daze)=>
  Object.assign(actors[id],{out,armor,move,held,outs,catches,shatter,sx,sy,sz,emote,emoteId,skin,gear,trail,lean,turn,stride,across,plant,brake,lift,hitX,hitY,impact,captain,name,frame,echo,echoX,echoY,title,crest,fromX,fromY,honors,armorPulse,daze})
 window.ultimateState=(id,stacks,cost,armed,ward,caster,blitz,overclock,contact,cx,cy,cz)=>Object.assign(actors[id],{stacks,cost,armed,ward,caster,blitz,overclock,contact,cx,cy,cz})
-let sea={on:false,counts:[0,0,0,0]}
+let sea={on:false,half:12,end:34,counts:[0,0,0,0]}
 window.ships=(on,half,end,gap,blast,barrel,px,py,counts,pile)=>sea={on,half,end,gap,blast,barrel,px,py,counts,pile}
 window.landing=(id,ex,ey,lob)=>Object.assign(balls[id],{ex,ey,lob})
 window.flight=(id,source,attack,chain,buddy,hot,flash,ability,signature,fall,ground,ultimate,grip,gx,gy,gz)=>Object.assign(balls[id],{source,attack,chain,buddy,hot,flash,ability,signature,fall,ground,ultimate,grip,gx,gy,gz})
@@ -135,7 +135,7 @@ function standVisible(eye,axis,side,edge){
  return !eye||eye[axis]*side<edge-.65
 }
 function audience(crowd,groan,eye){
- const n=court===5?42:34,w=court===5?16:12,deck=view==='game'&&sea.on // crew stands on the side decks, clear of the sea and masts
+ const n=view==='game'?sea.end:court===5?42:34,w=view==='game'?sea.half:court===5?16:12,deck=view==='game'&&sea.on // crew stands on the side decks, clear of the sea and masts
  function show(x,y,z,angle,color,tilt){
   const d=vp[3]*x+vp[7]*y+vp[11]*z+vp[15]
   if(d<(view==='menu'?10:4.4)||Math.abs(vp[0]*x+vp[4]*y+vp[8]*z+vp[12])>d+.9)return
@@ -272,7 +272,7 @@ function previewActor(ratio){
 }
 function camera(dt,ratio){
  const a=actors[round.viewer]||actors[0],b=balls[a.id+2],onBall=a.orb&&b&&b.state!==3&&a.morph<.16
- const end=court===5?42:34,half=court===5?16:12
+ const {end,half}=sea
  const flying=onBall&&b.state===2,dir=flying?b.attack:onBall&&b.state===1?actors[b.owner]?.side||1:a.side
  let eye,target,fov=46,subject=onBall?[b.x,b.y,b.z]:[a.x,a.y,a.z+1.3]
  if(round.angle===2){
@@ -355,9 +355,9 @@ function prepareGates(){
  gatePost=mesh(new Float32Array(vertices),new Uint16Array([0,1,2,2,1,3,4,6,5,6,7,5,0,4,1,1,4,5,2,3,6,3,7,6,0,2,4,4,2,6,1,5,3,3,5,7]))
  const [kind,w,breach,height,meteor]=catalog('gate',0,0,false)[0],k=.32,tall=2.6
  gateKind=kind;breachKind=breach;meteorKind=meteor
- for(const end of [34,42]){
+ for(const end of [19,24,29,32,34,27,37,40,42]){
   const wall=transform(0,0,height/2)
-  wallTransforms[end]=M.scale(wall,wall,[end===42?32:24,.5,height])
+  wallTransforms[end]=M.scale(wall,wall,[[27,37,40,42].includes(end)?32:end===19?18:end===24?19.5:end===29?21:end===32?22.5:24,.5,height])
   const list=goalTransforms[end]=[]
   for(const side of [-1,1]){
    const goal=transform(0,side*(end-k/2),(tall+k)/2)
@@ -371,17 +371,19 @@ function drawArena(clearance,home=false){
   const base=transform(0,0,-1.65)
   M.scale(base,base,[28,14,1]);draw(ground,base,5)
  }else draw(ground,transform(0,0,-.04,0,16),5)
- const floor=M.create();if(court===5)M.scale(floor,floor,[16/12,42/34,1])
+ const floor=M.create()
+ if(!home)M.scale(floor,floor,[sea.half/12,sea.end/34,1])
+ else if(court===5)M.scale(floor,floor,[16/12,42/34,1])
  draw(ground,floor,0);gl.uniform1f(uniform.clearance,clearance)
  const ocean=!home&&sea.on
  if(ocean){const water=transform(0,0,-.55);draw(ground,M.scale(water,water,[14,5,1]),0)} // open sea instead of the beach
- else if(courts[court])draw(courts[court],ident,1)
+ else if(courts[court])draw(courts[court],court===5?ident:floor,1)
  gl.uniform1f(uniform.clearance,0)
  if(!home&&round.kind===breachKind){
   gl.uniform2f(uniform.opening,round.holeX,round.gap)
-  draw(gatePost,wallTransforms[court===5?42:34],7)
+  draw(gatePost,wallTransforms[sea.end],7)
  }
- if(!home&&round.kind===gateKind)for(const goal of goalTransforms[court===5?42:34])draw(gatePost,goal,4)
+ if(!home&&round.kind===gateKind)for(const goal of goalTransforms[sea.end])draw(gatePost,goal,4)
  if(ocean)drawShips()
  audience(home?0:round.crowd,home?0:round.groan,heroLesson?heroLesson.eye:home?null:cam?.eye)
 }

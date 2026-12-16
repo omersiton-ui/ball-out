@@ -354,6 +354,20 @@ function tourSheet(){
   '<div class="passLine"><strong>'+(fin?'BOSS   /   '+cap(venues[w][4]):'STAGE '+num+'   /   '+n+'v'+n)+'</strong><span>'+cap(venues[w][7])+(fin?'':' at '+(w+1)+'-15')+'</span></div>'+
   helper('Win the match. '+a+'. '+b+'.')+'<div class="tourCue">'+safe(tip)+'</div>'+primary('play',1,!open?'FINISH THE PREVIOUS STAGE':loaded?'PLAY STAGE '+num:'LOADING…',!open||!loaded)
 }
+function drillButton(h,move){
+ const [,name,rank,price,quote]=catalog('training',h)[move]
+ return button('drill',quote,rank>=5?'MAX':(move===7?'TRAIN ULT ':'TRAIN ')+priceTag(price),false,rank>=5,move===7?'ultTrain':'primary')
+}
+async function trainMove(quote){
+ const page=tab,h=page==='store'?marketHero:hero,online=live.active
+ const row=catalog('training',h).find(r=>r[4]===quote)
+ if(!row||row[2]>=5)return
+ const [i,name,rank,price,,text]=row
+ if(playerBook(h).coins<price)return tip('Need '+(price-playerBook(h).coins)+' more Gold.')
+ if(!await spend(heroes[h]+' / '+name,text+' to rank '+(rank+1)+' of 5.','TRAIN',price))return
+ if(tab!==page||online!==live.active||(tab==='store'?marketHero:hero)!==h||catalog('training',h)[i][4]!==quote)return
+ return changeBook('train',quote,()=>{fx(15);openSheet();tip(name+' upgraded')},h)
+}
 function priceTag(n,gems=false){
  const kind=gems?'diamond':'coin'
  return '<span class="priceTag" role="img" aria-label="'+n+' '+kind+'s">'+symbol(kind)+n+'</span>'
@@ -471,10 +485,11 @@ function gearSheet(b){
   const n=chosenSkill>=0?chosenSkill:b.move
   const [index,label,rule,owned,wear,price,variation]=rows[n]
   const unlock=owned?'EQUIP':b.picks?'USE FREE PICK':'UNLOCK '+priceTag(price,true)
-  const train=catalog('level')[1]
+  const rowsTrain=catalog('training'),ult=rowsTrain[7]
   text+='<div class="moves">'+rows.map(([i,name,,has,on,cost])=>button('pickMove',i,symbol(name)+'<strong>'+name+'</strong><span>'+(on?'ON':has?'READY':b.picks?'FREE':symbol('diamond')+cost)+'</span>',n===i,false,on?'wearing':'')).join('')+'</div>'
-  text+='<div class="moveInfo">'+button('watchStat',2,'DEMO',false,false,'showMove')+'<strong>'+heroes[hero]+'   /   '+label+'</strong><p>'+rule+'</p><small>LV 12   /   '+variation+'</small></div>'+
-   (wear?strip(button('ability',index,'EQUIPPED',true,true)+button('train',0,train[5]?'MAX TRAINING':'TRAIN '+priceTag(train[4]),false,train[5],'primary')):primary('ability',index,unlock))+helper(b.picks?b.picks+' ability picks for '+heroes[hero]:b.next?'Win '+(b.next-b.winsAs)+' more with '+heroes[hero]+' for a free pick. Abilities can also drop from bags.':'All win milestones reached.')
+  text+='<div class="moveInfo">'+button('watchStat',2,'DEMO',false,false,'showMove')+'<strong>'+heroes[hero]+'   /   '+label+'</strong><p>'+rule+'</p><small>'+rowsTrain[index][5]+'</small></div>'+
+   (owned?strip(button('ability',index,wear?'EQUIPPED':'EQUIP',wear,wear)+drillButton(hero,index)):primary('ability',index,unlock))+
+   '<div class="ultDrill"><span>'+ult[1]+' &nbsp; / &nbsp; '+ult[5]+'</span>'+drillButton(hero,7)+'</div>'
  }else if(subtab==='paths'){
   text+=pathSheet(b,rows)
  }else if(subtab==='level'){
@@ -701,7 +716,7 @@ function guideSheet(){
 function bindGuide(){
  const set=()=>{
   const video=$('.guidePage video'),[file,title,note]=Object.values(drills).flat()[$('#drill').selectedIndex]
-  video.src='lessons/'+file+'.mp4?v=098';video.setAttribute('aria-label',title)
+  video.src='lessons/'+file+'.mp4?v=099';video.setAttribute('aria-label',title)
   $('.guidePage p').textContent=note
   if(!reduced.matches)video.play().catch(()=>{})
  }
@@ -880,12 +895,12 @@ function roomEvents(){
     if(missing>0)return tip('Need '+missing+(gems?' more diamonds.':' more Gold.'))
     const lv=actor.level
     const text=level?'Complete '+(actor.xpTarget-actor.xp)+' XP now. '+row[3]+'. You can also play to level up for free.':
-      id===0?'Train all '+heroes[who]+' abilities. '+row[2].split('  ')[0]+' '+row[3]+'.':row[3]
+      id===0?'Train '+skills[actor.move]+' for '+heroes[who]+'. '+row[2].split('  ')[0]+' '+row[3]+'.':row[3]
     if(!await spend(heroes[who]+' / '+row[2],text,level?'LEVEL UP':'TRAIN',cost,gems))return
     if(account!==live.active||(editing?tab!=='fit'||!fit.leveling||who!==fit.id:tab!=='kit'||who!==hero))return
     const fresh=playerBook(who)
     if(fresh.level!==lv||level&&fresh.xp!==actor.xp)return openSheet()
-    return changeBook(level?'level':'train',id,()=>{
+    return changeBook(level?'level':'train',!level&&id===0?catalog('training',who)[actor.move][4]:id,()=>{
      previewLevel=0;openSheet()
      if(level&&playerBook(who).level===lv+1&&celebrateHero(who))return
      fx(15)
@@ -900,6 +915,9 @@ function roomEvents(){
    case 'shopHero':browseMarket(shopMode,id);break
    case 'shopCard':marketIndex=id;shopToken='';break
    case 'buyItem':return buyListing(key)
+   case 'drill':return trainMove(id)
+   case 'openAll':return openBatch()
+   case 'extraBag':return buyExtra()
    case 'open':return unzip()
    case 'odds':return showOdds()
    case 'ultCost':{

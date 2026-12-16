@@ -121,14 +121,42 @@ function bagSVG(tier){
   '<g id="pull"><rect x="-22" y="-20" width="44" height="44" rx="8" fill="#ffdb39" stroke="#080e28" stroke-width="7"/>'+
   '<rect x="-15" y="3" width="30" height="78" rx="9" fill="#ffdb39" stroke="#080e28" stroke-width="6"/><rect x="-6" y="42" width="12" height="27" rx="6" fill="#101431"/></g></svg>'
 }
+async function buyExtra(){
+ if(working||awarding||zipBusy)return
+ const [cost,left,order]=catalog('extras')[0],account=live.active
+ if(!left||playerBook().bags)return
+ if(playerBook().gems<cost)return tip('Need '+(cost-playerBook().gems)+' more diamonds.')
+ if(!await spend('EXTRA COURT BAG',left+' left today. Same drop rates as an earned Court bag.','OPEN',cost,true))return
+ if(account!==live.active||playerBook().bags||catalog('extras')[0][2]!==order)return
+ if(await changeBook('open',order,()=>{})){
+  document.body.classList.remove('fitting');posePreview=null
+  showAward()
+ }
+}
+async function openBatch(){
+ if(working||awarding||zipBusy)return
+ const before=playerBook(),old=new Map(catalog('contents'))
+ if(before.bags<(before.pending?1:2))return
+ if(!await changeBook('open',1,()=>{}))return
+ const after=playerBook(),gains=catalog('contents').map(([key,count])=>[key,count-(old.get(key)||0)]).filter(([,n])=>n>0)
+ const wrap=$('#reward')
+ posePreview=null;awardActive=null;document.body.classList.remove('fitting')
+ wrap.hidden=false;$('#setup').inert=true
+ wrap.innerHTML='<div class="batchPrize"><h2>'+before.bags+' BAGS OPENED</h2><div>'+priceTag(after.coins-before.coins)+' '+priceTag(after.gems-before.gems,true)+'</div><section>'+
+  (gains.map(([name,n])=>'<p>'+safe(name)+' &nbsp; +'+n+'</p>').join('')||'Added to your wallet')+'</section><button class="primary">DONE</button></div>'
+ fx(57);buzz(54)
+ wrap.querySelector('button').onclick=()=>{wrap.hidden=true;wrap.replaceChildren();$('#setup').inert=false;openSheet('bag')}
+ wrap.querySelector('button').focus()
+}
 function bagSheet(b){
+ const [price,left]=catalog('extras')[0]
  const all=catalog('chest'),tier=all.find(a=>a[12])?.[0]??(all[2][1]?2:all[1][1]?1:0)
  const reset=Math.max(0,Math.ceil((b.reset-Date.now())/60000))
  return '<div class="bagTab" style="--tier:'+tones[tier]+'">'+heading(b.pending?'YOUR':b.bags?bagNames[tier]:'SPORT',b.pending?'REWARD':'BAG')+
   (b.bags&&!b.pending?'<p class="bagChance">'+all[tier][10]+' Gold &nbsp; / &nbsp; '+all[tier][11]+' skins</p>':'')+
   '<div class="bagStack">'+all.map(([i,n])=>'<span style="color:'+tones[i]+'">'+cap(bagNames[i])+' &nbsp; '+n+'</span>').join('')+'</div>'+
   '<button id="zipper" aria-label="Slide the zipper to the right or press Enter to open" '+(b.bags&&!b.pending?'':'disabled')+'>'+bagSVG(tier)+'</button>'+
-  (b.pending?primary('open',0,'VIEW REWARD'):b.bags?'<p id="pullHint">SLIDE THE ZIPPER TO OPEN</p>':'<p id="pullHint">WIN MATCHES OR COMPLETE GOALS</p>')+
+  (b.pending?primary('open',0,'VIEW REWARD'):b.bags?'<div id="pullHint">SLIDE THE ZIPPER TO OPEN '+(b.bags>1?button('openAll',0,'OPEN ALL ('+b.bags+')'):'')+'</div>':left?primary('extraBag',0,'EXTRA BAG '+priceTag(price,true)+' &nbsp; / &nbsp; '+left+' LEFT TODAY'):'<p id="pullHint">WIN MATCHES OR COMPLETE GOALS</p>')+
   '<div class="passLine"><span>WIN BAGS &nbsp; '+b.wonBags+' / 3'+(reset?' &nbsp; '+Math.floor(reset/60)+'h '+reset%60+'m':' &nbsp; / &nbsp; 5 HOURS')+'</span><button data-do="odds">DROP RATES</button></div></div>'
 }
 function zipPosition(q){
@@ -223,6 +251,7 @@ function showAward(info=catalog('award')[0]){
  document.body.classList.toggle('fitting',dress||power)
  if(dress||power)posePreview={h,skin:type===11&&id===6?9:power||type===9?b.skin:type===12?6+id%3:id,gear:type===9?id:type===12?5+id:b.gear}
  const remaining=cmd==='take'?b.bags:0
+ const [price,left]=catalog('extras')[0],extra=cmd==='take'&&!remaining&&left
  const label=cmd==='take'?cap(bagNames[tier])+' SPORT BAG':cmd==='receipt'?'UNLOCKED':'PURCHASED'
  const badge=type===6?skills[id]:type===10?'trophy':skinIcon(type)
  const focus=(type===4?'<div class="previewBadge" style="border-color:'+frameTints[id]+'"><img src="logo.svg" alt=""></div>':
@@ -231,13 +260,15 @@ function showAward(info=catalog('award')[0]){
  const wearer=power?'<div class="rewardHero">'+heroes[h]+' <span>LV '+b.level+'</span></div>':''
  wrap.innerHTML=wearer+'<div class="revealPanel'+(power?' power':'')+'"><h2>'+label+'</h2><div class="revealCard"><b>'+cap(family)+'</b>'+
   (dress?'':focus)+'<strong>'+safe(cap(name))+'</strong><span>'+(type===7?'+0.4% PERMANENT':!power&&type>2&&type!==4&&type<10?heroes[h]:'')+'</span>'+
-  '<small>'+safe(type===5?catalog('look',h)[id][6]:caption)+'</small></div><div class="strip'+(remaining?' multi':'')+'"><button id="collect">'+(type<3?'TAP TO COLLECT':'CONTINUE')+'</button>'+
+  '<small>'+safe(type===5?catalog('look',h)[id][6]:caption)+'</small></div><div class="strip'+(remaining||extra?' multi':'')+'"><button id="collect">'+(type<3?'TAP TO COLLECT':'CONTINUE')+'</button>'+
   (equip?'<button id="wear" class="primary">EQUIP</button>':'')+
-  (remaining?'<button id="another"><strong>'+remaining+'</strong>OPEN ANOTHER ONE</button>':'')+'</div></div>'
+  (remaining||extra?'<button id="another"><strong>'+(extra?priceTag(price,true):remaining)+'</strong>OPEN AGAIN</button>':'')+'</div></div>'+
+  (remaining>1?'<button class="batchNext">OPEN ALL ('+remaining+')</button>':'')
  $('#setup').inert=true
  $('#collect').onclick=()=>collectAward(false)
  if(equip)$('#wear').onclick=()=>collectAward(true)
- if(remaining)$('#another').onclick=()=>collectAward(false,true)
+ if(remaining||extra)$('#another').onclick=extra?buyExtra:()=>collectAward(false,true)
+ if(remaining>1)wrap.querySelector('.batchNext').onclick=openBatch
  const buttons=wrap.querySelectorAll('button')
  buttons.forEach(x=>x.disabled=true)
  setTimeout(()=>{

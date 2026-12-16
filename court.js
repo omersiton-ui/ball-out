@@ -521,6 +521,9 @@ function overlay(){
  if(!allowed)return
  const self=balls[2],main=a.orb?(self?.state===1?'THROW':'CALL'):s.held<0?'CATCH':s.charging?'AIM':'THROW'
  actionLabel('throw',main==='AIM'?'throw':main,main)
+ const loaded=a.armed&&s.held>=0&&!a.orb
+ $('#throw').classList.toggle('loaded',!!loaded)
+ if(loaded)$('#throw').dataset.ultimate=['BANK SHOT','TRIPLE PLAY','CATCH TRAP','QUAKE'][a.h]
  actionLabel('pickup',s.held>=0?'drop':'pickup',s.held>=0?'DROP':'PICK UP')
  const fireUlt=ult&&(integrated||abilityTouch?.pull>=1)
  if(ult&&!skill.hidden){

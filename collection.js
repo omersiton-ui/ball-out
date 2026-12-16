@@ -397,10 +397,10 @@ function storeSheet(){
  const tabs=selectors(departments,shopMode)
  let summary
  if(ability){
-  const ult=catalog('attributes',h)[0][0]
+  const drills=catalog('training',h),ult=drills[7]
   summary='<div class="moveRow">'+items.map(({id,equipped,name,tint})=>button('shopCard',id,'<i style="--ink:'+tint+'">'+symbol(name)+'</i>'+name,id===marketIndex,false,equipped?'wearing':'')).join('')+'</div>'+
    '<div class="activeInfo" style="--swatch:'+q.tint+'"><strong>'+q.name+'</strong><div>'+safe(q.detail)+'</div><small>'+q.caption+' &nbsp; / &nbsp; '+q.delay+'</small></div>'+
-   '<p class="listingCopy">Equipped &nbsp; '+skills[b.move]+' &nbsp; / &nbsp; '+b.passive+' &nbsp; + &nbsp; '+ult+'</p>'
+   '<div class="ultDrill"><span>'+ult[1]+' &nbsp; / &nbsp; '+ult[5]+'</span>'+drillButton(h,7)+'</div>'
  }else{
   summary='<div class="offerings">'+items.map((p,i)=>button('shopCard',i,
     '<span style="--swatch:'+p.tint+'">'+inventoryArt(p.type<=2?0:p.type,p.id,p.gems)+'<b>'+safe(p.name)+'</b>'+
@@ -414,7 +414,9 @@ function storeSheet(){
    q.gems?'Earn diamonds in bags and achievements.':'Earn Gold in matches and bags.':ability?
    'Abilities unlock separately for each hero.':shopMode==='shelf'?marketIndex===3&&!q.owned?'Save 5 diamonds today':'Tap an item to try it on':'Outfits and gear belong to the selected hero.'
  const refresh=shopMode==='shelf'?'<time id="refreshShelf" data-day="'+catalog('shelfDay',h)[0][0]+'">'+rotationClock().label+'</time> &nbsp; / &nbsp; ':''
- return left+tabs+summary+button('buyItem',q.token,action,false,shortage||q.equipped,'primary')+helper(refresh+safe(note))
+ const buy=button('buyItem',q.token,action,false,shortage||q.equipped,'primary')
+ if(ability&&q.owned)return left+tabs+summary+strip(buy+drillButton(h,q.id))+helper(catalog('training',h)[q.id][5])
+ return left+tabs+summary+buy+helper(refresh+safe(note))
 }
 async function buyListing(token){
  const q=offerings()[marketIndex],who=marketHero

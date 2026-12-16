@@ -8,7 +8,7 @@ const scale720=()=>720/innerHeight
 const px=n=>Math.round(n)+'px'
 function defaults(){
  const k=Math.min(.74,innerHeight/innerWidth)
- return [[.23*k,.76,1],[1-.22*k,.705,1],[1-.465*k,.775,1],[.535*k,.79,1]]
+ return [[.282*k,.78,1],[1-.215*k,.737,1],[1-.482*k,.831,1],[1-.203*k,.472,1]]
 }
 function readPads(){
  let user

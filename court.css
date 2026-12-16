@@ -459,3 +459,5 @@ body[data-view=end] #stage{inset:8dvh auto auto 0;width:31%;height:80dvh;z-index
  #sheet .inventory .piece{min-height:3.45em;font-size:.96em}
  #sheet .piece>svg,#sheet .piece>i svg{width:1.23em;height:1.23em}
 }
+
+#throw.loaded::before{content:attr(data-ultimate);position:absolute;top:10%;width:88%;left:6%;background:#0a1230;color:#fff;font-size:.62em;line-height:1.45;transform:skew(-8deg)}
