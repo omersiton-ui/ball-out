@@ -6,7 +6,7 @@ let emoteStudio=null
 function syncEmoteButton(empty){
  const button=$('#openEmotes')
  button.disabled=empty||!!live.queue
- const code=catalog('emotes',hero)[0][0]&15
+ const code=catalog('emotes',hero)[0][3]
  const ctx=button.querySelector('canvas').getContext('2d')
  ctx.clearRect(0,0,104,104);stickerFrame(ctx,()=>paintSticker(code,52,54,46,0))
 }
@@ -55,6 +55,7 @@ async function chooseEmote(key){
  const info=emoteIntent(key)
  if(!info){exitEmotes();fx(14);return}
  const [id,n,rev,cmd,arg,skin,gear,feedback]=info.split('|')
+ const previewTrick=key>0&&+n>=17&&s.rev!==rev
  if(s.rev!==rev){s.rev=rev;s.start=performance.now()}
  posePreview={h:+id,skin:+skin,gear:+gear,studio:true,dancing:+n>=12,f:0,g:0,w:0}
  studioPanel.querySelector('output').textContent=feedback||''
@@ -62,7 +63,7 @@ async function chooseEmote(key){
  drawEmotes(performance.now());render(0)
  if(!cmd){
   emoteFocus(key)
-  if(key>0)fx(14)
+  if(key>0)fx(previewTrick?64+Number(n)-17:14)
   return
  }
  const ok=await changeBook(cmd,+arg,()=>{},+id)

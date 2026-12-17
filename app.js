@@ -19,11 +19,11 @@ function unlock(){
    buf.forEach((b,i)=>{const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=true;s.connect(g).connect(ctx.destination);g.gain.value=0;levels[i+1]=g.gain;s.start(when)})
    levels.forEach((g,i)=>g.setTargetAtTime(i===track?.32:0,ctx.currentTime,.08))
   }).catch(console.warn)
-  for(let i=0;i<64;i++)decode('fx'+i+'.wav?v=0916').then(b=>samples[i]=b).catch(console.warn)
+  for(let i=0;i<69;i++)decode('fx'+i+'.wav?v=0918').then(b=>samples[i]=b).catch(console.warn)
  }
  ctx.resume()
 }
-let menuAudio,menuGain,previous=-1,loopSource,callSource,played=false
+let trickSound,menuAudio,menuGain,previous=-1,loopSource,callSource,played=false
 const resultAudio={}
 function menuSong(next){
  let file='overtime'
@@ -71,7 +71,7 @@ window.fx=(id,pitch=1)=>{
  if(!enabled||!ctx||paused||document.hidden||turn.open)return
  if(id===2)id=[2,26,27][impact++%3]
  if(!samples[id])return
- let t=ctx.currentTime,voice=id>=28&&id<=34||id>=61
+ let t=ctx.currentTime,voice=id>=28&&id<=34||id>=61&&id<=63
  if(voice&&localStorage.voice==='no')return
  if(![2,26,27,35,36].includes(id)&&t<(timers[id]||0))return
  timers[id]=t+(id===45?.8:.04)
@@ -79,11 +79,21 @@ window.fx=(id,pitch=1)=>{
  s.buffer=samples[id];s.playbackRate.value=pitch;g.gain.value=voice?.71:id===35?.3:id===12||id===13?.24:.46
  s.connect(g).connect(ctx.destination)
  if(voice){t=Math.max(t,voiceEnd);voiceEnd=t+s.buffer.duration+.12}
+ if(id>=64){
+  if(trickSound)trickSound.stop()
+  trickSound=s;g.gain.value=.36
+  s.onended=()=>{if(trickSound===s)trickSound=null}
+ }
  if(id===10)wind=s
  s.start(t)
 }
 let loadingCourt=false,lastPlayed=null,resultsOpen=false,playedAt=0
 function viewAs(next){
+ // Keep the randomly selected court for the results and replay. Restore the
+ // last manual choice only when leaving the match screens.
+ if((next==='menu'||next==='setup')&&live.returnTo&&!live.queue){
+  court=live.returnTo.court;hero=live.returnTo.hero;live.returnTo=null
+ }
  if(emoteStudio&&next!==view)exitEmotes()
  if(rise&&next!==view)dismissLevel()
  if(next!=='end')matchRise=null
@@ -255,6 +265,7 @@ async function pauseGame(){
  if(follow.active)return endViewing()
  if(live.queue){
   const match=live.queue
+  stopInputs()
   if(await ask('LEAVE MATCH',match.ranked?'Leaving counts as a loss.':'Give up your seat and return home.','LEAVE MATCH')&&live.queue===match){
    // Remove the active match before moving browser history. Otherwise a
    // hardware Back guard would pause the released seat as if it were local.
@@ -443,7 +454,7 @@ function startRoom(){
 }
 const drills={
  Throw:[
- ['throw','Pick up and throw','Walk up to a loose ball and tap Pick Up (E). Hold Throw (Space) to charge, drag to aim or use the arrow keys, then release. Pull down or press X to cancel. You cannot move or catch while charging.'],
+ ['throw','Pick up and throw','At GO, run to your dashed line and tap Pick Up (E) near a gold ball. Hold Throw (Space) to charge, drag to aim or use the arrow keys, then release. Pull down or press X to cancel. You cannot move or catch while charging.'],
  ['dodge','Swipe to dodge','Start in open space on the right. Flick in any direction to dodge, even across your run. Shift uses your current movement. The two marks by your feet light up when ready.'],
  ['curve','Bend a throw','Hold Throw and aim first. Move the left stick sideways (A or D) to bend the flight around a defender. Release the left stick to straighten the shot. Equip Curve on any character for more bend.']],
  Catch:[
@@ -459,11 +470,14 @@ const drills={
  ['phase','Flux / Switch','Tap Switch (Q) before charging for an S-curve. Use the left stick to reverse its first bend. Cover still blocks the ball.'],
  ['ultimate','Charge an ultimate','Take down an opponent with a throw or catch a ball to fill one slot. At full charge swipe up from your ability or press R. With Curve or Dash, tap ULT. Luna reflects one shot per ally for 15 seconds. Hit Luna to break all shields.']],
  'Play as the ball':[
- ['roll','Roll and push','Roll with the left stick (WASD). Cross midfield to get home. Push loose balls and other players in ball form by rolling into them. They can push back. On your side, tap Call (F).'],
- ['push','Push another player','Roll into the back or side of a player in ball form. Keep pressing forward to move them away from a pickup. If they roll against you, the two pushes can cancel out.'],
- ['out','Escape a pickup','An opponent who picks you up or catches you in flight takes you out permanently. Roll away. If you are out, tap the sides of the spectator bar or press Tab.'],
+ ['roll','Run home','Use the left stick (WASD). On enemy ground your first view faces home. The view stays locked while you run. Stop on the other side to reset it. Hold Tricks, drag and release to show off (G + 1-5).'],
+ ['push','Push another player','Run into the back or side of a player in ball form. Keep pressing forward to move them away from a pickup. If they push against you, the two pushes can cancel out.'],
+ ['out','Escape a pickup','An opponent who picks you up or catches you in flight takes you out permanently. Keep moving. If you are out, tap the sides of the spectator bar or press Tab.'],
  ['rescue','Get back in play','When a teammate carries you, tap Throw (F) to request a launch. On a normal allied throw, steer with the left stick or A and D. Center to stop steering. Hit a rival to turn back into a player.'],
- ['extra','Win in overtime','After three minutes, tied teams get one extra minute if standing players, balls and eliminations match. Shots fly 10% faster. The first hit or elimination wins. If nobody scores, the match ends in a draw.']]
+ ['extra','Win in overtime','After three minutes, tied teams get one extra minute if standing players, balls and eliminations match. Shots fly 10% faster. The first hit or elimination wins. If nobody scores, the match ends in a draw.']],
+ Reactions:[
+ ['dance','Equip a dance','Open Locker Room and choose Emotes & Dances. Pick a dance, choose a numbered slot and confirm. All five slots can be dances. Stand still, hold Emote, drag and release. On a keyboard, hold F and press 1-5.'],
+ ['tricks','Ball tricks','See each move in Ball Tricks. Big Cheer is free. While on the ground in ball form, hold Tricks, drag to a move and release. Hold G and press 1-5 on a keyboard. Call (F) stays separate.']]
 }
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const clip=$('#example')
@@ -472,8 +486,8 @@ function lesson(group,index){
  $('#lesson').textContent=copy
  all('.chapters button').forEach((el,i)=>el.setAttribute('aria-pressed',i===index))
  clip.setAttribute('aria-label',label)
- clip.src='lessons/'+file+'.mp4?v=0916'
- clip.poster=file==='curve'?'curve.png':file==='super'?'shield.png':file==='roll'?'roll.png':''
+ clip.src='lessons/'+file+'.mp4?v=0918'
+ clip.poster='lessons/'+file+'.webp?v=0918'
  if(!reduced.matches&&view==='home'&&clip.getBoundingClientRect().top<innerHeight)clip.play().catch(()=>{})
 }
 function category(group){

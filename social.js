@@ -1,4 +1,4 @@
-const tutorialSteps=[["dodge", "GET MOVING", "Win by turning every rival into a ball. There\u2019s no need to eliminate them all.", "Move with the left stick or tilt. Swipe across open space on the right to dash. Watch the marks by your feet recharge.", "WASD to move   /   Shift to dash"], ["throw", "PICK UP & THROW", "Race to center at GO and tap Pick Up. Both teams can take gold balls. Blue is an ally. Red is a rival.", "Hold Throw to charge and drag to aim. Release to fire or pull down to cancel. You cannot move, catch or dash while charging.", "E to pick up   /   Hold Space   /   Arrows to aim   /   X to cancel"], ["curve", "BEND A SHOT", "Aim first. While holding Throw, slide the left stick sideways to bend the ball around a defender.", "Lift your left thumb to straighten the shot. Keep it in place until you release Throw to keep the bend.", "Hold A or D while charging"], ["catch", "TIME THE CATCH", "Tap Catch as the ring turns green. Too early and you\u2019ll need to wait before trying again.", "Hands full? Tap Drop to leave the ball at your feet. Catch replaces Throw right away. Tap it to catch the incoming ball.", "E to drop   /   C or Space to catch"], ["super", "SUPER SHOT", "Full charge sends the ball through everyone in its path until somebody catches it.", "Catch before the first hit to slide back with a shield. It reflects shots into either team. Later catches stop the ball without the shield.", "C just before impact"], ["parry", "PICK YOUR POWER", "Tap your character before a match to change your hero, ability and skin. Each hero keeps their own passive.", "Use Parry just before impact, or arm a shot ability before charging. Curve and Dash enhance your usual controls automatically.", "Q to activate your ability"], ["ultimate", "CHARGE YOUR ULT", "A takedown or catch fills one slot. Swipe up from your skill when full. With Dash or Curve, tap ULT.", "Luna shields each ally for one shot or 15 seconds. Hit Luna to break every shield.", "R to use your ultimate"], ["push", "YOU\u2019RE THE BALL", "Getting hit turns you into a ball. Move across midfield to get back to your team.", "Roll into loose balls or other players in ball form to push them out of reach. They can push back.", "WASD to roll and push"], ["rescue", "GET BACK IN", "Tap Call to ask for a pickup. When a teammate holds you, tap Throw to request a launch.", "Steer a normal friendly throw with the left stick. Hit a rival to return to play. Super shots follow their original path.", "F to call   /   A and D to steer"], ["out", "STAY IN PLAY", "If a rival picks you up or catches you in flight, you\u2019re out until the match ends. A deflection alone won\u2019t eliminate you.", "Watch your teammates with the side arrows. The log shows hits, catches, revivals and who eliminated whom.", "Tab to switch teammates"], ["extra", "OVERTIME", "After three minutes, teams tied on players standing, balls and eliminations get one extra minute.", "Shots fly 10% faster. The first hit or elimination wins. If neither team scores, it\u2019s a draw.", "Watch for the gold OT clock"], ["boost", "TAKE THE COURT", "Open Quick Play to compete online, create a lobby or join with a code. Use Friends to invite a teammate.", "Switch to Practice in Quick Play to train solo. Find abilities and outfits in Locker Room. Replay this guide in Settings.", "Esc to pause   /   Settings to adjust controls"]];
+const tutorialSteps=[["dodge", "GET MOVING", "Choose Online or Practice in Quick Play. In Classic, turn every rival into a ball to win.", "Use the stick or tilt to run. Swipe on open court on the action side to dash. The marks by your feet show when it's ready.", "WASD to move   /   Shift to dash"], ["throw", "PICK UP & THROW", "At GO, run to a gold ball on your dashed line and tap Pick Up. An extra ball in the middle is fair game.", "Hold Throw to charge and drag to aim. Release to fire or pull down to cancel. You cannot move, catch or dash while charging.", "E to pick up   /   Hold Space   /   Arrows to aim   /   X to cancel"], ["curve", "BEND A SHOT", "Aim first. While holding Throw, slide the left stick sideways to bend the ball around a defender.", "Lift your left thumb to straighten the shot. Keep it in place until you release Throw to keep the bend.", "Hold A or D while charging"], ["catch", "TIME THE CATCH", "Tap Catch as the ring turns green. Too early and you\u2019ll need to wait before trying again.", "Hands full? Tap Drop to leave the ball at your feet. Catch replaces Throw right away. Tap it to catch the incoming ball.", "E to drop   /   C or Space to catch"], ["super", "SUPER SHOT", "Full charge sends the ball through everyone in its path until somebody catches it.", "Catch before the first hit to slide back with a shield. It reflects shots into either team. Later catches stop the ball without the shield.", "C just before impact"], ["parry", "PICK YOUR POWER", "Tap your character before a match to change your hero, ability and skin. Each hero keeps their own passive.", "Use Parry just before impact, or arm a shot ability before charging. Curve and Dash enhance your usual controls automatically.", "Q to activate your ability"], ["ultimate", "CHARGE YOUR ULT", "A takedown or catch fills one slot. Swipe up from your skill when full. With Dash or Curve, tap ULT.", "Luna shields each ally for one shot or 15 seconds. Hit Luna to break every shield.", "R to use your ultimate"], ["push", "YOU\u2019RE THE BALL", "Run with the left stick. On enemy ground your first view faces home. Cross midfield without lifting your thumb.", "Stop across the line to turn the camera. Run into another ball to push it. The arrow by the clock points home or to a teammate.", "WASD to run   /   G + 1-5 for a trick"], ["rescue", "GET BACK IN", "Tap Call to ask for a pickup. When a teammate holds you, tap Throw to request a launch.", "Steer a normal friendly throw with the left stick. Hit a rival to return to play. Super shots follow their original path.", "F to call   /   A and D to steer"], ["out", "STAY IN PLAY", "If a rival picks you up or catches you in flight, you\u2019re out until the match ends. A deflection alone won\u2019t eliminate you.", "Watch your teammates with the side arrows. The log shows hits, catches, revivals and who eliminated whom.", "Tab to switch teammates"], ["extra", "OVERTIME", "After three minutes, teams tied on players standing, balls and eliminations get one extra minute.", "Shots fly 10% faster. The first hit or elimination wins. If neither team scores, it\u2019s a draw.", "Watch for the gold OT clock"], ["dance", "EQUIP A DANCE", "In Locker Room, open Emotes & Dances. Pick a dance, tap a slot and confirm. All five slots can hold dances.", "Stand still. Hold Emote, drag to your dance and release. A quick tap uses slot 1. Moving cancels a dance.", "Hold F, press 1-5 and release F"], ["tricks", "BALL TRICKS", "Find Ball Tricks beside Dances. Preview a move before unlocking it for all heroes. Big Cheer is free.", "On the ground as a ball, hold Tricks and drag to a move. Release to perform it. Tap Call separately to ask for a pickup.", "Hold G and press 1-5   /   F to call"]];
 // One lobby for the browser and Android. Only public player names reach this UI.
 const hall={
  socket:null,ready:false,blocked:false,retry:0,expect:false,edition:0,timer:null,squads:false,events:0,version:0,menuOnline:false,practice:false,
@@ -29,7 +29,7 @@ async function checkCourt(force=false){
  if(view!=='menu'||checkingPulse||!force&&Date.now()-pulseAt<16000)return
  checkingPulse=true;pulseAt=Date.now()
  try{
-  const conf=await fetch('court-config.json?v=0916',{cache:'no-store'}).then(r=>r.json())
+  const conf=await fetch('court-config.json?v=0918',{cache:'no-store'}).then(r=>r.json())
   if(!conf.databaseURL)throw Error()
   const read=k=>fetch(conf.databaseURL.replace(/\/$/,'')+'/referee/'+k+'.json',{cache:'no-store'}).then(r=>r.json())
   const [version,last]=await Promise.all([read('version'),read('stamp')])
@@ -44,7 +44,7 @@ function stopSocial(){
  if(panel.open)panel.close()
  stopWatching();$('#inviteBanner').hidden=true
  const ws=hall.socket
- Object.assign(hall,{socket:null,ready:false,blocked:false,retry:0,squads:false,events:0,version:0,friends:[],requests:[],sent:[],invites:[],
+ Object.assign(hall,{socket:null,ready:false,blocked:false,retry:0,squads:false,autoRanked:false,events:0,version:0,friends:[],requests:[],sent:[],invites:[],
   room:null,legacy:null,approved:'',starting:'',hits:[],query:'',note:''})
  ws?.close()
 }
@@ -59,7 +59,7 @@ function connectLobby(){
  ws.onopen=async()=>{
   try{
    const token=await user.getIdToken()
-   if(hall.socket===ws&&user===live.user)ws.send(JSON.stringify({type:'hello',token,squads:1,edition:94,growth:1,scaled:1,race:1}))
+   if(hall.socket===ws&&user===live.user)ws.send(JSON.stringify({type:'hello',token,squads:1,edition:94,growth:1,scaled:1,race:1,split:1}))
   }catch{ws.close()}
  }
  ws.onmessage=event=>{
@@ -87,6 +87,7 @@ function onLobby(msg){
  switch(msg.type){
  case 'welcome':
   if(msg.version!==4){hall.blocked=true;hall.socket?.close();return}
+  hall.autoRanked=msg.autoRanked===1
   hall.edition=msg.edition||0;hall.squads=msg.squads===1;hall.ready=true;hall.version=msg.social||1;hall.events=msg.events||0;hall.retry=0
   if(!hall.events)casualEvent=0
   liveChanged(true)
@@ -126,7 +127,7 @@ function onLobby(msg){
   if(msg.query!==hall.query)return
   hall.lookup=false;hall.hits=msg.names;break
  case 'friends':
-  hall.friends=msg.friends;hall.requests=msg.requests;hall.sent=msg.sent||[];break
+  hall.friends=msg.friends.sort((a,b)=>(b.together||0)-(a.together||0)||Number(b.online)-Number(a.online)||a.name.localeCompare(b.name));hall.requests=msg.requests;hall.sent=msg.sent||[];break
  case 'invite':hall.legacy=msg;break
  case 'party':
   if(msg.party?.id!==hall.room?.id)$('#friendList').scrollTop=0
@@ -180,40 +181,39 @@ function inviteFriend(f){
 function homeFriends(online){
  const list=$('#recentFriends')
  // Keep keyboard focus while an unchanged presence packet arrives.
- const key=JSON.stringify([online,!!live.user,hall.ready,hall.friends])
+ const key=JSON.stringify([online||!!live.user,!!live.user,hall.ready,hall.friends])
  if(key===list.dataset.key)return
  list.dataset.key=key
+ const prior=list.scrollTop
  list.replaceChildren()
- if(!online)return
+ if(!online&&!live.user)return
  if(!live.user){
   list.innerHTML='<button id="googleHome"><span>GOOGLE SIGN-IN</span></button><button data-room="match"><span>EMAIL / REGISTER</span></button>'
   $('#googleHome').onclick=()=>{unlock();fx(14);googleLogin()}
   return
  }
- const recent=hall.friends.filter(f=>f.recent)
  if(!hall.friends.length){
   list.innerHTML='<button data-room="friends"><span>'+(hall.ready?'ADD FRIENDS':'CONNECTING')+'</span></button>';return
  }
- const label=document.createElement('small')
- label.textContent=recent.length?'PLAYED TOGETHER':'FRIENDS LIST'
- list.append(label)
- for(const f of (recent.length?recent:hall.friends).slice(0,3)){
+ list.innerHTML='<button class="findFriend" data-room="friends"><span>SEARCH / ADD FRIENDS</span></button>'
+ for(const f of hall.friends){
   const el=document.createElement('div')
   el.className='recent'
-  el.innerHTML='<button class="viewName"><strong>'+safe(f.name)+'</strong></button>'+rankFor(f.trophies??100).art
-  el.firstChild.onclick=()=>{menuRoom('friends');readFriend(f.name)}
+  el.innerHTML='<i class="headshot" style="--tint:'+(frameTints[f.frame]||frameTints[0])+'" data-portrait="'+(+f.avatar||0)+'"></i><button class="viewName"><strong>'+safe(f.name)+'</strong><small>'+(hall.ready&&f.online?'ONLINE':'OFFLINE')+' &nbsp; '+(+f.together||0)+(f.together===1?' GAME':' GAMES')+'</small></button>'
+  el.firstChild.onclick=el.lastChild.onclick=()=>{menuRoom('friends');readFriend(f.name)}
   if(hall.ready&&f.online){
    const add=document.createElement('button')
    add.innerHTML=f.playing?watchIcon:addMark;add.setAttribute('aria-label',(f.playing?'Watch ':'Invite ')+f.name)
    add.onclick=()=>{
-    if(view!=='menu'||!hall.menuOnline||!liveLevel())return
+    if(view!=='menu'||!hall.ready||!liveLevel())return
     lastButton=$('#homeFriends');menuRoom('friends')
     if(panel.open)f.playing?watchFriend(f.name):inviteFriend(f)
    }
    el.append(add)
-  }else el.insertAdjacentHTML('beforeend','<small>OFFLINE</small>')
+  }
   list.append(el)
  }
+ mountPortraits(list);list.scrollTop=prior
 }
 function renderFriends(){
  if(!panel.open)return
@@ -269,15 +269,15 @@ function renderFriends(){
    nameButton(el,f.name)
    el.insertAdjacentHTML('beforeend',rankFor(f.trophies??100).art)
    const status=document.createElement('small')
-   status.textContent=f.playing?'IN MATCH':f.online?'ONLINE':'OFFLINE'
-   status.className='presence '+(f.playing?'watching':f.online?'here':'away')
+   status.textContent=hall.ready&&f.online?'ONLINE':'OFFLINE'
+   status.className='presence '+(hall.ready&&f.online?'here':'away')
    el.append(status)
    const invite=document.createElement('button')
    invite.type='button';invite.className='plusInvite';invite.setAttribute('aria-label','Invite '+f.name);invite.innerHTML=addMark
    if(f.playing){
     invite.textContent='WATCH';invite.className='watchNow';invite.setAttribute('aria-label','Watch '+f.name)
    }
-   if(!f.online&&!f.playing){invite.disabled=true;invite.setAttribute('aria-label',f.name+' is offline')}
+   if(!hall.ready||!f.online){invite.disabled=true;invite.setAttribute('aria-label',f.name+' is offline')}
    invite.onclick=()=>{fx(14);if(f.playing)watchFriend(f.name);else inviteFriend(f)}
    el.append(invite)
    return
@@ -388,10 +388,12 @@ function friendProfile(data){
  if(!panel.open||!data.name||data.name!==follow.profile||live.queue)return
  const games=+data.played||0,cups=+data.trophies||0
  const achievements=catalog('achievements').filter((a,i)=>data.achievements&1<<i)
- showCard(data.name,'<div class="publicRank"><i class="headshot" data-portrait="'+data.hero+'"></i><strong>'+heroes[data.hero]+'</strong>'+
+ showCard(data.name,'<div class="publicRank"><i class="headshot" style="border:3px solid '+(frameTints[data.frame]||frameTints[0])+'" data-portrait="'+(data.avatar??data.hero)+'"></i><strong>'+heroes[data.hero]+'</strong>'+
   rankFor(cups).art+'<b>'+safe(catalog('climb',0,cups,false)[0][0])+' &nbsp; '+cups+' trophies</b></div>'+
   '<p>'+data.wins+' wins in '+games+' matches   /   '+data.hits+' hits   /   '+data.outs+' outs</p>'+
-  '<h3>ACHIEVEMENTS   '+achievements.length+' / 8</h3><p>'+(achievements.length?achievements.map(a=>safe(a[1])).join('   /   '):'No achievements yet')+'</p>'+
+  '<p>'+Math.round(100*data.wins/Math.max(1,games))+'% wins   /   '+(data.hits/Math.max(1,games)).toFixed(1)+' hits per game   /   Peak '+(data.peak||cups)+'   /   Streak '+(data.streak||0)+'</p>'+
+  '<details><summary>HERO WINS</summary><p>'+heroes.map((name,i)=>safe(name)+' '+(data.heroWins?.[i]||0)).join('   /   ')+'</p></details>'+
+  '<h3>ACHIEVEMENTS   '+achievements.length+' / '+catalog('achievements').length+'</h3><p>'+(achievements.length?achievements.map(a=>safe(a[1])).join('   /   '):'No achievements yet')+'</p>'+
   '<footer class="friendActions"><button id="removeFriend">REMOVE FRIEND</button>'+
   (data.online?'<button id="profileAction">'+(data.playing?'WATCH MATCH':'INVITE TO LOBBY')+'</button>':'<small>OFFLINE</small>')+'</footer>')
  mountPortraits(playerDialog)
@@ -517,10 +519,11 @@ function teach(i=0){
  $('#lessonName').textContent=name
  $('#lessonA').textContent=a;$('#lessonB').textContent=b;$('#lessonKeys').textContent=keys
  const video=$('#lessonVideo')
- video.poster='lessons/'+file+'.webp?v=0916'
- video.src='lessons/'+file+'.mp4?v=0916'
+ video.poster='lessons/'+file+'.webp?v=0918'
+ video.src='lessons/'+file+'.mp4?v=0918'
  video.setAttribute('aria-label','Play or pause '+name)
  if(!reduced.matches)video.play().catch(()=>{})
+ $('#lessonProgress').max=tutorialSteps.length
  $('#lessonProgress').value=i+1
  $('#lessonBack').disabled=!i
  $('#lessonNext').textContent=i+1===tutorialSteps.length?'LET’S PLAY':'NEXT'

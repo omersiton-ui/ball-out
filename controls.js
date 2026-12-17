@@ -124,14 +124,14 @@ function indicateAim(){
  }
 }
 function lockThrow(){
- cmd(1)
- if(status.held<0||actors[0]?.orb)return
+ if(!cmd(1))return false
  if(stickTouch&&localStorage.stick!=='fixed'){
   // Keep the run origin, even when the curve starts at a different spot.
   const s=stickTouch;s.spinX=s.lastX;thumbPosition(s.spinX,s.lastY)
   $('#stick i').style.transform=''
  }
  cmd(0)
+ return true
 }
 function endGrip(abort){
  const shot=origin?.winding
@@ -171,7 +171,7 @@ function drawFan(scale){
 }
 function bindFan(){
  const el=$('#emote')
- el.innerHTML='<canvas width="120" height="120" aria-hidden="true"></canvas>'
+ el.innerHTML='<canvas width="120" height="120" aria-hidden="true"></canvas><span aria-hidden="true">EMOTE</span>'
  el.addEventListener('pointerdown',e=>{
   if(e.button!==0||!openFan(e.pointerId,e.clientX,e.clientY))return
   e.preventDefault();e.stopPropagation();el.setPointerCapture(e.pointerId)
@@ -188,16 +188,28 @@ function bindFan(){
   if(reactionFan?.id===e.pointerId)closeFan()
  })
  // Keyboard and screen reader activation. A pointer release already sent it.
- el.addEventListener('click',e=>{if(e.detail===0&&!e.pointerType)cmd(9)})
+ el.addEventListener('click',e=>{if(e.detail===0&&!e.pointerType)cmd(16)})
+}
+let wasRider=false
+function syncRiderGrip(allowed,a,s){
+ const rider=allowed&&a.orb
+ if(wasRider!==rider){
+  wasRider=rider
+  closeFan()
+  origin=abilityTouch=swipeTouch=null;cancel=false;keys.delete('Space');indicateAim()
+  if(allowed&&s.canMove)resumeStick()
+  else if(stickTouch)thumbUp()
+ }
 }
 function stopInputs(){
+ wasRider=false
  closeFan()
  keys.clear();swipeTouch=null;abilityTouch=null
  if(origin)endGrip(true)
  cmd(4);thumbUp()
  wind?.stop();wind=null
 }
-function cmd(n,x=0,y=0){if(view==='game'&&!paused&&!editing&&running&&round.mode===1)input(n,x,y)}
+function cmd(n,x=0,y=0){if(view==='game'&&!paused&&!editing&&running&&round.mode===1)return input(n,x,y)}
 function touchStart(e){
  const id=e.pointerId,el=e.target.closest('#game>button,#stick')
  const pad=el?padIds.indexOf(el.id):-1
@@ -220,17 +232,19 @@ function touchStart(e){
   }
   return
  }
- if(pad===2){cmd(6);return}
+ // Bind a touch to its displayed action so double-tapping PICK UP cannot
+ // immediately drop the ball while the old frame is still on screen.
+ if(pad===2){cmd(status.held<0?14:15);return}
  const x=e.clientX,y=e.clientY
  if(pad===1){
   if(origin||keys.has('Space'))return
-  const winding=status.held>=0&&!actors[0].orb
-  origin={id,x,y,winding};cancel=false;aimX=aimY=0;lockThrow();indicateAim()
+  if(!lockThrow()){e.preventDefault();return}
+  origin={id,x,y,winding:true};cancel=false;aimX=aimY=0;indicateAim()
  }else if(pad===0||localStorage.stick!=='fixed'&&((x<innerWidth*.5)===(pads[0][0]<.5))){
-  if(stickTouch)return
+  if(stickTouch||!status.canMove)return
   const pos=localStorage.stick==='fixed'?padGeometry()[0]:{x,y}
   stickTouch={...pos,id};thumbPosition(pos.x,pos.y);$('#stick').classList.add('active');stickMove(e)
- }else if(!swipeTouch&&!status.charging&&!origin&&!actors[0].orb&&x>innerWidth*.5&&y>innerHeight*.13){
+ }else if(!swipeTouch&&!status.charging&&!origin&&!actors[0].orb&&((x>=innerWidth*.5)===(pads[0][0]<.5))&&y>innerHeight*.13){
   swipeTouch={id,x,y,time:e.timeStamp}
  }else return
  e.preventDefault();$('#game').setPointerCapture(id)
@@ -251,7 +265,9 @@ function touchMove(e){
   const {x:ax,y:ay,r}=padGeometry()[1]
   cancel=round.kind===5?aimY< -134&&Math.abs(aimX)<57:
     (y>=ay+r+25/scale720()&&Math.abs(x-ax)*scale720()<135&&aimY< -25)||(aimY< -108&&Math.abs(aimX)<130)
-  if(!cancel)cmd(2,aimX,aimY)
+  // Once the grip crosses the cancel zone, moving back up must not throw.
+  if(cancel){endGrip(true);return}
+  cmd(2,aimX,aimY)
   indicateAim();return
  }
  if(id===swipeTouch?.id){
@@ -290,7 +306,7 @@ function keyboard(dt=0){
   cmd(2,aimX,aimY)
  }
 }
-const gameKeys=new Set(['KeyW','KeyA','KeyS','KeyD','Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','ShiftLeft','ShiftRight','KeyC','KeyQ','KeyR','KeyF','KeyX','KeyE','Escape','KeyP','Tab'])
+const gameKeys=new Set(['KeyW','KeyA','KeyS','KeyD','Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','ShiftLeft','ShiftRight','KeyC','KeyQ','KeyR','KeyF','KeyG','KeyX','KeyE','Escape','KeyP','Tab'])
 function keyStart(e){
  const k=e.code
  if(agePrompt.open||e.metaKey||e.ctrlKey||e.altKey||$('#question').open||$('#turn').open)return
@@ -338,12 +354,10 @@ function keyStart(e){
  if(k==='Space'){aimX=0;aimY=62;lockThrow()}
  if(k==='KeyX'){cmd(4);keys.delete('Space');origin=null;cancel=false;indicateAim();resumeStick()}
  if(k==='KeyC')cmd(8)
- if(k==='KeyF'){
-  if(actors[0].orb)cmd(9)
-  else{
-   const {x,y,width,height}=$('#emote').getBoundingClientRect()
-   openFan('keys',x+width/2,y+height/2,true)
-  }
+ if(k==='KeyF'&&actors[0].orb)cmd(9)
+ if(k===(actors[0].orb?'KeyG':'KeyF')){
+  const {x,y,width,height}=$('#emote').getBoundingClientRect()
+  openFan(k,x+width/2,y+height/2,true)
  }
  if(k.startsWith('Shift'))cmd(5)
  if(k==='KeyE')cmd(6)
@@ -353,7 +367,7 @@ function keyStart(e){
 }
 function keyEnd(e){
  if(!keys.delete(e.code)||view!=='game')return
- if(e.code==='KeyF'&&reactionFan?.keys)closeFan(true)
+ if(reactionFan?.keys&&reactionFan.id===e.code)closeFan(true)
  e.preventDefault();if(e.code==='Space'){cmd(3);resumeStick()}keyboard()
 }
 function bindControls(){

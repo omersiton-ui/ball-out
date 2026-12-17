@@ -147,8 +147,9 @@ function drawLineup(w,h){
  const unit=frameLayout(actors[0],w,h).scale
  ribbon(round.kind===5?'EVERYONE FOR THEMSELVES':'YOUR TEAM',w/2,22*unit,19*unit,azure)
  ribbon('RIVALS',w/2,h-unit*23,19*unit,red)
- ribbon(cap(venues[court]),w/2-220*unit,mid,26*unit,'#fff')
- ribbon(cap(modes[round.kind][1])+'   '+actors.length/2+'v'+actors.length/2,w/2+220*unit,mid,24*unit,'#fff')
+ const ranked=live.queue?.ranked,duel=actors.length/2+'v'+actors.length/2
+ ribbon((ranked?'RANKED  '+duel+'   /   ':'')+cap(venues[court]),w/2-230*unit,mid,(ranked?18:24)*unit,ranked?gold:'#fff')
+ ribbon(cap(modes[round.kind][1])+(ranked?'':'   '+duel),w/2+230*unit,mid,22*unit,'#fff')
 }
 function spark(pos,t,color,scale,n=16){
  if(!pos||t<0||t>=1)return
@@ -157,11 +158,11 @@ function spark(pos,t,color,scale,n=16){
  for(let i=0;i<n;i++){
   const a=2.39996*i,dx=Math.cos(a),dy=Math.sin(a),mag=(.22+.08*(i%5))*scale
   const r=(1-(1-t)**2)*mag*1.8
-  pen.translate(x+dx*r,y+dy*r+scale*(t*t*.7-t*.42))
+  pen.save();pen.translate(x+dx*r,y+dy*r+scale*(t*t*.7-t*.42))
   pen.rotate(a+t*6)
   pen.fillStyle=i%3?color:'#fffae0'
   pen.fillRect(-.05*scale,-.018*scale,.11*scale,.048*scale)
-  pen.resetTransform()
+  pen.restore()
  }
  pen.restore()
  ring(pos,scale*(.25+.7*t),color+Math.round(160*(1-t)).toString(16).padStart(2,'0'),false,3*(1-t)+.5)
@@ -229,7 +230,17 @@ function personFx(a,h){
   if(a.shatter>0)spark(project([a.sx,a.sy,a.sz]),1-a.shatter/.72,colors[a.h],112*scale,28)
   return
  }
- if(a.orb)return
+ if(a.orb){
+  const b=balls[2+a.id]
+  if(a.trick&&a.emote>0&&b?.state===0){
+   const spot=project([b.x,b.y,b.z+.08])
+   if(spot)stickerFrame(pen,()=>{
+    pen.scale(scale,scale)
+    paintReaction(a.emoteId,spot[0]/scale,spot[1]/scale,clamp(354/spot[2],10,58),a.emote,true)
+   })
+  }
+  return
+ }
  const pos=point(a,3.31)
  if(!pos)return
  const [x,y]=pos,color=round.kind===5&&a.id?red:sideColor(a.side)
@@ -432,27 +443,40 @@ function aimTrace(h){
 }
 function overlay(){
  const w=innerWidth,h=innerHeight,s=status,a=actors[0],k=round
- if(effects.width!==w||effects.height!==h){effects.width=w;effects.height=h}
+ const density=Math.max(1,Math.min(2.5,pixelRatio(w,h))),pw=Math.round(w*density),ph=Math.round(h*density)
+ if(effects.width!==pw||effects.height!==ph){effects.width=pw;effects.height=ph}
+ pen.setTransform(pw/w,0,0,ph/h,0,0)
  pen.clearRect(0,0,w,h)
  const replay=k.mode===17,line=k.mode===8&&s.countdown>2,active=k.mode===1
  const allowed=active&&!a.out&&!follow.active
+ syncRiderGrip(allowed,a,s)
  $('#watchBar').hidden=!follow.active
  if(follow.active)textOf('#watchBar span',actors[k.viewer]?.name||follow.name)
  trackActions(allowed)
- $('#transport').hidden=!replay;$('#pause').hidden=follow.active||replay||!active&&!(k.mode===8&&live.queue);$('#emote').hidden=!allowed||a.orb||k.kind===7
+ $('#transport').hidden=!replay;$('#pause').hidden=follow.active||replay||!active&&!(k.mode===8&&live.queue);$('#emote').hidden=!allowed||k.kind===7||a.orb&&(!s.canMove||balls[2]?.state!==0||balls[2].settle>0)
+ const reactionKey=a.orb?'G':'F'
+ if($('#emote').dataset.key!==reactionKey){
+  $('#emote').dataset.key=reactionKey
+  $('#emote span').textContent=a.orb?'TRICKS':'EMOTE'
+  $('#emote').setAttribute('aria-label',a.orb?'Ball tricks. Drag or hold G and press 1 to 5.':'Emotes and dances. Drag or hold F and press 1 to 5.')
+ }
  if(reactionFan&&($('#emote').hidden||!(cue.actions&can.emote)))closeFan()
  $('#spectator').hidden=!a.out||!active||follow.active
  if(a.out&&active)textOf('#spectator span','OUT   /   '+cap(actors[k.viewer]?.name||'TEAM'))
  $('#stick').hidden=!allowed||!s.canMove
- $('#throw').hidden=!allowed||a.orb&&!k.canCall
- $('#pickup').hidden=!allowed||a.orb
+ $('#throw').hidden=!allowed||(a.orb?!k.canCall:sea.on&&s.held<0)
+ $('#pickup').hidden=!allowed||a.orb||s.charging
  const ult=!!(cue.actions&can.ult),integrated=integratedMove(a),skill=$('#skill')
- skill.hidden=!allowed||a.orb||s.charging||integrated&&!ult
+ skill.hidden=!allowed||a.orb||sea.on||s.charging||integrated&&!ult
  skill.classList.toggle('ultReady',ult);skill.dataset.key=ult?(integrated?'R':'Q / R'):'Q'
  skill.setAttribute('aria-label',ult?(integrated?'Ultimate (R)':'Skill (Q). Swipe up for Ultimate (R)'):'Skill (Q)')
  textOf('#count',k.intro>0?'':k.mode===8?String(Math.ceil(s.countdown)):k.go>0?'GO!':'')
  if(line){
   drawLineup(w,h);scoreText('');textOf('#notice','');return
+ }
+ if(live.queue?.ranked&&k.mode===8&&k.intro<=0){
+  ribbon(cap(modes[k.kind][1])+'   /   '+cap(venues[court]),w/2,h*.30,h*.036)
+  ribbon(modes[k.kind][2],w/2,h*.354,Math.min(h*.031,w*.021),'#fff')
  }
  if(s.pressure&&!replay){
   const g=pen.createRadialGradient(w/2,h/2,h*.3,w/2,h/2,w*.54)
@@ -516,8 +540,13 @@ function overlay(){
   textOf('#score strong:last-child',String(k.kind===5?s.blue+s.red:s.red))
  }
  const sub=k.kind===meteorKind?(a.daze>0?'STUNNED   '+a.daze.toFixed(1):'EVERY HIT SCORES A POINT'):k.kind===breachKind?(k.gap>0?'HOLE OPEN':'FULL POWER BREAKS THE WALL'):k.kind===gateKind?'REVIVE THROUGH THE ENEMY GATE':k.kind===4?cap(k.tag)+'   '+Math.ceil(20-k.now%20)+'s':k.kind===1&&k.chain?'OVERDRIVE   ×'+k.chain:k.kind===6?'SERIES   '+k.blue+' – '+k.red:''
- const note=s.charging?(cancel?'CANCEL':Math.round(a.power*100)+'%   '+(a.power>=1?'SUPER':s.curve?'CURVE':'POWER')):s.notice||(s.ready&&s.held>=0?'DROP TO CATCH':k.ballHint||sub)
- textOf('#notice',k.mode===8?'':note);$('#notice').style.color=!s.charging&&s.notice?rgb(cue.warnings):note==='ROLL AWAY!'?red:gold
+ const note=s.charging?(cancel?'CANCEL':Math.round(a.power*100)+'%   '+(a.power>=1?'SUPER':s.curve?'CURVE':'POWER')):s.notice||(!sea.on&&s.ready&&s.held>=0?'DROP TO CATCH':k.ballHint||sub)
+ const notice=$('#notice'),bearing=globalThis.runnerLens?.bearing
+ textOf('#notice',k.mode===8?'':note)
+ notice.style.color=!s.charging&&s.notice?rgb(cue.warnings):note==='RUN AWAY!'?red:note==='NEAREST ALLY'?azure:gold
+ const guiding=active&&!s.notice&&a.orb&&(note==='NEAREST ALLY'||note==='RUN HOME')&&Number.isFinite(bearing)
+ notice.classList.toggle('guiding',!!guiding)
+ if(guiding)notice.style.setProperty('--bearing',bearing+'rad')
  if(!allowed)return
  const self=balls[2],main=a.orb?(self?.state===1?'THROW':'CALL'):s.held<0?'CATCH':s.charging?'AIM':'THROW'
  actionLabel('throw',main==='AIM'?'throw':main,main)

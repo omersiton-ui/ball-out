@@ -6,7 +6,7 @@
 .squadQueue>div{display:flex;justify-content:center;flex-wrap:wrap;gap:.25em .7em;max-width:100%}
 .squadQueue span{font:1.06em Sport;color:var(--aqua)}
 .squadQueue span.you{color:var(--gold)}
-#setup.inLobby{background:linear-gradient(105deg,#071633e8,#080e28da),url(rally.webp?v=0916) center/cover}
+#setup.inLobby{background:linear-gradient(105deg,#071633e8,#080e28da),url(rally.webp?v=0918) center/cover}
 #setup.inLobby :is(.character,#book,#prefs){display:none}
 #setup.inLobby #wallet{pointer-events:none}
 #teamCourt{
@@ -21,6 +21,9 @@
 #teamCourt button.gold{background:var(--gold);color:var(--rink)}
 #teamCourt button.red{background:var(--red);color:var(--rink)}
 #teamCourt button.waiting{background:var(--pale);color:var(--rink)}
+#teamCourt .draftBoard .customSeat{display:flex;gap:.35em;min-height:0}
+.draftBoard .customSeat button{flex:1;background:#1a2b4e;color:#fffaea}
+.draftBoard .customSeat button+button{flex:.7;background:#32eff4;color:#10132e}
 #teamCourt .draftBoard{height:100%;display:grid;grid-template-rows:10.7% 63% 7.6% 14.5%;gap:1.4%}
 .draftBoard header,.draftBoard footer,.draftBoard main{display:flex;min-height:0;gap:.6em}
 .draftBoard header,.draftBoard footer,.teamOverlay footer{

@@ -2,7 +2,7 @@
 #stage{overflow:hidden}
 #scene{top:auto;bottom:0;right:auto;left:0}
 body[data-view=menu] #stage{position:fixed;inset:0;width:100%;height:100dvh;background:#162747}
-body[data-view=menu] #stage:not(.live){background:#182341 url(rally.webp?v=0916) center/cover no-repeat}
+body[data-view=menu] #stage:not(.live){background:#182341 url(rally.webp?v=0918) center/cover no-repeat}
 body[data-view=menu] #stage.live{background:none}
 #menu{
  --top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px);
@@ -88,17 +88,21 @@ body[data-view=menu] #stage.live{background:none}
  background:linear-gradient(to right,var(--aqua) var(--progress),#354873 var(--progress))
 }
 #refreshShelf{color:var(--aqua);font-variant-numeric:tabular-nums}
-#menu #homeMissions{position:absolute;left:294em;top:calc(375em - var(--height)*.5);width:230em;height:68em;--edge:#ff9863;gap:12em;padding:0}
+#menu #homeMissions{position:absolute;left:calc(var(--axis) - 212em);top:524em;width:384em;height:76em;--edge:#ff9863;gap:12em;padding:0}
 #homeMissions svg{color:var(--edge);width:37em;height:37em}
 #menu #homeMissions span{font-size:25em}
-#recentFriends{grid-template-columns:minmax(0,1fr);position:absolute;top:172em;right:9em;display:grid;gap:7em;width:322em}
+#recentFriends{max-height:283em;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin;grid-template-columns:minmax(0,1fr);position:absolute;top:172em;right:9em;display:grid;gap:7em;width:322em}
 #recentFriends>small{background:#101431e8;font:17em Sport;color:var(--white);padding:.4em;clip-path:var(--cut);text-align:center}
 #recentFriends .recent{display:flex;align-items:center;background:#0c1635f0;height:70em;clip-path:polygon(3% 0,100% 0,97% 100%,0 100%);padding:0 14em;gap:12em}
 #menu #recentFriends .recent button.viewName{--fill:transparent;color:var(--white);height:64em;width:auto;flex:1;min-width:0}
 #menu #recentFriends .viewName::before{display:none}
 #menu #recentFriends .viewName strong{font:20em Body,sans-serif;text-align:center;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-#recentFriends .rankArt{width:56em;height:47em}
-#recentFriends .recent small{font:18em Sport;width:3.8em;text-align:center;color:#bac8e6}
+#recentFriends .headshot{width:42em;height:42em;border:3em solid var(--tint);border-radius:50%;overflow:hidden;flex:none}
+#recentFriends .headshot canvas{width:100%;height:100%}
+#recentFriends .viewName{flex-direction:column;gap:2em}
+#menu #recentFriends>button.findFriend{height:43em;position:sticky;top:0;z-index:1;--fill:var(--aqua)}
+#menu #recentFriends>button.findFriend span{font-size:19em}
+#recentFriends .recent small{font:15em Sport;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;color:#bac8e6}
 #menu #recentFriends .recent button{width:70em;height:57em;--fill:var(--gold)}
 #recentFriends .recent svg.plus{width:30em;height:30em}
 #menu #recentFriends>button{height:66em}
@@ -426,8 +430,21 @@ dialog #inviteBanner{top:0;position:sticky;justify-content:center;left:0;transfo
 #sheet .guestCourt p{margin:.4em 0 1em;font-size:1.07em}
 #setup.quick #sheet .guestCourt #go{position:static;width:50%;height:2.4em;font-size:1.6em}
 /* Match the 720-unit mobile Quick Play court, including the near edge of the two staggered strips. */
-body[data-view=setup]:not(.fitting):has(#setup.quick) #stage{inset:0;width:100vw;height:100dvh}
-body[data-view=setup]:not(.fitting):has(#setup.quick):before,body[data-view=setup]:not(.fitting):has(#setup.quick):after{display:none}
+body[data-view=setup]:not(.fitting):has(#setup:is(.quick,.rankSearch)) #stage{inset:0;width:100vw;height:100dvh}
+body[data-view=setup]:not(.fitting):has(#setup:is(.quick,.rankSearch)):before,body[data-view=setup]:not(.fitting):has(#setup:is(.quick,.rankSearch)):after{display:none}
+#setup.rankSearch{background:#070f2bcc}
+#setup.rankSearch :is(.character,.gameBar,#sections){display:none}
+#setup.rankSearch #book{inset:0;display:grid;place-items:center}
+#setup.rankSearch #book:before{display:none}
+#setup.rankSearch #sheet{padding:0;overflow:visible;display:grid;place-items:center}
+.rankQueue{display:flex;align-items:center;flex-direction:column;gap:3.4dvh;font-size:min(3dvh,1.9vw)}
+#setup .rankQueue h2{font:1.95em Sport;letter-spacing:0;color:var(--aqua)}
+.rankQueue .rankArt{width:7.1em;height:7.1em}
+#setup .rankQueue #searchLabel{font:1.85em Sport;color:var(--fg);white-space:pre}
+#foundPlayers{display:flex;gap:.55em;height:.6em;transform:skew(-13deg)}
+#foundPlayers i{height:100%;width:2.28em;background:#495f88}
+#foundPlayers i.filled{background:var(--aqua)}
+#setup .rankQueue button.primary{margin-top:4dvh;width:12em;min-height:2.52em;font-size:1.47em}
 #setup.quick{--q:min(.13888dvh,.084vw);background:#08112cd4}
 #setup.quick :is(.character,#sections,#prefs),#setup.quick #book:before{display:none}
 #setup.quick #book{inset:13.3dvh auto auto 50%;width:calc(1060 * var(--q));height:85dvh;transform:translateX(-50%);font-size:calc(20 * var(--q))}
@@ -463,6 +480,24 @@ body[data-view=setup]:not(.fitting):has(#setup.quick):before,body[data-view=setu
 #setup.quick .modeList{display:grid;grid-template-rows:repeat(14,1fr);gap:.16em;height:24em}
 #setup.quick .modeList button{position:relative;font-size:1.07em;padding:0 .25em}
 .quickLeft .modeList b{position:absolute;left:1.46em}
+#setup.quick .courtSelect.autoCourt{background:var(--gold)}
+.rankedCard{position:relative;display:grid;place-items:center;padding:1.4em 1.3em .63em .85em;background:#0c1736ed}
+.rankedCard>span{position:absolute;top:-.45em;left:-.45em;font:1.13em Sport;background:var(--aqua);color:var(--panel);padding:.38em 1.6em;clip-path:var(--cut)}
+.rankedCard>div{display:flex;align-items:center;justify-content:space-around;width:100%;margin:.05em auto .53em}
+.rankedCard .rankArt{width:6.9em;height:6.9em}
+.rankedCard strong{flex:1;text-align:center;font:1.56em/1.18 Sport;color:var(--fg)}
+.rankedCard strong b{display:block;color:var(--gold);font: .86em/1.5 Sport}
+.rankedCard strong small{display:block;color:var(--pale);font:600 .63em Body}
+#setup .rankedCard .meter{width:96%;height:.43em;margin:0 0 .42em}
+.rankedCard>small{font:600 .87em Body}
+#setup.quick .rankedLeft>button{font-size:1.14em;min-height:2.52em}
+#setup.quick .rankedLeft label{display:flex;align-items:center;gap:.9em;padding:.25em .65em;background:var(--fg);color:var(--panel);font:1.05em Sport}
+#setup.quick .rankedLeft select{flex:1;padding:.2em .4em;font:1em Sport}
+#setup.quick .rankSizes{display:grid;text-align:center;width:95%;gap:.63em;padding:.7em 0 .28em}
+#setup.quick .rankSizes strong{font:1.4em/1 Sport;color:var(--fg)}
+#setup.quick .rankSizes .teams{width:100%;display:grid;grid-template-columns:repeat(5,1fr);gap:.22em;margin:0}
+#setup.quick .rankSizes button{font:1.36em/1 Sport;min-height:2.54em}
+#setup.quick .rankSizes button[aria-pressed=false]{color:var(--fg);background:#344d7c}
 .quickRight{position:relative;background:#0c1736ed;height:20.3em;display:flex;flex-direction:column;align-items:center;padding:0 .22em}
 #setup.quick .courtSelect{display:flex;width:99%;align-items:center;justify-content:center;background:var(--arena);height:3.54em;clip-path:var(--cut);margin-left:1.05em;color:var(--panel)}
 #setup.quick .courtSelect button{height:100%;width:16%;font:900 2.5em/.66 Body;background:none;padding:0 0 .22em;color:inherit}
@@ -495,7 +530,7 @@ body.runway #setup,body.runway:before,body.runway:after{visibility:hidden}
 #gallery button:focus-visible{outline:.14em solid white;outline-offset:-.22em}
 .runwayBar{position:absolute;left:var(--safe);right:var(--safe);top:calc(50% - 17em);height:2.82em;display:flex;align-items:center;gap:1.3em}
 .runwayBar strong{font:1.25em/1 Sport}
-.skinGrid{position:absolute;left:50%;top:50%;transform:translate(-50%,-45%);width:56em;height:28.95em;display:grid;grid-template-columns:repeat(8,1fr)}
+.skinGrid{position:absolute;left:50%;top:50%;transform:translate(-50%,-45%);width:56em;height:28.95em;display:grid;grid-template-columns:repeat(9,1fr)}
 #gallery .skinGrid button{display:flex;align-items:end;background:transparent;clip-path:none;padding:.16em}
 #gallery .skinGrid span{width:100%;background:#0a132f;border-top:.28em solid var(--edge);padding:.4em 0;font:.9em Sport}
 #gallery .skinGrid [aria-pressed=true] span{color:var(--panel);background:var(--gold)}
@@ -723,6 +758,7 @@ body[data-view=setup]:has(.marketPage,.lockerPage):not(.fitting) #stage{inset:0;
 #setup.lockerPage #openKit{margin:0 1% 0 auto;width:39%;height:8.5dvh;font-size:min(1.93vw,3.05dvh);background:var(--aqua);color:#111738;padding:0}
 #setup.lockerPage #openEmotes{position:absolute;bottom:0;left:19%;width:39%;height:8.5dvh;padding:0;background:var(--gold);color:var(--rink);display:flex;gap:.23em;align-items:center;justify-content:center;font-size:min(1.91vw,3.05dvh)}
 #openEmotes canvas{height:5.6dvh;width:5.6dvh;pointer-events:none}
+#openEmotes span{font-size:.88em;line-height:1.06;text-align:center;white-space:nowrap}
 body.editingEmotes[data-view=setup] #setup{visibility:hidden}
 body.editingEmotes[data-view=setup]:after{display:none}
 body.editingEmotes[data-view=setup]:before{

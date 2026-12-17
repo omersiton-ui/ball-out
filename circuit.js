@@ -314,18 +314,36 @@ function courtChoice(){
 function startButton(){
  return '<button id="go" data-do="play" class="primary" '+(loaded?'':'disabled')+'>'+(loaded?(ultLab.active?'PLAY   /   ULT LAB':kind===7?'START TRAINING':'PLAY'):'LOADING…')+'</button>'
 }
+function rankedCard(){
+ const p=live.account,cups=Math.max(0,p.trophies||0),rank=rankFor(cups)
+ const [name,min,next,promotion]=catalog('climb',0,cups,false)[0]
+ return '<div class="rankedCard"><span>SEASON '+Number(p.season||1)+'</span>'+
+  '<div>'+rank.art+'<strong>'+cap(name)+'<b>'+cups+' TROPHIES</b><small>Best &nbsp; '+Math.max(cups,p.peak||0)+'</small></strong></div>'+
+  tinyBar(cups-min,next-min)+'<small>'+(next-cups)+' to '+safe(promotion)+'</small></div>'+
+  button('goto','leaders','LEADERBOARD',false,false,'accent')
+}
+function rankedTeam(){
+ const n=Number(localStorage.rankedTeam||localStorage.size)
+ return Number.isInteger(n)&&n>=1&&n<=5?n:3
+}
 function matchSheet(b){
  const team=clamp(+localStorage.size||3,1,5)
  if(live.active&&!live.user)return (hall.pending||entryPage==='team'||live.kind==='private'?heading('Play with','friends')+helper('Sign in to find a player, invite a friend or join a private room.'):heading('Ball Out','Live'))+'<p id="connection" role="status"></p>'+loginPrompt()
  if(live.queue){
   const q=live.queue
+  if(q.ranked){
+   return '<div class="rankQueue"><h2>RANKED</h2>'+rankFor(live.account.trophies||0).art+
+    '<strong id="searchLabel" role="status">'+safe(q.label||'FINDING A MATCH')+'</strong>'+
+    '<div id="foundPlayers" aria-hidden="true">'+rankedSeats(q)+'</div>'+
+    primary('cancel',0,'CANCEL SEARCH')+'</div>'
+  }
   if(q.party){
    const names=q.party.roster.map(m=>'<span'+(m.self?' class="you"':'')+'>'+safe(m.name)+'</span>')
    return heading(q.party.versus?'Your team':'Private',team+'v'+team)+
     '<div class="search squadQueue"><img src="logo.svg" alt=""><strong id="searchLabel">'+
     (q.party.versus?'FINDING OPPONENTS':'OPENING PRIVATE COURT')+'</strong><div>'+names.join('')+'</div></div>'+button('cancel',0,'CANCEL SEARCH')
   }
-  return heading(q.ranked?'Ranked':q.group==='PUBLIC'?'Casual':'Private',team+'v'+team)+
+  return heading(q.group==='PUBLIC'?'Classic':'Private',q.team+'v'+q.team)+
    '<div class="search"><img src="logo.svg" alt=""><strong id="searchLabel">FINDING A MATCH</strong>'+
    (q.group==='PUBLIC'?'':'<b>'+q.group+'</b>')+'</div>'+button('cancel',0,'CANCEL SEARCH')
  }
@@ -343,23 +361,27 @@ function matchSheet(b){
  if(live.active&&!live.account?.inventory)return heading('Quick','Play')+'<p id="connection" role="status"></p>'+button('connect',0,'RETRY')
  const practice=!live.active,ranked=!practice&&live.kind==='ranked',privateRoom=!practice&&live.kind==='private'
  const active=practice?strip(button('library',0,'MODES',true)+button('goto','tour','WORLD TOUR')+button('goto','missions','MISSIONS')+
-  button('lastMatch',0,'HISTORY')):hall.edition>=94?strip(button('switch','casual','CASUAL',live.kind==='casual')+button('switch','ranked','RANKED',ranked)+
+  button('lastMatch',0,'HISTORY')):hall.edition>=94?strip(button('switch','casual','CLASSIC',live.kind==='casual')+button('switch','ranked','RANKED',ranked)+
   button('createParty',0,hall.room?'MY LOBBY':'CREATE A LOBBY',false,false,'accent')+button('joinCode',0,'JOIN A LOBBY')):
-  selectors([['casual','CASUAL'],['ranked','RANKED'],['private','ROOM CODE']],live.kind)
+  selectors([['casual','CLASSIC'],['ranked','RANKED'],['private','ROOM CODE']],live.kind)
  const styles=ranked?'<label>STYLE<select id="rankStyle">'+catalog('style').map(([id,name])=>option(id,name)).join('')+'</select></label>':
   !practice?button('quickStyle',0,'STYLE   /   '+cap(b.styleName),false,false,'qStyle'):''
  const room=privateRoom?'<label>ROOM<input type="text" id="group" aria-label="Room code" maxlength="6" value="'+live.group+'"><button data-do="code">NEW</button></label>'+button('friends',0,'INVITE FRIENDS'):''
  const id=practice?kind:live.kind==='casual'?casualEvent:0
- const explainer=privateRoom?'Join with the same code and team size.':ranked?'Humans only. Equal power. Win trophies for your season.':modes[id][2]
+ const automatic=hall.ready&&hall.autoRanked
+ const explainer=privateRoom?'Join with the same code and team size.':ranked?(automatic?'Human players only. Equal power on both teams.':'Connecting to Ranked...'):modes[id][2]
+ const autoCourt='<div class="rankSizes"><strong>TEAM SIZE</strong><div class="teams" role="group" aria-label="Ranked team size">'+
+  [1,2,3,4,5].map(n=>button('rankTeam',n,n+'v'+n,n===rankedTeam())).join('')+'</div></div>'
  const look=catalog('look',hero).find(row=>row[0]==='skin'&&row[1]===b.skin)
  const outfit=b.boss>=0&&courses[b.boss][5]===hero?'BOSS':cap(look?.[2]||'Classic')
  const fitButton='<button data-do="quickFit" id="matchHero"><strong>'+heroes[hero]+'</strong><span>'+symbol(skills[b.move])+'<b>'+skills[b.move]+'</b><small>'+outfit+'</small><i>EDIT</i></span></button>'
- const go=practice?startButton():'<button id="find" data-do="find" class="primary" disabled>'+(privateRoom?'JOIN ROOM':'FIND MATCH')+'</button>'
+ const go=practice?startButton():'<button id="find" data-do="find" class="primary" disabled>'+(privateRoom?'JOIN ROOM':ranked?'PLAY RANKED':'FIND MATCH')+'</button>'
  return '<div class="quickTabs"><h2>QUICK PLAY</h2>'+active+'</div><div class="quickBody">'+
-  '<section class="quickLeft" aria-label="Mode and size">'+modePicker(id,practice)+room+styles+
+  '<section class="quickLeft'+(ranked?' rankedLeft':'')+'" aria-label="'+(ranked?'Rank and style':'Mode and size')+'">'+
+  (ranked?rankedCard():modePicker(id,practice))+room+styles+
   (practice?'':'<p id="connection" role="status"></p>')+'</section>'+
-  '<section class="quickRight" aria-label="Court and character">'+courtChoice()+
-  '<h3>'+cap(modes[id][1])+'</h3><p class="qRule">'+safe(explainer)+'</p>'+fitButton+go+'</section></div>'
+  '<section class="quickRight" aria-label="Court and character">'+(ranked?autoCourt:courtChoice())+
+  '<h3>'+(ranked?'RANDOM MODE + COURT':cap(modes[id][1]))+'</h3><p class="qRule">'+safe(explainer)+'</p>'+fitButton+go+'</section></div>'
 }
 function tourSheet(){
  const w=Math.floor(tourStage/15),venues=catalog('courses'),stages=catalog('tour',hero,w),[id,num,open,medals,n,a,b,fin,tip]=stages[tourStage%15]
@@ -556,6 +578,8 @@ function rankSheet(b){
  return heading(online?'TOP 15':'PRACTICE',online?'SEASON '+live.account.season:'LEADERS')+
   (rows?'<ol class="ladder">'+rows+'</ol>':helper('Win a ranked match to join the leaderboard.'))+
   helper(safe(b.tier)+'   /   '+b.cups+' trophies   /   Season best   '+b.best)+
+  (online&&live.account.seasonEnd?helper('Ends '+new Date(live.account.seasonEnd).toISOString().slice(0,10)+' UTC   /   Reset to '+live.account.resetScore+
+    (live.account.ranked?'   /   Peak reward   '+live.account.seasonGold+' gold + '+live.account.seasonGems+' diamonds':'   /   Play Ranked to earn rewards')):'')+
   button('goto','profile','MY PROFILE',false,false,'wide')
 }
 function ultLabSheet(){
@@ -612,13 +636,14 @@ function openSheet(page=tab){
  const old=tab
  if(page!=='settings'){ultLab.open=false;ultLab.taps=0}
  $('#setup').classList.toggle('ultPage',ultLab.open)
- if(page==='match'&&!live.queue) courtForMode(live.active?casualEvent:kind)
+ if(page==='match'&&!live.queue) courtForMode(live.active?live.kind==='casual'?casualEvent:0:kind)
  if(old!==page){previewLevel=0;roomEpoch++;allModes=false;trialFrame=-1;$('#tip').textContent='';if(page==='store')resetMarket()}
  tab=page
  updateWallet()
  const b=bookData,empty=live.active&&!live.account?.inventory,sheet=$('#sheet')
  $('#setup').classList.toggle('quick',page==='match'&&!empty&&!live.queue)
  $('#setup').classList.toggle('searching',!!live.queue)
+ $('#setup').classList.toggle('rankSearch',!!live.queue?.ranked)
  $('#setup').classList.toggle('inLobby',page==='team')
  $('#teamCourt').hidden=page!=='team'
  $('#wallet').inert=page==='team'
@@ -657,7 +682,7 @@ function openSheet(page=tab){
   const node=$('#'+key);if(node)node.value=value
  }
  if($('#connection')){$('#connection').textContent=onlineNote();$('#connection').classList.toggle('online',fresh())}
- if($('#find'))$('#find').disabled=!loaded||!fresh()||!live.account?.inventory||live.busy
+ if($('#find'))$('#find').disabled=matchUnavailable()
  if(page==='profile'||page==='characters'||page==='fit'||page==='store'||page==='match'&&guestMode())mountPortraits()
  if(page==='bag')bindZip()
  if(page==='guide')bindGuide()
@@ -732,7 +757,7 @@ function guideSheet(){
 function bindGuide(){
  const set=()=>{
   const video=$('.guidePage video'),[file,title,note]=Object.values(drills).flat()[$('#drill').selectedIndex]
-  video.src='lessons/'+file+'.mp4?v=0916';video.setAttribute('aria-label',title)
+  video.src='lessons/'+file+'.mp4?v=0918';video.setAttribute('aria-label',title)
   $('.guidePage p').textContent=note
   if(!reduced.matches)video.play().catch(()=>{})
  }
@@ -821,6 +846,7 @@ function roomEvents(){
    case 'confirmHero':return roomBack()
    case 'event':chooseMode(id);break
    case 'bots':localStorage.botDifficulty=(offlineDifficulty()+1)%4;break
+   case 'rankTeam':localStorage.rankedTeam=id;break
    case 'team':localStorage.size=id;break
    case 'library':allModes=!!id;break
    case 'play':return begin(id===1)
@@ -938,6 +964,12 @@ function roomEvents(){
    }
    case 'shopHero':browseMarket(shopMode,id);break
    case 'shopCard':marketIndex=id;shopToken='';break
+   case 'refreshShop':{
+    if(shopMode!=='shelf'||+key!==+catalog('shelfDay',marketHero)[0][1]){shopToken='';return openSheet()}
+    if(shopToken!=='refresh-'+key){shopToken='refresh-'+key;return openSheet()}
+    shopToken=''
+    return changeBook('refresh',+key,()=>openSheet(),marketHero)
+   }
    case 'buyItem':return buyListing(key)
    case 'drill':return trainMove(id)
    case 'openAll':return openBatch()

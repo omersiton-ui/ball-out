@@ -29,7 +29,7 @@ function mesh(points,idx){
  return {vao,n:idx.length}
 }
 async function read(file,rig=false){
- const r=await fetch(file+'?v=0916');if(!r.ok)throw Error(file)
+ const r=await fetch(file+'?v=0918');if(!r.ok)throw Error(file)
  const b=await r.arrayBuffer(),v=new DataView(b);let offset=0
  function int(){let n=v.getUint32(offset,true);offset+=4;return n}
  function bytes(n){let p=offset;offset+=n;return b.slice(p,offset)}
@@ -135,11 +135,11 @@ function project(pt){
 function standVisible(eye,axis,side,edge){
  return !eye||eye[axis]*side<edge-.65
 }
-function audience(crowd,groan,eye){
- const n=view==='game'?sea.end:court===5?42:34,w=view==='game'?sea.half:court===5?16:12,deck=view==='game'&&sea.on // crew stands on the side decks, clear of the sea and masts
+function audience(crowd,groan,eye,home,near){
+ const n=home?(court===5?42:34):sea.end,w=home?(court===5?16:12):sea.half,deck=!home&&sea.on // crew stands on the side decks, clear of the sea and masts
  function show(x,y,z,angle,color,tilt){
   const d=vp[3]*x+vp[7]*y+vp[11]*z+vp[15]
-  if(d<(view==='menu'?10:4.4)||Math.abs(vp[0]*x+vp[4]*y+vp[8]*z+vp[12])>d+.9)return
+  if(d<near||Math.abs(vp[0]*x+vp[4]*y+vp[8]*z+vp[12])>d+.9)return
   const root=transform(x,y,z,angle)
   if(tilt)M.rotateY(root,root,tilt)
   draw(fan,root,2,color)
@@ -171,6 +171,47 @@ function rescueTrail(p){
   const [x,y,z,t,k]=pt
   draw(spheres[p.h],transform(x,y,z,17*t,k*(1.14-.205*i)),3,team(p.h,p.side),1,ballSkin(p))
  }
+}
+function ballContacts(){
+ gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)
+ const base=M.create()
+ for(const b of balls){
+  if(!b||b.state!==0&&b.state!==2||b.fall>0)continue
+  const z=b.ground||0,lift=Math.max(0,b.z-z-.41)
+  if(lift>3.2)continue
+  const strength=(1-.82*unit(lift/2.5))*(b.buddy?unit(1-(actors[b.id-2]?.morph||0)/.62):1)
+  const r=(b.buddy?.79:.63)+.10*lift
+  base[0]=r/12;base[5]=r/34;base[12]=b.x;base[13]=b.y;base[14]=z+.012
+  draw(ground,base,12,0,strength)
+ }
+ const self=actors[0],ball=balls[2],{mx,my}=globalThis.runnerLens||{}
+ const length=Math.hypot(mx,my)
+ if(round.mode===1&&round.viewer===0&&self?.orb&&!self.out&&self.morph<=0&&ball?.state===0&&ball.settle<=0&&length>.05){
+  const dx=mx/length,dy=my/length
+  const reach=1.27+1.85*Math.max(0,dy*globalThis.runnerLens.forward)
+  const marker=transform(ball.x+dx*reach,ball.y+dy*reach,(ball.ground||0)+.026,Math.atan2(-dx,dy))
+  draw(ground,M.scale(marker,marker,[.49/12,.57/34,1]),13)
+ }
+ gl.depthMask(true);gl.disable(gl.BLEND)
+}
+window.trickSample=(id,yaw,pitch,roll,lift,stretch,flap,fold,beat)=>{
+ const actor=id<0?posePreview:actors[id]
+ if(actor)actor.trick={yaw,pitch,roll,lift,stretch,flap,fold,beat}
+}
+function drawRunner(h,side,paint,power,r,phase,run,fold,trick){
+ if(trick){
+  const k=trick.stretch
+  M.translate(r,r,[0,0,trick.lift+.43*(k-1)])
+  M.rotateZ(r,r,trick.yaw);M.rotateX(r,r,trick.pitch);M.rotate(r,r,trick.roll,[0,1,0])
+  M.scale(r,r,[1.5-.5*k,1.5-.5*k,k])
+  if(run<.12){phase=trick.beat;run=trick.flap}
+  fold=Math.max(fold,trick.fold)
+ }
+ for(const limb of [1,2,-2,3,-3]){
+  gl.uniform4f(uniform.runner,phase,run,fold,limb)
+  draw(runners[limb===1?h:Math.abs(limb)+5],r,3,team(h,side),power,paint)
+ }
+ gl.uniform4f(uniform.runner,0,0,0,0)
 }
 function matchBall(b){
  if(b.state===3)return
@@ -219,11 +260,7 @@ function matchBall(b){
   if(b.state===0)yaw=p.yaw+deg*Math.sin(phase)*run*8
   const r=transform(x,y,z,yaw,s)
   if(b.state===2)M.rotateX(r,r,4*Math.PI*smooth((b.progress-.025)/.89))
-  for(const limb of [1,2,-2,3,-3]){
-   gl.uniform4f(uniform.runner,phase,run,fold,limb)
-   draw(runners[limb===1?h:Math.abs(limb)+5],r,3,team(h,p.side),Math.max(b.power,.17*(b.chain||0)),ballSkin(p))
-  }
-  gl.uniform4f(uniform.runner,0,0,0,0)
+  drawRunner(h,p.side,ballSkin(p),Math.max(b.power,.17*(b.chain||0)),r,phase,run,fold,b.state===0&&p.trick)
   return
  }
  const root=transform(x,y,z,b.side===1?Math.PI:0,s)
@@ -280,6 +317,10 @@ function previewActor(ratio){
  M.multiply(vp,vp,M.lookAt(M.create(),eye,[0,0,1.54],[0,0,1]))
  projection(eye)
  if(data.studio){
+  if(data.trick){
+   drawRunner(h,1,data.skin,0,transform(0,0,1.26,.16,2.22),0,0,0,data.trick)
+   return
+  }
   athlete({...data,h,x:0,y:0,z:0,yaw:.08,stride:0,f:data.dancing?data.f:f%48+98,
     g:data.dancing?data.g:98+(f+1)%48,w:data.dancing?data.w:t-f,displayBall:true},true)
   return
@@ -289,22 +330,28 @@ function previewActor(ratio){
  athlete({...data,h,x:0,y:0,z:data.rise?data.riseZ:.3*Math.abs(Math.sin(beat*4)),yaw:data.rise?data.yaw:-.1+.14*Math.sin(frontTime*.93)+Math.PI*2*smooth(beat/.83),stride:0,f:f%cycle+base,g:base+(f+1)%cycle,w:t-f,displayBall:!podium},true)
 }
 function camera(dt,ratio){
- const a=actors[round.viewer]||actors[0],b=balls[a.id+2],onBall=a.orb&&b&&b.state!==3&&a.morph<.16
+ const a=actors[round.viewer]||actors[0],b=balls[a.id+2],onBall=a.orb&&!a.out&&b&&b.state!==3&&a.morph<.62*.62
  const {end,half}=sea
- const flying=onBall&&b.state===2,dir=flying?b.attack:onBall&&b.state===1?actors[b.owner]?.side||1:a.side
+ const flying=onBall&&b.state===2,grounded=onBall&&b.state===0
+ // Use the actual viewing axis as the blend key, including the escape view.
+ // Interpolating to a carrier facing the other way would cross through the ball.
+ const dir=grounded?globalThis.runnerLens.forward:flying?b.attack:onBall&&b.state===1?actors[b.owner]?.side||1:a.side
  let eye,target,fov=46,subject=onBall?[b.x,b.y,b.z]:[a.x,a.y,a.z+1.3]
  if(round.angle===2){
-  const distance=Math.max(end*1.54,half*3.2/ratio)
-  eye=[0,-end*.48,distance];target=[0,0,0];fov=70
+  const distance=Math.max(end*1.84,half*3.2/ratio)
+  eye=[0,-end*.42,distance];target=[0,-end*.065,0];fov=70
  }else if(round.angle===1){
   eye=[half+10,clamp(subject[1]-7,-end+4,end-4),10];target=[subject[0]*.6,subject[1],1.1];fov=56
  }else if(round.kind===5&&!onBall){
   const x=clamp(a.x*.8,-9,9),y=clamp(a.y*.83,4-end,end-4)
   eye=[x,y-5,23];target=[x,y,.18];fov=64
- }else if(onBall&&b.state===0){
-  const fx=Math.sin(a.yaw),fy=-Math.cos(a.yaw)
-  eye=[b.x-4.45*fx,b.y-4.45*fy,b.z+2.16]
-  target=[b.x+5.1*fx,b.y+5.1*fy,b.z+.18];fov=62
+ }else if(grounded){
+  const {back,up,look,fov:lens,forward}=globalThis.runnerLens
+  const entry=forward===a.side?globalThis.runnerLens.entry:1
+  const floor=b.ground||0
+  eye=[mix(a.x*.94+1.67*a.side,b.x,entry),mix(a.y-7.05*a.side,b.y-back*forward,entry),floor+mix(4.52,.49+up,entry)]
+  target=[mix(a.x*.70,b.x,entry),mix(a.y+10*a.side,b.y+look*forward,entry),floor+mix(.92,.59,entry)]
+  fov=mix(46,lens,entry)
  }else if(onBall){
   eye=[b.x+.94*dir,b.y-dir*(flying?3.55:4.22),b.z+(flying?1.1:1.48)]
   target=[b.x,b.y+9*dir,flying?1.48:.74];fov=flying?60:48
@@ -321,7 +368,7 @@ function camera(dt,ratio){
  }
  const key=[dir,round.viewer,round.angle,!!flying].join('/')
  const jump=cam&&Math.hypot(cam.subject[0]-subject[0],cam.subject[1]-subject[1])>8
- if(cam&&camKey===key&&!flying&&!jump&&!(onBall&&b.state===0&&round.angle===0)){
+ if(cam&&camKey===key&&!flying&&!jump&&!(grounded&&round.angle<=0)){
   const q=1-Math.exp(-dt*12)
   for(let i=0;i<3;i++){eye[i]=mix(cam.eye[i],eye[i],q);target[i]=mix(cam.target[i],target[i],q)}
   fov=mix(cam.fov,fov,q)
@@ -333,7 +380,10 @@ function camera(dt,ratio){
  backdrop(ratio,clamp(look[10],0,1))
  projection(eye)
  const depth=-(look[2]*subject[0]+look[6]*subject[1]+look[10]*subject[2]+look[14])
- return round.angle>0||round.kind===5?0:Math.max(.8,depth-(onBall?.32:.65))
+ // The player's depth changes with throw angle, replay, sideline and morph.
+ // Reject whole fans against that plane, never just a fraction of their faces.
+ cam.fanNear=Math.max(4.4,depth+.75)
+ return round.angle===2||round.kind===5&&!onBall?0:Math.max(.8,depth-(onBall?.32:.65))
 }
 // The Android six-pass loop lives apart from the live actors, inputs, stats and replay.
 const rallyPlayers=[],pass={},courtRequests=new Map()
@@ -406,7 +456,9 @@ function drawArena(clearance,home=false){
  }
  if(!home&&round.kind===gateKind)for(const goal of goalTransforms[sea.end])draw(gatePost,goal,4)
  if(ocean)drawShips()
- audience(home?0:round.crowd,home?0:round.groan,heroLesson?heroLesson.eye:home?null:cam?.eye)
+ const eye=heroLesson?heroLesson.eye:home?sideline:cam?.eye
+ const near=heroLesson?Math.max(4.4,clearance+.75):home?10:cam.fanNear
+ audience(home?0:round.crowd,home?0:round.groan,eye,home,near)
 }
 // Pirate Ship Ambush, the same pieces as Stage.ships() on Android.
 function box(x,y,z0,sx,sy,sz,r,g,b,a=0,off=0){
@@ -479,12 +531,34 @@ function renderHome(ratio){
 // WebKit can lose the composited image if the drawing buffer is reallocated
 // after its first frame. Resize only the viewport, anchored at the GL origin.
 // The stage clips the unused pixels. Projection and touch stay in CSS pixels.
+const lightDevice=(navigator.deviceMemory||8)<=2||(navigator.hardwareConcurrency||8)<=2
+const pixelLimit=lightDevice?1600000:3000000
+function pixelRatio(w,h){
+ return Math.min(devicePixelRatio||1,lightDevice?2:3,Math.sqrt(pixelLimit/(w*h)))
+}
 function allocateStage(){
  const long=Math.max(innerWidth,innerHeight,screen.width,screen.height)
  const short=Math.max(Math.min(innerWidth,innerHeight),Math.min(screen.width,screen.height))
- const density=Math.min(devicePixelRatio,1.65)
- canvas.width=Math.round(clamp(long*density,960,1750))
- canvas.height=Math.round(clamp(short*density,720,1152))
+ const size=Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),lightDevice?1850:2880)
+ const density=Math.min(pixelRatio(long,short),size/long,(lightDevice?920:1440)/short)
+ canvas.width=Math.round(Math.min(size,Math.max(960,long*density)))
+ canvas.height=Math.round(Math.min(size,Math.max(720,short*density)))
+}
+// The stage can shed 3D pixels under sustained load without reallocating GL,
+// moving a control or lowering text resolution. Restore only between games.
+let sceneLevel=0,sceneTime=0,sceneFrames=0,samplingMatch=false
+function sampleScene(dt,playing){
+ if(playing!==samplingMatch||dt<=0){
+  sceneTime=sceneFrames=0;samplingMatch=playing
+  if(dt<=0)return
+ }
+ // A hitch counts once. Consecutive capped frames still need relief.
+ sceneTime+=Math.min(.1,dt);sceneFrames++
+ if(sceneTime<(playing?2.4:9))return
+ const fps=sceneFrames/sceneTime
+ sceneFrames=sceneTime=0
+ if(playing&&fps<46)sceneLevel=Math.min(2,sceneLevel+1)
+ else if(!playing&&fps>=57)sceneLevel=Math.max(0,sceneLevel-1)
 }
 let drawnWidth=0,drawnHeight=0
 function render(dt){
@@ -492,7 +566,11 @@ function render(dt){
  time+=dt;frontTime+=dt
  const w=stage.clientWidth,h=stage.clientHeight
  if(!w||!h)return
- const ratio=w/h,scale=Math.min(devicePixelRatio,1.65,canvas.width/w,canvas.height/h)
+ const ratio=w/h,native=Math.min(devicePixelRatio||1,canvas.width/w,canvas.height/h)
+ const playing=view==='game'&&round.mode===1
+ sampleScene(dt,playing)
+ const factor=playing&&sceneLevel?(sceneLevel===1?.85:.71):1
+ const scale=Math.min(native,Math.max(720/h,native*factor))
  const width=Math.round(w*scale),height=Math.round(h*scale)
  if(width!==drawnWidth||height!==drawnHeight){
   canvas.style.width=(100*canvas.width/width)+'%';canvas.style.height=(100*canvas.height/height)+'%'
@@ -501,7 +579,7 @@ function render(dt){
  gl.viewport(0,0,width,height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
  if(view==='setup'&&heroLesson){renderLesson(dt,w,h,ratio,width,height);return}
  if(view==='setup'&&showcase){renderGallery(ratio);return}
- if(view==='menu'||view==='setup'&&$('#setup').classList.contains('quick')&&!posePreview){renderHome(ratio);return}
+ if(view==='menu'||view==='setup'&&$('#setup').matches('.quick,.rankSearch')&&!posePreview){renderHome(ratio);return}
  if(view==='setup'&&!posePreview&&!awardActive){
   if(tab==='profile'){identityActor(width,height);return}
   if(tab==='store'||tab==='kit'){collectionActor(ratio,tab==='store');return}
@@ -513,8 +591,9 @@ function render(dt){
 }
 function drawAthletes(clearance,preview=false){
  feet.fill(0);wrists.length=0
- for(const p of actors)feet.set([p.x,p.y,p.out?0:p.orb?.26:1,p.orb?0:1],4*p.id)
+ for(const p of actors)feet.set([p.x,p.y,p.out||p.orb?0:1,p.orb?0:1],4*p.id)
  drawArena(clearance,preview)
+ ballContacts()
  for(const p of actors){if(p.up>0)rescueTrail(p);athlete(p)}
  balls.forEach(matchBall)
  for(const p of actors)if(p.echo>0&&!p.orb){

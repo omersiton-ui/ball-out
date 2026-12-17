@@ -272,7 +272,7 @@ function renderGallery(ratio){
  if(s.grid){
   for(const row of s.looks){
    const i=row[1]
-   athlete({h:s.h,skin:i,gear:s.gear,x:(i%8-3.5)*140/105,y:-4.65,z:1.34+(360-235-Math.floor(i/8)*193)/105,yaw:0,runwayScale:.34,
+   athlete({h:s.h,skin:i,gear:s.gear,x:(i%9-4)*124/105,y:-4.65,z:1.34+(360-235-Math.floor(i/9)*193)/105,yaw:0,runwayScale:.34,
     stride:0,f:98+f,g:98+(f+1)%48,w:t-f,displayBall:true},true)
   }
   return
@@ -334,7 +334,7 @@ function frameSheet(b,id){
  const [,,,has,worn,cost,goal]=frames[id],missing=cost-b.coins
  return '<div class="frames">'+frames.map(([,n,label,own,on,price,task])=>
   button('previewFrame',n,'<span style="--frame:'+frameTints[n]+'">'+cap(label)+'<small>'+(on?'Equipped':own?'Owned':price?priceTag(price):safe(task))+'</small></span>',id===n)).join('')+'</div>'+
-  button('frame',id,worn?'EQUIPPED':has?'EQUIP':!cost?safe(goal):missing>0?'STILL NEEDED '+priceTag(missing):'BUY AND EQUIP '+priceTag(cost),false,worn||!has&&(!cost||missing>0),'primary')+
+  button('frame',id,worn?'EQUIPPED':has?'EQUIP':!cost?safe(goal):missing>0?'PRICE '+priceTag(cost):'BUY AND EQUIP '+priceTag(cost),false,worn||!has&&(!cost||missing>0),'primary')+
   helper('Choose a frame to preview it on your player card.')
 }
 const faceGoals=[-1,13,16,18,17,19,21],lobbyGoals=[-1,14,20]
@@ -384,6 +384,7 @@ function editIdentity(){
    picker.querySelectorAll(group+' button').forEach((btn,i)=>btn.onclick=()=>{
     const id=goals[i]
     if(!earnedStyle(id,medals)){note.textContent=medals[id][4].split(' / ')[0];return}
+    if(key==='ballFace'&&live.active)changeBook('portrait',i+1,()=>{})
     localStorage[key]=i;show()
    })
   }
@@ -436,8 +437,8 @@ function rotationClock(){
  const date=new Date(now),offset=online?0:-date.getTimezoneOffset()
  const today=Math.floor((now+offset*60000)/86400000)
  const next=online?(today+1)*86400000:new Date(date.getFullYear(),date.getMonth(),date.getDate()+1).getTime()
- const mins=Math.max(1,Math.ceil((next-now)/60000))
- return {today,label:'New picks in '+(mins>=60?Math.floor(mins/60)+'h ':'')+mins%60+'m'}
+ const seconds=Math.max(1,Math.ceil((next-now)/1000))
+ return {today,label:'FREE RESET   '+[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(v=>String(v).padStart(2,'0')).join(':')}
 }
 function tickShelf(t){
  if(t<marketMinute||working||awardActive||rise||showcase||$('#question').open)return
@@ -481,15 +482,20 @@ function storeSheet(){
     '<p class="listingCopy">'+safe(q.detail)+'</p>'
  }
  const action=q.equipped?'EQUIPPED':q.owned?'EQUIP FOR '+heroName:q.free?selecting?'CONFIRM FREE PICK':'USE FREE PICK':
-    (shortage?'STILL NEEDED':selecting?exchange?'CONFIRM EXCHANGE':'CONFIRM FOR '+heroName:
-    exchange?'EXCHANGE':ability?'UNLOCK AND EQUIP':'BUY FOR '+heroName)+' '+priceTag(shortage?q.cost-money:q.cost,q.gems)
+    (shortage?'PRICE':selecting?exchange?'CONFIRM EXCHANGE':'CONFIRM FOR '+heroName:
+    exchange?'EXCHANGE':ability?'UNLOCK AND EQUIP':'BUY FOR '+heroName)+' '+priceTag(q.cost,q.gems)
  const note=selecting?(exchange?q.detail:q.name+' for '+heroName+'.')+' Tap confirm to finish.':shortage?
    q.gems?'Earn diamonds in bags and achievements.':'Earn Gold in matches and bags.':ability?
    'Abilities unlock separately for each hero.':shopMode==='shelf'?marketIndex===3&&!q.owned?'Save 5 diamonds today':'Tap an item to try it on':'Outfits and gear belong to the selected hero.'
  const refresh=shopMode==='shelf'?'<time id="refreshShelf" data-day="'+catalog('shelfDay',h)[0][0]+'">'+rotationClock().label+'</time> &nbsp; / &nbsp; ':''
  const buy=button('buyItem',q.token,action,false,shortage||q.equipped,'primary')
  if(ability&&q.owned)return left+tabs+summary+strip(buy+drillButton(h,q.id))+helper(catalog('training',h)[q.id][5])
- return left+tabs+summary+buy+helper(refresh+safe(note))
+ if(refresh){
+  const [,quote,cost]=catalog('shelfDay',h)[0]
+  const reset=button('refreshShop',quote,(shopToken==='refresh-'+quote?'CONFIRM':'REFRESH')+' '+priceTag(cost,true),false,b.gems<cost)
+  return left+tabs+summary+strip(buy+reset)+helper(refresh+(shopToken==='refresh-'+quote?'Replace daily offers for all heroes?':safe(note)))
+ }
+ return left+tabs+summary+buy+helper(safe(note))
 }
 async function buyListing(token){
  const q=offerings()[marketIndex],who=marketHero

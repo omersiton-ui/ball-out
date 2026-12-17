@@ -235,8 +235,8 @@ body.fitting .power .revealCard{height:60dvh;width:min(39vw,65dvh)}
 #game>button,#stick{touch-action:none;user-select:none}
 #game>button{display:flex;justify-content:center;align-items:center;flex-direction:column;gap:.03em}
 #game>button svg{height:1.38em;width:1.38em}
-#game #emote canvas{width:7dvh;height:7dvh;pointer-events:none}
-#game #emote.waiting canvas{opacity:0}
+#game #emote canvas{position:static;flex:none;width:7dvh;height:7dvh;pointer-events:none}
+#game #emote[data-wait] canvas{display:none}
 #game #emote.openFan{opacity:0}
 #game #emote{left:var(--safe);top:3.2dvh;width:9dvh;height:9dvh;border-width:.3dvh;color:var(--aqua)}
 #game #pause{top:3.2dvh;right:var(--safe);height:9dvh;width:9dvh;font-size:3.3dvh;border-width:.34dvh}
@@ -253,6 +253,7 @@ body.fitting .power .revealCard{height:60dvh;width:min(39vw,65dvh)}
 #game #stick.active{border-color:var(--aqua)}
 #game #stick.active i{background:white}
 #game #notice{font-size:3.28dvh;pointer-events:none}
+#notice.guiding::before{content:"";display:inline-block;width:3.2dvh;height:3.2dvh;vertical-align:-.36dvh;margin-right:1.5dvh;background:currentColor;clip-path:polygon(100% 50%,0 0,23% 50%,0 100%);transform:rotate(var(--bearing))}
 #score{font-size:4.1dvh;top:3dvh;pointer-events:none}
 #game #count{font-size:8dvh;height:11.6dvh;width:14.8dvh;pointer-events:none;filter:drop-shadow(0 3px #050e2b)}
 #game #spectator,#game #transport,#game #tuneTools{position:absolute;bottom:4dvh;left:50%;transform:translateX(-50%);background:#07132df2;color:white;padding:1.5dvh 2.5dvh;display:flex;align-items:center;justify-content:center;gap:1.3dvh;white-space:nowrap;font:calc(3.25 * var(--u)) Sport}
@@ -396,7 +397,22 @@ body[data-view=end] #stage{inset:8dvh auto auto 0;width:31%;height:80dvh;z-index
 #game:not(.tuning)>button[data-wait]:before{
  content:attr(data-wait);font:1.4em/1 Sport;position:static;color:white;background:none;transform:none;padding:0
 }
-#game:not(.tuning)>#emote[data-wait]:before{font-size:.9em}
+#game:not(.tuning)>button#emote{
+ flex-direction:row;gap:.7dvh;width:20.4dvh;height:8.7dvh;padding:0 .65dvh 0 0;
+ border-radius:0;clip-path:var(--cut);border:0;background:#0c1735f5;color:var(--aqua);
+ font:3.35dvh/1 Sport;white-space:nowrap
+}
+#game #emote span{pointer-events:none}
+#game:not(.tuning)>button#emote.waiting{background:#283044f5;color:#ced5de}
+#game:not(.tuning)>#emote[data-wait]:before{width:7dvh;font-size:.98em;text-align:center}
+@media(hover:hover) and (pointer:fine){
+ #game:not(.tuning)>button#emote{width:24.8dvh;gap:1dvh}
+ #game:not(.tuning)>button#emote:after{position:static;transform:none;background:#344466;padding:.5dvh .95dvh;font:2.7dvh/1 Sport}
+}
+@media(max-aspect-ratio:8/5){
+ #game:not(.tuning)>button#emote{width:10.8dvh;height:11dvh;flex-direction:column;font-size:2.6dvh;gap:0;padding:0}
+ #game:not(.tuning)>button#emote:after{display:none}
+}
 @keyframes refill{
  0%{scale:.94;box-shadow:0 0 0 .48dvh var(--tint)}
  38%{scale:1.075;box-shadow:0 0 0 1.18dvh #fff9}
