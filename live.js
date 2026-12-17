@@ -13,7 +13,7 @@ const giveTime=ms=>new Promise(ok=>setTimeout(ok,ms))
 function loadSDK(part){
  return new Promise((resolve,reject)=>{
   const script=document.createElement('script')
-  script.src='firebase-'+part+'-compat.js?v=0921'
+  script.src='firebase-'+part+'-compat.js?v=0922'
   script.onload=resolve;script.onerror=reject
   document.head.append(script)
  })
@@ -55,7 +55,7 @@ async function initLive(){
  if(live.app||live.loading)return
  live.loading=true;live.error=''
  try{
-  const config=await fetch('court-config.json?v=0921',{cache:'no-store'}).then(r=>r.json())
+  const config=await fetch('court-config.json?v=0922',{cache:'no-store'}).then(r=>r.json())
   if(!config.databaseURL)throw Error('Online is unavailable in this build.')
   if(!globalThis.firebase)await loadSDK('app')
   await Promise.all(['auth','database'].map(part=>firebase[part]?null:loadSDK(part)))
@@ -85,9 +85,9 @@ async function initLive(){
     })
     watch('leaders',x=>{live.leaders=x?Object.values(x):[];if(tab==='leaders')liveChanged(true)})
     watch('accounts/'+user.uid,x=>{
-     if(!x||generation!==live.generation)return
+     if(!x||generation!==live.generation||(x.revision||0)<(live.account?.revision||0))return
      if(x.inventory97||x.inventory95||x.inventory94)x.inventory=x.inventory97||x.inventory95||x.inventory94
-     if(x.inventory&&!restore(x.inventory,0,true)){live.error='Update the game to sync this locker.';liveChanged();return}
+     if((live.account?.inventory&&(!x.inventory||!safeUpdate(x.inventory)))||(x.inventory&&!restore(x.inventory,0,true))){live.error='Update the game to sync this locker.';liveChanged();return}
      const first=!live.account?.inventory,rev=live.account?.revision
      live.account=x
      if(first&&view==='setup'&&live.active&&tab==='match'&&entryPage!=='match'&&!live.queue){

@@ -510,15 +510,41 @@ function overlay(){
   pen.fillStyle=g;pen.fillRect(0,0,w,h)
  }
  if([14,16,17].includes(k.kind))for(const side of k.kind===16?[1]:[1,-1]){
-  const y=k.kind===16?0:-side*(sea.end-(k.kind===17?1:5)),pos=project([0,y,.76])
+  const revive=k.kind===14,y=side*arcade.ring,pos=project([0,y,revive?2.24:.76]),cd=side>0?arcade.cd:arcade.away
   const tint=k.kind===16?gold:side>0?azure:red,progress=side>0?arcade.a:arcade.b
   const ring=Array.from({length:65},(_,i)=>{
    const v=y+3.3*Math.sin(i*Math.PI/32)
    return Math.abs(v)<sea.end?project([3.3*Math.cos(i*Math.PI/32),v,.07]):null
   })
+  if(revive&&!cd){
+   const t=reduced.matches?0:time,amount=progress/arcade.seconds
+   pen.save();pen.fillStyle=tint;let prev=null
+   ring.forEach((base,i)=>{
+    const a=i*Math.PI/32,top=base&&project([3.3*Math.cos(a),y+3.3*Math.sin(a),1.16+.64*amount+.13*Math.sin(4*a-t*3)])
+    if(top&&prev){
+     const start=ring[i-1]
+     pen.globalAlpha=.11+.05*Math.sin(a*6-t*3)+.13*amount
+     pen.beginPath();pen.moveTo(start[0],start[1]);pen.lineTo(base[0],base[1]);pen.lineTo(top[0],top[1]);pen.lineTo(prev[0],prev[1]);pen.fill()
+     pen.globalAlpha=.15;pathLine([prev,top],tint,h/48)
+     pen.globalAlpha=.35;pathLine([prev,top],tint,h/103)
+     pen.globalAlpha=.75;pathLine([prev,top],'white',h/350)
+     const wave=t*.74%1
+     pen.globalAlpha=Math.sin(wave*Math.PI)*(.32+.37*amount)
+     pathLine([[start[0]+wave*(prev[0]-start[0]),start[1]+wave*(prev[1]-start[1])],
+      [base[0]+wave*(top[0]-base[0]),base[1]+wave*(top[1]-base[1])]],tint,h/240)
+     if(i%4===0){
+      pathLine([base,top],tint,h/530)
+      const q=(.57*t+.381*i)%1
+      pen.beginPath();pen.arc(base[0]+q*(top[0]-base[0]),base[1]+q*(top[1]-base[1]),h/245*Math.sin(q*Math.PI),0,2*Math.PI);pen.fillStyle='white';pen.fill();pen.fillStyle=tint
+     }
+    }
+    prev=top
+   })
+   pen.restore()
+  }
   pathLine(ring,'#0a122abb',h/94);pathLine(ring,tint,h/225)
-  if(progress)pathLine(ring.slice(0,1+Math.floor(progress*16)),'white',h/120)
-  if(pos&&pos[1]>h*.19&&pos[1]<h*.9)ribbon(k.kind===16?'HOLD':k.kind===17?'GATE':progress?Math.ceil(4-progress)+'s':side>0&&arcade.cd?Math.ceil(arcade.cd)+'s':'REVIVE',pos[0],pos[1],h*.024,tint)
+  if(progress)pathLine(ring.slice(0,1+Math.floor(progress*64/arcade.seconds)),'white',h/120)
+  if(pos&&pos[1]>h*.19&&pos[1]<h*.9)ribbon(k.kind===16?'HOLD':k.kind===17?'GATE':cd?Math.ceil(cd)+'s':progress?Math.ceil(arcade.seconds-progress)+'s':side>0?'REVIVE':'GUARD',pos[0],pos[1],h*.024,tint)
  }
  meterSlots.length=0
  for(const player of actors)personFx(player,h)
@@ -585,7 +611,7 @@ function overlay(){
  const notice=$('#notice'),bearing=globalThis.runnerLens?.bearing
  textOf('#notice',k.mode===8?'':note)
  notice.style.color=!s.charging&&s.notice?rgb(cue.warnings):note==='RUN AWAY!'?red:note==='NEAREST ALLY'?azure:gold
- const guiding=active&&!s.notice&&a.orb&&(note==='NEAREST ALLY'||note==='RUN HOME')&&Number.isFinite(bearing)
+ const guiding=active&&!s.notice&&a.orb&&(k.kind===14||note==='NEAREST ALLY'||note==='RUN HOME')&&Number.isFinite(bearing)
  notice.classList.toggle('guiding',!!guiding)
  if(guiding)notice.style.setProperty('--bearing',bearing+'rad')
  if(!allowed)return

@@ -42,8 +42,23 @@ window.scoreCanvas={
   levelInk.save();levelInk.translate(x,y);levelInk.transform(1,0,-.12,1,0,0)
   levelInk.textAlign='center';levelInk.textBaseline='middle';levelInk.fillStyle=levelColor(ink)
   levelInk.font='bold '+size+'px Sport, sans-serif'
-  levelInk.fillText(s,0,1,limit);levelInk.restore()
+  const price=s.match(/^(.+\d)\s+(GOLD|DIAMONDS)$/)
+  if(price){
+   const image=walletBitmap(price[2]==='GOLD'?'coin':'diamond')
+   levelInk.fillText(price[1],-.65*size,1,limit-size*1.3)
+   if(image.complete&&image.naturalWidth)levelInk.drawImage(image,Math.min(limit-size*1.3,levelInk.measureText(price[1]).width)/2-size*.43,-size*.54,size*1.08,size*1.08)
+  }else levelInk.fillText(s,0,1,limit)
+  levelInk.restore()
  }
+}
+const walletImages={}
+function walletBitmap(id){
+ if(!walletImages[id]){
+  const image=new Image()
+  image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(symbol(id).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" '))
+  walletImages[id]=image
+ }
+ return walletImages[id]
 }
 function celebrateHero(h,points=0){
  if(rise||emoteStudio||awardActive||showcase||heroLesson||!['setup','end'].includes(view))return false
@@ -258,7 +273,7 @@ function showAward(info=catalog('award')[0]){
   type===7?statReceipt(h,id):type===8?trailPreview(id):symbol(badge))
  wrap.hidden=false;wrap.style.setProperty('--tier',tones[rarity])
  const wearer=power?'<div class="rewardHero">'+heroes[h]+' <span>LV '+b.level+'</span></div>':''
- wrap.innerHTML=wearer+'<div class="revealPanel'+(power?' power':'')+'"><h2>'+label+'</h2><div class="revealCard"><b>'+cap(family)+'</b>'+
+ wrap.innerHTML=wearer+'<div class="revealPanel'+(power?' power':'')+'"><h2>'+label+'</h2><div class="revealCard"><b>'+(type<3?'REWARD':cap(family))+'</b>'+
   (dress?'':focus)+'<strong>'+safe(cap(name))+'</strong><span>'+(type===7?'+0.4% PERMANENT':!power&&type>2&&type!==4&&type<10?heroes[h]:'')+'</span>'+
   '<small>'+safe(type===5?catalog('look',h)[id][6]:caption)+'</small></div><div class="strip'+(remaining||extra?' multi':'')+'"><button id="collect">'+(type<3?'TAP TO COLLECT':'CONTINUE')+'</button>'+
   (equip?'<button id="wear" class="primary">EQUIP</button>':'')+
@@ -333,8 +348,8 @@ function showOdds(){
  const all=catalog('chest')
  d.querySelector('h2').textContent='BAG ODDS'
  d.querySelector('p').innerHTML='<span>Final tier after the zipper opens</span><table><tr><th>Prize</th><th>Court</th><th>All-Star</th><th>Legend</th></tr>'+
-  ['Gold','Diamonds','Skins incl. outfits','Frame, gear or trail','Ability','Stat boost'].map((v,i)=>'<tr><td>'+v+'</td>'+all.map(a=>'<td>'+a[i+4]+'</td>').join('')+'</tr>').join('')+
-  '</table><span>One reward. Each of three pulls can raise Court to All-Star (24%) or All-Star to Legend (12%). Full categories pay Gold. No duplicates.</span>'
+  [walletArt('coin'),walletArt('diamond'),'Skins incl. outfits','Frame, gear or trail','Ability','Stat boost'].map((v,i)=>'<tr><td>'+v+'</td>'+all.map(a=>'<td>'+a[i+4]+'</td>').join('')+'</tr>').join('')+
+  '</table><span>One reward. Each of three pulls can raise Court to All-Star (24%) or All-Star to Legend (12%). Full categories pay '+walletArt('coin')+'. No duplicates.</span>'
  d.querySelector('[value=cancel]').hidden=true;d.querySelector('[value=yes]').textContent='DONE'
  d.addEventListener('close',()=>d.querySelector('[value=cancel]').hidden=false,{once:true})
  d.showModal()

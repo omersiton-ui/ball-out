@@ -24,7 +24,7 @@ function homeWallet(){
   xp.classList.toggle('near',left>0&&left<=20)
   xp.parentElement.style.setProperty('--progress',(b.xpTarget?100*b.xp/b.xpTarget:100)+'%')
   const offer=catalog('shelf',hero)[3]
-  if(offer&&!offer[6]){pick.hidden=false;pick.textContent=offer[1]+'   /   Save 5 diamonds'}
+  if(offer&&!offer[6]){pick.hidden=false;pick.textContent=offer[1]+'   /   Save 5 diamonds';moneyWords(pick)}
  }
  $('#homeBag b').textContent=bagCount>999?'999+':bagCount||''
  $('#homeBag').classList.toggle('empty',bagCount===0)
@@ -63,7 +63,10 @@ function previewCourt(){
   if(current())message.textContent='Court unavailable. Choose another court or reconnect.'
  }).finally(()=>clearTimeout(slow))
 }
+let directModes=false,returnGuest=false
 function showMenu(){
+ directModes=false
+ if(returnGuest){guestOnline=true;returnGuest=false}
  follow.finished=''
  if(live.queue)leaveQueue()
  running=paused=played=resultsOpen=false
@@ -113,7 +116,14 @@ function menuRoom(page,remember=true){
  if(page==='profile')profileTab='achievements'
  hall.friendsFromHome=friends
  roomTrail.length=0;allModes=false
- entryPage=friends?'match':page
+ directModes=page==='modes'
+ if(directModes){
+  returnGuest=guestOnline&&!accountAllowed()
+  if(returnGuest)guestOnline=false
+  if(live.active)switchAccount(false)
+  allModes=true
+ }
+ entryPage=friends||directModes?'match':page
  if(remember)history.pushState({ballOut:'room',page},'','#court')
  if(page==='kit'){chosenSkill=-1;subtab='attributes';lookMode='skin'}
  if(page==='missions')goalsMode='goals'
@@ -140,7 +150,7 @@ function roomBack(){
  if(live.active&&!liveLevel()&&tab==='match')return backToMenu()
  if(tab==='team')return draft.back()
  if(tab==='fit')return cancelFit()
- if(allModes){allModes=false;return openSheet()}
+ if(allModes){allModes=false;return directModes?backToMenu():openSheet()}
  if(roomTrail.length)return openSheet(roomTrail.pop())
  if(tab!==entryPage)return openSheet(entryPage)
  backToMenu()

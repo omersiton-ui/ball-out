@@ -112,8 +112,9 @@ function hideGallery(){
  $('#setup').inert=false;document.body.classList.remove('runway')
 }
 function openGallery(draft=false){
+ if(live.active&&!live.account?.inventory)return tip('Wait for your online locker to sync.')
  const h=draft?fit.id:hero,looks=catalog('look',h).filter(r=>r[0]==='skin'),data=playerBook(h)
- const on=Math.max(0,draft?fit.skin:data.skin)
+ const selected=draft?fit.skin:data.skin,on=looks.some(r=>r[1]===selected&&r[3])?selected:0
  showcase={draft,h,looks,on,index:on,gear:data.gear,back:false,showAll:false,shift:0,entered:0}
  $('#setup').inert=true;document.body.classList.add('runway')
  gallery.hidden=false;refreshGallery()
@@ -122,11 +123,13 @@ function openGallery(draft=false){
 function refreshGallery(){
  const s=showcase,owned=s.looks.filter(r=>r[3])
  s.options=s.showAll?s.looks:owned
- if(!s.showAll&&!s.looks[s.index][3])s.index=s.on
+ if(!s.options.some(r=>r[1]===s.index))s.index=owned.some(r=>r[1]===s.on)?s.on:0
  const i=s.options.findIndex(r=>r[1]===s.index),n=s.options.length
  s.slots=[s.options[(i+n-1)%n],s.options[i],s.options[(i+1)%n]]
  const [,id,name,has,,price,desc,tone,,original]=s.slots[1],confirm=s.confirm===id
  const reason=s.slots[1][10]
+ const other=!has&&(live.active||liveLevel())&&catalog('look',s.h,0,!live.active).some(r=>r[0]==='skin'&&r[1]===id&&r[3])
+ const balance=other?(live.active?'Owned in Practice only':'Owned online only'):confirm?'For '+heroes[s.h]+' only':original>price?'Daily pick · Save '+(original-price):'Your balance'
  const [perk,ball]=desc.split(/\s+\/\s+/),gems=playerBook(s.h).gems
  gallery.style.setProperty('--dye',rgb(tone))
  if(s.grid){
@@ -135,7 +138,7 @@ function refreshGallery(){
   return
  }
  const neighbour=(row,way)=>'<button data-ui="'+way+'" class="sideModel" style="--edge:'+rgb(row[7])+'"><span>'+cap(row[2])+'</span></button>'
- gallery.innerHTML='<div class="runwayBar"><button data-ui="close">BACK</button><strong>'+heroes[s.h]+'  /  SKINS</strong>'+
+ gallery.innerHTML='<div class="runwayBar"><button data-ui="close">BACK</button><strong>'+heroes[s.h]+' / '+(live.active?'ONLINE':'PRACTICE')+'</strong>'+
    '<div><button data-ui="owned" aria-pressed="'+!s.showAll+'">OWNED '+owned.length+'</button><button data-ui="all" aria-pressed="'+s.showAll+'">ALL '+s.looks.length+'</button><button data-ui="grid">COMPARE</button></div>'+
    '<button data-ui="turn">'+(s.back?'FRONT':'BACK')+' VIEW</button></div><div class="hangar">'+
    '<div class="rail">'+neighbour(s.slots[0],'prev')+'<h2 aria-live="polite">'+cap(name)+'</h2>'+neighbour(s.slots[2],'next')+'</div>'+
@@ -146,7 +149,7 @@ function refreshGallery(){
    price?'<button class="wearNow" data-ui="buy">'+(confirm?'CONFIRM':'BUY')+' '+priceTag(price,true)+'</button>':
    '<p class="lockedLook"><b>LOCKED</b>'+reason+'</p>')+
    '<div>'+(has||!price?'<strong>'+heroes[s.h]+'</strong><span>'+(has?'In your collection':'Exclusive reward')+'</span>':
-   priceTag(gems,true)+'<span>'+(confirm?'For '+heroes[s.h]+' only':original>price?'Daily pick · Save '+(original-price):'Your diamonds')+'</span>')+'</div></div>'+
+   priceTag(gems,true)+'<span>'+balance+'</span>')+'</div></div>'+
    '<output role="status"></output>'
 }
 function turnGallery(d){
@@ -175,7 +178,7 @@ gallery.onclick=async e=>{
    $('#gallery output').textContent='New daily picks. Check the updated price.';return
   }
   const missing=row[5]-playerBook(s.h).gems
-  if(missing>0){$('#gallery output').textContent='Need '+missing+' more diamonds.';return}
+  if(missing>0){$('#gallery output').textContent='Need '+missing+' more diamonds.';moneyWords($('#gallery output'));return}
   if(s.confirm!==s.index){s.confirm=s.index;refreshGallery();return}
   s.confirm=-1;el.disabled=true;el.textContent='SAVING'
   const ok=await changeBook('skin',row[8],()=>{},s.h)

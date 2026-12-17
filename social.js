@@ -8,9 +8,12 @@ const hall={
 }
 const lobbyURL='wss://178.104.245.139/lobby'
 const panel=document.getElementById('friendsPanel')
-const onlineHome=()=>accountAllowed()&&hall.menuOnline&&!hall.practice
+const onlineHome=()=>accountAllowed()&&(hall.menuOnline||!!live.user)&&!hall.practice
 const liveLevel=()=>live.user&&live.account?.inventory
 const countInvites=()=>hall.invites.length+hall.requests.length+(hall.legacy?1:0)
+$('#homeIdentity').onclick=()=>{
+ if(live.user&&!live.queue&&!working&&!zipBusy){hall.practice=!hall.practice;refreshMenu()}
+}
 function refreshMenu(){
  if(view!=='menu')return
  const net=onlineHome()
@@ -19,7 +22,8 @@ function refreshMenu(){
  $('#homeProfile small').textContent=net?(live.account?.name||'Sign in'):playerName()
  $('#homeLeague').setAttribute('aria-label',net?'Ranked leaderboard':'Practice leaderboard')
  $('#homeFriends span').textContent='FRIENDS'+(countInvites()?'  '+countInvites():hall.room?'  /  LOBBY':'')
- $('#homeIdentity').textContent=net?'ONLINE'+(live.account?.season?'  /  SEASON '+live.account.season:''):hall.menuOnline?'PRACTICE':'ON THIS DEVICE'
+ $('#homeIdentity').disabled=!live.user
+ $('#homeIdentity').textContent=live.user?(net?(liveLevel()?'ONLINE':'SYNCING'):'PRACTICE')+'   /   SWITCH':net?'ONLINE'+(live.account?.season?'  /  SEASON '+live.account.season:''):hall.menuOnline?'PRACTICE':'ON THIS DEVICE'
  homeWallet();homeFriends(net||!!live.user&&hall.menuOnline)
 }
 // Check public status only while the menu is visible. A manual Practice selection wins for this visit.
@@ -29,7 +33,7 @@ async function checkCourt(force=false){
  if(view!=='menu'||checkingPulse||!force&&Date.now()-pulseAt<16000)return
  checkingPulse=true;pulseAt=Date.now()
  try{
-  const conf=await fetch('court-config.json?v=0921',{cache:'no-store'}).then(r=>r.json())
+  const conf=await fetch('court-config.json?v=0922',{cache:'no-store'}).then(r=>r.json())
   if(!conf.databaseURL)throw Error()
   const read=k=>fetch(conf.databaseURL.replace(/\/$/,'')+'/referee/'+k+'.json',{cache:'no-store'}).then(r=>r.json())
   const [version,last]=await Promise.all([read('version'),read('stamp')])
@@ -381,7 +385,7 @@ const clubSheet=(()=>{
   const goals=[['games','MATCHES'],['wins','WINS'],['catches','CATCHES']].map(([k,label])=>
     '<div>'+label+' &nbsp; '+mine[k]+'/'+mine.targets[k]+'<progress value="'+mine[k]+'" max="'+mine.targets[k]+'"></progress></div>').join('')
   render('<div class="clubRow">'+crest(mine)+'<span>LV '+mine.level+' &nbsp; '+mine.xp%100+'/100 XP</span>'+button('roster','ROSTER '+mine.size+'/30')+'</div>'+
-   tabs()+'<div class="clubWeek"><section><h3>WEEKLY CHEST &nbsp; / &nbsp; '+mine.gold+' GOLD &nbsp; / &nbsp; '+remaining(state.weekEnd)+'</h3>'+
+   tabs()+'<div class="clubWeek"><section><h3>WEEKLY CHEST &nbsp; / &nbsp; '+mine.gold+' '+walletArt('coin')+' &nbsp; / &nbsp; '+remaining(state.weekEnd)+'</h3>'+
    '<div class="clubGoals">'+goals+'</div>'+
    (mine.ready?button('claim','OPEN CHEST','primary'):'<p>'+(mine.claimed?'Chest opened this week.':'Play a public match and finish all three goals together.')+'</p>')+
    '</section><section><h3>HOME COURT &nbsp; / &nbsp; '+(mine.cups||0)+' CLUB TROPHIES</h3>'+
@@ -645,8 +649,8 @@ function teach(i=0){
  $('#lessonName').textContent=name
  $('#lessonA').textContent=a;$('#lessonB').textContent=b;$('#lessonKeys').textContent=keys
  const video=$('#lessonVideo')
- video.poster='lessons/'+file+'.webp?v=0921'
- video.src='lessons/'+file+'.mp4?v=0921'
+ video.poster='lessons/'+file+'.webp?v=0922'
+ video.src='lessons/'+file+'.mp4?v=0922'
  video.setAttribute('aria-label','Play or pause '+name)
  if(!reduced.matches)video.play().catch(()=>{})
  $('#lessonProgress').max=tutorialSteps.length

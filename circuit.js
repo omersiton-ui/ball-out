@@ -30,6 +30,29 @@ function symbol(name){
  const art=iconPaths[name.toLowerCase()]||iconPaths.bag
  return '<svg aria-hidden="true" viewBox="0 0 48 48" '+(['coin','trophy','diamond','emote','prefs','bag'].includes(name.toLowerCase())?'':'fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"')+'>'+art+'</svg>'
 }
+// Only transform economy copy. Preserve rank names, handles, color names and accessibility labels.
+function walletArt(key){
+ return '<span class="walletArt" role="img" aria-label="'+(key==='coin'?'Coins':'Diamonds')+'">'+symbol(key)+'</span>'
+}
+function moneyWords(root){
+ const scan=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),list=[]
+ for(let n=scan.nextNode();n;n=scan.nextNode()){
+  if(/\b(gold|diamonds?|coins?)\b/i.test(n.data)&&!n.parentElement.closest('svg,.walletArt,script,style,textarea,input'))list.push(n)
+ }
+ for(const n of list){
+  const s=n.data
+  if(!/(?:\d[%]?\s+|earn |more |pay |crest, |for |and |^gold trains|^diamonds, |, diamonds|gold, diamonds)/i.test(s))continue
+  const frag=document.createDocumentFragment()
+  let i=0
+  for(const m of s.matchAll(/\b(gold|diamonds?|coins?)\b(?!\s+(?:star|trim|zipper|[IV]+\b))/gi)){
+   if(/^gold|^diamond/i.test(s)&&!/^gold trains/i.test(s)&&m.index===0)continue
+   const icon=document.createElement('span'),gem=/^d/i.test(m[0])
+   icon.className='walletArt';icon.role='img';icon.setAttribute('aria-label',m[0]);icon.innerHTML=symbol(gem?'diamond':'coin')
+   frag.append(s.slice(i,m.index),icon);i=m.index+m[0].length
+  }
+  if(i){frag.append(s.slice(i));n.replaceWith(frag)}
+ }
+}
 const colors=['#44f1ff','#ffdb47','#ff6dbe','#ff8b43','#cf94ff','#9af3ff','#42ffbd']
 const catalog=(id,h=hero,n=0,remote=live.active)=>{
  const data=describe(id,h,n,remote)
@@ -83,24 +106,29 @@ function localInit(){
  applyUltRules(ultLab.unlocked&&localStorage.ultTesting==='yes')
  restoreBuilds(localStorage.ballOutBuilds||'')
  cachedOffline=localStorage.ballOut9||''
- if(!restore(cachedOffline,-new Date().getTimezoneOffset(),false)){
-  localStorage.ballOut9Backup=cachedOffline
-  restore('',-new Date().getTimezoneOffset(),false)
-  dirtySave=true
+ if((!cachedOffline&&localStorage.ballOut9Previous)||!restore(cachedOffline,-new Date().getTimezoneOffset(),false)){
+  const prior=localStorage.ballOut9Previous||localStorage.ballOut9Backup
+  try{
+   if(prior&&restore(prior,-new Date().getTimezoneOffset(),false)){
+    localStorage.ballOut9Unreadable=cachedOffline
+    localStorage.ballOut9=cachedOffline=prior
+    tip('Practice restored from the last backup.')
+   }else{saving=false;tip('Practice save unavailable. Original data protected.')}
+  }catch{saving=false;tip('Storage unavailable. Original data protected.')}
  }
 }
 function saveLocal(){
  if(!saving)return
- try{const body=saveBook();if(body!==cachedOffline){localStorage.ballOut9=body;cachedOffline=body}}
+ try{const body=saveBook();if(body!==cachedOffline){if(cachedOffline)localStorage.ballOut9Previous=cachedOffline;localStorage.ballOut9=body;cachedOffline=body}}
  catch{saving=false;tip('Storage full. Progress will last for this session.')}
 }
 function tip(message){
- clearTimeout(hintHandle);$('#tip').textContent=message
+ clearTimeout(hintHandle);$('#tip').textContent=message;moneyWords($('#tip'))
  hintHandle=setTimeout(()=>$('#tip').textContent='',3400)
 }
 function ask(title,text,yes='CONFIRM'){
  const dialog=$('#question')
- dialog.querySelector('h2').textContent=title;dialog.querySelector('p').textContent=text
+ dialog.querySelector('h2').textContent=title;dialog.querySelector('p').textContent=text;moneyWords(dialog)
  dialog.querySelector('[value=yes]').textContent=yes;dialog.returnValue=''
  dialog.showModal()
  return new Promise(y=>dialog.addEventListener('close',()=>y(dialog.returnValue==='yes'),{once:true}))
@@ -298,14 +326,21 @@ function chooseMode(id){
  if(needsTeam(id)&&+localStorage.size===1)localStorage.size=2
  allModes=false
 }
+const practiceGroups=[
+ ['CORE',[0,13,6,5,7]],['OBJECTIVES',[14,16,17,15,2]],
+ ['WILD CARDS',[19,18,1,3,4]],['ARENAS',[11,12,10,9,8]]
+]
+function libraryGrid(id){
+ return '<div class="modeList">'+practiceGroups.map(([name,group])=>
+  '<section aria-label="'+name+'"><h3>'+name+'</h3>'+group.map(i=>
+   button('event',i,cap(modes[i][1]),id===i)).join('')+'</section>').join('')+'</div>'
+}
 const botLevels=['EASY','NORMAL','HARD','SUPER HARD']
 const offlineDifficulty=()=>[0,1,2,3].includes(+localStorage.botDifficulty)?+localStorage.botDifficulty:1
 function modePicker(id,local){
  const visible=local||offersEvents(),p=picks(),team=clamp(+localStorage.size||3,1,5)
  const featured=(key,tag)=>button('event',key,
    '<small>'+tag+(needsTeam(key)?' / 2v2+':'')+'</small><strong>'+cap(modes[key][1])+'</strong>',id===key)
- if(allModes&&local)return '<div class="modeList">'+modes.map(([i,name])=>
-  button('event',i,'<b>'+String(i+1).padStart(2,'0')+'</b>'+cap(name)+(needsTeam(i)?'   /   2v2+':''),i===id)).join('')+'</div>'
  const teamRow=id===7?'<strong class="moving">MOVING TARGETS</strong>':'<div class="teams" role="group" aria-label="Team size">'+
   [1,2,3,4,5].map(n=>button('team',n,(id===5||id===18)?n*2+' solo':n+'v'+n,n===team,n===1&&needsTeam(id))).join('')+'</div>'
  const cards='<div class="featured" role="group" aria-label="Game mode">'+button('event',0,'CLASSIC',id===0)+
@@ -388,7 +423,9 @@ function matchSheet(b){
  const outfit=b.boss>=0&&courses[b.boss][5]===hero?'BOSS':cap(look?.[2]||'Classic')
  const fitButton='<button data-do="quickFit" id="matchHero"><strong>'+heroes[hero]+'</strong><span>'+symbol(skills[b.move])+'<b>'+skills[b.move]+'</b><small>'+outfit+'</small><i>EDIT</i></span></button>'
  const go=practice?startButton():'<button id="find" data-do="find" class="primary" disabled>'+(privateRoom?'JOIN ROOM':ranked?'PLAY RANKED':'FIND MATCH')+'</button>'
- return '<div class="quickTabs"><h2>QUICK PLAY</h2>'+active+'</div><div class="quickBody">'+
+ const header='<div class="quickTabs"><h2>QUICK PLAY</h2>'+active+'</div>'
+ if(practice&&allModes)return header+libraryGrid(id)
+ return header+'<div class="quickBody">'+
   '<section class="quickLeft'+(ranked?' rankedLeft':'')+'" aria-label="'+(ranked?'Rank and style':'Mode and size')+'">'+
   (ranked?rankedCard():modePicker(id,practice))+room+styles+
   (practice?'':'<p id="connection" role="status"></p>')+'</section>'+
@@ -642,7 +679,7 @@ function passSheet(){
  const lane=plus=>'<strong>'+(plus?'PREMIUM':'FREE')+'</strong>'+rewards.map(([n,free,bonus])=>{
   const earned=n<=level&&(!plus||paid),label=plus?bonus:free
   const icon=earned?'&#10003;':label.includes('Gold')?symbol('coin'):label.includes('diamond')?symbol('diamond'):label.includes('bag')?symbol('bag'):'&#9733;'
-  return '<span class="'+(earned?'earned':'')+'"><i>'+icon+'</i>'+safe(label)+'</span>'
+  return '<span class="'+(earned?'earned':'')+'"><i>'+icon+'</i>'+safe(earned?label:label.replace(/ (Gold|diamonds?)$/,''))+'</span>'
  }).join('')
  return '<section class="seasonDesk" style="--tone:'+rgb(tint)+'">'+
   strip(list.map(([i,title])=>button('season',i,title,i===s)).join(''))+
@@ -698,7 +735,7 @@ function openSheet(page=tab){
  if(page!=='settings'){ultLab.open=false;ultLab.taps=0}
  $('#setup').classList.toggle('ultPage',ultLab.open)
  if(page==='match'&&!live.queue) courtForMode(live.active?live.kind==='casual'?casualEvent:0:kind)
- if(old!==page){previewLevel=0;roomEpoch++;allModes=false;trialFrame=-1;$('#tip').textContent='';if(page==='store')resetMarket()}
+ if(old!==page){previewLevel=0;roomEpoch++;allModes=page==='match'&&directModes&&!live.active;trialFrame=-1;$('#tip').textContent='';if(page==='store')resetMarket()}
  tab=page
  updateWallet()
  const b=bookData,empty=live.active&&!live.account?.inventory,sheet=$('#sheet')
@@ -737,6 +774,7 @@ function openSheet(page=tab){
  const panels={fit:fitSheet,match:matchSheet,kit:gearSheet,tour:tourSheet,settings:settingsSheet,missions:goalsSheet,profile:profileSheet,
    store:storeSheet,leaders:rankSheet,bag:bagSheet,guide:guideSheet,characters:characterSheet}
  sheet.innerHTML=panels[page](b)
+ if(!['profile','match'].includes(page))moneyWords(sheet)
  sheet.dataset.page=page
  if(page==='missions'||old==='missions')music()
  if(old!==tab){sheet.scrollTop=0;if(page!=='profile'&&page!=='store')sheet.animate?.([{opacity:.32,transform:'translateX(10px)'},{opacity:1,transform:'none'}],{duration:reduced.matches?0:150})}
@@ -819,7 +857,7 @@ function guideSheet(){
 function bindGuide(){
  const set=()=>{
   const video=$('.guidePage video'),[file,title,note]=Object.values(drills).flat()[$('#drill').selectedIndex]
-  video.src='lessons/'+file+'.mp4?v=0921';video.setAttribute('aria-label',title)
+  video.src='lessons/'+file+'.mp4?v=0922';video.setAttribute('aria-label',title)
   $('.guidePage p').textContent=note
   if(!reduced.matches)video.play().catch(()=>{})
  }
@@ -828,6 +866,7 @@ function bindGuide(){
 function roomEvents(){
  $('#prefs').innerHTML=symbol('prefs');$('#prefs').onclick=()=>navigate('settings')
  function quickMode(online){
+  directModes=false;returnGuest=false
   if(!accountAllowed()){
    if(!ageBand||live.queue||working||zipBusy||awardActive||tab!=='match')return
    guestOnline=online;live.error='';allModes=false;return openSheet('match')
@@ -935,11 +974,11 @@ function roomEvents(){
    case 'goto':return navigate(key)
    case 'character':return choose(id-hero)
    case 'confirmHero':return roomBack()
-   case 'event':chooseMode(id);break
+   case 'event':directModes=false;chooseMode(id);break
    case 'bots':localStorage.botDifficulty=(offlineDifficulty()+1)%4;break
    case 'rankTeam':localStorage.rankedTeam=id;break
    case 'team':localStorage.size=id;break
-   case 'library':allModes=!!id;break
+   case 'library':directModes=false;allModes=!!id;break
    case 'play':return begin(id===1)
    case 'guestHero':hero=id;return choose(0)
    case 'guest':return findGuest()
