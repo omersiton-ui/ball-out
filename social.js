@@ -29,7 +29,7 @@ async function checkCourt(force=false){
  if(view!=='menu'||checkingPulse||!force&&Date.now()-pulseAt<16000)return
  checkingPulse=true;pulseAt=Date.now()
  try{
-  const conf=await fetch('court-config.json?v=0918',{cache:'no-store'}).then(r=>r.json())
+  const conf=await fetch('court-config.json?v=0919',{cache:'no-store'}).then(r=>r.json())
   if(!conf.databaseURL)throw Error()
   const read=k=>fetch(conf.databaseURL.replace(/\/$/,'')+'/referee/'+k+'.json',{cache:'no-store'}).then(r=>r.json())
   const [version,last]=await Promise.all([read('version'),read('stamp')])
@@ -387,16 +387,32 @@ function showCard(title,body){
 function friendProfile(data){
  if(!panel.open||!data.name||data.name!==follow.profile||live.queue)return
  const games=+data.played||0,cups=+data.trophies||0
- const achievements=catalog('achievements').filter((a,i)=>data.achievements&1<<i)
- showCard(data.name,'<div class="publicRank"><i class="headshot" style="border:3px solid '+(frameTints[data.frame]||frameTints[0])+'" data-portrait="'+(data.avatar??data.hero)+'"></i><strong>'+heroes[data.hero]+'</strong>'+
-  rankFor(cups).art+'<b>'+safe(catalog('climb',0,cups,false)[0][0])+' &nbsp; '+cups+' trophies</b></div>'+
-  '<p>'+data.wins+' wins in '+games+' matches   /   '+data.hits+' hits   /   '+data.outs+' outs</p>'+
-  '<p>'+Math.round(100*data.wins/Math.max(1,games))+'% wins   /   '+(data.hits/Math.max(1,games)).toFixed(1)+' hits per game   /   Peak '+(data.peak||cups)+'   /   Streak '+(data.streak||0)+'</p>'+
-  '<details><summary>HERO WINS</summary><p>'+heroes.map((name,i)=>safe(name)+' '+(data.heroWins?.[i]||0)).join('   /   ')+'</p></details>'+
-  '<h3>ACHIEVEMENTS   '+achievements.length+' / '+catalog('achievements').length+'</h3><p>'+(achievements.length?achievements.map(a=>safe(a[1])).join('   /   '):'No achievements yet')+'</p>'+
+ const achievements=catalog('achievements'),count=achievements.filter((a,i)=>data.achievements&1<<i).length
+ const hero=+data.hero||0,wins=+data.wins||0
+ showCard(data.name,'<section class="friendRecord"><div class="publicRank"><i class="headshot" style="border:3px solid '+(frameTints[data.frame]||frameTints[0])+'" data-portrait="'+Number(data.avatar??hero)+'"></i><strong>'+heroes[hero]+'<small>'+(data.online?'ONLINE':'OFFLINE')+'</small></strong>'+
+  rankFor(cups).art+'<b>'+safe(catalog('climb',0,cups,false)[0][0])+'<small>'+cups+' trophies</small></b></div>'+
+  '<nav>'+['STATS','HEROES','MEDALS &nbsp; '+count+' / '+achievements.length].map((label,i)=>'<button data-friendpage="'+i+'">'+label+'</button>').join('')+'</nav><div id="friendPage"></div></section>'+
   '<footer class="friendActions"><button id="removeFriend">REMOVE FRIEND</button>'+
   (data.online?'<button id="profileAction">'+(data.playing?'WATCH MATCH':'INVITE TO LOBBY')+'</button>':'<small>OFFLINE</small>')+'</footer>')
- mountPortraits(playerDialog)
+ function display(n){
+  const details=$('#friendPage'),list=data.heroWins||[],best=Math.max(1,...list)
+  playerDialog.querySelectorAll('[data-friendpage]').forEach((btn,i)=>{
+   btn.setAttribute('aria-pressed',i===n);btn.onclick=()=>display(i)
+  })
+  if(n===0)details.innerHTML=recordBoard(wins,games,[['WINS',wins],['BEST',data.peak??cups],['STREAK',data.streak],['HITS',data.hits],['RANKED',data.ranked],['OUTS',data.outs]])+
+   '<small>Season '+Number(data.season||1)+' &nbsp; / &nbsp; '+(Number(data.hits||0)/Math.max(1,games)).toFixed(1)+' hits and '+(Number(data.outs||0)/Math.max(1,games)).toFixed(1)+' outs per match</small>'
+  else if(n===1){
+   details.innerHTML='<div class="heroWins">'+heroes.map((name,i)=>'<div style="--tint:'+medalColors[i]+'"><i data-portrait="'+i+'" class="headshot"></i>'+name+'<div><b style="width:'+100*(list[i]||0)/best+'%"></b></div>'+Number(list[i]||0)+'</div>').join('')+'</div><small>Wins by hero</small>'
+   mountPortraits(details)
+  }else{
+   details.innerHTML='<div class="friendMedals">'+achievements.map((a,i)=>{
+    const earned=data.achievements&1<<i
+    return '<button aria-label="'+safe(a[1])+'" style="color:'+(earned?medalColors[i%8]:'#60749d')+'">'+medalMark(earned,i)+'</button>'
+   }).join('')+'</div><small role="status">Tap a medal to see its name</small>'
+   details.querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>details.querySelector('small').textContent=achievements[i][1]+(data.achievements&1<<i?'  /  EARNED':'  /  LOCKED'))
+  }
+ }
+ display(0);mountPortraits(playerDialog)
  $('#removeFriend').onclick=()=>{
   $('.friendActions').innerHTML='<button id="keepFriend">KEEP FRIEND</button><button id="confirmRemoval">REMOVE '+safe(data.name)+'</button>'
   $('#keepFriend').onclick=()=>friendProfile(data)
@@ -519,8 +535,8 @@ function teach(i=0){
  $('#lessonName').textContent=name
  $('#lessonA').textContent=a;$('#lessonB').textContent=b;$('#lessonKeys').textContent=keys
  const video=$('#lessonVideo')
- video.poster='lessons/'+file+'.webp?v=0918'
- video.src='lessons/'+file+'.mp4?v=0918'
+ video.poster='lessons/'+file+'.webp?v=0919'
+ video.src='lessons/'+file+'.mp4?v=0919'
  video.setAttribute('aria-label','Play or pause '+name)
  if(!reduced.matches)video.play().catch(()=>{})
  $('#lessonProgress').max=tutorialSteps.length

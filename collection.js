@@ -307,27 +307,41 @@ function identityActor(w,h){
  athlete({...gearPreview,h:hero,x:0,y:0,z:.05-k,side:1,f,g:Math.min(f+1,97),w:t-f,stride:0,yaw:.12,intro:true},true)
 }
 const medalColors=['#71e8ff','#ff96ce','#ffcb4b','#77e9b9','#ff9062','#adacff','#ffe7ac','#ff75bd']
-function medalMark(won){
+function medalMark(won,id=0){
  return '<svg viewBox="0 0 62 72" aria-hidden="true"><path fill="currentColor" d="M13 39h36l4 28-16-7-6 10-6-10-17 7Z"/>'+
   '<circle cx="31" cy="28" r="23" fill="#101935" stroke="currentColor" stroke-width="4"/>'+
-  '<path fill="'+(won?'#ffda37':'currentColor')+'" d="m31 12 5 10 11 2-8 8 2 11-10-6-10 6 2-11-8-8 11-2Z"/>'+
+  '<g transform="translate(17 14) scale(1.16)" fill="currentColor" style="color:'+(won?'#ffdb39':'inherit')+'">'+careerIcons[id%6]+'</g>'+
   (won?'<path fill="#fff" d="m54 0 2 5 6 2-6 2-2 5-2-5-5-2 5-2Z"/>':'')+'</svg>'
 }
 function trophyCase(b){
  const medals=catalog('achievements'),total=medals.filter(r=>r[2]>=r[3]).length
  return '<div class="caseTitle">TROPHY CASE <strong>'+total+' / '+medals.length+' EARNED</strong></div><div class="medals">'+medals.map(([id,name,n,max])=>{
   const earned=n>=max
-  return button('medal',id,'<span style="--ribbon:'+medalColors[id%8]+'">'+medalMark(earned)+'<b>'+safe(name)+'</b>'+
+  return button('medal',id,'<span style="--ribbon:'+medalColors[id%8]+'">'+medalMark(earned,id)+'<b>'+safe(name)+'</b>'+
     '<small>'+(earned?b.title===name?'Current title':'Earned':n+' / '+max)+'</small>'+tinyBar(n,max)+'</span>',earned)
  }).join('')+'</div><p id="medalNote" role="status">Tap a medal to see its goal or wear its title.</p>'
 }
+const careerIcons=[
+ '<path d="m12 1 3.3 7 7.7 1-5.5 5.2 1.4 7.7-6.9-3.7L5.1 22l1.4-7.8L1 9l7.7-1Z"/>',
+ '<path d="M6 2h12v5c0 5-2 7-5 8v4h5v3H6v-3h5v-4c-3-1-5-3-5-8Z"/><path d="M6 5H2q0 8 7 8m9-8h4q0 8-7 8" fill="none" stroke="currentColor" stroke-width="2"/>',
+ '<path d="M3 13 12 1l9 12h-5v9H8v-9Z"/>',
+ '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="12" cy="12" r="4"/>',
+ '<path d="M2 11a10 10 0 0020 0" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="12" cy="8" r="6"/>',
+ '<path d="m4 4 16 16m0-16L4 20" stroke="currentColor" stroke-width="4"/>'
+]
+function recordBoard(wins,games,rows){
+ const rate=games?Math.max(0,Math.min(100,Math.round(wins/games*100))):0
+ return '<div class="recordBoard"><div><b style="--win:'+rate+'%"><strong>'+(games?rate+'%':'?')+'</strong>WIN RATE</b>'+Number(games)+' GAMES</div>'+
+ rows.map(([key,n],i)=>'<div><svg viewBox="0 0 24 24" aria-hidden="true">'+careerIcons[i]+'</svg><strong>'+Number(n||0)+'</strong>'+key+'</div>').join('')+'</div>'
+}
 function standingSheet(b){
- const rank=rankFor(b.cups),[label,min,next,promotion]=catalog('climb',0,b.cups,false)[0]
- const p=live.active?live.account:null
- return '<div class="rankStats" style="--rank:'+rank.tint+'">'+rank.art+'<div><b>'+label+'</b>'+(p?'Season '+p.season:'Practice standings')+'</div></div>'+
-  '<div class="promotion">'+tinyBar(b.cups-min,next-min)+(next-b.cups)+' trophies to '+promotion+'</div>'+
-  '<div class="careerGrid">'+[['TROPHIES',b.cups],['SEASON BEST',b.best],['MATCHES',p?.matches??b.games],['WINS',p?.wins??b.wins],['CATCHES',b.catches],['HITS',b.hits],['FALLS',b.falls],['STREAK',b.streak]].map(([key,value])=>'<div><strong>'+value+'</strong>'+key+'</div>').join('')+'</div>'+
-  helper(p?.reward?safe(p.reward):'Win to climb. Every 1,000 trophies above 5,000 adds a Legend rank.')
+ const p=live.active?live.account:null,cups=p?.trophies??b.cups
+ const rank=rankFor(cups),[label,min,next,promotion]=catalog('climb',0,cups,false)[0]
+ const wins=p?.wins??b.wins,games=p?.matches??b.games
+ return '<div class="rankStats" style="--rank:'+rank.tint+'">'+rank.art+'<div><b>'+safe(label)+'</b>'+(p?'Season '+p.season:'Practice standings')+' &nbsp; / &nbsp; '+cups+' trophies</div></div>'+
+  '<div class="promotion">'+tinyBar(cups-min,next-min)+(next-cups)+' trophies to '+safe(promotion)+'</div>'+
+  recordBoard(wins,games,[['WINS',wins],['BEST',p?.peak??b.best],['STREAK',b.streak],['HITS',b.hits],['CATCHES',b.catches],['FALLS',b.falls]])+
+  helper(games?(b.hits/games).toFixed(1)+' hits per match &nbsp; / &nbsp; '+(b.catches/games).toFixed(1)+' catches per match':'Play your first match to start your record.')
 }
 function frameSheet(b,id){
  const frames=catalog('look').filter(r=>r[0]==='frame')
@@ -405,7 +419,7 @@ function profileSheet(b){
  const left='<canvas id="identityTrim" aria-hidden="true" width="456" height="470"></canvas><div class="identity" style="--frame:'+frameTints[id]+';--banner:'+(p?'#101835':frameTints[banner])+'"><strong>'+heroes[hero]+' &nbsp; / &nbsp; LV '+b.level+'</strong>'+
   '<div class="namePlate">'+button('editName',0,'<b>'+safe(p?.name||playerName())+'</b><span>EDIT</span>')+'</div>'+
   '<b>'+safe(b.title)+'</b><strong>'+(p?.wins??b.wins)+' WINS &nbsp; / &nbsp; BEST STREAK '+b.record+'</strong>'+
-  '<div class="identityButtons">'+button('lastMatch',0,'HISTORY')+button('personalize',0,'PERSONALIZE')+(p?button('logout',0,'SIGN OUT'):button('banner',0,'BANNER'))+'</div><div class="myFace">'+personalCrest(b)+'</div>'+'</div>'
+  '<div class="identityButtons">'+button('lastMatch',0,'HISTORY')+button('personalize',0,'PERSONALIZE')+(!p?button('banner',0,'BANNER'):'')+(live.user?button('logout',0,'SWITCH ACCOUNT'):accountAllowed()?button('entry',0,'SIGN IN'):'')+'</div><div class="myFace">'+personalCrest(b)+'</div>'+'</div>'
  const row='<div class="playerTabs">'+tabs.map(([key,label])=>button('profileTab',key,label,key===profileTab)).join('')+'</div>'
  const body=profileTab==='overview'?standingSheet(b):profileTab==='achievements'?trophyCase(b):profileTab==='frame'?frameSheet(b,id):
   profileTab==='title'?clothesList('title',catalog('look')):

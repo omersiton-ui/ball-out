@@ -13,13 +13,13 @@ const giveTime=ms=>new Promise(ok=>setTimeout(ok,ms))
 function loadSDK(part){
  return new Promise((resolve,reject)=>{
   const script=document.createElement('script')
-  script.src='firebase-'+part+'-compat.js?v=0918'
+  script.src='firebase-'+part+'-compat.js?v=0919'
   script.onload=resolve;script.onerror=reject
   document.head.append(script)
  })
 }
 function watch(path,callback,subscriptions=live.watching,fail=()=>{}){
- const ref=live.db.ref(path),fn=ref.on('value',s=>callback(s.val()),fail)
+ const generation=live.generation,ref=live.db.ref(path),fn=ref.on('value',s=>{if(generation===live.generation)callback(s.val())},e=>{if(generation===live.generation)fail(e)})
  subscriptions.push(()=>ref.off('value',fn))
 }
 function detach(list){for(const off of list.splice(0))off()}
@@ -55,7 +55,7 @@ async function initLive(){
  if(live.app||live.loading)return
  live.loading=true;live.error=''
  try{
-  const config=await fetch('court-config.json?v=0918',{cache:'no-store'}).then(r=>r.json())
+  const config=await fetch('court-config.json?v=0919',{cache:'no-store'}).then(r=>r.json())
   if(!config.databaseURL)throw Error('Online is unavailable in this build.')
   if(!globalThis.firebase)await loadSDK('app')
   await Promise.all(['auth','database'].map(part=>firebase[part]?null:loadSDK(part)))
@@ -101,6 +101,8 @@ async function initLive(){
     })
     watch('responses/'+user.uid,x=>{if(x?.nonce&&live.pending?.nonce===x.nonce)live.pending.reply=x})
    }
+   if(user&&view==='menu'&&entry.open){hall.menuOnline=true;finishWelcome()}
+   else if(user&&view==='setup'&&$('#login')&&localStorage.tutorialSeen!=='yes'){hall.menuOnline=true;backToMenu()}
    liveChanged(true);if(view==='setup'&&user&&$('#login'))openSheet(tab)
   })
  }catch{
@@ -134,6 +136,8 @@ async function signIn(event){
 async function signOut(){
  if(live.busy||live.queue)return
  await live.auth?.signOut()
+ stopSocial();detach(live.watching);live.generation++
+ live.user=live.account=live.referee=live.pending=null;live.leaders=[];live.ready=false
  tab='match';liveChanged(true)
 }
 async function liveAction(command,item,person=hero){

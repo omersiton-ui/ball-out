@@ -257,7 +257,7 @@ const loginPrompt=()=>!live.loading&&!live.app?primary('connect',0,'RETRY'):live
  '<button type="button" class="googleSign" data-do="google">Sign in with Google</button>'+
  '<form id="login" novalidate><label>EMAIL<input name="email" type="email" autocomplete="email" maxlength="254" placeholder="name@example.com" required></label>'+
  '<label>PASSWORD<input name="password" type="password" autocomplete="current-password" minlength="6" maxlength="128" placeholder="Your password" required><button type="button" data-do="peek">SHOW</button></label>'+
- '<div class="strip"><button type="submit" value="new">CREATE ACCOUNT</button><button type="submit" class="primary" value="sign">SIGN IN</button></div></form>'
+ '<div class="strip"><button type="submit" class="primary" value="sign">SIGN IN</button><button type="submit" value="new">CREATE ACCOUNT</button></div></form>'
 const eventIds=[1,2,3,8,9],playground=11,pirate=12,deathmatch=13
 function courtForMode(id){
  const prev=court
@@ -757,7 +757,7 @@ function guideSheet(){
 function bindGuide(){
  const set=()=>{
   const video=$('.guidePage video'),[file,title,note]=Object.values(drills).flat()[$('#drill').selectedIndex]
-  video.src='lessons/'+file+'.mp4?v=0918';video.setAttribute('aria-label',title)
+  video.src='lessons/'+file+'.mp4?v=0919';video.setAttribute('aria-label',title)
   $('.guidePage p').textContent=note
   if(!reduced.matches)video.play().catch(()=>{})
  }
@@ -864,9 +864,13 @@ function roomEvents(){
    }
    case 'connect':return switchAccount(true)
    case 'code':live.group=roomKey();break
+   case 'entry':return choosePlayer(false)
    case 'personalize':return editIdentity()
    case 'logout':{
-    if(await ask('Sign out?', 'Your online progress stays with your account.', 'SIGN OUT'))await signOut()
+    if(live.busy||live.queue)return
+    if(await ask('Switch account?', 'Your progress stays with this account.', 'SWITCH ACCOUNT')){
+     try{await signOut();choosePlayer(true)}catch{tip('Could not sign out. Try again.')}
+    }
     return
    }
    case 'cancel':leaveQueue();break

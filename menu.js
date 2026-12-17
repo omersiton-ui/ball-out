@@ -78,7 +78,8 @@ function openHome(){
  unlock();showMenu()
 }
 function restoreSite(){
- if(agePrompt.open)agePrompt.close()
+ if(entry.open)entry.close()
+ if(agePrompt.open){agePrompt.close();$('#ageYears').value=''}
  roomEpoch++
  lastButton=null
  viewAs('home')
@@ -91,7 +92,7 @@ function leaveMenu(){
  restoreSite()
 }
 function menuRoom(page,remember=true){
- if(!ageBand||!accountAllowed()&&(page==='friends'||page==='team'))return
+ if(entry.open||agePrompt.open||!ageBand||!accountAllowed()&&(page==='friends'||page==='team'))return
  if(view!=='menu')return
  unlock();fx(14)
  if(page==='bag'&&(!live.active||liveLevel())&&!playerBook().bags&&!playerBook().pending)page='missions'
@@ -159,37 +160,85 @@ const vertical=matchMedia('(orientation: portrait)')
 const turn=document.getElementById('turn')
 let welcomePending=false,resumeLesson=false
 const agePrompt=document.getElementById('agePrompt')
-let ageBand=localStorage.getItem('ballOutAudience')
-if(ageBand!=='junior'&&ageBand!=='adult')ageBand=null
-function accountAllowed(){return ageBand==='adult'}
+const entry=document.getElementById('entry')
+// Compare calendar dates, never an elapsed count of 365-day years.
+function dayKey(y,m,d){return y*10000+m*100+d}
+function localDay(now=new Date()){return dayKey(now.getFullYear(),now.getMonth()+1,now.getDate())}
+function adultDay(value,now=new Date()){
+ if(!/^[0-9]{8}$/.test(value))return 0
+ const d=+value.slice(0,2),m=+value.slice(2,4),y=+value.slice(4),when=new Date(y,m-1,d,12)
+ if(localDay(when)!==dayKey(y,m,d)||localDay(when)>localDay(now)||dayKey(y+121,m,d)<=localDay(now))return 0
+ return dayKey(y+18,m,Math.min(d,new Date(y+18,m,0).getDate()))
+}
+function audience(today=localDay()){
+ const target=Number(localStorage.ballOutAdultDay)
+ if(!Number.isInteger(target)||target<19000101||target>today+180000)return localStorage.ballOutAudience==='adult'?'adult':null
+ const group=today>=target?'adult':today>=target-50000?'teen':'junior'
+ if(group==='adult')localStorage.removeItem('ballOutAdultDay')
+ localStorage.ballOutAudience=group
+ return group
+}
+let ageBand=audience(),entryOnline=false,entered=sessionStorage.ballOutEntry==='yes'&&!!ageBand
+function accountAllowed(){return ageBand==='adult'||ageBand==='teen'}
 document.body.classList.toggle('noAccount',!accountAllowed())
-function chooseAge(band){
- if(ageBand)return
- ageBand=band
- $('#ageYears').value=''
- if(band!=='guest')localStorage.setItem('ballOutAudience',band)
- agePrompt.close()
- document.body.classList.toggle('noAccount',!accountAllowed())
- if(!accountAllowed())hall.link=''
- refreshMenu();checkCourt(true);welcome()
-}
-agePrompt.addEventListener('cancel',e=>{e.preventDefault();chooseAge('guest')})
-document.getElementById('ageSkip').onclick=()=>chooseAge('guest')
-document.getElementById('ageForm').onsubmit=e=>{
- e.preventDefault()
- const field=$('#ageYears'),n=field.value.trim()
- if(!/^[0-9]{1,3}$/.test(n)||+n<1||+n>120){
-  $('#ageError').textContent='Enter your age in years, or tap Skip.'
-  field.setAttribute('aria-invalid','true');field.focus();return
- }
- chooseAge(+n>=18?'adult':'junior')
-}
-function welcome(){
- if(!welcomePending||view!=='menu'||vertical.matches)return
- if(!ageBand){if(!agePrompt.open)agePrompt.showModal();return}
- welcomePending=false
+function finishWelcome(){
+ if(view!=='menu'||!ageBand)return
+ entered=true;welcomePending=false;sessionStorage.ballOutEntry='yes'
+ if(entry.open)entry.close()
  if(localStorage.tutorialSeen!=='yes')teach()
  else if(accountAllowed()&&hall.link)queueMicrotask(()=>menuRoom('friends'))
+}
+function entryChoice(online){
+ if(live.inflight)return
+ entryOnline=online
+ if(entry.open)entry.close()
+ if(!ageBand){agePrompt.showModal();return}
+ hall.practice=!online&&accountAllowed()
+ if(!accountAllowed())hall.link=''
+ refreshMenu();checkCourt(true)
+ if(accountAllowed()&&online&&!live.user){
+  welcomePending=false;entered=true
+  hall.practice=false;switchAccount(true);menuRoom('match')
+ }else finishWelcome()
+}
+entry.addEventListener('cancel',event=>event.preventDefault())
+document.getElementById('entrySign').onclick=()=>entryChoice(true)
+document.getElementById('entryLocal').onclick=()=>entryChoice(false)
+agePrompt.addEventListener('cancel',e=>e.preventDefault())
+document.getElementById('ageForm').onsubmit=e=>{
+ e.preventDefault()
+ const field=$('#ageYears'),target=adultDay(field.value.trim())
+ if(!target){
+  $('#ageError').textContent='Enter a valid date as DDMMYYYY.'
+  field.setAttribute('aria-invalid','true');field.focus();return
+ }
+ localStorage.ballOutAdultDay=target
+ ageBand=audience()
+ field.value='';field.removeAttribute('aria-invalid');$('#ageError').textContent=''
+ agePrompt.close()
+ document.body.classList.toggle('noAccount',!accountAllowed())
+ entryChoice(entryOnline)
+}
+function welcome(){
+ if(!welcomePending||view!=='menu'||vertical.matches||agePrompt.open)return
+ if(ageBand==='junior'||ageBand==='teen'){
+  const prev=ageBand;ageBand=audience()
+  document.body.classList.toggle('noAccount',!accountAllowed())
+  if(prev==='junior'&&accountAllowed())entered=false
+ }
+ if(entered||ageBand==='junior'||live.user&&accountAllowed())return finishWelcome()
+ if(!entry.open)entry.showModal()
+ if(accountAllowed())initLive()
+}
+function choosePlayer(reset){
+ if(reset){
+  localStorage.removeItem('ballOutAudience');localStorage.removeItem('ballOutAdultDay')
+  ageBand=null;document.body.classList.add('noAccount')
+ }
+ sessionStorage.removeItem('ballOutEntry')
+ entered=false;hall.practice=false
+ $('#entryTitle').textContent=reset?'SWITCH ACCOUNT':'SIGN IN'
+ backToMenu()
 }
 async function landscapeLock(entering){
  if(!standalone()&&!matchMedia('(any-pointer: coarse)').matches)return

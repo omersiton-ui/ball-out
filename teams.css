@@ -6,7 +6,7 @@
 .squadQueue>div{display:flex;justify-content:center;flex-wrap:wrap;gap:.25em .7em;max-width:100%}
 .squadQueue span{font:1.06em Sport;color:var(--aqua)}
 .squadQueue span.you{color:var(--gold)}
-#setup.inLobby{background:linear-gradient(105deg,#071633e8,#080e28da),url(rally.webp?v=0918) center/cover}
+#setup.inLobby{background:linear-gradient(105deg,#071633e8,#080e28da),url(rally.webp?v=0919) center/cover}
 #setup.inLobby :is(.character,#book,#prefs){display:none}
 #setup.inLobby #wallet{pointer-events:none}
 #teamCourt{
