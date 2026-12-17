@@ -19,7 +19,7 @@ function unlock(){
    buf.forEach((b,i)=>{const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=true;s.connect(g).connect(ctx.destination);g.gain.value=0;levels[i+1]=g.gain;s.start(when)})
    levels.forEach((g,i)=>g.setTargetAtTime(i===track?.32:0,ctx.currentTime,.08))
   }).catch(console.warn)
-  for(let i=0;i<69;i++)decode('fx'+i+'.wav?v=0923').then(b=>samples[i]=b).catch(console.warn)
+  for(let i=0;i<69;i++)decode('fx'+i+'.wav?v=0924').then(b=>samples[i]=b).catch(console.warn)
  }
  ctx.resume()
 }
@@ -480,7 +480,7 @@ const drills={
  ['phase','Flux / Switch','Tap Switch (Q) before charging for an S-curve. Use the left stick to reverse its first bend. Cover still blocks the ball.'],
  ['ultimate','Charge an ultimate','Take down an opponent with a throw or catch a ball to fill one slot. At full charge swipe up from your ability or press R. With Curve or Dash, tap ULT. Luna reflects one shot per ally for 15 seconds. Hit Luna to break all shields.']],
  'Play as the ball':[
- ['roll','Run home','Use the left stick (WASD). On enemy ground your first view faces home. The view stays locked while you run. Stop on the other side to reset it. Hold Tricks, drag and release to show off (G + 1-5).'],
+ ['roll','Run home','Use the left stick (WASD). On enemy ground your first view faces home. The view stays fixed even after you stop. A new landing sets the next view. Hold Tricks, drag and release to show off (G + 1-5).'],
  ['push','Push another player','Run into the back or side of a player in ball form. Keep pressing forward to move them away from a pickup. If they push against you, the two pushes can cancel out.'],
  ['out','Escape a pickup','An opponent who picks you up or catches you in flight takes you out permanently. Keep moving. If you are out, tap the sides of the spectator bar or press Tab.'],
  ['rescue','Get back in play','When a teammate carries you, tap Throw (F) to request a launch. On a normal allied throw, steer with the left stick or A and D. Center to stop steering. Hit a rival to turn back into a player.'],
@@ -496,8 +496,8 @@ function lesson(group,index){
  $('#lesson').textContent=copy
  all('.chapters button').forEach((el,i)=>el.setAttribute('aria-pressed',i===index))
  clip.setAttribute('aria-label',label)
- clip.src='lessons/'+file+'.mp4?v=0923'
- clip.poster='lessons/'+file+'.webp?v=0923'
+ clip.src='lessons/'+file+'.mp4?v=0924'
+ clip.poster='lessons/'+file+'.webp?v=0924'
  if(!reduced.matches&&view==='home'&&clip.getBoundingClientRect().top<innerHeight)clip.play().catch(()=>{})
 }
 function category(group){

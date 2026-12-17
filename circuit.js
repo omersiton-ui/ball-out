@@ -159,7 +159,7 @@ function presetSheet(b){
  const [name,help,seconds]=rows[1+orb]
  return '<div class="presets"><div class="fitTop"><b>'+heroes[fit.id]+' / BUILDS</b><b>PRACTICE &nbsp; LV '+b.level+'</b></div>'+
   strip(codes.map((_,i)=>button('preset',i,'BUILD 0'+(i+1),slot===i)).join(''))+
-  '<div class="fitTop"><b>BALL MOVE</b><span>Upgrades at levels 7 and 15</span></div>'+
+  '<div class="fitTop"><b>BALL MOVE</b><b>TRY '+rows.slice(1,8).find(r=>Number(r[3]))[0]+'</b><span>Upgrades at levels 7 and 15</span></div>'+
   '<div class="chooseSeven">'+rows.slice(1,8).map(([label],i)=>button('pickTrait',i,symbol(skills[[1,2,3,4,0,6,5][i]])+label,i===orb)).join('')+'</div>'+
   '<p>'+help+' &nbsp; / &nbsp; '+(seconds-(b.level>=15?1:b.level>=7?.5:0))+'s cooldown</p>'+
   '<div class="branches"><b></b><b>PRECISION</b><b>TRICKSTER</b><b>MOBILITY</b>'+
@@ -857,7 +857,7 @@ function guideSheet(){
 function bindGuide(){
  const set=()=>{
   const video=$('.guidePage video'),[file,title,note]=Object.values(drills).flat()[$('#drill').selectedIndex]
-  video.src='lessons/'+file+'.mp4?v=0923';video.setAttribute('aria-label',title)
+  video.src='lessons/'+file+'.mp4?v=0924';video.setAttribute('aria-label',title)
   $('.guidePage p').textContent=note
   if(!reduced.matches)video.play().catch(()=>{})
  }

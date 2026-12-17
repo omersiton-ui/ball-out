@@ -493,6 +493,15 @@ function overlay(){
  $('#pickup').hidden=!allowed||a.orb||s.charging
  const ult=!!(cue.actions&can.ult),integrated=integratedMove(a),skill=$('#skill')
  const orbPower=a.orb&&globalThis.ballMove?.name
+ if(orbPower&&ballMove.r>.1){
+  const arc=Array.from({length:41},(_,i)=>{
+   const theta=ballMove.start+ballMove.span*i/40
+   const x=a.x+ballMove.r*Math.cos(theta),y=a.y+ballMove.r*Math.sin(theta)
+   return Math.abs(x)>sea.half||Math.abs(y)>sea.end?null:project([x,y,a.z+.07])
+  })
+  pathLine(arc,'#45f5ff40',h/80)
+  pathLine(arc,orbPower==='HOP'?'white':'#45f5ff',h/(orbPower==='HOP'?180:360))
+ }
  skill.hidden=!allowed||!orbPower&&(a.orb||sea.on||s.charging||integrated&&!ult)
  skill.classList.toggle('ultReady',ult);skill.dataset.key=ult?(integrated?'R':'Q / R'):'Q'
  skill.setAttribute('aria-label',ult?(integrated?'Ultimate (R)':'Skill (Q). Swipe up for Ultimate (R)'):'Skill (Q)')
@@ -510,41 +519,37 @@ function overlay(){
   pen.fillStyle=g;pen.fillRect(0,0,w,h)
  }
  if([14,16,17].includes(k.kind))for(const side of k.kind===16?[1]:[1,-1]){
-  const revive=k.kind===14,y=side*arcade.ring,pos=project([0,y,revive?2.24:.76]),cd=side>0?arcade.cd:arcade.away
+  const revive=k.kind===14,x=side*arcade.rx,y=side*arcade.ring,pos=revive?null:project([x,y,.76]),cd=side>0?arcade.cd:arcade.away
   const tint=k.kind===16?gold:side>0?azure:red,progress=side>0?arcade.a:arcade.b
   const ring=Array.from({length:65},(_,i)=>{
    const v=y+3.3*Math.sin(i*Math.PI/32)
-   return Math.abs(v)<sea.end?project([3.3*Math.cos(i*Math.PI/32),v,.07]):null
+   return Math.abs(v)<sea.end?project([x+3.3*Math.cos(i*Math.PI/32),v,.07]):null
   })
-  if(revive&&!cd){
-   const t=reduced.matches?0:time,amount=progress/arcade.seconds
-   pen.save();pen.fillStyle=tint;let prev=null
-   ring.forEach((base,i)=>{
-    const a=i*Math.PI/32,top=base&&project([3.3*Math.cos(a),y+3.3*Math.sin(a),1.16+.64*amount+.13*Math.sin(4*a-t*3)])
-    if(top&&prev){
-     const start=ring[i-1]
-     pen.globalAlpha=.11+.05*Math.sin(a*6-t*3)+.13*amount
-     pen.beginPath();pen.moveTo(start[0],start[1]);pen.lineTo(base[0],base[1]);pen.lineTo(top[0],top[1]);pen.lineTo(prev[0],prev[1]);pen.fill()
-     pen.globalAlpha=.15;pathLine([prev,top],tint,h/48)
-     pen.globalAlpha=.35;pathLine([prev,top],tint,h/103)
-     pen.globalAlpha=.75;pathLine([prev,top],'white',h/350)
-     const wave=t*.74%1
-     pen.globalAlpha=Math.sin(wave*Math.PI)*(.32+.37*amount)
-     pathLine([[start[0]+wave*(prev[0]-start[0]),start[1]+wave*(prev[1]-start[1])],
-      [base[0]+wave*(top[0]-base[0]),base[1]+wave*(top[1]-base[1])]],tint,h/240)
-     if(i%4===0){
-      pathLine([base,top],tint,h/530)
-      const q=(.57*t+.381*i)%1
-      pen.beginPath();pen.arc(base[0]+q*(top[0]-base[0]),base[1]+q*(top[1]-base[1]),h/245*Math.sin(q*Math.PI),0,2*Math.PI);pen.fillStyle='white';pen.fill();pen.fillStyle=tint
-     }
-    }
-    prev=top
-   })
+  if(revive){
+   const reveal=arcade.reveal
+   pen.save()
+   if(reveal&&!cd&&!reduced.matches)for(let i=0;i<64;i+=4){
+    const a=i*Math.PI/32,k=.76+.24*Math.cos(a*4-time*5),base=ring[i]
+    const top=project([x+3.3*Math.cos(a),y+3.3*Math.sin(a),.07+reveal*k*(i%16===0?1.18:.52)])
+    if(!base||!top)continue
+    pen.globalAlpha=.16*reveal;pathLine([base,top],tint,h/90)
+    pen.globalAlpha=.71*reveal;pathLine([base,top],tint,h/360)
+    if(i%16===0){pen.fillStyle='white';pen.beginPath();pen.arc(...top.slice(0,2),h/288*reveal,0,2*Math.PI);pen.fill()}
+   }
+   const marks=ring.map((point,i)=>!reveal&&i%4===3?null:point)
+   pen.globalAlpha=.16;pathLine(marks,tint,h/120)
+   pen.globalAlpha=cd?.25:side>0?.73:.48;pathLine(marks,tint,h/360)
+   if(progress){
+    const arc=ring.slice(0,1+Math.floor(progress*64/arcade.seconds))
+    pen.globalAlpha=.44;pathLine(arc,tint,h/80)
+    pen.globalAlpha=1;pathLine(arc,'white',h/180)
+   }
    pen.restore()
+   continue
+  }else{
+   pathLine(ring,'#0a122abb',h/94);pathLine(ring,tint,h/225)
   }
-  pathLine(ring,'#0a122abb',h/94);pathLine(ring,tint,h/225)
-  if(progress)pathLine(ring.slice(0,1+Math.floor(progress*64/arcade.seconds)),'white',h/120)
-  if(pos&&pos[1]>h*.19&&pos[1]<h*.9)ribbon(k.kind===16?'HOLD':k.kind===17?'GATE':cd?Math.ceil(cd)+'s':progress?Math.ceil(arcade.seconds-progress)+'s':side>0?'REVIVE':'GUARD',pos[0],pos[1],h*.024,tint)
+  if(pos&&pos[1]>h*.19&&pos[1]<h*.9)ribbon(k.kind===16?'HOLD':'GATE',pos[0],pos[1],h*.024,tint)
  }
  meterSlots.length=0
  for(const player of actors)personFx(player,h)
