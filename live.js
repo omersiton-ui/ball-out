@@ -13,7 +13,7 @@ const giveTime=ms=>new Promise(ok=>setTimeout(ok,ms))
 function loadSDK(part){
  return new Promise((resolve,reject)=>{
   const script=document.createElement('script')
-  script.src='firebase-'+part+'-compat.js?v=0924'
+  script.src='firebase-'+part+'-compat.js?v=0925'
   script.onload=resolve;script.onerror=reject
   document.head.append(script)
  })
@@ -55,7 +55,7 @@ async function initLive(){
  if(live.app||live.loading)return
  live.loading=true;live.error=''
  try{
-  const config=await fetch('court-config.json?v=0924',{cache:'no-store'}).then(r=>r.json())
+  const config=await fetch('court-config.json?v=0925',{cache:'no-store'}).then(r=>r.json())
   if(!config.databaseURL)throw Error('Online is unavailable in this build.')
   if(!globalThis.firebase)await loadSDK('app')
   await Promise.all(['auth','database'].map(part=>firebase[part]?null:loadSDK(part)))
@@ -76,7 +76,7 @@ async function initLive(){
      const old=picks()
      live.referee=x
      const now=picks()
-     if(casualEvent&&casualEvent!==playground&&casualEvent!==deathmatch&&casualEvent!==now.rotation&&casualEvent!==now.favorite&&!live.queue){
+     if(casualEvent&&casualEvent!==playground&&casualEvent!==deathmatch&&casualEvent!==lastChance&&casualEvent!==now.rotation&&casualEvent!==now.favorite&&!live.queue){
       casualEvent=0
       if(view==='setup'&&live.active&&tab==='match')tip('Events changed. Choose a mode.')
      }
@@ -182,7 +182,7 @@ function findGuest(){
  let ws
  try{ws=search.guestSocket=new WebSocket(lobbyURL)}catch{return fail('Cannot connect. Try again.')}
  ws.onopen=()=>{
-  if(current())ws.send(JSON.stringify({type:'quick',v:version,team,hero:search.hero}))
+  if(current())ws.send(JSON.stringify({type:'quick',v:version,team,hero:search.hero,...(version===4?{preset:catalog('runner',search.hero,0,false)[0][0]}:{})}))
  }
  ws.onmessage=async event=>{
   if(!current()||search.done)return
@@ -208,14 +208,14 @@ function findGuest(){
  }
  ws.onerror=()=>fail('Match disconnected. Try again.')
  ws.onclose=e=>{
-  if(current()&&!search.done&&version===3&&e.code===4000&&e.reason==='invalid quick play request'){
-   if(search.hero===6)return fail('Server update needed for Flux.')
-   return connectGuest(2)
+  if(current()&&!search.done&&version>=3&&e.code===4000&&e.reason==='invalid quick play request'){
+   if(version===3&&search.hero===6)return fail('Server update needed for Flux.')
+   return connectGuest(version-1)
   }
   fail('Match disconnected. Try again.')
  }
  }
- connectGuest(3)
+ connectGuest(4)
 }
 function leaveQueue(forfeit=false){
  const prev=live.queue,session=live.slot
@@ -270,7 +270,7 @@ async function findMatch(party=null){
  const person=hero,book=playerBook(),uid=live.user.uid
  const event=party?party.event:live.kind==='casual'?casualEvent:0
  const offered=picks()
- if(event&&!party&&(!offersEvents()||event!==offered.rotation&&event!==offered.favorite&&event!==playground&&event!==deathmatch||team===1&&needsTeam(event))){
+ if(event&&!party&&(!offersEvents()||event!==offered.rotation&&event!==offered.favorite&&event!==playground&&event!==deathmatch&&event!==lastChance||team===1&&needsTeam(event))){
   return tip('Select an available event or Classic.')
  }
  const nonce=randomKey(),wait=live.db.ref('queue/'+uid),feed=live.db.ref('feed/'+uid)
@@ -334,7 +334,7 @@ async function findMatch(party=null){
    if(event)entry.event=event
    if(party)entry.squad=party.squad
    if(!ranked&&group!=='PUBLIC'&&!party?.versus&&ultLab.active)entry.testCosts=ultLab.code
-   if(!sendLobby('queue',{...entry,stream:1}))throw Error('Lobby unavailable')
+   if(!sendLobby('queue',{...entry,stream:1,preset:catalog('runner',person,0,false)[0][0]}))throw Error('Lobby unavailable')
   }else{
    if(automatic||event||party||group!=='PUBLIC'&&ultLab.active)throw Error('Lobby unavailable')
    watch('messages/'+uid,search.note,live.playing)

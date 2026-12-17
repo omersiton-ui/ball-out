@@ -2,7 +2,7 @@
 #stage{overflow:hidden}
 #scene{top:auto;bottom:0;right:auto;left:0}
 body[data-view=menu] #stage{position:fixed;inset:0;width:100%;height:100dvh;background:#162747}
-body[data-view=menu] #stage:not(.live){background:#182341 url(rally.webp?v=0924) center/cover no-repeat}
+body[data-view=menu] #stage:not(.live){background:#182341 url(rally.webp?v=0925) center/cover no-repeat}
 body[data-view=menu] #stage.live{background:none}
 #menu{
  --top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px);
@@ -87,7 +87,7 @@ body[data-view=menu] #stage.live{background:none}
  content:"";position:absolute;left:24em;right:24em;height:6em;bottom:0;transform:skew(-12deg);
  background:linear-gradient(to right,var(--aqua) var(--progress),#354873 var(--progress))
 }
-#homeRank{position:absolute;left:calc(var(--axis) - 7.4em);top:13.18em;width:14.4em;text-align:center;font:20em/1.15 Body;white-space:pre;text-shadow:0 .08em .25em #020924}
+#homeRank{position:absolute;left:calc(var(--axis) - 7.4em);top:13.18em;width:14.4em;text-align:center;font:20em/1.15 Body;white-space:pre;text-shadow:0 .08em .25em #020925}
 #homeRank:after,#missionCount:after{content:"";display:block;transform:skew(-10deg);margin-top:.28em;height:.25em;background:linear-gradient(90deg,var(--rank) var(--progress),#354873 var(--progress))}
 #missionCount{font:18em/1 Sport;color:var(--edge);padding-left:.6em}
 #missionCount:after{background:linear-gradient(90deg,var(--edge) var(--done),#465779 var(--done));mask:repeating-linear-gradient(90deg,black 0 21%,transparent 21% 25%)}

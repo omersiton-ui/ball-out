@@ -157,14 +157,14 @@ function pickFit(id){
 function presetSheet(b){
  const {rows,slot,codes}=fit.build,code=codes[slot],orb=code%7
  const [name,help,seconds]=rows[1+orb]
- return '<div class="presets"><div class="fitTop"><b>'+heroes[fit.id]+' / BUILDS</b><b>PRACTICE &nbsp; LV '+b.level+'</b></div>'+
+ return '<div class="presets"><div class="fitTop"><b>'+heroes[fit.id]+' / BUILDS</b><b>'+(live.active?'ONLINE':'PRACTICE')+' &nbsp; LV '+b.level+'</b></div>'+
   strip(codes.map((_,i)=>button('preset',i,'BUILD 0'+(i+1),slot===i)).join(''))+
   '<div class="fitTop"><b>BALL MOVE</b><b>TRY '+rows.slice(1,8).find(r=>Number(r[3]))[0]+'</b><span>Upgrades at levels 7 and 15</span></div>'+
   '<div class="chooseSeven">'+rows.slice(1,8).map(([label],i)=>button('pickTrait',i,symbol(skills[[1,2,3,4,0,6,5][i]])+label,i===orb)).join('')+'</div>'+
   '<p>'+help+' &nbsp; / &nbsp; '+(seconds-(b.level>=15?1:b.level>=7?.5:0))+'s cooldown</p>'+
   '<div class="branches"><b></b><b>PRECISION</b><b>TRICKSTER</b><b>MOBILITY</b>'+
   rows.slice(8).map(([lv,...effects],r)=>'<small>LV '+lv+'</small>'+effects.map((effect,i)=>button('pickTrait',10*(r+1)+i,effect,b.level>=lv&&Math.floor(code/(7*3**r))%3===i,b.level<lv)).join('')).join('')+'</div>'+
-  helper('Tap Skill as a ball or press Q. Pick one talent per row.')+
+  helper('Tap Skill as a ball or press Q. '+(live.active?'Ranked uses tier I without talents.':'Pick one talent per row.'))+
   strip(button('fitCancel',0,'BACK')+primary('applyBuild',0,'USE BUILD 0'+(slot+1)))+'</div>'
 }
 function fitSheet(){
@@ -183,7 +183,7 @@ function fitSheet(){
    button('editBack',0,'BACK TO EDIT',false,false,'accent')+'</div>'+
    xpPanel(b,catalog('level',id),id,true)
  }
- return '<div class="fitTop"><b>'+(fit.back==='tour'?'REQUIRED HERO':'CHARACTER')+'</b>'+(live.active?'<b>'+cap(courses[arena][1])+'</b>':button('showBuild',0,'BUILDS &nbsp; / &nbsp; 0'+(catalog('builds',id)[0][0]+1),false,false,'buildEntry'))+'</div>'+
+ return '<div class="fitTop"><b>'+(fit.back==='tour'?'REQUIRED HERO':'CHARACTER')+'</b>'+(button('showBuild',0,'BUILDS &nbsp; / &nbsp; 0'+(catalog('builds',id)[0][0]+1),false,false,'buildEntry'))+'</div>'+
   '<div class="chooseSeven">'+heroes.map((name,i)=>button('fitHero',i,
    '<span class="headshot" style="--tint:'+colors[i]+'" data-portrait="'+i+'"></span>'+name,id===i,fit.back==='tour'&&id!==i)).join('')+'</div>'+
   '<div class="fitRule"><b>ABILITY</b><span>'+safe(powers[inspect][2])+'</span>'+button('fitLesson',0,'DEMO',false,false,'showMove')+'</div>'+
@@ -299,7 +299,7 @@ const loginPrompt=()=>!live.loading&&!live.app?primary('connect',0,'RETRY'):live
  '<form id="login" novalidate><label>EMAIL<input name="email" type="email" autocomplete="email" maxlength="254" placeholder="name@example.com" required></label>'+
  '<label>PASSWORD<input name="password" type="password" autocomplete="current-password" minlength="6" maxlength="128" placeholder="Your password" required><button type="button" data-do="peek">SHOW</button></label>'+
  '<div class="strip"><button type="submit" class="primary" value="sign">SIGN IN</button><button type="submit" value="new">CREATE ACCOUNT</button></div></form>'
-const eventIds=[1,2,3,8,9],playground=11,pirate=12,deathmatch=13
+const eventIds=[1,2,3,8,9],playground=11,pirate=12,deathmatch=13,lastChance=14
 function courtForMode(id){
  const prev=court
  if(id===playground)court=5
@@ -319,7 +319,7 @@ function needsTeam(id){return id===2||id===8||id===18}
 function chooseMode(id){
  if(live.active){
   const p=picks()
-  if(id&&(!offersEvents()||id!==p.rotation&&id!==p.favorite&&!(hall.edition>=94&&(id===playground||id===deathmatch))))return
+  if(id&&(!offersEvents()||id!==p.rotation&&id!==p.favorite&&!(hall.edition>=94&&(id===playground||id===deathmatch||id===lastChance))))return
   casualEvent=id
  }else kind=id
  courtForMode(id)
@@ -346,7 +346,7 @@ function modePicker(id,local){
  const cards='<div class="featured" role="group" aria-label="Game mode">'+button('event',0,'CLASSIC',id===0)+
   (visible?featured(p.rotation,'DAILY ROTATION')+featured(p.favorite,p.popular?'COMMUNITY PICK':'SPOTLIGHT'):'')+'</div>'
  const more=visible?'<div class="modeRule">'+(local||hall.edition>=94?button('event',playground,'PLAYGROUND',id===playground):'')+
-    (!local&&hall.edition>=94?button('event',deathmatch,'DEATHMATCH',id===deathmatch):'')+
+    (!local&&hall.edition>=94?button('event',deathmatch,'DEATHMATCH',id===deathmatch)+button('event',lastChance,'LAST CHANCE',id===lastChance):'')+
   (local?button('library',1,'ALL MODES'):'')+'</div>':''
  return teamRow+(visible?cards:'')+more+(local&&id!==7?button('bots',0,'BOTS &nbsp; / &nbsp; '+botLevels[offlineDifficulty()]+' &nbsp; &gt;',false,false,'botPick'):'')
 }
@@ -719,7 +719,7 @@ function switchAccount(use){
  roomTrail.length=0;allModes=false
  if(live.active===use&&view==='setup'&&tab==='match'&&(!use||live.account?.inventory))return
  if(live.active&&!use)kind=casualEvent
- else if(!live.active&&use){const p=picks();casualEvent=kind===p.rotation||kind===p.favorite||kind===playground||kind===deathmatch?kind:0;live.kind='casual'}
+ else if(!live.active&&use){const p=picks();casualEvent=kind===p.rotation||kind===p.favorite||kind===playground||kind===deathmatch||kind===lastChance?kind:0;live.kind='casual'}
  live.active=use;chosenSkill=-1;rankStyle=0;tab='match';lookMode='skin';subtab='ability';live.error=''
  if(view==='setup')entryPage='match'
  if(use){initLive();ensureLocker()}
@@ -857,7 +857,7 @@ function guideSheet(){
 function bindGuide(){
  const set=()=>{
   const video=$('.guidePage video'),[file,title,note]=Object.values(drills).flat()[$('#drill').selectedIndex]
-  video.src='lessons/'+file+'.mp4?v=0924';video.setAttribute('aria-label',title)
+  video.src='lessons/'+file+'.mp4?v=0925';video.setAttribute('aria-label',title)
   $('.guidePage p').textContent=note
   if(!reduced.matches)video.play().catch(()=>{})
  }
@@ -877,7 +877,7 @@ function roomEvents(){
   live.kind='casual'
   switchAccount(online)
   const offer=picks()
-  if(online)casualEvent=(selected===offer.rotation||selected===offer.favorite||(selected===playground||selected===deathmatch)&&hall.edition>=94)&&offersEvents()?selected:0
+  if(online)casualEvent=(selected===offer.rotation||selected===offer.favorite||(selected===playground||selected===deathmatch||selected===lastChance)&&hall.edition>=94)&&offersEvents()?selected:0
   else kind=selected
   openSheet('match')
  }
