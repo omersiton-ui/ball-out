@@ -9,7 +9,16 @@ function homeWallet(){
  const bagCount=waiting?0:b.bags+Number(b.pending)
  const xp=$('#homeCharacters small'),pick=$('#homeShop small')
  xp.hidden=waiting;pick.hidden=true
+ const daily=$('#missionCount'),rank=$('#homeRank')
+ daily.hidden=rank.hidden=waiting
  if(!waiting){
+  const tasks=catalog('goals').slice(0,4),done=tasks.filter(([, ,value,goal])=>value>=goal).length
+  daily.textContent='DAILY  '+done+'/'+tasks.length
+  daily.style.setProperty('--done',100*done/tasks.length+'%')
+  const [level,start,next]=catalog('climb',0,b.cups,false)[0]
+  rank.textContent=level+'   /   '+(next-b.cups)+' to next rank'
+  rank.style.setProperty('--progress',100*(b.cups-start)/Math.max(1,next-start)+'%')
+  rank.style.setProperty('--rank',rankFor(b.cups).tint)
   const left=b.xpTarget-b.xp
   xp.textContent=heroes[hero]+'   LV '+b.level+(left>0?'   /   '+left+' XP LEFT':'   /   MAX')
   xp.classList.toggle('near',left>0&&left<=20)

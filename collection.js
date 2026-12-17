@@ -334,6 +334,11 @@ function recordBoard(wins,games,rows){
  return '<div class="recordBoard"><div><b style="--win:'+rate+'%"><strong>'+(games?rate+'%':'?')+'</strong>WIN RATE</b>'+Number(games)+' GAMES</div>'+
  rows.map(([key,n],i)=>'<div><svg viewBox="0 0 24 24" aria-hidden="true">'+careerIcons[i]+'</svg><strong>'+Number(n||0)+'</strong>'+key+'</div>').join('')+'</div>'
 }
+function heroRecord(){
+ const counts=heroes.map((_,i)=>playerBook(i).winsAs),most=Math.max(1,...counts)
+ return '<div class="heroRecord"><strong>WINS BY HERO</strong>'+counts.map((n,i)=>
+  '<div style="--tint:'+medalColors[i]+';--wins:'+100*n/most+'%" aria-label="'+heroes[i]+' '+n+' wins"><i class="headshot" data-portrait="'+i+'"></i>'+n+(n>=1000?'+':'')+'</div>').join('')+'</div>'
+}
 function standingSheet(b){
  const p=live.active?live.account:null,cups=p?.trophies??b.cups
  const rank=rankFor(cups),[label,min,next,promotion]=catalog('climb',0,cups,false)[0]
@@ -341,7 +346,7 @@ function standingSheet(b){
  return '<div class="rankStats" style="--rank:'+rank.tint+'">'+rank.art+'<div><b>'+safe(label)+'</b>'+(p?'Season '+p.season:'Practice standings')+' &nbsp; / &nbsp; '+cups+' trophies</div></div>'+
   '<div class="promotion">'+tinyBar(cups-min,next-min)+(next-cups)+' trophies to '+safe(promotion)+'</div>'+
   recordBoard(wins,games,[['WINS',wins],['BEST',p?.peak??b.best],['STREAK',b.streak],['HITS',b.hits],['CATCHES',b.catches],['FALLS',b.falls]])+
-  helper(games?(b.hits/games).toFixed(1)+' hits per match &nbsp; / &nbsp; '+(b.catches/games).toFixed(1)+' catches per match':'Play your first match to start your record.')
+  helper(games?(b.hits/games).toFixed(1)+' hits per match &nbsp; / &nbsp; '+(b.catches/games).toFixed(1)+' catches per match':'Play your first match to start your record.')+heroRecord()
 }
 function frameSheet(b,id){
  const frames=catalog('look').filter(r=>r[0]==='frame')
