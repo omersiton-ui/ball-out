@@ -2,7 +2,7 @@
 #stage{overflow:hidden}
 #scene{top:auto;bottom:0;right:auto;left:0}
 body[data-view=menu] #stage{position:fixed;inset:0;width:100%;height:100dvh;background:#162747}
-body[data-view=menu] #stage:not(.live){background:#182341 url(rally.webp?v=0920) center/cover no-repeat}
+body[data-view=menu] #stage:not(.live){background:#182341 url(rally.webp?v=0921) center/cover no-repeat}
 body[data-view=menu] #stage.live{background:none}
 #menu{
  --top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px);
@@ -249,7 +249,18 @@ body[data-view=menu] #stage.live{background:none}
 #sheet .growthTitle{display:flex;justify-content:space-between;align-items:center}
 #sheet .growthTitle strong{font:1.36em/1 Sport;color:var(--hero)}
 #sheet .growthTitle button{font:1.07em Sport;background:var(--aqua);color:var(--rink)}
-#sheet[data-page=tour]{gap:1.1dvh;justify-content:safe space-evenly}
+#sheet[data-page=tour]{gap:.72dvh;justify-content:safe space-evenly}
+#sheet .routeHead{display:flex;gap:.4em;align-items:stretch}
+#sheet .routeHead select{flex:1.3;width:auto;margin:0}
+#sheet .routeHead button{flex:1;padding:.4em .3em;font:1em Sport}
+#sheet .routeHead button:disabled{opacity:1;color:#b6c4dd;background:#202b4b}
+#sheet[data-page=tour] .passLine button{color:var(--hero);padding:.5em .7em;font:1em Sport}
+#sheet[data-page=tour] .stages{gap:.32em}
+#sheet[data-page=tour] .stages button{padding:.32em .12em}
+#sheet[data-page=tour] .closed[aria-pressed=false]{background:#202c49;color:#a9bad4}
+#sheet[data-page=tour] .closed[aria-pressed=false] span{color:#9eafc9}
+#sheet .tourPrize{display:flex;align-items:center;justify-content:center;gap:.4em;font:1.02em Sport;color:var(--gold)}
+#sheet .tourPrize i{padding:.1em .4em .24em;font-style:normal;color:#181437;background:#dbaaff;clip-path:polygon(0 0,100% 0,86% 72%,50% 100%,14% 72%)}
 #sheet .tourCue{font:.91em/1.1 Body;color:var(--aqua);text-align:center}
 #sheet[data-page=tour] .helper{margin:0}
 @media(max-aspect-ratio:1.62){
@@ -273,6 +284,14 @@ body[data-view=menu] #stage.live{background:none}
 #setup #openKit{background:var(--rink);color:var(--hero);font-size:1.05em}
 #setup button#openKit:hover:not(:disabled),#setup button#openKit:focus-visible{background:var(--hero);color:var(--rink)}
 #sheet[data-page=fit]{gap:.4em;padding-top:.57em;padding-bottom:.72em;justify-content:safe center}
+#sheet .fitTop .buildEntry{background:var(--aqua);color:#0a1433;min-height:1.7em;padding:.15em 1.25em;font-size:.95em}
+#sheet .presets{display:flex;flex-direction:column;gap:.5em}
+.presets .branches{display:grid;grid-template-columns:3em repeat(3,1fr);text-align:center;align-items:center;gap:.32em}
+#sheet .branches button{min-height:2.7em;font-size:.95em;padding:.15em}
+.presets .branches b{color:var(--aqua)}
+#sheet .branches button:nth-child(4n+3)[aria-pressed=true]{background:#ff8bd4}
+#sheet .branches button:nth-child(4n)[aria-pressed=true]{background:#ffdb3c}
+#sheet .presets p{margin:0;font-size:.93em}
 .fitTop,.fitRule{display:flex;align-items:center;justify-content:space-between;gap:.58em}
 .fitTop>b,.fitRule>b{font:1.04em Sport;color:var(--hero)}
 .fitRule span{font:.86em/1.12 Body;text-align:right;color:#f2f6ff}
@@ -403,6 +422,37 @@ dialog #inviteBanner{top:0;position:sticky;justify-content:center;left:0;transfo
 #friendList strong{flex:1;overflow-wrap:anywhere}
 #friendList button:first-of-type,#lessonNext{color:var(--deep);background:var(--gold)}
 #friendList button{font-size:1.03em;min-width:5.7em}
+#clubSheet{width:min(640px,94vw);padding:10px 18px}
+#clubSheet [role=status]{color:var(--gold)}
+#clubSheet [role=status]:empty{display:none}
+#clubSheet h3,#clubSheet label{display:block;color:var(--aqua);font:1.13em Sport;margin:.55em 0 .3em}
+#clubSheet p{margin:.5em 0;color:#cad8f6}
+#clubSheet input{display:block;box-sizing:border-box;width:100%;margin:.35em 0;background:var(--deep);color:white;border:0;box-shadow:inset 0 -2px #54749c;min-height:44px;padding:0 .8em;font:600 16px Body}
+#clubSheet input:focus{box-shadow:inset 0 -3px var(--gold)}
+#clubSheet button{font-size:1.03em;padding:.42em .75em}
+#clubSheet .primary,#clubSheet .cyan{color:var(--deep);background:var(--gold)}
+#clubSheet .cyan{background:var(--aqua)}
+#clubSheet .clubRow{display:flex;align-items:center;gap:.65em;min-height:44px;margin:.22em 0}
+#clubSheet .clubRow strong{flex:1;overflow-wrap:anywhere}
+#clubSheet .crest{font:1.43em Sport,sans-serif}
+#clubSheet .tone0{color:var(--aqua)}
+#clubSheet .tone1{color:var(--gold)}
+#clubSheet .tone2{color:#ff8993}
+#clubSheet .tone3{color:#81efab}
+#clubSheet .tone4{color:#cfafff}
+#clubPreview{text-align:center;padding:.65em 0}
+#clubSheet .clubTabs,#clubSheet .clubGoals{display:grid;grid-auto-columns:1fr;grid-auto-flow:column;gap:5px}
+#clubSheet .clubGoals{margin:.35em 0;font:1em Sport,sans-serif}
+#clubSheet .clubWeek section{min-width:0}
+#clubSheet .clubWeek h3{color:var(--gold);font-size:1.02em}
+#clubSheet .clubWeek button{width:100%}
+#clubSheet .clubWeek p{font-size:.95em}
+@media (min-width:580px){
+ #clubSheet .clubWeek{display:grid;grid-template-columns:1.1fr 1fr;gap:1.3em}
+ #clubSheet .clubWeek section+section{padding-left:1em;border-left:2px solid #33456b}
+ #clubSheet .clubGoals{font-size:.94em;gap:.5em}
+}
+#clubSheet progress{display:block;accent-color:var(--gold);width:100%;height:12px}
 #tutorial{width:min(1150px,94vw)}
 #lessonPage{font:1.25em/1 Sport;padding:.55em 1em;clip-path:var(--slice)}
 .lessonBody{display:grid;grid-template-columns:1.6fr 1fr;align-items:center;gap:2.4%;padding:1em 0}
@@ -489,9 +539,10 @@ body[data-view=setup]:not(.fitting):has(#setup:is(.quick,.rankSearch)):before,bo
 #setup.quick .quickLeft .qStyle,.quickLeft .moving{height:2.6em;display:grid;place-items:center;font-size:1.04em;padding:.15em;margin:-.2em .68em 0 -.68em;background:var(--fg);color:var(--panel)}
 .quickLeft .moving{background:var(--gold);margin:0;font-size:1.13em}
 #setup.quick .quickLeft #connection{font:600 .81em/1.05 Body;color:var(--pale);margin:0;text-align:center;min-height:0}
-#setup.quick .modeList{display:grid;grid-template-rows:repeat(14,1fr);gap:.16em;height:24em}
-#setup.quick .modeList button{position:relative;font-size:1.07em;padding:0 .25em}
-.quickLeft .modeList b{position:absolute;left:1.46em}
+#setup.quick .modeList{display:grid;grid-template:repeat(10,1fr)/repeat(2,minmax(0,1fr));grid-auto-flow:column;gap:.23em;height:24em}
+#setup.quick .modeList button{position:relative;font-size:.94em;padding:0 .25em;border-left:.24em solid var(--aqua)}
+#setup.quick .modeList button:nth-child(n+15){border-color:var(--gold)}
+.quickLeft .modeList b{display:none}
 #setup.quick .courtSelect.autoCourt{background:var(--gold)}
 .rankedCard{position:relative;display:grid;place-items:center;padding:1.4em 1.3em .63em .85em;background:#0c1736ed}
 .rankedCard>span{position:absolute;top:-.45em;left:-.45em;font:1.13em Sport;background:var(--aqua);color:var(--panel);padding:.38em 1.6em;clip-path:var(--cut)}
@@ -542,7 +593,27 @@ body.runway #setup,body.runway:before,body.runway:after{visibility:hidden}
 #gallery button:focus-visible{outline:.14em solid white;outline-offset:-.22em}
 .runwayBar{position:absolute;left:var(--safe);right:var(--safe);top:calc(50% - 17em);height:2.82em;display:flex;align-items:center;gap:1.3em}
 .runwayBar strong{font:1.25em/1 Sport}
-.skinGrid{position:absolute;left:50%;top:50%;transform:translate(-50%,-45%);width:56em;height:28.95em;display:grid;grid-template-columns:repeat(9,1fr)}
+#sheet[data-page=missions]:has(.seasonDesk){justify-content:safe center;gap:.46em;padding-block:.54em}
+#sheet[data-page=missions] .strip>button{font-size:.95em;padding:.34em;line-height:1.05}
+.seasonDesk{--tone:var(--gold);display:grid;gap:.52em}
+.seasonDesk b,.seasonDesk .passLine b{color:var(--tone);font:1.16em/1 Sport}
+.seasonDesk .passLine .meter{flex:1;height:.52em}
+.seasonDesk .meter i,#sheet .seasonDesk .strip button[aria-pressed=true]{background:var(--tone)}
+.seasonDesk p,.seasonDesk .passLine span{margin:0;color:var(--pale);font:.87em/1.17 Body}
+#sheet .seasonDesk .priceTag{color:var(--fg);font:1em Sport}
+#sheet .seasonDesk button[data-do=ballPass]{flex:0 0 44%;min-width:0}
+.seasonDesk .passLine button{padding:.55em}
+.passLanes,.passSteps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));text-align:center;gap:.23em;align-items:stretch}
+.passLanes{grid-template-columns:1.14fr repeat(5,minmax(0,1fr));font-size:.88em}
+.passLanes strong{align-self:center;font:1.03em Sport;color:var(--aqua)}
+.passLanes strong:nth-child(13){color:var(--gold)}
+.passLanes span,.passSteps span{background:#1e3056;display:grid;align-content:center;gap:.2em;min-height:3.9em;padding:.18em;clip-path:var(--cut);font:1em/1 Sport}
+.passLanes i{justify-self:center;color:var(--tone);font-style:normal}
+.passLanes svg{width:1.26em;height:1.26em}
+.seasonDesk .earned{background:#185065;box-shadow:inset 0 .2em var(--tone)}
+.prestigeDesk{gap:1em}
+#sheet .prestigeDesk .chooseSeven button{display:grid;justify-items:center;padding:.37em .12em}
+.skinGrid{position:absolute;left:50%;top:50%;transform:translate(-50%,-45%);width:52.8em;height:29.8em;display:grid;grid-template-columns:repeat(8,1fr)}
 #gallery .skinGrid button{display:flex;align-items:end;background:transparent;clip-path:none;padding:.16em}
 #gallery .skinGrid span{width:100%;background:#0a132f;border-top:.28em solid var(--edge);padding:.4em 0;font:.9em Sport}
 #gallery .skinGrid [aria-pressed=true] span{color:var(--panel);background:var(--gold)}
@@ -642,6 +713,9 @@ body[data-view=setup]:has(.playerPage):not(.fitting) #stage{inset:22dvh auto aut
 #setup .playerTabs button{flex:1;padding:.35em;font-size:1.04em;height:8.25dvh;color:#fff;background:#101733}
 #setup .playerTabs button:first-child{flex:1.52}
 #setup .playerTabs button[aria-pressed=true]{background:var(--aqua);color:#101733}
+.bestTrim{position:absolute;top:6dvh;background:#101733;border-inline:.45em solid var(--best);padding:.14em .9em;color:var(--best);font:1em Sport}
+.topMedal{display:inline-flex;align-items:center;gap:.28em;margin-left:.75em;color:var(--gold);font:.99em/1 Sport}
+.topMedal svg{height:1.72em;width:1.72em;color:var(--ribbon)}
 .caseTitle{display:flex;align-items:center;justify-content:space-between;padding:0 .67em;font:1.28em Sport}
 .caseTitle strong{font: .88em Sport;color:var(--gold)}
 .medals,.frames,.rivals,.careerGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2dvh .55vw}

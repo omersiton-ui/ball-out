@@ -126,7 +126,7 @@ function refreshGallery(){
  const i=s.options.findIndex(r=>r[1]===s.index),n=s.options.length
  s.slots=[s.options[(i+n-1)%n],s.options[i],s.options[(i+1)%n]]
  const [,id,name,has,,price,desc,tone,,original]=s.slots[1],confirm=s.confirm===id
- const reason=id===9?'Complete all six Mastery goals.':'Earn this look in the Locker Room.'
+ const reason=s.slots[1][10]
  const [perk,ball]=desc.split(/\s+\/\s+/),gems=playerBook(s.h).gems
  gallery.style.setProperty('--dye',rgb(tone))
  if(s.grid){
@@ -141,7 +141,7 @@ function refreshGallery(){
    '<div class="rail">'+neighbour(s.slots[0],'prev')+'<h2 aria-live="polite">'+cap(name)+'</h2>'+neighbour(s.slots[2],'next')+'</div>'+
    '<button class="turner" aria-label="Previous skin" data-ui="prev">‹</button><button class="turner" aria-label="Next skin" data-ui="next">›</button></div>'+
    '<div class="samples">'+s.options.map(r=>'<button data-ui="pick" data-index="'+r[1]+'" aria-label="'+safe(r[2])+'" aria-pressed="'+(r[1]===id)+'"></button>').join('')+'</div>'+
-   '<div class="skinOffer"><div><strong>'+perk+'</strong><span>'+(ball?ball+' · Perk off in Ranked':id===9?'Mastery ball':'Standard ball')+'</span></div>'+
+   '<div class="skinOffer"><div><strong>'+perk+'</strong><span>'+(id>=27?ball+' / '+s.slots[1][11]:ball?ball+' · Perk off in Ranked':id===9?'Mastery ball':'Standard ball')+'</span></div>'+
    (has?'<button class="wearNow" data-ui="equip">'+(s.draft?'SELECT':id===s.on?'EQUIPPED':'EQUIP')+'</button>':
    price?'<button class="wearNow" data-ui="buy">'+(confirm?'CONFIRM':'BUY')+' '+priceTag(price,true)+'</button>':
    '<p class="lockedLook"><b>LOCKED</b>'+reason+'</p>')+
@@ -272,7 +272,7 @@ function renderGallery(ratio){
  if(s.grid){
   for(const row of s.looks){
    const i=row[1]
-   athlete({h:s.h,skin:i,gear:s.gear,x:(i%9-4)*124/105,y:-4.65,z:1.34+(360-235-Math.floor(i/9)*193)/105,yaw:0,runwayScale:.34,
+   athlete({h:s.h,skin:i,grade:['Chrome','Gold','Prism'].indexOf(row[11]),gear:s.gear,x:(i%8-3.5)*132/105,y:-4.65,z:1.34+(360-195-Math.floor(i/8)*149)/105,yaw:0,runwayScale:.265,
     stride:0,f:98+f,g:98+(f+1)%48,w:t-f,displayBall:true},true)
   }
   return
@@ -280,7 +280,7 @@ function renderGallery(ratio){
  $('.rail').style.setProperty('--offset',shift)
  s.slots.forEach((row,i)=>{
   const side=i-1,yaw=side?-.12*side:(s.back?Math.PI:0)-.11+.12*Math.sin(time*.86)+shift*.004
-  athlete({h:s.h,skin:row[1],gear:s.gear,x:(365*side+shift)/105,y:-4.65,z:side?.44:0,yaw,runwayScale:side?.68:1,
+  athlete({h:s.h,skin:row[1],grade:['Chrome','Gold','Prism'].indexOf(row[11]),gear:s.gear,x:(365*side+shift)/105,y:-4.65,z:side?.44:0,yaw,runwayScale:side?.68:1,
     stride:0,f:98+f,g:98+(f+1)%48,w:t-f,displayBall:true},true)
  })
 }
@@ -314,12 +314,13 @@ function medalMark(won,id=0){
   (won?'<path fill="#fff" d="m54 0 2 5 6 2-6 2-2 5-2-5-5-2 5-2Z"/>':'')+'</svg>'
 }
 function trophyCase(b){
+ const rare=catalog('rarest').map(([id,name])=>'<span class="topMedal" style="--ribbon:'+medalColors[id%8]+'">'+medalMark(true,id)+safe(name)+'</span>').join('')
  const medals=catalog('achievements'),total=medals.filter(r=>r[2]>=r[3]).length
  return '<div class="caseTitle">TROPHY CASE <strong>'+total+' / '+medals.length+' EARNED</strong></div><div class="medals">'+medals.map(([id,name,n,max])=>{
   const earned=n>=max
   return button('medal',id,'<span style="--ribbon:'+medalColors[id%8]+'">'+medalMark(earned,id)+'<b>'+safe(name)+'</b>'+
     '<small>'+(earned?b.title===name?'Current title':'Earned':n+' / '+max)+'</small>'+tinyBar(n,max)+'</span>',earned)
- }).join('')+'</div><p id="medalNote" role="status">Tap a medal to see its goal or wear its title.</p>'
+ }).join('')+'</div><p id="medalNote" role="status">'+(rare?'RAREST '+rare:'Tap a medal to see its goal or wear its title.')+'</p>'
 }
 const careerIcons=[
  '<path d="m12 1 3.3 7 7.7 1-5.5 5.2 1.4 7.7-6.9-3.7L5.1 22l1.4-7.8L1 9l7.7-1Z"/>',
@@ -420,9 +421,10 @@ function profileSheet(b){
  if(!tabs.some(v=>v[0]===profileTab))profileTab='achievements'
  if(profileTab!=='frame')trialFrame=-1
  const id=trialFrame<0?b.frame:trialFrame
- $('#stage').style.setProperty('--cardEdge',frameTints[id])
+ const peak=rankFor(b.best)
+ $('#stage').style.setProperty('--cardEdge',peak.tint)
  const left='<canvas id="identityTrim" aria-hidden="true" width="456" height="470"></canvas><div class="identity" style="--frame:'+frameTints[id]+';--banner:'+(p?'#101835':frameTints[banner])+'"><strong>'+heroes[hero]+' &nbsp; / &nbsp; LV '+b.level+'</strong>'+
-  '<div class="namePlate">'+button('editName',0,'<b>'+safe(p?.name||playerName())+'</b><span>EDIT</span>')+'</div>'+
+  '<span class="bestTrim" style="--best:'+peak.tint+'">BEST / '+cap(peak.name)+'</span><div class="namePlate">'+button('editName',0,'<b>'+safe(p?.name||playerName())+'</b><span>EDIT</span>')+'</div>'+
   '<b>'+safe(b.title)+'</b><strong>'+(p?.wins??b.wins)+' WINS &nbsp; / &nbsp; BEST STREAK '+b.record+'</strong>'+
   '<div class="identityButtons">'+button('lastMatch',0,'HISTORY')+button('personalize',0,'PERSONALIZE')+(!p?button('banner',0,'BANNER'):'')+(live.user?button('logout',0,'SWITCH ACCOUNT'):accountAllowed()?button('entry',0,'SIGN IN'):'')+'</div><div class="myFace">'+personalCrest(b)+'</div>'+'</div>'
  const row='<div class="playerTabs">'+tabs.map(([key,label])=>button('profileTab',key,label,key===profileTab)).join('')+'</div>'

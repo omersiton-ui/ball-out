@@ -223,6 +223,10 @@ function touchStart(e){
  }
  if(view!=='game'||!running||paused||round.mode!==1||actors[0].out)return
  if(el&&pad<0||e.target.closest('#spectator,#transport,#tuneTools'))return
+ if(pad<0&&globalThis.ballMove?.pass){
+  const area=$('#game').getBoundingClientRect(),k=area.height/720
+  for(let i=1;i<actors.length/2;i++)if((ballMove.pass&(1<<i))&&Math.abs(e.clientX-area.left-area.width/2+(217+i*42)*k)<=21*k&&Math.abs(e.clientY-area.top-54*k)<36*k){cmd(17,i);return}
+ }
  if(pad===3){
   if(abilityTouch)return
   if(!(cue.actions&can.ult))cmd(7)
@@ -263,7 +267,7 @@ function touchMove(e){
  if(id===origin?.id&&origin.winding){
   aimX=(x-origin.x)*scale720();aimY=(origin.y-y)*scale720()
   const {x:ax,y:ay,r}=padGeometry()[1]
-  cancel=round.kind===5?aimY< -134&&Math.abs(aimX)<57:
+  cancel=soloMode(round.kind)?aimY< -134&&Math.abs(aimX)<57:
     (y>=ay+r+25/scale720()&&Math.abs(x-ax)*scale720()<135&&aimY< -25)||(aimY< -108&&Math.abs(aimX)<130)
   // Once the grip crosses the cancel zone, moving back up must not throw.
   if(cancel){endGrip(true);return}
@@ -298,7 +302,7 @@ function keyboard(dt=0){
  if(!stickTouch)cmd(0,origin?.winding||keys.has('Space')&&status.held>=0?x:x/r,y/r)
  const turn=axis('ArrowRight','ArrowLeft'),lift=axis('ArrowUp','ArrowDown')
  if(keys.has('Space')&&(turn||lift)){
-  if(round.kind===5){aimX=turn*90;aimY=lift*90}
+  if(soloMode(round.kind)){aimX=turn*90;aimY=lift*90}
   else{
    aimX=clamp(aimX+turn*dt*135,-140,140)
    aimY=clamp(aimY+lift*dt*130,0,150)
@@ -306,7 +310,7 @@ function keyboard(dt=0){
   cmd(2,aimX,aimY)
  }
 }
-const gameKeys=new Set(['KeyW','KeyA','KeyS','KeyD','Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','ShiftLeft','ShiftRight','KeyC','KeyQ','KeyR','KeyF','KeyG','KeyX','KeyE','Escape','KeyP','Tab'])
+const gameKeys=new Set(['KeyW','KeyA','KeyS','KeyD','Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','ShiftLeft','ShiftRight','KeyC','KeyQ','KeyR','KeyT','KeyF','KeyG','KeyX','KeyE','Escape','KeyP','Tab'])
 function keyStart(e){
  const k=e.code
  if(agePrompt.open||e.metaKey||e.ctrlKey||e.altKey||$('#question').open||$('#turn').open)return
@@ -362,6 +366,7 @@ function keyStart(e){
  if(k.startsWith('Shift'))cmd(5)
  if(k==='KeyE')cmd(6)
  if(k==='KeyQ')cmd(7)
+ if(k==='KeyT')cmd(17,-1)
  if(k==='KeyR')cmd(13)
  keyboard(.025)
 }

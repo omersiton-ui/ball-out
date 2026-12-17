@@ -13,7 +13,7 @@ const giveTime=ms=>new Promise(ok=>setTimeout(ok,ms))
 function loadSDK(part){
  return new Promise((resolve,reject)=>{
   const script=document.createElement('script')
-  script.src='firebase-'+part+'-compat.js?v=0920'
+  script.src='firebase-'+part+'-compat.js?v=0921'
   script.onload=resolve;script.onerror=reject
   document.head.append(script)
  })
@@ -55,7 +55,7 @@ async function initLive(){
  if(live.app||live.loading)return
  live.loading=true;live.error=''
  try{
-  const config=await fetch('court-config.json?v=0920',{cache:'no-store'}).then(r=>r.json())
+  const config=await fetch('court-config.json?v=0921',{cache:'no-store'}).then(r=>r.json())
   if(!config.databaseURL)throw Error('Online is unavailable in this build.')
   if(!globalThis.firebase)await loadSDK('app')
   await Promise.all(['auth','database'].map(part=>firebase[part]?null:loadSDK(part)))
@@ -178,10 +178,11 @@ function findGuest(){
  search.watchdog=setInterval(()=>{
   if(Date.now()-search.last>(live.slot?12000:100000))fail('No match found. Try again.')
  },1000)
+ function connectGuest(version){
  let ws
  try{ws=search.guestSocket=new WebSocket(lobbyURL)}catch{return fail('Cannot connect. Try again.')}
  ws.onopen=()=>{
-  if(current())ws.send(JSON.stringify({type:'quick',v:2,team,hero:hero===6?0:hero}))
+  if(current())ws.send(JSON.stringify({type:'quick',v:version,team,hero:search.hero}))
  }
  ws.onmessage=async event=>{
   if(!current()||search.done)return
@@ -205,7 +206,16 @@ function findGuest(){
    }
   }catch{search.done=false;fail('Could not load this match. Try again.')}
  }
- ws.onerror=ws.onclose=()=>fail('Match disconnected. Try again.')
+ ws.onerror=()=>fail('Match disconnected. Try again.')
+ ws.onclose=e=>{
+  if(current()&&!search.done&&version===3&&e.code===4000&&e.reason==='invalid quick play request'){
+   if(search.hero===6)return fail('Server update needed for Flux.')
+   return connectGuest(2)
+  }
+  fail('Match disconnected. Try again.')
+ }
+ }
+ connectGuest(3)
 }
 function leaveQueue(forfeit=false){
  const prev=live.queue,session=live.slot

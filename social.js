@@ -29,7 +29,7 @@ async function checkCourt(force=false){
  if(view!=='menu'||checkingPulse||!force&&Date.now()-pulseAt<16000)return
  checkingPulse=true;pulseAt=Date.now()
  try{
-  const conf=await fetch('court-config.json?v=0920',{cache:'no-store'}).then(r=>r.json())
+  const conf=await fetch('court-config.json?v=0921',{cache:'no-store'}).then(r=>r.json())
   if(!conf.databaseURL)throw Error()
   const read=k=>fetch(conf.databaseURL.replace(/\/$/,'')+'/referee/'+k+'.json',{cache:'no-store'}).then(r=>r.json())
   const [version,last]=await Promise.all([read('version'),read('stamp')])
@@ -59,7 +59,7 @@ function connectLobby(){
  ws.onopen=async()=>{
   try{
    const token=await user.getIdToken()
-   if(hall.socket===ws&&user===live.user)ws.send(JSON.stringify({type:'hello',token,squads:1,edition:94,growth:1,scaled:1,race:1,split:1}))
+   if(hall.socket===ws&&user===live.user)ws.send(JSON.stringify({type:'hello',token,squads:1,edition:94,growth:1,scaled:1,race:1,split:1,deep:1}))
   }catch{ws.close()}
  }
  ws.onmessage=event=>{
@@ -85,6 +85,7 @@ document.addEventListener('visibilitychange',()=>{
 })
 function onLobby(msg){
  switch(msg.type){
+ case 'clubs':return clubSheet.receive(msg)
  case 'welcome':
   if(msg.version!==4){hall.blocked=true;hall.socket?.close();return}
   hall.autoRanked=msg.autoRanked===1
@@ -232,6 +233,7 @@ function renderFriends(){
   list.append(el);return el
  }
  if(!hall.ready){row('Connect to Ball Out',['RETRY',()=>{hall.blocked=false;connectLobby()}]);return}
+ if(!hall.query&&accountAllowed())row('CLUBS   /   30 PLAYERS',['OPEN',clubSheet.open])
  const p=hall.room
  const title=room=>room.team+'v'+room.team+'  /  '+venues[room.arena]
  if(p?.modern){
@@ -252,7 +254,7 @@ function renderFriends(){
  }else if(!hall.query){
   const n=+localStorage.size||3
   row('PRIVATE MATCH',[n+'v'+n,()=>{localStorage.size=n%5+1;renderFriends()}],
-   [venues[court],()=>{court=(court+1)%9;if(hero===6&&court!==5)hero=0;choose(0);renderFriends()}])
+   [venues[court],()=>{court=(court+1)%9;;choose(0);renderFriends()}])
  }
  function action(type,name){
   $('#nameSearch').blur();$('#nameSearch').value='';searchNames();sendLobby(type,{name})
@@ -316,7 +318,7 @@ function startFriends(m){
  hall.legacy=null;hall.approved=hall.starting=''
  hall.friendsFromHome=false;panel.close();live.group=m.group;live.kind='private';localStorage.size=m.team
  if(Number.isInteger(m.arena)&&m.arena>=0&&m.arena<venues.length)court=m.arena
- if(hero===6&&court!==5)hero=0
+
  choose(0);findMatch()
 }
 function searchNames(){
@@ -336,6 +338,114 @@ function searchNames(){
 }
 $('#nameSearch').oninput=searchNames
 $('#closeFriends').onclick=()=>panel.close()
+// Clubs use the signed-in lobby. Never infer a reward or rank from local play.
+const clubSheet=(()=>{
+ const marks=['★','◆','▲','✦'],colors=['CYAN','GOLD','CORAL','MINT','LILAC']
+ const sheet=document.createElement('dialog')
+ sheet.className='courtWindow';sheet.id='clubSheet';sheet.setAttribute('aria-label','Clubs')
+ sheet.innerHTML='<header><h2>CLUBS</h2><button data-club="view">REFRESH</button><button data-club="back">BACK</button></header><p role="status"></p><div class="clubBody"></div>'
+ document.body.append(sheet)
+ const status=sheet.querySelector('p'),body=sheet.lastElementChild
+ const button=(action,title,style='')=>'<button class="'+style+'" data-club="'+action+'">'+title+'</button>'
+ const tabs=()=>'<div class="clubTabs">'+button('view','MY CLUB')+button('wars','48H WARS')+button('leaders','TOP CLUBS')+'</div>'
+ const crest=c=>'<strong class="crest tone'+c.color+'">'+marks[c.mark]+' &nbsp;'+safe(c.name)+'</strong>'
+ const remaining=end=>{
+  const min=Math.max(0,Math.ceil((end-Date.now()-live.delta)/60000))
+  return Math.floor(min/60)+'h '+min%60+'m left'
+ }
+ let state,mine,timer,mark=0,color=0,arena=0
+ function note(text){status.textContent=text;sheet.scrollTop=0}
+ function render(html){body.innerHTML=html;note('')}
+ function send(action,params={}){
+  if(timer)return
+  if(!accountAllowed()||!live.user||!sendLobby('clubs',{action,...params}))return note('Reconnect to the lobby and refresh.')
+  note('Syncing club…')
+  timer=setTimeout(()=>{timer=0;note('No reply. Refresh to check your club.')},10000)
+ }
+ function board(wars){
+  const rows=state.board||[]
+  return '<h3>'+(wars?'48H XP STANDINGS':'TOP CLUBS &nbsp; / &nbsp; ALL TIME')+'</h3>'+
+   (rows.map((c,i)=>'<div class="clubRow"><b>'+(i+1)+'</b>'+crest(c)+'<span>'+(wars?c.score+' PTS':c.xp+' XP')+' &nbsp; '+c.size+'/30</span>'+
+    (!wars&&!mine&&c.size<30?button('seat'+i,'JOIN','primary'):'')+'</div>').join('')||
+    (wars?'No scores yet. Play a public match to lead.':'Create the first club.'))
+ }
+ function standings(wars){
+  const last=state.winner
+  render(tabs()+(wars?'<h3>WEEKLY DUEL &nbsp; / &nbsp; 48H</h3><p>'+safe(state.duel||'Join a club to compete.')+'</p>'+
+   (state.warAction?button(state.warAction,safe(state.warLabel),'primary'):'')+
+   '<p>First 5 Ranked games each. 3 points per win, 1 per draw. Winners earn 25 club trophies. Contributors can claim the Orbit frame and a Deep Orbit skin.</p>'+
+   '<h3>PUBLIC MATCH RACE &nbsp; / &nbsp; '+remaining(state.warEnd)+'</h3>'+
+   (last?'<p>Last winner &nbsp; '+crest(last)+' &nbsp; '+last.score+' PTS</p>':''):'')+board(wars))
+ }
+ function home(){
+  const goals=[['games','MATCHES'],['wins','WINS'],['catches','CATCHES']].map(([k,label])=>
+    '<div>'+label+' &nbsp; '+mine[k]+'/'+mine.targets[k]+'<progress value="'+mine[k]+'" max="'+mine.targets[k]+'"></progress></div>').join('')
+  render('<div class="clubRow">'+crest(mine)+'<span>LV '+mine.level+' &nbsp; '+mine.xp%100+'/100 XP</span>'+button('roster','ROSTER '+mine.size+'/30')+'</div>'+
+   tabs()+'<div class="clubWeek"><section><h3>WEEKLY CHEST &nbsp; / &nbsp; '+mine.gold+' GOLD &nbsp; / &nbsp; '+remaining(state.weekEnd)+'</h3>'+
+   '<div class="clubGoals">'+goals+'</div>'+
+   (mine.ready?button('claim','OPEN CHEST','primary'):'<p>'+(mine.claimed?'Chest opened this week.':'Play a public match and finish all three goals together.')+'</p>')+
+   '</section><section><h3>HOME COURT &nbsp; / &nbsp; '+(mine.cups||0)+' CLUB TROPHIES</h3>'+
+   button('play','QUICK PLAY &nbsp; / &nbsp; '+cap(venues[mine.arena])+' +'+(mine.bonus||1),'cyan')+
+   '<p>Play +1 XP &nbsp; / &nbsp; Win +3 XP &nbsp; / &nbsp; Boost at LV 2 &amp; 4</p>'+
+   (mine.canKit?button('uniform','UNLOCK TEAM UNIFORM &nbsp; / &nbsp; '+safe(mine.kit),'primary'):
+    '<p>'+safe(mine.kit||'Team kit')+' &nbsp; / &nbsp; '+(mine.gotKit?'Equip in Locker Room':'Level 2 uniform • contribute this week')+'</p>')+'</section></div>')
+ }
+ function roster(){
+  render(tabs()+'<h3>WEEKLY CONTRIBUTIONS &nbsp; / &nbsp; '+mine.size+' OF 30</h3>'+mine.members.map((s,i)=>
+   '<div class="clubRow"><b>'+(i+1)+'</b><strong class="'+(s.self?'tone1':'')+'">'+safe(s.name)+(s.captain?' ★':'')+'</strong><span>'+s.points+' PTS</span></div>').join('')+
+   button('leave','LEAVE CLUB'))
+ }
+ function form(create=false,name=''){
+  render('<label>'+(create?'NEW CLUB &nbsp; / &nbsp; 3–16 CHARACTERS':'CLUB NAME')+
+   '<input autocomplete="off" maxlength="16" spellcheck="false" placeholder="Enter an exact name" value="'+safe(name)+'"></label>'+
+   (create?'<div id="clubPreview"></div><div class="clubTabs">'+button('mark','CREST')+button('color','COLOR')+button('arena','COURT')+'</div>'+
+     '<p>Each public match on your home court earns 1 extra point.</p><div class="clubTabs">'+button('view','CANCEL')+button('create','CREATE CLUB','primary')+'</div>':
+     '<div class="clubTabs">'+button('join','JOIN','primary')+button('new','CREATE CLUB','cyan')+button('wars','48H WARS')+'</div>'+board(false)))
+  if(create)preview()
+  body.querySelector('input').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)body.querySelector('.primary').click()}
+ }
+ function preview(){
+  $('#clubPreview').innerHTML=crest({mark,color,name:colors[color]+'   /   '+cap(venues[arena])})
+ }
+ function play(){
+  if(hall.room||!fresh()||!hall.ready||working||live.queue)return note('Leave any team lobby and wait for Live to sync.')
+  court=mine.arena;live.kind='casual';casualEvent=court===5?playground:0
+  hall.friendsFromHome=false;sheet.close();panel.close()
+  switchAccount(true);choose(0);openSheet('match')
+ }
+ function receive(msg){
+  if(!sheet.open||!panel.open)return
+  clearTimeout(timer);timer=0
+  if(msg.note)return note(msg.note)
+  state=msg;mine=msg.mine
+  if(['wars','enterWar','prize','leaders'].includes(msg.action))standings(msg.action!=='leaders')
+  else if(mine)home()
+  else form()
+ }
+ sheet.onclick=e=>{
+  const action=e.target.closest('[data-club]')?.dataset.club
+  if(action==='back')return sheet.close()
+  if(!action||timer)return
+  const name=body.querySelector('input')?.value.trim()
+  switch(action){
+   case 'new':return form(true,name)
+   case 'mark':mark=(mark+1)%marks.length;return preview()
+   case 'color':color=(color+1)%colors.length;return preview()
+   case 'arena':arena=(arena+1)%venues.length;return preview()
+   case 'create':return send(action,{name,mark,color,arena})
+   case 'join':return send(action,{name})
+   case 'play':return play()
+   case 'roster':return roster()
+   case 'leave':return render('<p>Leave '+safe(mine.name)+'? Your contribution resets. An empty club is deleted.</p>'+button('view','STAY','cyan')+button('confirm','CONFIRM LEAVE'))
+   case 'confirm':return send('leave',{name:mine.name.toLowerCase()})
+   default:if(action.startsWith('seat'))return send('join',{name:state.board[+action.slice(4)].name})
+    send(action)
+  }
+ }
+ panel.addEventListener('close',()=>sheet.close())
+ sheet.onclose=()=>{clearTimeout(timer);timer=0;state=mine=null;render('')}
+ return {open:()=>{if(panel.open&&accountAllowed()){sheet.showModal();send('view')}},receive}
+})()
 panel.addEventListener('close',()=>{
  if(follow.nonce&&!follow.active)stopWatching()
  queueMicrotask(showInvitation)
@@ -535,8 +645,8 @@ function teach(i=0){
  $('#lessonName').textContent=name
  $('#lessonA').textContent=a;$('#lessonB').textContent=b;$('#lessonKeys').textContent=keys
  const video=$('#lessonVideo')
- video.poster='lessons/'+file+'.webp?v=0920'
- video.src='lessons/'+file+'.mp4?v=0920'
+ video.poster='lessons/'+file+'.webp?v=0921'
+ video.src='lessons/'+file+'.mp4?v=0921'
  video.setAttribute('aria-label','Play or pause '+name)
  if(!reduced.matches)video.play().catch(()=>{})
  $('#lessonProgress').max=tutorialSteps.length

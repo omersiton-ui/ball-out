@@ -145,7 +145,7 @@ function drawLineup(w,h){
   if(a.captain||a.title)ribbon(a.captain?'CAPTAIN':cap(a.title),px,floor-202*scale,17*scale,a.captain?ink:crests[a.crest]||gold,a.captain?gold:ink)
  }
  const unit=frameLayout(actors[0],w,h).scale
- ribbon(round.kind===5?'EVERYONE FOR THEMSELVES':'YOUR TEAM',w/2,22*unit,19*unit,azure)
+ ribbon(soloMode(round.kind)?'EVERYONE FOR THEMSELVES':'YOUR TEAM',w/2,22*unit,19*unit,azure)
  ribbon('RIVALS',w/2,h-unit*23,19*unit,red)
  const ranked=live.queue?.ranked,duel=actors.length/2+'v'+actors.length/2
  ribbon((ranked?'RANKED  '+duel+'   /   ':'')+cap(venues[court]),w/2-230*unit,mid,(ranked?18:24)*unit,ranked?gold:'#fff')
@@ -186,7 +186,7 @@ function drawStacks(a,scale){
  if(sea.on||!a.cost||a.up>0||a.morph>0||round.mode!==1)return
  const head=point(a,3.10+a.lift)
  if(!head||head[2]<1.2||head[0]<0||head[0]>stage.clientWidth||head[1]<0||head[1]>stage.clientHeight)return
- const self=!a.id&&!follow.active,ally=a.side===1&&round.kind!==5
+ const self=!a.id&&!follow.active,ally=a.side===1&&!soloMode(round.kind)
  const color=self?'#56ff9a':ally?'#4caaff':'#ff526d'
  const hot=a.armed||a.stacks>=a.cost,width=self?82:clamp(1650/head[2],42,66),height=self?14:11
  const offset=a.emote>0?92:a.daze>0?72:a.power>.01||a.armor||a.ward>0?53:14
@@ -243,7 +243,7 @@ function personFx(a,h){
  }
  const pos=point(a,3.31)
  if(!pos)return
- const [x,y]=pos,color=round.kind===5&&a.id?red:sideColor(a.side)
+ const [x,y]=pos,color=soloMode(round.kind)&&a.id?red:sideColor(a.side)
  if(a.up>0)ribbon(a.id===0?'YOU':color===red?'RIVAL':'ALLY',x,y-17*scale,18*scale,ink,color)
  if(a.daze>0)ribbon('STUN  '+a.daze.toFixed(1),x,y-20*scale,18*scale,ink,gold)
  else if(a.shield>0||a.ward>0){
@@ -293,7 +293,7 @@ function personFx(a,h){
   if(head)stickerFrame(pen,()=>{
    pen.scale(scale,scale)
    const r=a.id===0&&!follow.active?29:clamp(620/head[2],19,26)
-   paintReaction(a.emoteId,clamp(head[0]/scale,3.2*r,innerWidth/scale-3.2*r),Math.max(158,head[1]/scale-r-6),r,a.emote,a.id===0&&!follow.active||a.side===1&&round.kind!==5)
+   paintReaction(a.emoteId,clamp(head[0]/scale,3.2*r,innerWidth/scale-3.2*r),Math.max(158,head[1]/scale-r-6),r,a.emote,a.id===0&&!follow.active||a.side===1&&!soloMode(round.kind))
   })
  }
  if(a.id===0&&round.mode===1&&!follow.active)dashSignal(a,scale)
@@ -378,7 +378,9 @@ function ballFx(b,h){
   const limit=b.signature?25:19
   if(history.length>limit)history.splice(0,history.length-limit)
   const path=history.map(project)
-  const trace=actors[b.source]?.trail,halo=traces[trace]
+  const trace=actors[b.source]?.trail,season=(actors[b.source]?.skin??0)-27
+  const streak=b.source===0?earnedEffects?.streak??0:0
+  const halo=streak>=10?'#f884ff':streak>=5?'#ff7143':streak>=3?gold:season>=0?['#ffb838','#59ffcd','#ff6d5c','#bc93ff','#9deaff'][season]:traces[trace]
   const size=clamp(.42*h/p[2],2,h*.06)*(1+.35*b.chain||1)
   pen.save()
   for(let i=1;i<path.length;i++){
@@ -387,7 +389,21 @@ function ballFx(b,h){
    if(halo)pathLine([path[i-1],path[i]],halo,(.36+b.power)*size*1.85*t)
    pathLine([path[i-1],path[i]],tone,(.36+b.power)*size*1.35*t)
    if(b.power>.8)pathLine([path[i-1],path[i]],'#ffecbd',.41*size*t)
-   if(trace>=6)deluxeTrail(trace,path[i-1],path[i],t,size*t,path.length-1-i)
+   if(streak>=3&&i%3===0){
+    const d=Math.min(h*.045,size*t*1.28),phase=round.now*5+i
+    pen.fillStyle=halo;pen.beginPath()
+    pen.arc(path[i][0]+d*Math.cos(phase),path[i][1]+d*Math.sin(phase),h*(.002+.00043*Math.min(10,streak)),0,2*Math.PI);pen.fill()
+   }
+   if(season>=0&&i%2===0){
+    const phase=round.now*(4+season)+(path.length-1-i)*(.9-.1*season),d=size*t*(1.1+.18*trace)
+    const x=path[i][0]+d*Math.cos(phase),y=path[i][1]+d*Math.sin(phase),r=1+size*t*.32
+    pen.strokeStyle=trace===2&&i%4===0?azure:trace>=1&&i%4!==0?gold:halo
+    pen.lineWidth=Math.max(1,r*.42);pen.beginPath()
+    if(season===2)pen.arc(x,y,r,0,2*Math.PI)
+    else if(season===1){pen.moveTo(...path[i].slice(0,2));pen.lineTo(x,y)}
+    else{pen.moveTo(x-r,y);pen.lineTo(x+r,y);pen.moveTo(x,y-r);pen.lineTo(x,y+r)}
+    pen.stroke()
+   }else if(trace>=6)deluxeTrail(trace,path[i-1],path[i],t,size*t,path.length-1-i)
   }
   pen.restore()
   if(b.flash||b.chain)ring(p,size*1.3,tone,false,2)
@@ -401,12 +417,21 @@ function ballFx(b,h){
    const ready=status.ready&&(cue.actions&can.catch)
    ring(p,Math.max(9,size)+Math.max(6,28*cue.eta),ready?'#53ff91':'#fff9ed',false,Math.max(2,h*.006))
   }
- }else if(b.state===0&&!b.fall&&b.id!==2)arrowAt(point(b,.94),b.hot||round.kind===5&&b.side!==0?red:sideColor(b.side),clamp(160/p[2],5,15))
+ }else if(b.state===0&&!b.fall&&b.id!==2)arrowAt(point(b,.94),b.hot||soloMode(round.kind)&&b.side!==0?red:sideColor(b.side),clamp(160/p[2],5,15))
  if(b.state===2||b.state===1&&(b.side||actors[b.owner]?.power)){
   const k=h/720,r=clamp((b.side?.51:.414)*vp[5]*h/(2*p[2]),9*k,145*k)
   const superShot=b.flash||b.power>=.99
   if(superShot)ring(p,r+7*k,gold,false,3*k)
   ring(p,r,ink,false,7*k);ring(p,r,tone,false,4*k)
+  if((b.state===2?b.source:b.owner)===0&&earnedEffects?.heroHits>=500){
+   pen.save();pen.translate(p[0],p[1]);pen.rotate(round.now*3)
+   pen.lineWidth=3*k
+   for(let i=0;i<3;i++){
+    pen.strokeStyle=i===1?'#ff743e':gold
+    pen.beginPath();pen.arc(0,0,r+4*k,0,1.36);pen.stroke();pen.rotate(2*Math.PI/3)
+   }
+   pen.restore()
+  }
   if(b.state===2&&b.ultimate>=0){
    pen.save();pen.translate(p[0],p[1]);pen.rotate(-4*round.now)
    pen.strokeStyle=pen.fillStyle=b.ultimate===2?'#ff5088':gold;pen.lineWidth=4*k
@@ -434,7 +459,7 @@ function aimTrace(h){
  if(!round.lab)return
  for(const d of [-1,1])pathLine(guide.map(({pt,ox,oy})=>project([pt[0]+ox*d,pt[1]+oy*d,pt[2]])),gold+'bd',1.8*scale)
  const {ox,oy}=guide[0],r=Math.hypot(ox,oy)
- for(const a of actors)if(!a.orb&&(round.kind===5?a.id:a.side<0)){
+ for(const a of actors)if(!a.orb&&(soloMode(round.kind)?a.id:a.side<0)){
   pathLine(Array.from({length:33},(_,i)=>project([a.x+r*Math.cos(Math.PI*i/16),a.y+r*Math.sin(Math.PI*i/16),a.z+.06])),red,2.2*scale)
  }
  ring(nodes[0],6*scale,gold,true)
@@ -467,7 +492,8 @@ function overlay(){
  $('#throw').hidden=!allowed||(a.orb?!k.canCall:sea.on&&s.held<0)
  $('#pickup').hidden=!allowed||a.orb||s.charging
  const ult=!!(cue.actions&can.ult),integrated=integratedMove(a),skill=$('#skill')
- skill.hidden=!allowed||a.orb||sea.on||s.charging||integrated&&!ult
+ const orbPower=a.orb&&globalThis.ballMove?.name
+ skill.hidden=!allowed||!orbPower&&(a.orb||sea.on||s.charging||integrated&&!ult)
  skill.classList.toggle('ultReady',ult);skill.dataset.key=ult?(integrated?'R':'Q / R'):'Q'
  skill.setAttribute('aria-label',ult?(integrated?'Ultimate (R)':'Skill (Q). Swipe up for Ultimate (R)'):'Skill (Q)')
  textOf('#count',k.intro>0?'':k.mode===8?String(Math.ceil(s.countdown)):k.go>0?'GO!':'')
@@ -482,6 +508,17 @@ function overlay(){
   const g=pen.createRadialGradient(w/2,h/2,h*.3,w/2,h/2,w*.54)
   g.addColorStop(0,'transparent');g.addColorStop(1,'rgba(255,20,35,'+(.27+(reduced.matches?0:.11*Math.cos(time*6.28)))+')')
   pen.fillStyle=g;pen.fillRect(0,0,w,h)
+ }
+ if([14,16,17].includes(k.kind))for(const side of k.kind===16?[1]:[1,-1]){
+  const y=k.kind===16?0:-side*(sea.end-(k.kind===17?1:5)),pos=project([0,y,.76])
+  const tint=k.kind===16?gold:side>0?azure:red,progress=side>0?arcade.a:arcade.b
+  const ring=Array.from({length:65},(_,i)=>{
+   const v=y+3.3*Math.sin(i*Math.PI/32)
+   return Math.abs(v)<sea.end?project([3.3*Math.cos(i*Math.PI/32),v,.07]):null
+  })
+  pathLine(ring,'#0a122abb',h/94);pathLine(ring,tint,h/225)
+  if(progress)pathLine(ring.slice(0,1+Math.floor(progress*16)),'white',h/120)
+  if(pos&&pos[1]>h*.19&&pos[1]<h*.9)ribbon(k.kind===16?'HOLD':k.kind===17?'GATE':progress?Math.ceil(4-progress)+'s':side>0&&arcade.cd?Math.ceil(arcade.cd)+'s':'REVIVE',pos[0],pos[1],h*.024,tint)
  }
  meterSlots.length=0
  for(const player of actors)personFx(player,h)
@@ -501,10 +538,14 @@ function overlay(){
   textOf('#follow',heroes[actors[k.viewer].h]);$('#seek').value=Math.round(k.cursor*1000)
   return
  }
- if(k.kind!==5&&k.kind!==7&&active&&!$('#score').hidden)for(const player of actors){
+ if(!soloMode(k.kind)&&k.kind!==7&&active&&!$('#score').hidden)for(const player of actors){
   const slot=player.id%(actors.length/2),radius=h/720*18
   const x=w/2-player.side*(h/720)*(217+slot*42),y=h*.074
   pen.save()
+  if(globalThis.ballMove?.pass&(1<<player.id)){
+   ring([x,y],radius+5*h/720,gold,true)
+   ribbon('PASS',x,y+radius*2,h*.019,gold)
+  }
   ring([x,y],radius+2,sideColor(player.side),true)
   ring([x,y],radius,ink,true)
   if(player.out)pen.filter='grayscale(1)'
@@ -535,12 +576,12 @@ function overlay(){
   }
   score.classList.toggle('overtime',k.overtime)
   score.classList.toggle('urgent',secondsLeft<=10)
-  textOf('#score strong:first-child',String(k.kind===5?a.hits:s.blue))
+  textOf('#score strong:first-child',String(soloMode(k.kind)?a.hits:s.blue))
   textOf('#score b',clock)
-  textOf('#score strong:last-child',String(k.kind===5?s.blue+s.red:s.red))
+  textOf('#score strong:last-child',String(soloMode(k.kind)?s.blue+s.red:s.red))
  }
- const sub=k.kind===meteorKind?(a.daze>0?'STUNNED   '+a.daze.toFixed(1):'EVERY HIT SCORES A POINT'):k.kind===breachKind?(k.gap>0?'HOLE OPEN':'FULL POWER BREAKS THE WALL'):k.kind===gateKind?'REVIVE THROUGH THE ENEMY GATE':k.kind===4?cap(k.tag)+'   '+Math.ceil(20-k.now%20)+'s':k.kind===1&&k.chain?'OVERDRIVE   ×'+k.chain:k.kind===6?'SERIES   '+k.blue+' – '+k.red:''
- const note=s.charging?(cancel?'CANCEL':Math.round(a.power*100)+'%   '+(a.power>=1?'SUPER':s.curve?'CURVE':'POWER')):s.notice||(!sea.on&&s.ready&&s.held>=0?'DROP TO CATCH':k.ballHint||sub)
+ const sub=k.stage>=0?cap(k.tag):k.kind>=14?globalThis.arcade?.text:k.kind===meteorKind?(a.daze>0?'STUNNED   '+a.daze.toFixed(1):'EVERY HIT SCORES A POINT'):k.kind===breachKind?(k.gap>0?'HOLE OPEN':'FULL POWER BREAKS THE WALL'):k.kind===gateKind?'REVIVE THROUGH THE ENEMY GATE':k.kind===4?cap(k.tag)+'   '+Math.ceil(20-k.now%20)+'s':k.kind===1&&k.chain?'OVERDRIVE   ×'+k.chain:k.kind===6?'SERIES   '+k.blue+' – '+k.red:''
+ const note=s.charging?(cancel?'CANCEL':Math.round(a.power*100)+'%   '+(a.power>=1?'SUPER':s.curve?'CURVE':'POWER')):s.notice||(!sea.on&&s.ready&&s.held>=0?'DROP TO CATCH':k.kind===14?sub:k.ballHint||sub)
  const notice=$('#notice'),bearing=globalThis.runnerLens?.bearing
  textOf('#notice',k.mode===8?'':note)
  notice.style.color=!s.charging&&s.notice?rgb(cue.warnings):note==='RUN AWAY!'?red:note==='NEAREST ALLY'?azure:gold
@@ -560,12 +601,12 @@ function overlay(){
   if(!integrated)pathLine([[x-13*f,top-8*f],[x,top-21*f],[x+13*f,top-8*f]],gold,5*f)
   ribbon(integrated?'READY':'SWIPE UP',x,top,17*f,gold)
  }
- actionLabel('skill',fireUlt?'throw':skills[a.move],fireUlt?'ULT':cue.armed?'ARMED':skills[a.move])
+ actionLabel('skill',orbPower?'dash':fireUlt?'throw':skills[a.move],orbPower|| (fireUlt?'ULT':cue.armed?'ARMED':skills[a.move]))
  spinGauge(s)
  const catching=s.held<0&&!a.orb,green=s.ready&&(cue.actions&can.catch)
  stateOfPad('throw',a.orb?can.call:catching?can.catch:can.throw,catching?green?'#5aff9d':azure:gold,a.orb?cue.call:catching?cue.lock:0)
  stateOfPad('pickup',s.held>=0?can.drop:can.pickup,s.held>=0?azure:sideColor(k.pickSide),0)
- stateOfPad('skill',fireUlt?can.ult:can.skill,fireUlt?gold:'#c8aaff',fireUlt?0:s.cd)
+ stateOfPad('skill',fireUlt?can.ult:can.skill,fireUlt?gold:'#c8aaff',orbPower?ballMove.cd:fireUlt?0:s.cd)
  if(ult)skill.setAttribute('aria-disabled','false')
  stateOfPad('emote',can.emote,azure,cue.emote)
  if(!$('#emote').hidden)drawFan(h/720)
@@ -579,3 +620,5 @@ function overlay(){
  $('#pickup').dataset.key='E'
  if(s.charging&&origin)ribbon('CANCEL',origin.x,Math.min(h-20,origin.y+h*.19),h*.027,cancel?ink:'#fff',cancel?red:ink)
 }
+
+function soloMode(id){return id===5||id===18}

@@ -321,8 +321,8 @@ async function collectAward(equip,again=false){
   if(!reduced.matches&&type<3)await giveTime(397)
   awardActive=null;posePreview=null;popup.hidden=true;popup.replaceChildren()
   document.body.classList.remove('fitting');$('#setup').inert=false
-  if(type===12&&equip){hero=h;if(hero===6)court=5}
-  if(type===13){hero=h;if(hero===6)court=5;tab='kit';subtab='ability';chosenSkill=-1}
+  if(type===12&&equip){hero=h}
+  if(type===13){hero=h;tab='kit';subtab='ability';chosenSkill=-1}
   if(cmd==='take'&&again&&playerBook().bags>0)openSheet('bag')
   else if(cmd==='take'&&tab==='bag'&&entryPage==='bag')backToMenu()
   else{openSheet(tab);if(cmd==='receipt')showAward()}

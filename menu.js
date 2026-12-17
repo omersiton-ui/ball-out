@@ -311,7 +311,7 @@ function characterSheet(){
    const portrait='<span class="headshot" style="--tint:'+colors[h]+'" data-portrait="'+h+'"></span>'
    return button('character',h,portrait+'<strong>'+name+'</strong><small>LV '+playerBook(h).level+'</small>',hero===h)
   }).join('')+'</div>'+
-  helper(hero===6?'Flux plays on Playground. Choosing a different court switches to Zoe.':'Your pick stays selected for the next match.')+
+  helper('Your pick stays selected for the next match.')+
   primary('confirmHero',0,'SELECT '+heroes[hero])
 }
 function mountPortraits(parent=document){

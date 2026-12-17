@@ -19,7 +19,7 @@ function unlock(){
    buf.forEach((b,i)=>{const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=true;s.connect(g).connect(ctx.destination);g.gain.value=0;levels[i+1]=g.gain;s.start(when)})
    levels.forEach((g,i)=>g.setTargetAtTime(i===track?.32:0,ctx.currentTime,.08))
   }).catch(console.warn)
-  for(let i=0;i<69;i++)decode('fx'+i+'.wav?v=0920').then(b=>samples[i]=b).catch(console.warn)
+  for(let i=0;i<69;i++)decode('fx'+i+'.wav?v=0921').then(b=>samples[i]=b).catch(console.warn)
  }
  ctx.resume()
 }
@@ -27,12 +27,13 @@ let trickSound,menuAudio,menuGain,previous=-1,loopSource,callSource,played=false
 const resultAudio={}
 function menuSong(next){
  let file='overtime'
+ if(next>=5&&next<8)file='home'+(next-5)
  if(next===0){
   let n=Math.floor(Math.random()*(previous<0?3:2))
   if(previous>=0&&n>=previous)n++
   previous=n;file='home'+n
  }
- menuAudio.loop=next===3
+ menuAudio.loop=next===3||next>=5
  menuAudio.src=file+'.mp3'
  menuGain.gain.value=next===3?.3:.28
  menuAudio.play().catch(console.warn)
@@ -56,13 +57,14 @@ async function resultSong(won){
 function music(){
  if(!ctx)return
  const next=!enabled||paused||document.hidden||turn.open?-1:view==='end'?(round.next?3:status.won?4:-1):
-  view==='game'&&!editing?(status.countdown>0?3:status.pressure||round.chain>3?2:1):live.queue?3:0
+  view==='game'&&!editing?(status.countdown>0?3:status.pressure||round.chain>3?2:1):live.queue?3:
+  view==='setup'&&tab==='missions'&&goalsMode==='pass'&&seasonTrack>=0?5+seasonTrack:0
  if(next===track)return
- if(track===0||track===3)menuAudio.pause()
+ if(track===0||track===3||track>=5)menuAudio.pause()
  if(track===4){loopSource?.stop();callSource?.stop();loopSource=callSource=null}
  track=next
  levels.forEach((g,i)=>g.setTargetAtTime(i===next?.32:0,ctx.currentTime,.08))
- if(next===0||next===3)menuSong(next)
+ if(next===0||next===3||next>=5)menuSong(next)
  if(next===4)resultSong(status.won).catch(console.warn)
 }
 function soundLabel(){$('#sound').textContent=enabled?'Sound on':'Sound off'}
@@ -124,7 +126,7 @@ async function begin(tour=false){
  const go=$('[data-do=play]')
  if(go){go.textContent='LOADING…';go.disabled=true}
  try{
-  if(tour){court=Math.floor(tourStage/15);if(court!==5&&hero===6)hero=0}
+  if(tour){const route=tourRoute()[0];court=route[0];hero=route[2]}
   const choice={h:hero,court,kind,level:tour?tourStage:-1,team:clamp(+localStorage.size||3,1,5)}
   await loadCourt(court)
   if(request!==roomEpoch||originalTab!==tab||live.active||court!==choice.court||hero!==choice.h||kind!==choice.kind)return
@@ -155,12 +157,14 @@ function seatTick(q){
  if(keys.size)keyboard(steps/120)
  advanceSeat(steps)
 }
+let earnedEffects=null
 function enterGame(){
  follow.finished=''
  actors.length=balls.length=guide.length=tails.length=0;cam=null;stepTime=0
  paused=played=resultsOpen=false;running=true;posePreview=null
  $('#end').classList.remove('celebrate')
  frame(0);viewAs('game');placePads();last=performance.now()
+ earnedEffects=live.queue?.guest||live.queue?.spectator?null:playerBook(actors[0]?.h??hero)
  const q=live.queue
  if(q&&live.slot){
   clearInterval(q.inputTimer)
@@ -217,7 +221,7 @@ function showResults(rewatch=false){
  $('#end').classList.toggle('loss',s.won<0)
  $('#end').classList.toggle('paused',paused)
  $('#outcome strong').textContent=title
- $('#outcome small').textContent=cap(venues[resultCourt])+'   /   '+(k.kind===5?'SOLO':actors.length/2+'v'+actors.length/2)
+ $('#outcome small').textContent=cap(venues[resultCourt])+'   /   '+(soloMode(k.kind)?'SOLO':actors.length/2+'v'+actors.length/2)
  $('#result').textContent=title
  $('#again').textContent=paused?'RESUME':k.next?'NEXT ROUND':'PLAY AGAIN'
  $('#again').hidden=!!follow.finished
@@ -229,17 +233,22 @@ function showResults(rewatch=false){
  $('#roundInfo').replaceChildren();$('#stats').replaceChildren()
  if(paused){$('#roundInfo').textContent='Swipe on the right to dash. On desktop press Shift.';return}
  if(k.next){
+  if(k.kind===19){
+   $('#roundInfo').innerHTML='<strong>DRAFT   '+k.blue+' - '+k.red+'</strong><label>PERK<select id="roundStyle">'+arcade.choices.split('|').map((name,id)=>option(id,name,false)).join('')+'</select></label>'
+   return
+  }
   $('#roundInfo').innerHTML='<strong>SERIES   '+k.blue+' – '+k.red+'</strong><label>STYLE<select id="roundStyle">'+catalog('style').map(([id,name,,can])=>option(id,name,!can)).join('')+'</select></label>'
   $('#roundStyle').value=playerBook().style
  }else{
   const star=actors[k.mvp]
-  const size=k.kind===5?'SOLO':actors.length/2+'v'+actors.length/2
+  const size=soloMode(k.kind)?'SOLO':actors.length/2+'v'+actors.length/2
   $('#roundInfo').textContent=[cap(venues[resultCourt]),size,cap(modes[k.kind][1]),Math.ceil(k.now)+'s'].join('   /   ')
-  posePreview={h:star.h,gear:star.gear,skin:star.skin,honors:star.honors,podium:true}
+  posePreview={h:star.h,gear:star.gear,skin:star.skin,honors:star.honors,podium:true,
+   veteran:k.mvp===0&&s.won>0&&!rewatch&&!follow.finished&&!guestResult&&playerBook().games>=10000}
  }
  for(let side=0;side<2;side++){
   const table=document.createElement('table')
-  const heading=k.kind===5?'PLAYERS':side?'RIVALS':follow.finished?'WATCHING':'YOUR TEAM'
+  const heading=soloMode(k.kind)?'PLAYERS':side?'RIVALS':follow.finished?'WATCHING':'YOUR TEAM'
   table.innerHTML='<thead><tr><th>'+heading+'</th>'+(k.kind===13?'<th>KILLS</th><th>K/D</th><th>DEATHS</th>':'<th>HITS</th><th>OUTS</th><th>FALLS</th>')+'<th>CATCH</th></tr></thead>'
   const body=table.createTBody(),size=actors.length/2
   for(const a of actors.slice(side*size,(side+1)*size)){
@@ -296,7 +305,7 @@ function resultsEvents(){
  $('#again').onclick=()=>{
   if(paused){paused=false;last=performance.now();running=true;resultsOpen=false;viewAs('game');return}
   if(round.next){
-   operate('style',hero,+$('#roundStyle').value);saveLocal();nextRound();enterGame();return
+   if(round.kind===19)draftPick(+$('#roundStyle').value);else operate('style',hero,+$('#roundStyle').value);saveLocal();nextRound();enterGame();return
   }
   if(guestResult){showRoom();return findGuest()}
   if(live.active)return postGame(true)
@@ -486,8 +495,8 @@ function lesson(group,index){
  $('#lesson').textContent=copy
  all('.chapters button').forEach((el,i)=>el.setAttribute('aria-pressed',i===index))
  clip.setAttribute('aria-label',label)
- clip.src='lessons/'+file+'.mp4?v=0920'
- clip.poster='lessons/'+file+'.webp?v=0920'
+ clip.src='lessons/'+file+'.mp4?v=0921'
+ clip.poster='lessons/'+file+'.webp?v=0921'
  if(!reduced.matches&&view==='home'&&clip.getBoundingClientRect().top<innerHeight)clip.play().catch(()=>{})
 }
 function category(group){

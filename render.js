@@ -29,7 +29,7 @@ function mesh(points,idx){
  return {vao,n:idx.length}
 }
 async function read(file,rig=false){
- const r=await fetch(file+'?v=0920');if(!r.ok)throw Error(file)
+ const r=await fetch(file+'?v=0921');if(!r.ok)throw Error(file)
  const b=await r.arrayBuffer(),v=new DataView(b);let offset=0
  function int(){let n=v.getUint32(offset,true);offset+=4;return n}
  function bytes(n){let p=offset;offset+=n;return b.slice(p,offset)}
@@ -54,7 +54,8 @@ const frameTints=['#40e8ff','#ff9246','#d484ff','#ffdc4b','#73ff9e','#a1d8ff','#
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),unit=x=>clamp(x,0,1),smooth=x=>unit(x)**2*(3-2*unit(x))
 const mix=(a,b,q)=>a+(b-a)*q,deg=Math.PI/180
 function ballSkin(p){
- return p?.skin?p.skin:p?.signature||(p?.honors&1)?9:0
+ if(p?.id===0&&view==='game'&&earnedEffects?.heroHits>=500&&p.skin<27)return 42
+ return p?.skin?paintKit(p):p?.signature||(p?.honors&1)?9:0
 }
 const team=(h,side)=>h>=3&&side===1?1:h<3&&side===-1?2:0
 let round={},frameProgram,framed,posePreview=null,frontTime=0,camKey=''
@@ -70,6 +71,9 @@ window.roundState=(mode,kind,stage,viewer,now,intro,go,twist,edge,barrier,fuse,c
 const ident=M.create(),tmp=M.create(),joint=M.create()
 function transform(x,y,z,a=0,k=1){
  const m=M.create();M.translate(m,m,[x,y,z]);M.rotateZ(m,m,a);M.scale(m,m,[k,k,k]);return m
+}
+function paintKit(a){
+ return a.skin>=27?a.skin+5*Math.min(2,a.grade??(a.id!=null?a.trail:0)??0):a.skin
 }
 function draw(part,m,kind,team=0,power=0,skin=0){
  gl.uniformMatrix4fv(uniform.model,false,m);gl.uniform1i(uniform.kind,kind);gl.uniform1i(uniform.team,team);gl.uniform1f(uniform.power,power)
@@ -115,10 +119,10 @@ function athlete(a,show=false,ghost=false){
  for(const p of parts[a.h]){
   if(p.face>0&&p.face!==face)continue
   posePart(p,a);M.multiply(tmp,root,joint)
-  draw(p,tmp,ghost?6:2,side,ghost?unit(a.echo*2.2):0,p.kit?a.skin:0)
+  draw(p,tmp,ghost?6:2,side,ghost?unit(a.echo*2.2):0,p.kit?paintKit(a):0)
   if(p.head&&!ghost){
    if(wear[a.gear])draw(wear[a.gear],tmp,2,side)
-   const costume=wear[([22,21,20,18][a.skin-20]??(a.skin+4))];if(a.skin>=10&&costume)draw(costume,tmp,2,side)
+   const costume=wear[([22,21,20,18,15,17,16,18,16,17,12,22][a.skin-20]??(a.skin+4))];if(a.skin>=10&&costume)draw(costume,tmp,2,side)
   }
   if(!ghost&&p.palm){
    if(show&&a.displayBall)draw(spheres[a.h],transform(tmp[12]-(a.dancing?.035:.085)*k,tmp[13]+(a.dancing?0:.068)*k,tmp[14]+(a.dancing?.48:.596)*k,(12+19*Math.sin(time*1.65))*deg,1.13*k),3,0,.2,ballSkin(a))
@@ -295,6 +299,13 @@ function lineup(width,height){
  for(const a of actors){
   const {x,y,at}=frameLayout(a,width,height)
   const f=57+40*unit((at-(a.side<0?.09:0))/3)
+  if(a.skin>=27){
+   const beat=(f-57)/40,lift=Math.sin(beat*Math.PI),theme=a.skin-27
+   athlete({...a,x:x/61+.13*lift*(theme-2),y:0,z:(3-y)/61+(.18+.038*theme)*lift,
+    f:Math.floor(f),g:Math.min(97,Math.floor(f)+1),w:f%1,stride:0,
+    yaw:-x/61*.027+(theme%2?-2:2)*Math.PI*smooth(beat/(.42+.1*theme)),intro:true},true)
+   continue
+  }
   const beat=a.honors&2?(f-57)/40:0
   athlete({...a,x:x/61,y:0,z:(3-y)/61+.23*Math.abs(Math.sin(beat*Math.PI*3)),f:Math.floor(f),g:Math.min(97,Math.floor(f)+1),w:f%1,stride:0,yaw:-x/61*.027+2*Math.PI*smooth(beat/.53),intro:true},true)
  }
@@ -327,7 +338,8 @@ function previewActor(ratio){
  }
  const base=podium?315:98,cycle=podium?32:48
  const beat=podium&&data.honors&8?frontTime:0
- athlete({...data,h,x:0,y:0,z:data.rise?data.riseZ:.3*Math.abs(Math.sin(beat*4)),yaw:data.rise?data.yaw:-.1+.14*Math.sin(frontTime*.93)+Math.PI*2*smooth(beat/.83),stride:0,f:f%cycle+base,g:base+(f+1)%cycle,w:t-f,displayBall:!podium},true)
+ const leap=data.veteran?.55*Math.sin(Math.PI*unit(frontTime/1.24)):0
+ athlete({...data,h,x:0,y:0,z:data.rise?data.riseZ:data.veteran?leap:.3*Math.abs(Math.sin(beat*4)),yaw:data.rise?data.yaw:-.1+.14*Math.sin(frontTime*.93)+Math.PI*(data.veteran?4*smooth(frontTime/1.24):2*smooth(beat/.83)),stride:0,f:f%cycle+base,g:base+(f+1)%cycle,w:t-f,displayBall:!podium},true)
 }
 function camera(dt,ratio){
  const a=actors[round.viewer]||actors[0],b=balls[a.id+2],onBall=a.orb&&!a.out&&b&&b.state!==3&&a.morph<.62*.62
@@ -342,7 +354,7 @@ function camera(dt,ratio){
   eye=[0,-end*.42,distance];target=[0,-end*.065,0];fov=70
  }else if(round.angle===1){
   eye=[half+10,clamp(subject[1]-7,-end+4,end-4),10];target=[subject[0]*.6,subject[1],1.1];fov=56
- }else if(round.kind===5&&!onBall){
+ }else if(soloMode(round.kind)&&!onBall){
   const x=clamp(a.x*.8,-9,9),y=clamp(a.y*.83,4-end,end-4)
   eye=[x,y-5,23];target=[x,y,.18];fov=64
  }else if(grounded){
@@ -383,7 +395,7 @@ function camera(dt,ratio){
  // The player's depth changes with throw angle, replay, sideline and morph.
  // Reject whole fans against that plane, never just a fraction of their faces.
  cam.fanNear=Math.max(4.4,depth+.75)
- return round.angle===2||round.kind===5&&!onBall?0:Math.max(.8,depth-(onBall?.32:.65))
+ return round.angle===2||soloMode(round.kind)&&!onBall?0:Math.max(.8,depth-(onBall?.32:.65))
 }
 // The Android six-pass loop lives apart from the live actors, inputs, stats and replay.
 const rallyPlayers=[],pass={},courtRequests=new Map()
@@ -428,7 +440,7 @@ function prepareGates(){
   const wall=transform(0,0,height/2)
   wallTransforms[span]=M.scale(wall,wall,[span,.5,height])
  }
- for(const end of [21,26,31,34,36,29,39,42,44]){
+ for(const end of [21,26,31,34,36,29,39,42,44,24,35,38,41,32,37,43,46,49]){
   const list=goalTransforms[end]=[]
   for(const side of [-1,1]){
    const goal=transform(0,side*(end-k/2),(tall+k)/2)
