@@ -85,12 +85,12 @@ let tab='match',subtab='ability',kind=0,tourStage=0,rankStyle=0,chosenSkill=-1,s
 let saving=true,working=false,bookData,dirtySave=false,cachedOffline
 function playerBook(h=hero){
  const [coins,gems,cups,tier,bags,pending,level,move,style,passive,rule,styleName,help,skin,gear,trail,frame,
-   games,wins,streak,record,title,wonBags,reset,stage,boss,badges,picks,next,winsAs,hits,catches,falls,earned,gain,bonus,signature,variant,gemsGained,nextLevel,localBest,xp,xpTarget,xpEarned,levelFrom,heroHits]
+   games,wins,streak,record,title,wonBags,reset,stage,boss,badges,picks,next,winsAs,hits,catches,falls,earned,gain,bonus,signature,variant,gemsGained,nextLevel,localBest,xp,xpTarget,xpEarned,levelFrom,heroHits,victorySpin]
    =catalog('home',h,0,live.active&&!!live.account?.inventory)[0]
  const current=live.active&&live.account?live.account.trophies:cups
  const best=Math.max(current,(live.active?live.account?.peak:localBest)||0)
  return {coins,gems,cups:current,tier:catalog('climb',0,current,false)[0][0],best,
-  bags,pending,level,move,style,passive,rule,styleName,help,skin,gear,trail,frame,games,wins,streak,record,title,wonBags,reset,stage,boss,badges,picks,next,winsAs,hits,catches,falls,earned,gain,bonus,signature,variant,gemsGained,nextLevel,xp,xpTarget,xpEarned,levelFrom,heroHits}
+  bags,pending,level,move,style,passive,rule,styleName,help,skin,gear,trail,frame,games,wins,streak,record,title,wonBags,reset,stage,boss,badges,picks,next,winsAs,hits,catches,falls,earned,gain,bonus,signature,variant,gemsGained,nextLevel,xp,xpTarget,xpEarned,levelFrom,heroHits,victorySpin}
 }
 // Same 2-bit fields and defaults as the referee. This preference stays on this device.
 const ultLab={open:false,taps:0,last:0,unlocked:false,active:false,code:0}
@@ -948,7 +948,7 @@ function guideSheet(){
 function bindGuide(){
  const set=()=>{
   const video=$('.guidePage video'),[file,title,note]=Object.values(drills).flat()[$('#drill').selectedIndex]
-  video.src='lessons/'+file+'.mp4?v=0931';video.setAttribute('aria-label',title)
+  video.src='lessons/'+file+'.mp4?v=0932';video.setAttribute('aria-label',title)
   $('.guidePage p').textContent=note
   if(!reduced.matches)video.play().catch(()=>{})
  }
