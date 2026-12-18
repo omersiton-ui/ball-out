@@ -21,7 +21,7 @@ function unlock(){
    buf.forEach((b,i)=>{const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=true;s.connect(g).connect(ctx.destination);g.gain.value=0;levels[i+1]=g.gain;s.start(when)})
    levels.forEach((g,i)=>g.setTargetAtTime(i===track?.32:0,ctx.currentTime,.08))
   }).catch(console.warn)
-  for(let i=0;i<69;i++)decode('fx'+i+'.wav?v=0927').then(b=>samples[i]=b).catch(console.warn)
+  for(let i=0;i<69;i++)decode('fx'+i+'.wav?v=0928').then(b=>samples[i]=b).catch(console.warn)
  }
  ctx.resume()
 }
@@ -285,7 +285,60 @@ function showResults(rewatch=false){
  showPayout()
  frontTime=0;playedAt=performance.now()
 }
+let retryOrigin=null
+async function retryMoment(fromFilm,index=0){
+ if(retryOrigin||live.queue||follow.active)return
+ const archive=$('#archive'),trigger=$('#retryRecord')
+ let next=court
+ if(!fromFilm){
+  const record=matchInfo(index)
+  if(!record||!archive?.open)return
+  next=Number(record.split(',')[2])
+  try{await loadCourt(next)}catch{tip('Court unavailable');return}
+  if(!archive.open||!trigger?.isConnected||retryOrigin||matchInfo(index)!==record)return
+ }
+ if(!retryFilmAt(fromFilm?-1:index)){tip('Recording unavailable');return}
+ retryOrigin={fromFilm,index,court,tab}
+ if(!fromFilm)archive.close()
+ court=next
+ $('#momentExit').textContent=fromFilm?'BACK TO REPLAY':'BACK TO HISTORY'
+ enterGame();paintMoment()
+}
+function paintMoment(){
+ if(!retryOrigin)return
+ const t=momentStatus(),clock=$('#momentClock')
+ clock.hidden=false
+ clock.textContent=t<0?'READY    '+(-t):'RETRY   /   '+t+'s'
+ if(t<0)textOf('#count',String(-t))
+ if(!t&&!paused)pauseMoment(true)
+}
+function pauseMoment(done){
+ stopInputs();running=false;paused=true
+ $('#momentTitle').textContent=done?'MOMENT COMPLETE':'PRACTICE PAUSED'
+ $('#momentStats').textContent=momentScore()
+ $('#momentResume').hidden=done
+ $('#momentMenu').showModal()
+}
+function resumeMoment(again){
+ $('#momentMenu').close()
+ if(again){resetMoment(true);enterGame();paintMoment();return}
+ paused=false;running=true;last=performance.now()
+}
+function exitMoment(){
+ const prev=retryOrigin
+ if(!prev)return
+ $('#momentMenu').close();$('#momentClock').hidden=true
+ stopInputs();resetMoment(false);retryOrigin=null;court=prev.court;paused=false
+ if(prev.fromFilm){enterGame();return}
+ running=false;showRoom(prev.tab);openArchive(prev.index)
+}
 async function pauseGame(){
+ if(retryOrigin){
+  if(!paused)pauseMoment(false)
+  else if(momentStatus())resumeMoment(false)
+  else exitMoment()
+  return
+ }
  if(view!=='game'||editing||round.mode!==1&&!(round.mode===8&&(live.queue||follow.active)))return
  if(follow.active)return endViewing()
  if(live.queue){
@@ -314,6 +367,10 @@ function filmControl(n,q=0){
  if(n===0){actors.length=balls.length=guide.length=0;frame(0);showResults(true)}
 }
 function resultsEvents(){
+ $('#momentResume').onclick=()=>resumeMoment(false)
+ $('#momentAgain').onclick=()=>resumeMoment(true)
+ $('#momentExit').onclick=exitMoment
+ $('#momentMenu').oncancel=e=>{e.preventDefault();pauseGame()}
  $('#bestMoment').onclick=()=>filmControl(1)
  $('#filmRate').onclick=()=>{rate=rate===1?2:rate===2?.5:1;filmControl(7,rate);$('#filmRate').textContent=rate+'x'}
  $('#watchBar').onclick=()=>endViewing()
@@ -367,7 +424,8 @@ function loop(t){
    }
    guide.length=balls.length=0
    frame(steps);music();render(dt);overlay()
-   if(status.over||round.next)showResults()
+   if(retryOrigin)paintMoment()
+   else if(status.over||round.next)showResults()
   }else if(view==='end'){
    if(!paused&&!round.next&&!reduced.matches&&t-playedAt<3100)render(dt)
   }else if(!editing){
@@ -423,26 +481,42 @@ async function saveFilm(){
   keys.onsuccess=()=>keys.result.slice(0,-5).forEach(k=>store.delete(k))
  }catch{filmLocalOnly=true}
 }
-async function openArchive(selected=0){
+async function openArchive(selected=null){
  await filmReady
  let dialog=$('#archive')
  if(!dialog){dialog=document.createElement('dialog');dialog.id='archive';document.body.append(dialog)}
  const rows=Array.from({length:5},(_,i)=>matchInfo(i)).filter(Boolean).map(s=>s.split(',').map(Number))
- dialog.innerHTML='<header><button>BACK</button>MATCH HISTORY <small>'+(filmLocalOnly?'Session only':'Last 5 on this device')+'</small></header><article><aside></aside><section></section></article>'
+ const prior=selected===null?[]:Array.from(dialog.querySelectorAll('select'),s=>s.value)
+ dialog.innerHTML='<header><button>BACK</button><span>MATCH HISTORY<small>'+(filmLocalOnly?'Session only':'Last 5 on this device')+
+  '</small></span><form aria-label="Filter matches"><input type="reset" value="CLEAR"></form></header><article><aside></aside><section></section></article>'
  dialog.querySelector('header button').onclick=()=>dialog.close()
- const panel=dialog.querySelector('section'),list=dialog.querySelector('aside')
- if(!rows.length)panel.textContent='Complete a match to unlock replays.'
- rows.forEach((row,i)=>{
+ const panel=dialog.querySelector('section'),list=dialog.querySelector('aside'),form=dialog.querySelector('form')
+ const filters=[
+  ['Hero',row=>row[11],id=>heroes[id]],
+  ['Mode',row=>row[1],id=>cap(modes[id][1])],
+  ['Outcome',row=>row[0]?row[4]:null,id=>id>0?'WIN':id<0?'LOSS':'DRAW']
+ ].map(([name,get,label],n)=>{
+  const select=document.createElement('select')
+  select.id='archive'+name;select.setAttribute('aria-label','Filter by '+name.toLowerCase())
+  select.add(new Option(name==='Hero'?'ALL HEROES':'ALL '+cap(name)+'S',''))
+  for(const value of [...new Set(rows.map(get))].sort((a,b)=>a-b))if(value!==null)select.add(new Option(label(value),value))
+  select.value=prior[n]||''
+  if(select.selectedIndex<0)select.selectedIndex=0
+  form.insertBefore(select,form.lastChild)
+  return {select,get}
+ })
+ const buttons=rows.map((row,i)=>{
   const button=document.createElement('button')
-  const [stamp,mode,venue,team,result,mvp]=row
+  const [stamp,mode,venue,team,result,mvp]=row,hero=row[11]
   const seconds=Math.floor((row[10]-1)/20),duration=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
   const state=!stamp?'PLAY':result>0?'WIN':result<0?'LOSS':'DRAW'
   button.innerHTML='<span class="recordMark" data-state="'+state+'">'+modeMark(mode)+state+'</span>'+
+   '<span class="recordHero"><span class="headshot" data-portrait="'+hero+'"></span>'+heroes[hero]+'</span>'+
    '<span>'+cap(modes[mode][1])+' &nbsp; '+team+'v'+team+'<small>'+cap(venues[venue])+'</small><small></small></span>'
   const time=button.querySelector('small:last-child')
   time.textContent=(stamp?new Date(stamp).toLocaleString(undefined,{dateStyle:'short',timeStyle:'short'})+'   /   ':'')+duration
-  list.append(button)
   button.onclick=()=>{
+   selected=i
    for(const b of list.children)b.setAttribute('aria-pressed',String(button===b))
    panel.innerHTML=(stamp?'<table><thead><tr><th>LINEUP</th><th>HITS</th><th>FALLS</th><th>OUTS</th><th>CATCH</th></tr></thead><tbody>'+
     Array.from({length:2*team},(_,j)=>{
@@ -451,9 +525,10 @@ async function openArchive(selected=0){
       heroes[hero]+(j===0?' <b>YOU</b>':'')+(j===mvp?' <b class="mvp">MVP</b>':'')+'</div></td>'+
       row.slice(21+4*j,25+4*j).map(n=>'<td>'+n+'</td>').join('')+'</tr>'
     }).join('')+'</tbody></table>':'<p>No stats in this older replay.</p>')+
-    '<footer><button>BEST PLAY</button><button>FULL MATCH</button></footer>'
+    '<footer><button data-film>BEST PLAY</button><button id="retryRecord" title="Take control before the best play">RETRY MOMENT</button><button data-film>FULL MATCH</button></footer>'
    mountPortraits(panel)
-   panel.querySelectorAll('button').forEach((b,n)=>b.onclick=async()=>{
+   $('#retryRecord').onclick=()=>retryMoment(false,i)
+   panel.querySelectorAll('[data-film]').forEach((b,n)=>b.onclick=async()=>{
     b.disabled=true
     try{
      await loadCourt(row[2])
@@ -463,8 +538,24 @@ async function openArchive(selected=0){
     }catch{b.textContent='RETRY'}finally{b.disabled=false}
    })
   }
+  return button
  })
- list.children[selected]?.click()
+ function filter(){
+  for(const {select} of filters)select.classList.toggle('active',select.value!=='')
+  list.replaceChildren(...buttons.filter((button,i)=>filters.every(({select,get})=>select.value===''||get(rows[i])===+select.value)))
+  if(!list.childElementCount){
+   panel.textContent=rows.length?'No matches found. Clear the filters to see recent matches.':'Complete a match to unlock replays.'
+   return
+  }
+  mountPortraits(list)
+  const active=buttons[selected]
+  if(active&&list.contains(active))active.click()
+  else list.firstChild.click()
+ }
+ form.onchange=filter
+ form.onreset=e=>{e.preventDefault();for(const {select} of filters)select.value='';filter()}
+ form.hidden=!rows.length
+ filter()
  if(!dialog.open)dialog.showModal()
 }
 let filmIndex=0,filmTab='match'
@@ -522,8 +613,8 @@ function lesson(group,index){
  $('#lesson').textContent=copy
  all('.chapters button').forEach((el,i)=>el.setAttribute('aria-pressed',i===index))
  clip.setAttribute('aria-label',label)
- clip.src='lessons/'+file+'.mp4?v=0927'
- clip.poster='lessons/'+file+'.webp?v=0927'
+ clip.src='lessons/'+file+'.mp4?v=0928'
+ clip.poster='lessons/'+file+'.webp?v=0928'
  if(!reduced.matches&&view==='home'&&clip.getBoundingClientRect().top<innerHeight)clip.play().catch(()=>{})
 }
 function category(group){

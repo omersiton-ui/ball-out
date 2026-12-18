@@ -2,7 +2,7 @@
 #stage{overflow:hidden}
 #scene{top:auto;bottom:0;right:auto;left:0}
 body[data-view=menu] #stage{position:fixed;inset:0;width:100%;height:100dvh;background:#162747}
-body[data-view=menu] #stage:not(.live){background:#182341 url(rally.webp?v=0927) center/cover no-repeat}
+body[data-view=menu] #stage:not(.live){background:#182341 url(rally.webp?v=0928) center/cover no-repeat}
 body[data-view=menu] #stage.live{background:none}
 #menu{
  --top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px);
@@ -87,7 +87,7 @@ body[data-view=menu] #stage.live{background:none}
  content:"";position:absolute;left:20em;right:20em;height:10em;bottom:2em;transform:skew(-12deg);
  background:linear-gradient(to right,var(--aqua) var(--progress),#354873 var(--progress))
 }
-#homeRank{position:absolute;left:calc(var(--axis) - 7.4em);top:13.18em;width:14.4em;text-align:center;font:20em/1.15 Body;white-space:pre;text-shadow:0 .08em .25em #020927}
+#homeRank{position:absolute;left:calc(var(--axis) - 7.4em);top:13.18em;width:14.4em;text-align:center;font:20em/1.15 Body;white-space:pre;text-shadow:0 .08em .25em #000a}
 #homeRank:after,#missionCount:after{content:"";display:block;transform:skew(-10deg);margin-top:.28em;height:.25em;background:linear-gradient(90deg,var(--rank) var(--progress),#354873 var(--progress))}
 #missionCount{font:18em/1 Sport;color:var(--edge);padding-left:.6em}
 #missionCount:after{background:linear-gradient(90deg,var(--edge) var(--done),#465779 var(--done));mask:repeating-linear-gradient(90deg,black 0 21%,transparent 21% 25%)}
@@ -1125,13 +1125,31 @@ body[data-lobby] :is(#menu,#setup.inLobby)::before{content:'';position:absolute;
 #teamCourt button.emptySeat[data-party=place]{background:linear-gradient(110deg,#273f69,#172c50);color:#f7fcff}
 
 /* Shared competition record. Keep the win dial visible while changing tabs. */
-#playerPanel:has(.friendRecord){width:min(91vw,152dvh);font-size:clamp(13px,3.5dvh,21px);padding:2dvh 3dvh}
+#friendsPanel.viewingFriend{visibility:hidden;pointer-events:none}
+#friendsPanel.viewingFriend::backdrop{background:none}
+#playerPanel[open]:has(.friendRecord){
+ width:min(94vw,174dvh);height:94dvh;font-size:clamp(13px,3.5dvh,21px);padding:1.3dvh 3dvh;
+ display:flex;flex-direction:column;overflow:hidden
+}
+#playerPanel .friendRecord{min-height:0;flex:1;display:flex;flex-direction:column}
+#playerPanel .friendActions{margin-top:.35em;flex:none}
+#playerPanel:has(.friendRecord) header button,#playerPanel .friendActions button{min-height:clamp(34px,10dvh,48px);font-size:1.09em}
 #playerPanel .friendRecord .publicRank{margin:.4em 0;gap:.8em;padding:.14em 1em;background:linear-gradient(104deg,#314678,#142246 48%);clip-path:var(--slice)}
 .friendRecord .publicRank strong,.friendRecord .publicRank b{font:1.42em Sport}
+#playerPanel .friendRecord .publicRank :is(.headshot,.rankArt){width:3.5em;height:3.5em}
+.friendRecord .friendClimb{flex:0 1 40%;text-align:center}
+.friendRecord .friendClimb .meter{height:.48em;margin-bottom:.35em}
+.friendRecord .friendClimb .meter i{background:var(--rank)}
 .friendRecord small{display:block;color:var(--aqua);font:.76em Body}
 .friendRecord nav{display:flex;gap:.25em;margin-bottom:.5em}
 #playerPanel .friendRecord nav button{flex:1;background:#101733;font-size:1.05em;min-height:2.45em;padding:.5em .1em}
 #playerPanel .friendRecord nav [aria-pressed=true]{background:var(--aqua);color:#101733}
+#friendPage{
+ flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;position:relative;
+ scrollbar-color:var(--aqua) #101733;scrollbar-width:thin;padding-right:.35em
+}
+#friendPage:focus-visible{outline:2px solid var(--aqua);outline-offset:-2px}
+#friendPage h3{text-align:center;margin:0;padding:.5em 0}
 #friendPage>small{text-align:center;font-size:.98em;margin:.35em 0 .62em;color:#bdd6f4}
 .recordBoard{display:grid;grid-template-columns:1.22fr repeat(3,1fr);gap:.48em;min-height:8.2em;text-align:center;color:#d0def8;font:1.06em Sport}
 .recordBoard>div{background:#0d1837;clip-path:polygon(6% 0,100% 0,94% 100%,0 100%);display:grid;align-content:center;align-items:center;justify-items:center}
@@ -1147,9 +1165,28 @@ body[data-lobby] :is(#menu,#setup.inLobby)::before{content:'';position:absolute;
 .heroWins>div>div{height:.4em;width:78%;background:#2d426a}
 .heroWins b{display:block;height:100%;background:var(--tint)}
 #playerPanel .heroWins .headshot{width:3.6em;height:3.6em;border:2px solid var(--tint)}
-.friendMedals{grid-template-columns:repeat(12,1fr)}
-#playerPanel .friendMedals button{padding:0;min-height:0;background:none}
-.friendMedals svg{width:88%;max-height:2.9em}
+.friendMedals,.friendPins{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3em}
+.friendPins{display:flex;align-items:center;margin-bottom:.35em}
+#friendPage .friendPins h3{padding:.35em .6em;font-size:1em}
+#playerPanel .friendPins .friendAward{min-height:2.6em;flex:1;justify-content:center;font-size:1em;padding:.18em .45em}
+#playerPanel .friendPins .friendAward svg{width:1.88em}
+#friendPage .recordBoard{min-height:7.4em}
+#playerPanel .friendAward{
+ display:flex;gap:.38em;align-items:center;justify-content:flex-start;padding:.34em .64em;
+ background:#0d1837;clip-path:var(--slice);font:1.07em/1.1 Sport;color:#cbd9f1;text-align:left;
+ min-height:3.6em;touch-action:pan-y
+}
+#playerPanel .friendAward svg{width:2.5em;flex:none;color:#60749d}
+#playerPanel .friendAward small{color:#adbfdf;margin-top:.22em}
+#playerPanel .friendAward.earned{color:white;background:#304370}
+#playerPanel .friendAward.earned svg{color:var(--ribbon)}
+#playerPanel .friendAward.earned small{color:var(--gold)}
+#playerPanel .friendMedals [role=status]{grid-column:1/-1;font-size:1em;text-align:center}
+@media(max-width:610px){
+ .friendMedals{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #playerPanel .friendPins .friendAward{font-size:.9em}
+ #playerPanel .friendRecord .publicRank{gap:.42em}
+}
 #setup .identityButtons button{min-width:0;padding-inline:.6em}
 #setup .identityButtons button[data-do=logout]{background:#2c4474}
 #setup .identityButtons button[data-do=entry]{background:#ffdb39;color:#101733}
@@ -1235,3 +1272,12 @@ body span.walletArt>svg{display:block;width:100%!important;height:100%!important
 #setup.quick .quickLeft .featured [aria-pressed=true]:after{left:auto;right:1.25em}
 #setup.quick .modeList [aria-pressed=true] svg path:first-child{fill:var(--fg)}
 #setup.quick #book:has(.modeList){width:min(91vw,168dvh)}
+
+/* Keep all three medal slots reachable while scrolling through achievements. */
+#setup.playerPage #sheet .rareShowcase{display:grid;grid-template-columns:.76fr repeat(3,1fr);gap:.34em;min-height:7.6dvh;align-items:stretch;text-align:center}
+#setup.playerPage #sheet .rareShowcase strong{place-self:center;color:var(--gold);font:1.07em Sport}
+#setup.playerPage #sheet .rareShowcase button{background:#243a64;color:var(--aqua);padding:.2em .36em;min-height:0;min-width:0;font:1em/1 Sport;clip-path:var(--cut);display:grid;place-items:center}
+#setup.playerPage #sheet .rareShowcase button[aria-pressed=true]{color:#101938;background:var(--aqua)}
+#setup.playerPage #sheet .rareShowcase button:focus-visible{box-shadow:inset 0 0 0 3px white}
+#setup.playerPage #sheet .rareShowcase svg{flex:none;width:1.55em;height:1.55em}
+#setup.playerPage #sheet .rareShowcase .topMedal{font-size:.96em;text-wrap:balance}

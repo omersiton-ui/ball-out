@@ -313,6 +313,7 @@ function keyboard(dt=0){
 const gameKeys=new Set(['KeyW','KeyA','KeyS','KeyD','Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','ShiftLeft','ShiftRight','KeyC','KeyQ','KeyR','KeyT','KeyF','KeyG','KeyX','KeyE','Escape','KeyP','Tab'])
 function keyStart(e){
  const k=e.code
+ if($('#momentMenu').open)return
  if(agePrompt.open||e.metaKey||e.ctrlKey||e.altKey||$('#question').open||$('#turn').open)return
  if(emoteStudio){
   if(k==='Escape'&&!e.repeat){e.preventDefault();chooseEmote(1)}
@@ -391,6 +392,7 @@ function bindControls(){
  bindFan()
  $('#pause').onclick=pauseGame
  for(const [id,n] of [['leaveFilm',0],['clipPlay',3],['angle',4],['follow',10],['filmSwitch',8]])$('#'+id).onclick=()=>filmControl(n)
+ $('#retryFilm').onclick=()=>retryMoment(true)
  $('#filmEarlier').onclick=()=>filmControl(9,-1)
  $('#filmLater').onclick=()=>filmControl(9,1)
  $('#seek').oninput=e=>filmControl(5,e.target.value/1000)

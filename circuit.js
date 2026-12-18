@@ -867,7 +867,7 @@ function guideSheet(){
 function bindGuide(){
  const set=()=>{
   const video=$('.guidePage video'),[file,title,note]=Object.values(drills).flat()[$('#drill').selectedIndex]
-  video.src='lessons/'+file+'.mp4?v=0927';video.setAttribute('aria-label',title)
+  video.src='lessons/'+file+'.mp4?v=0928';video.setAttribute('aria-label',title)
   $('.guidePage p').textContent=note
   if(!reduced.matches)video.play().catch(()=>{})
  }
@@ -1028,7 +1028,10 @@ function roomEvents(){
    case 'pickMove':chosenSkill=id;break
    case 'editName':return playerEntry(false)
    case 'profileTab':profileTab=key;trialFrame=-1;return openSheet('profile')
+   case 'pinSlot':return selectPinSlot(id)
    case 'medal':{
+    const selected=$('.rareShowcase [aria-pressed=true]')
+    if(selected)return saveMedalPin(+selected.dataset.id,id)
     const [,name,n,total,goal]=catalog('achievements')[id]
     if(id<8&&n>=total&&bookData.title!==name)await changeBook('title',id+1)
     if($('#medalNote'))$('#medalNote').textContent=goal+'  ('+n+' / '+total+')'

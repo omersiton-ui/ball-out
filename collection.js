@@ -325,20 +325,70 @@ function profileSummary(b){
   '<div><strong>'+safe(label)+'</strong><span>'+cups+' / '+next+'</span>'+tinyBar(cups-min,Math.max(1,next-min))+'</div>'+
   [[games,'GAMES'],[rate,'WIN RATE'],[b.streak,'STREAK']].map(([n,stat])=>'<div><b>'+n+'</b>'+stat+'</div>').join('')+'</div>'
 }
+function showcaseSlot(packed,slot){
+ const id=((packed>>>(slot*5))&31)-1
+ return id<24?id:-1
+}
+function showcaseIds(packed){
+ return [0,1,2].map(slot=>showcaseSlot(packed,slot)).filter(id=>id>=0)
+}
+function medalPins(packed,medals,selected=-1){
+ const rare=packed?[]:catalog('rarest')
+ const controls=[0,1,2].map(slot=>{
+  const id=packed?showcaseSlot(packed,slot):rare[slot]?.[0]??-1
+  const pick=selected===slot
+  const label=pick?(packed&&id>=0?'CLEAR':'PICK MEDAL'):id<0?'+ PIN '+(slot+1):
+   '<span class="topMedal" style="--ribbon:'+medalColors[id%8]+'">'+medalMark(true,id)+safe(medals[id][1])+'</span>'
+  return button('pinSlot',slot,label,pick)
+ }).join('')
+ return (selected<0?'<strong>SHOWCASE</strong>':button('pinSlot',-1,'CANCEL'))+controls
+}
+function pinNote(packed){
+ return (!packed&&catalog('rarest').length?'Showing rarest. ':'')+'Tap a showcase slot to pin a medal.'
+}
+function selectPinSlot(slot){
+ const rail=$('.rareShowcase'),[[packed]]=catalog('showcase')
+ const current=rail.querySelector('[aria-pressed=true]')
+ if(current&&slot===+current.dataset.id){
+  if(showcaseSlot(packed,slot)>=0)return saveMedalPin(slot,-1)
+  slot=-1
+ }
+ rail.innerHTML=medalPins(packed,catalog('achievements'),slot)
+ $('#medalNote').textContent=slot<0?pinNote(packed):'Pick an earned medal for slot '+(slot+1)+'.'
+ rail.querySelector('[data-id="'+Math.max(0,slot)+'"]').focus({preventScroll:true})
+}
+function saveMedalPin(slot,id){
+ const [[packed,earned]]=catalog('showcase'),note=$('#medalNote')
+ if(id>=0&&!(earned&(1<<id))){
+  note.textContent='Earn this medal first. '+catalog('achievements')[id][4].split(' / ')[0]
+  return
+ }
+ if(showcaseIds(packed).includes(id)){
+  note.textContent='Already pinned. Pick a different medal.'
+  return
+ }
+ const top=$('.profileScroll').scrollTop
+ return changeBook('showcase',slot*32+id+1,()=>{
+  openSheet()
+  const panel=$('.profileScroll')
+  if(panel)panel.scrollTop=top
+  $('.rareShowcase [data-id="'+slot+'"]')?.focus({preventScroll:true})
+ })
+}
 function trophyCase(b){
- const rare=catalog('rarest').map(([id,name])=>'<span class="topMedal" style="--ribbon:'+medalColors[id%8]+'">'+medalMark(true,id)+safe(name)+'</span>').join('')
- const medals=catalog('achievements'),total=medals.filter(r=>r[2]>=r[3]).length
+ const [[packed,mask]]=catalog('showcase')
+ const medals=catalog('achievements'),total=medals.filter(([id])=>mask&(1<<id)).length
  // Show the first-match milestones before the long-term Legends.
  const ordered=medals.slice(12).concat(medals.slice(0,12))
  return '<section class="profileScroll" aria-label="Career and medals" tabindex="0">'+profileSummary(b)+
   '<div class="caseTitle">TROPHY CASE <button type="button" class="jumpLegends">LEGENDS</button><strong>'+total+' / '+medals.length+' EARNED</strong></div>'+
   '<div class="medals">'+ordered.map(([id,name,n,max])=>{
-  const earned=n>=max
+  const earned=!!(mask&(1<<id)),pin=[0,1,2].find(s=>showcaseSlot(packed,s)===id)
   return button('medal',id,'<span style="--ribbon:'+medalColors[id%8]+'">'+medalMark(earned,id)+'<b>'+safe(name)+'</b>'+
-    '<small>'+(earned?b.title===name?'Current title':'Earned':n+' / '+max)+'</small>'+tinyBar(n,max)+'</span>',earned)
+    '<small>'+(pin!=null?'PIN '+(pin+1):earned?b.title===name?'Current title':'Earned':n+' / '+max)+'</small>'+tinyBar(n,max)+'</span>',earned)
  }).join('')+'</div></section>'+
-  (rare?'<div class="rareShowcase">RAREST '+rare+'</div>':'')+
-  '<p id="medalNote" role="status">Tap a medal to see its goal or wear its title.</p>'
+  '<div class="rareShowcase" role="group" aria-label="Showcase">'+medalPins(packed,medals)+'</div>'+
+  '<p id="medalNote" role="status">'+pinNote(packed)+'</p>'
 }
 const careerIcons=[
  '<path d="m12 1 3.3 7 7.7 1-5.5 5.2 1.4 7.7-6.9-3.7L5.1 22l1.4-7.8L1 9l7.7-1Z"/>',
