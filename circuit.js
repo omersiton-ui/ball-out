@@ -920,7 +920,9 @@ async function changeBook(command,id,callback,person=hero){
  if(working)return false
  working=true;$('#setup').classList.add('saving')
  try{
-  if(!live.active&&practiceOwner&&command!=='boss')throw Error('Open the connected Locker Room to make changes.')
+  // Only device-local World Tour rivals remain in a linked Practice queue.
+  const rival=command==='receipt'&&catalog('award')[0]?.[1]===12
+  if(!live.active&&practiceOwner&&command!=='boss'&&!rival)throw Error('Open the connected Locker Room to make changes.')
   const wasLive=live.active,session=live.generation
   const ok=wasLive?await liveAction(command,id,person,()=>{
    $('#setup').classList.remove('saving')
@@ -946,7 +948,7 @@ function guideSheet(){
 function bindGuide(){
  const set=()=>{
   const video=$('.guidePage video'),[file,title,note]=Object.values(drills).flat()[$('#drill').selectedIndex]
-  video.src='lessons/'+file+'.mp4?v=0930';video.setAttribute('aria-label',title)
+  video.src='lessons/'+file+'.mp4?v=0931';video.setAttribute('aria-label',title)
   $('.guidePage p').textContent=note
   if(!reduced.matches)video.play().catch(()=>{})
  }

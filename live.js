@@ -13,7 +13,7 @@ const giveTime=ms=>new Promise(ok=>setTimeout(ok,ms))
 function loadSDK(part){
  return new Promise((resolve,reject)=>{
   const script=document.createElement('script')
-  script.src='firebase-'+part+'-compat.js?v=0930'
+  script.src='firebase-'+part+'-compat.js?v=0931'
   script.onload=resolve;script.onerror=reject
   document.head.append(script)
  })
@@ -55,7 +55,7 @@ async function initLive(){
  if(live.app||live.loading)return
  live.loading=true;live.error=''
  try{
-  const config=await fetch('court-config.json?v=0930',{cache:'no-store'}).then(r=>r.json())
+  const config=await fetch('court-config.json?v=0931',{cache:'no-store'}).then(r=>r.json())
   if(!config.databaseURL)throw Error('Online is unavailable in this build.')
   if(!globalThis.firebase)await loadSDK('app')
   await Promise.all(['auth','database'].map(part=>firebase[part]?null:loadSDK(part)))
@@ -155,13 +155,16 @@ async function liveAction(command,item,person=hero,paint=null,receipt=null){
   const wait=(job.preview?310:1050)-(performance.now()-live.lastCommand)
   if(live.lastCommand&&wait>0)await giveTime(wait)
   if(generation!==live.generation||!fresh())throw Error('Connection interrupted.')
-  const until=Date.now()+28000
+  const until=Date.now()+(['receipt','take'].includes(command)?8000:28000)
   live.lastCommand=performance.now()
   const path=live.db.ref('actions/'+uid)
   if(job.preview&&live.account?.revision!==revision)throw Error("Locker changed. Check your upgrade.")
-  await path.set({nonce,nick:playerName(),command,hero:person,item,revision,stamp:stamp()})
-   .catch(()=>{throw Error('Could not submit. Please try again.')})
+  // Firebase can leave set() pending indefinitely if the socket drops.
+  // Wait for the nonce-matched referee response and inventory revision.
+  path.set({nonce,nick:playerName(),command,hero:person,item,revision,stamp:stamp()})
+   .catch(()=>{job.failed=true})
   while(generation===live.generation&&Date.now()<until){
+   if(job.failed)throw Error('Could not submit. Please try again.')
    const a=job.reply
    if(a&&(!a.ok||live.account?.revision>=a.revision)){
     if(!a.ok)throw Error(a.note||'Locker changed. Try again.')
@@ -178,7 +181,7 @@ async function liveAction(command,item,person=hero,paint=null,receipt=null){
 let guestOnline=true,guestResult=false
 function guestMode(){return !!ageBand&&!accountAllowed()&&guestOnline}
 function findGuest(){
- if(!loaded||live.queue||!guestMode()||view!=='setup'||tab!=='match')return
+ if(!loaded||awardActive||live.queue||!guestMode()||view!=='setup'||tab!=='match')return
  const team=clamp(+localStorage.size||3,1,5)
  const search=live.queue={guest:true,group:'PUBLIC',team,ranked:false,last:Date.now(),court,hero}
  const current=()=>live.queue===search
@@ -269,7 +272,7 @@ function liveQueueNote(text){
  if(label)label.textContent=text
 }
 async function findMatch(party=null){
- if(!loaded||live.queue||!fresh()||live.busy||!live.account?.inventory)return
+ if(!loaded||awardActive||live.queue||!fresh()||live.busy||!live.account?.inventory)return
  unlock()
  const ranked=!party&&live.kind==='ranked',automatic=ranked&&hall.ready&&hall.autoRanked
  if(ranked&&!automatic)return tip('Reconnect to the live lobby for Ranked.')

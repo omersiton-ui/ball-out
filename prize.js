@@ -257,12 +257,14 @@ function statReceipt(h,id){
  const steps=Array.from({length:limit},(_,i)=>'<i class="'+(i<count-1?'past':i===count-1?'new':'')+'"></i>')
  return '<div class="statReceipt"><div aria-hidden="true">'+steps.join('')+'</div>'+count+' / '+limit+(count===limit?limit===10?' &nbsp; MAX':' &nbsp; LV CAP':'')+'</div>'
 }
+let awardOwner=''
+const awardAccount=()=>live.active?'live:'+live.user?.uid:'practice:'+practiceOwner
 function showAward(info=catalog('award')[0]){
  if(!info||view!=='setup')return
  const [cmd,type,h,id,name,family,equip,rarity,value,tier,caption,queued]=info
  const wrap=$('#reward'),b=playerBook(h)
  const dress=[3,5,9,12].includes(type),power=[6,7,8,11,13].includes(type)
- awardActive=info;$('#inviteBanner').hidden=true
+ awardActive=info;awardOwner=awardAccount();$('#inviteBanner').hidden=true
  document.body.classList.toggle('fitting',dress||power)
  if(dress||power)posePreview={h,skin:type===11&&id===6?9:power||type===9?b.skin:type===12?6+id%3:id,gear:type===9?id:type===12?5+id:b.gear}
  const remaining=cmd==='take'?b.bags:0
@@ -279,7 +281,7 @@ function showAward(info=catalog('award')[0]){
   (equip?'<button id="wear" class="primary">EQUIP</button>':'')+
   (remaining||extra?'<button id="another"><strong>'+(extra?priceTag(price,true):remaining)+'</strong>OPEN AGAIN</button>':'')+'</div></div>'+
   (remaining>1?'<button class="batchNext">OPEN ALL ('+remaining+')</button>':'')+
-  (cmd==='receipt'&&queued>2&&!live.active?'<button id="skipAwards" class="batchNext" style="left:auto;right:4vw">SKIP ALL ('+queued+')</button>':'')
+  (cmd==='receipt'&&queued>2?'<button id="skipAwards" class="batchNext" style="left:auto;right:4vw">SKIP ALL ('+queued+')</button>':'')
  $('#setup').inert=true
  $('#collect').onclick=()=>collectAward(false)
  if(equip)$('#wear').onclick=()=>collectAward(true)
@@ -290,8 +292,8 @@ function showAward(info=catalog('award')[0]){
  buttons.forEach(x=>x.disabled=true)
  setTimeout(()=>{
   if(awardActive!==info)return
-  fx(rarity===0?54:56,1+rarity*.036);buzz(rarity===0?54:56)
   buttons.forEach(x=>x.disabled=false);$('#collect').focus({preventScroll:true})
+  fx(rarity===0?54:56,1+rarity*.036);buzz(rarity===0?54:56)
  },reduced.matches?0:605)
 }
 function animateWallet(type,amount){
@@ -316,33 +318,58 @@ function animateWallet(type,amount){
  }
  requestAnimationFrame(roll)
 }
+function closeAward(){
+ awardActive=null;awardOwner='';posePreview=null
+ const popup=$('#reward')
+ popup.hidden=true;popup.replaceChildren()
+ document.body.classList.remove('fitting');$('#setup').inert=false
+}
 async function collectAward(equip,again=false,skip=false){
  if(awarding||!awardActive)return
  awarding=true
- const [cmd,type,h,id,,,,,value]=awardActive
+ const shown=awardActive,[cmd,type,h,id,,,,,value]=shown
  const popup=$('#reward')
  try{
+  if(awardOwner!==awardAccount()){closeAward();openSheet();return}
   if(cmd==='take'||cmd==='receipt'||equip){
+   // A second device can have collected this item while it was on screen.
+   // Never consume the next one with a stale click.
+   if(cmd==='take'||cmd==='receipt'){
+    const head=catalog('award')[0]
+    if(!head||!head.slice(0,4).every((x,i)=>x===shown[i])){
+     closeAward();openSheet();showAward();return
+    }
+   }
    const done=await changeBook(cmd,skip?2:cmd==='take'||cmd==='receipt'?Number(equip):id,()=>{},h)
+   if(awardActive!==shown)return
    if(!done){
     const message=popup.querySelector('small')
     if(message)message.textContent='Check your connection and try again.'
+    if(!popup.querySelector('#later')){
+     const later=document.createElement('button')
+     later.id='later';later.className='batchNext';later.textContent='LATER'
+     later.onclick=()=>{if(!awarding){closeAward();openSheet();socialReady()}}
+     popup.append(later)
+    }
     return
    }
   }
   if(type<3){fx(57);animateWallet(type,value)}
   else fx(equip?15:14)
   if(!reduced.matches&&$('.rewardHero'))$('.rewardHero').animate([{opacity:1},{transform:'translateX(-22vw)',opacity:0}],{duration:330,fill:'both'})
-  if(!reduced.matches)await $('.revealPanel').animate([{opacity:1},{transform:'translateY(4vh) scale(1.05)',offset:.18},
-   {opacity:0,transform:'translateY(-58vh) scale(.23)'}],{duration:440,easing:'ease-in',fill:'both'}).finished
+  if(!reduced.matches){
+   const exit=popup.querySelector('.revealPanel').animate([{opacity:1},{transform:'translateY(4vh) scale(1.05)',offset:.18},
+    {opacity:0,transform:'translateY(-58vh) scale(.23)'}],{duration:440,easing:'ease-in',fill:'both'})
+   await Promise.race([exit.finished.catch(()=>{}),giveTime(650)])
+  }
   if(!reduced.matches&&type<3&&!again)await giveTime(397)
-  awardActive=null;posePreview=null;popup.hidden=true;popup.replaceChildren()
-  document.body.classList.remove('fitting');$('#setup').inert=false
+  if(awardActive!==shown)return
+  closeAward()
   if(type===12&&equip){hero=h}
   if(type===13){hero=h;tab='kit';subtab='ability';chosenSkill=-1}
   if(cmd==='take'&&again&&playerBook().bags>0)openSheet('bag')
   else if(cmd==='take'&&tab==='bag'&&entryPage==='bag')backToMenu()
-  else{openSheet(tab);if(cmd==='receipt'&&!skip)showAward()}
+  else{openSheet(tab);if(cmd==='receipt'||cmd==='take')showAward();if(!awardActive)socialReady()}
  }finally{awarding=false;queueMicrotask(showInvitation)}
 }
 function showOdds(){

@@ -82,7 +82,7 @@ const draft=(()=>{
   paint()
  }
  function launch(msg){
-  if(!shown()||document.hidden||live.queue||!fresh()||!liveLevel()||live.busy||!modern()||msg.squad!==modern().id)return
+  if(!shown()||document.hidden||awardActive||live.queue||!fresh()||!liveLevel()||live.busy||!modern()||msg.squad!==modern().id)return
   if(!/^[A-HJ-NP-Z2-9]{6}$/.test(msg.group)||msg.group==='PUBLIC'||msg.team!==modern().team||msg.hero!==self()?.hero||msg.arena!==modern().arena||msg.event!==modern().event)return
   if(panel.open)panel.close()
   hall.approved=hall.starting='';hall.friendsFromHome=false

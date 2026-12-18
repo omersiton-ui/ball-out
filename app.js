@@ -21,7 +21,7 @@ function unlock(){
    buf.forEach((b,i)=>{const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=true;s.connect(g).connect(ctx.destination);g.gain.value=0;levels[i+1]=g.gain;s.start(when)})
    levels.forEach((g,i)=>g.setTargetAtTime(i===track?.32:0,ctx.currentTime,.08))
   }).catch(console.warn)
-  for(let i=0;i<69;i++)decode('fx'+i+'.wav?v=0930').then(b=>samples[i]=b).catch(console.warn)
+  for(let i=0;i<69;i++)decode('fx'+i+'.wav?v=0931').then(b=>samples[i]=b).catch(console.warn)
  }
  ctx.resume()
 }
@@ -121,12 +121,14 @@ function viewAs(next){
  if(next!=='game')pen.clearRect(0,0,effects.width,effects.height)
  music()
 }
-function showRoom(page='match'){
+function showRoom(page='match',review=true){
  running=false;paused=false;played=false;posePreview=null;resultsOpen=false
  if(live.queue)leaveQueue()
  viewAs('setup');openSheet(page)
  if(dirtySave){dirtySave=false;tip('Could not read the previous save. A backup was kept.')}
- if((!live.active||live.account?.inventory)&&catalog('award')[0])showAward()
+ // An immediate rematch or party launch locks the locker on the referee.
+ // Leave its receipts intact for the next ordinary visit.
+ if(review&&page!=='team'&&(!live.active||live.account?.inventory))showAward()
 }
 async function begin(tour=false){
  if(!loaded||loadingCourt||live.active||!['setup','end'].includes(view))return
@@ -383,7 +385,7 @@ function resultsEvents(){
   if(round.next){
    if(round.kind===19)draftPick(+$('#roundStyle').value);else operate('style',hero,+$('#roundStyle').value);saveLocal();nextRound();enterGame();return
   }
-  if(guestResult){showRoom();return findGuest()}
+  if(guestResult){showRoom('match',false);return findGuest()}
   if(live.active)return postGame(true)
   if(round.stage>=0){tourStage=round.stage;return begin(true)}
   begin()
@@ -391,7 +393,7 @@ function resultsEvents(){
 }
 function postGame(again){
  if(guestResult)return showRoom()
- if(follow.finished){follow.finished='';showRoom();openFriends();return}
+ if(follow.finished){follow.finished='';showRoom('match',false);openFriends();return}
  if(!live.active)return showRoom(round.stage>=0?'tour':'match')
  if(live.previousParty){
   if(hall.edition<94||!sendLobby('returnParty',{id:live.previousParty,hero,again})){
@@ -402,9 +404,9 @@ function postGame(again){
    return
   }
   hall.expect=true
-  showRoom()
+  showRoom('match',false)
  }else{
-  showRoom()
+  showRoom('match',!again)
   if(again)findMatch()
  }
 }
@@ -616,8 +618,8 @@ function lesson(group,index){
  $('#lesson').textContent=copy
  all('.chapters button').forEach((el,i)=>el.setAttribute('aria-pressed',i===index))
  clip.setAttribute('aria-label',label)
- clip.src='lessons/'+file+'.mp4?v=0930'
- clip.poster='lessons/'+file+'.webp?v=0930'
+ clip.src='lessons/'+file+'.mp4?v=0931'
+ clip.poster='lessons/'+file+'.webp?v=0931'
  if(!reduced.matches&&view==='home'&&clip.getBoundingClientRect().top<innerHeight)clip.play().catch(()=>{})
 }
 function category(group){
