@@ -191,7 +191,7 @@ body[data-view=setup]:has(#setup.leaderboard) #stage{visibility:hidden}
 .revealPanel{display:grid;justify-items:center;gap:1.1em;position:relative}
 .revealPanel:before{content:'';position:absolute;background:repeating-conic-gradient(transparent 0deg 12deg,var(--tier) 12deg 17deg);mask-image:radial-gradient(#000a,transparent 68%);inset:-30vh -28vw;opacity:.4;z-index:-1;animation:shimmer 24s linear infinite}
 @keyframes shimmer{to{rotate:1turn}}
-.revealCard{width:calc(50 * var(--u));height:calc(58 * var(--u));background:var(--panel);border:.23em solid var(--tier);box-shadow:0 .68em 0 #040720,0 0 3em #091841;transform:skewX(-6deg);display:flex;justify-content:center;align-items:center;gap:.37em;flex-direction:column;padding:1em;animation:pullCard .78s both cubic-bezier(.2,.85,.16,1)}
+.revealCard{width:calc(50 * var(--u));height:calc(58 * var(--u));background:var(--panel);border:.23em solid var(--tier);box-shadow:0 .55em 0 #040720,0 .9em 1.1em #0005;transform:skewX(-6deg);display:flex;justify-content:center;align-items:center;gap:.37em;flex-direction:column;padding:1em;animation:pullCard .78s both cubic-bezier(.2,.85,.16,1)}
 @keyframes pullCard{0%{opacity:0;transform:translateY(52vh) rotate(-23deg) scale(.28)}32%{opacity:1;transform:translateY(-2.2vh) skew(-6deg) rotateY(180deg);background:var(--tier)}62%{transform:skew(-6deg) rotateY(90deg);background:var(--tier)}85%{transform:skew(-6deg) rotateY(-7deg) scale(1.12)}100%{transform:skew(-6deg)}}
 .revealCard>*{transform:skewX(6deg);animation:cardInk .68s both}
 @keyframes cardInk{0%,71%{opacity:0}100%{opacity:1}}

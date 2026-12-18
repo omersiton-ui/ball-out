@@ -25,7 +25,7 @@ body[data-view=menu] #stage.live{background:none}
 }
 #menu button:before{
  content:"";position:absolute;inset:0 6em;z-index:-1;background:var(--fill,var(--ink));
- transform:skewX(-11deg);box-shadow:3em 6em 5em #06113061
+ transform:skewX(-11deg);box-shadow:3em 6em 5em #0005
 }
 #menu button:focus-visible{outline:3px solid white;box-shadow:0 0 0 4px #15254a}
 #menu button>span{font-size:30em;transform:scaleX(1.13) translateY(-.06em)}
@@ -365,14 +365,14 @@ dialog.courtWindow{
  --deep:#0b1231;--milk:#fffaec;--slice:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%);
  box-sizing:border-box;width:min(580px,94vw);max-width:94vw;max-height:94dvh;overflow:auto;overscroll-behavior:contain;
  padding:clamp(13px,2.5vh,26px);background:#192648;border:0;border-top:4px solid var(--aqua);color:var(--milk);
- margin:auto;box-shadow:0 12px 56px #070b29ad;font:500 clamp(15px,2.1vh,21px)/1.32 Body,sans-serif
+ margin:auto;box-shadow:0 10px 26px #0006;font:500 clamp(15px,2.1vh,21px)/1.32 Body,sans-serif
 }
 .courtWindow::backdrop{background:#05091ec7}
 .courtWindow button{
  font:1.2em/1 Sport,sans-serif;clip-path:var(--slice);background:#345182;color:var(--milk);
  min-height:44px;padding:.45em .93em;border:0;cursor:pointer;touch-action:manipulation
 }
-#inviteBanner{position:fixed;z-index:450;top:calc(12dvh + env(safe-area-inset-top));left:50%;transform:translateX(-50%);font:clamp(13px,2.4dvh,18px)/1.2 Body,sans-serif;background:#0d1938;color:var(--white,#fff);box-shadow:0 .5em 1em #050c2975;padding:.35em .4em .35em 1.1em;gap:.3em;align-items:center}
+#inviteBanner{position:fixed;z-index:450;top:calc(12dvh + env(safe-area-inset-top));left:50%;transform:translateX(-50%);font:clamp(13px,2.4dvh,18px)/1.2 Body,sans-serif;background:#0d1938;color:var(--white,#fff);box-shadow:0 .38em .75em #0005;padding:.35em .4em .35em 1.1em;gap:.3em;align-items:center}
 #inviteBanner:not([hidden]){display:flex}
 dialog #inviteBanner{top:0;position:sticky;justify-content:center;left:0;transform:none;margin-bottom:.5em}
 #inviteBanner div{min-width:12em;white-space:nowrap;display:grid;gap:.2em;padding-right:.8em}
