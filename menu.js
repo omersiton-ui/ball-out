@@ -9,6 +9,9 @@ function homeWallet(){
  const bagCount=waiting?0:b.bags+Number(b.pending)
  const xp=$('#homeCharacters small'),pick=$('#homeShop small')
  xp.hidden=waiting;pick.hidden=true
+ const avatar=$('#homeCharacters .headshot')
+ avatar.dataset.portrait=hero
+ mountPortraits(avatar.parentNode)
  const daily=$('#missionCount'),rank=$('#homeRank')
  daily.hidden=rank.hidden=waiting
  if(!waiting){
@@ -16,11 +19,11 @@ function homeWallet(){
   daily.textContent='DAILY  '+done+'/'+tasks.length
   daily.style.setProperty('--done',100*done/tasks.length+'%')
   const [level,start,next]=catalog('climb',0,b.cups,false)[0]
-  rank.textContent=level+'   /   '+(next-b.cups)+' to next rank'
+  rank.innerHTML=rankFor(b.cups).art+'<b>'+safe(level)+'</b><small>'+b.cups+' / '+next+'</small>'
   rank.style.setProperty('--progress',100*(b.cups-start)/Math.max(1,next-start)+'%')
   rank.style.setProperty('--rank',rankFor(b.cups).tint)
   const left=b.xpTarget-b.xp
-  xp.textContent=heroes[hero]+'   LV '+b.level+(left>0?'   /   '+left+' XP LEFT':'   /   MAX')
+  xp.textContent=heroes[hero]+'   LV '+b.level+(left>0?'   '+b.xp+'/'+b.xpTarget+' XP':'   MAX')
   xp.classList.toggle('near',left>0&&left<=20)
   xp.parentElement.style.setProperty('--progress',(b.xpTarget?100*b.xp/b.xpTarget:100)+'%')
   const offer=catalog('shelf',hero)[3]

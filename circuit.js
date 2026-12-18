@@ -1,5 +1,11 @@
 // Game-room navigation and human-readable views of the shared catalogs.
 const iconPaths={
+ music:'<path d="M16 35V12l23-5v23M16 19l23-5"/><ellipse cx="10" cy="36" rx="6" ry="5"/><ellipse cx="33" cy="31" rx="6" ry="5"/>',
+ sound:'<path d="M4 18h8L24 8v32L12 30H4zm26-2q8 8 0 16m6-22q14 14 0 28"/>',
+ voice:'<rect x="17" y="4" width="14" height="25" rx="7"/><path d="M10 21a14 14 0 0 0 28 0M24 35v8m-8 0h16"/>',
+ rumble:'<rect x="15" y="8" width="18" height="32" rx="4"/><path d="M4 19v10m5-16v22m30-22v22m5-16v10"/>',
+ lab:'<circle cx="24" cy="24" r="15"/><path d="M24 3v12m0 18v12M3 24h12m18 0h12"/><circle cx="24" cy="24" r="2"/>',
+ reduceflashes:'<path d="m5 5 38 38M14 21l-5 8h11l-2 14 9-12m-7-17L30 5l-2 14h11l-5 6"/>',
  shirt:'<path d="m16 6 8 5 8-5 12 7-5 10-5-3v22H14V20l-5 3-5-10z"/><path d="m18 26 6 5 6-5"/>',
  frame:'<rect x="5" y="6" width="38" height="36" rx="7"/><path d="M12 23v-9h10m4 20h10v-9"/>',
  visor:'<path d="M7 27v-6C7 3 38 3 38 21v6M5 27h38l-10 9H15Z"/>',
@@ -330,23 +336,27 @@ const practiceGroups=[
  ['CORE',[0,13,6,5,7]],['OBJECTIVES',[14,16,17,15,2]],
  ['WILD CARDS',[19,18,1,3,4]],['ARENAS',[11,12,10,9,8]]
 ]
+function modeMark(id){
+ const [body,detail]=modes[id][3].split('|')
+ return '<svg class="modeMark" aria-hidden="true" viewBox="-2 -2 52 52" stroke="#10132e" stroke-linejoin="round"><path stroke-width="2.6" fill="'+modes[id][4]+'" d="'+body+'"/><path stroke-width="3.6" fill="none" stroke-linecap="round" d="'+detail+'"/></svg>'
+}
 function libraryGrid(id){
  return '<div class="modeList">'+practiceGroups.map(([name,group])=>
   '<section aria-label="'+name+'"><h3>'+name+'</h3>'+group.map(i=>
-   button('event',i,cap(modes[i][1]),id===i)).join('')+'</section>').join('')+'</div>'
+   button('event',i,modeMark(i)+'<span>'+cap(modes[i][1])+'</span>',id===i)).join('')+'</section>').join('')+'</div>'
 }
 const botLevels=['EASY','NORMAL','HARD','SUPER HARD']
 const offlineDifficulty=()=>[0,1,2,3].includes(+localStorage.botDifficulty)?+localStorage.botDifficulty:1
 function modePicker(id,local){
  const visible=local||offersEvents(),p=picks(),team=clamp(+localStorage.size||3,1,5)
  const featured=(key,tag)=>button('event',key,
-   '<small>'+tag+(needsTeam(key)?' / 2v2+':'')+'</small><strong>'+cap(modes[key][1])+'</strong>',id===key)
+   modeMark(key)+'<small>'+tag+(needsTeam(key)?' / 2v2+':'')+'</small><strong>'+cap(modes[key][1])+'</strong>',id===key)
  const teamRow=id===7?'<strong class="moving">MOVING TARGETS</strong>':'<div class="teams" role="group" aria-label="Team size">'+
   [1,2,3,4,5].map(n=>button('team',n,(id===5||id===18)?n*2+' solo':n+'v'+n,n===team,n===1&&needsTeam(id))).join('')+'</div>'
- const cards='<div class="featured" role="group" aria-label="Game mode">'+button('event',0,'CLASSIC',id===0)+
+ const cards='<div class="featured" role="group" aria-label="Game mode">'+button('event',0,modeMark(0)+'CLASSIC',id===0)+
   (visible?featured(p.rotation,'DAILY ROTATION')+featured(p.favorite,p.popular?'COMMUNITY PICK':'SPOTLIGHT'):'')+'</div>'
- const more=visible?'<div class="modeRule">'+(local||hall.edition>=94?button('event',playground,'PLAYGROUND',id===playground):'')+
-    (!local&&hall.edition>=94?button('event',deathmatch,'DEATHMATCH',id===deathmatch)+button('event',lastChance,'LAST CHANCE',id===lastChance):'')+
+ const more=visible?'<div class="modeRule">'+(local||hall.edition>=94?button('event',playground,modeMark(playground)+'<span>PLAYGROUND</span>',id===playground):'')+
+    (!local&&hall.edition>=94?button('event',deathmatch,modeMark(deathmatch)+'<span>DEATHMATCH</span>',id===deathmatch)+button('event',lastChance,modeMark(lastChance)+'<span>LAST CHANCE</span>',id===lastChance):'')+
   (local?button('library',1,'ALL MODES'):'')+'</div>':''
  return teamRow+(visible?cards:'')+more+(local&&id!==7?button('bots',0,'BOTS &nbsp; / &nbsp; '+botLevels[offlineDifficulty()]+' &nbsp; &gt;',false,false,'botPick'):'')
 }
@@ -430,7 +440,7 @@ function matchSheet(b){
   (ranked?rankedCard():modePicker(id,practice))+room+styles+
   (practice?'':'<p id="connection" role="status"></p>')+'</section>'+
   '<section class="quickRight" aria-label="Court and character">'+(ranked?autoCourt:courtChoice())+
-  '<h3>'+(ranked?'RANDOM MODE + COURT':cap(modes[id][1]))+'</h3><p class="qRule">'+safe(explainer)+'</p>'+fitButton+go+'</section></div>'
+  '<h3>'+(ranked?'RANDOM MODE + COURT':modeMark(id)+cap(modes[id][1]))+'</h3><p class="qRule">'+safe(explainer)+'</p>'+fitButton+go+'</section></div>'
 }
 function tourRoute(){return catalog('route',hero,tourStage,false)}
 function tourSheet(){
@@ -662,10 +672,10 @@ function settingsSheet(){
  return heading('CONTROL','ROOM')+
   '<label>AIM<input type="range" id="gain" min="50" max="150" step="5" value="'+aimGain()+'"><output id="pct">'+aimGain()+'%</output></label>'+
   strip(['floating','fixed'].map(n=>button('stickMode',n,cap(n),(localStorage.stick||'floating')===n)).join(''))+
-  strip([['lab','AIM LAB'],['rumble','HAPTICS'],['sound','SOUND'],['voice','VOICE']].map(([k,v])=>{
-   const on=k==='lab'?localStorage.lab==='yes':localStorage[k]!=='no'
-   return button('toggle',k,v+'<small>'+(on?'ON':'OFF')+'</small>',on)
-  }).join(''))+
+  '<div class="settingGrid">'+[['music','MUSIC'],['sound','SOUND'],['voice','VOICE'],['lab','AIM LAB'],['rumble','HAPTICS'],['reduceFlashes','REDUCE FLASHES']].map(([k,v])=>{
+   const on=k==='lab'||k==='reduceFlashes'?localStorage[k]==='yes':localStorage[k]!=='no'
+   return button('toggle',k,symbol(k)+'<span>'+v+'<small>'+(on?'ON':'OFF')+'</small></span>',on)
+  }).join('')+'</div>'+
   helper('Swipe on open court on the right to dash. Press Shift on a keyboard.')+
   strip(button('pads',0,'EDIT CONTROLS')+button('tutorial',0,'TUTORIAL')+button('goto','guide','ALL LESSONS'))+
   (ultLab.unlocked?strip(button('ultOpen',0,ultLab.active?'ULT LAB   /   TESTING ON':'ULT LAB   /   TESTING OFF',ultLab.active)):'')
@@ -857,7 +867,7 @@ function guideSheet(){
 function bindGuide(){
  const set=()=>{
   const video=$('.guidePage video'),[file,title,note]=Object.values(drills).flat()[$('#drill').selectedIndex]
-  video.src='lessons/'+file+'.mp4?v=0926';video.setAttribute('aria-label',title)
+  video.src='lessons/'+file+'.mp4?v=0927';video.setAttribute('aria-label',title)
   $('.guidePage p').textContent=note
   if(!reduced.matches)video.play().catch(()=>{})
  }
@@ -1127,6 +1137,8 @@ function roomEvents(){
    case 'stickMode':localStorage.stick=key;break
    case 'toggle':
     if(key==='sound')$('#sound').click()
+    else if(key==='music'){musicOn=!musicOn;localStorage.music=musicOn?'yes':'no';music()}
+    else if(key==='reduceFlashes'){reduceFlashes=!reduceFlashes;localStorage.reduceFlashes=reduceFlashes?'yes':'no'}
     else if(key==='lab')localStorage.lab=localStorage.lab==='yes'?'no':'yes'
     else localStorage[key]=localStorage[key]==='no'?'yes':'no'
     break

@@ -154,7 +154,7 @@ const draft=(()=>{
   let content
   if(screen==='setup'){
    content='<h3>MATCH SETUP</h3><div class="sizes">'+[1,2,3,4,5].map(n=>option('size',n,n+'v'+n,n===p.team)).join('')+'</div>'+
-    '<div class="draftModes">'+[0,...eventIds,...(hall.edition>=94?[playground,deathmatch,lastChance]:[])].map(id=>option('mode',id,cap(modes[id][1]),p.event===id)).join('')+'</div>'+
+    '<div class="draftModes">'+[0,...eventIds,...(hall.edition>=94?[playground,deathmatch,lastChance]:[])].map(id=>option('mode',id,modeMark(id)+'<span>'+cap(modes[id][1])+'</span>',p.event===id)).join('')+'</div>'+
     (p.event===playground?'<strong>SLIDE PARK   /   Climb stairs and ride slides</strong>':'<div class="draftCourts">'+venues.map((v,id)=>id===5?'':option('court',id,cap(v),p.arena===id)).join('')+'</div>')+
     '<p>'+safe(news||'Changing the rules resets guest readiness.')+'</p>'+action('close','DONE','class="gold"')
   }else if(screen==='leave'||screen==='remove'){
@@ -197,7 +197,7 @@ const draft=(()=>{
   const start=p.owner?{invite:'INVITE FRIENDS',balance:'SHUFFLE TEAMS',start:p.versus?'FIND OPPONENTS':'START MATCH',
     waiting:p.bots?'CHECK TEAMS':joined.length<2?'INVITE SENT':count+' / '+joined.length+' READY'}[next]:self()?.ready?'READY / UNDO':'READY'
   const size=s=>p.bots?joined.filter(x=>x.side===s).length+[0,1,2,3,4].filter(i=>isBot(p,i,s)).length:p.team
-  const configuration='<b>'+size(0)+'v'+size(1)+'</b><strong>'+cap(modes[p.event][1])+'</strong><small>'+(p.event===playground?'SLIDE PARK':cap(venues[p.arena]))+'</small>'
+  const configuration='<b>'+size(0)+'v'+size(1)+'</b><strong>'+modeMark(p.event)+cap(modes[p.event][1])+'</strong><small>'+(p.event===playground?'SLIDE PARK':cap(venues[p.arena]))+'</small>'
   const active=document.activeElement,prev=active?.dataset.party,val=active?.dataset.val
   root.innerHTML='<div class="draftBoard" '+(screen&&screen!=='swap'?'inert':'')+'><header>'+
     option('friends',0,'VS FRIENDS',!p.versus)+option('teams',1,'VS TEAMS',p.versus)+action('setup',configuration,'class="ruleSummary"')+

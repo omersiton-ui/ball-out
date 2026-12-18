@@ -1,5 +1,7 @@
 const venues=courses.map(n=>n[1])
 let ctx,enabled=localStorage.sound!=='no',paused=false,running=false,stepTime=0,last=0,impact=0,track=-1,voiceEnd=0,wind
+let musicOn=localStorage.music!=='no',reduceFlashes=localStorage.reduceFlashes==='yes'
+function quietFlashes(){return reduceFlashes||reduced.matches}
 const samples=[],levels=[],keys=new Set(),timers={},tails=[]
 function fail(e){$('#error').hidden=false;$('#error').textContent='Game unavailable. '+e.message+' - Reload to retry.';console.error(e)}
 async function decode(url){const r=await fetch(url);return ctx.decodeAudioData(await r.arrayBuffer())}
@@ -19,7 +21,7 @@ function unlock(){
    buf.forEach((b,i)=>{const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=true;s.connect(g).connect(ctx.destination);g.gain.value=0;levels[i+1]=g.gain;s.start(when)})
    levels.forEach((g,i)=>g.setTargetAtTime(i===track?.32:0,ctx.currentTime,.08))
   }).catch(console.warn)
-  for(let i=0;i<69;i++)decode('fx'+i+'.wav?v=0926').then(b=>samples[i]=b).catch(console.warn)
+  for(let i=0;i<69;i++)decode('fx'+i+'.wav?v=0927').then(b=>samples[i]=b).catch(console.warn)
  }
  ctx.resume()
 }
@@ -44,19 +46,26 @@ async function resultSong(won){
  if(track!==4||view!=='end'||status.won!==won||loopSource)return
  const announce=!played
  played=true
- const g=ctx.createGain(),now=ctx.currentTime
- loopSource=ctx.createBufferSource();loopSource.buffer=bed;loopSource.loop=true
- loopSource.connect(g).connect(ctx.destination)
- g.gain.value=.5;loopSource.start(now)
+ const now=ctx.currentTime
+ if(musicOn){
+  const g=ctx.createGain()
+  loopSource=ctx.createBufferSource();loopSource.buffer=bed;loopSource.loop=true
+  loopSource.connect(g).connect(ctx.destination)
+  g.gain.value=.5;loopSource.start(now)
+  if(announce&&localStorage.voice!=='no'){
+   g.gain.setTargetAtTime(.24,now+.32,.035);g.gain.setTargetAtTime(.5,now+1.8,.12)
+  }
+ }
  if(!announce||localStorage.voice==='no')return
- g.gain.setTargetAtTime(.24,now+.32,.035);g.gain.setTargetAtTime(.5,now+1.8,.12)
  callSource=ctx.createBufferSource();callSource.buffer=voice
  const v=ctx.createGain();v.gain.value=.8
  callSource.connect(v).connect(ctx.destination);callSource.start(now+.42)
 }
 function music(){
  if(!ctx)return
- const next=!enabled||paused||document.hidden||turn.open?-1:view==='end'?(round.next?3:status.won?4:-1):
+ // Results also carry the announcer. Mute only the backing loop there.
+ const next=!enabled||paused||document.hidden||turn.open?-1:view==='end'&&!round.next&&status.won?4:
+  !musicOn?-1:view==='end'?(round.next?3:-1):
   view==='game'&&!editing?(status.countdown>0?3:status.pressure||round.chain>3?2:1):live.queue?3:
   view==='setup'&&tab==='missions'&&goalsMode==='pass'&&seasonTrack>=0?5+seasonTrack:0
  if(next===track)return
@@ -187,21 +196,27 @@ function showPayout(){
  if(isUltTest()){payout.textContent='ULT LAB   /   NO REWARDS';return}
  const progress=(account)=>{
   const h=actors[0].h,b=playerBook(h)
-  if(!account.xpEarned)return ''
-  return '    /    '+heroes[h]+' +'+account.xpEarned+' XP   '+(b.level>account.levelFrom?'LV '+b.level+' UP':(b.xpTarget-b.xp)+' XP TO LV '+(b.level+1)+(b.xpTarget-b.xp<=20?' · FINISH ONE MATCH':''))
+  const meter=document.createElement('div'),max=!b.xpTarget,gain=account.xpEarned||0
+  meter.className='resultXP'
+  meter.style.setProperty('--total',(max?100:100*b.xp/b.xpTarget)+'%')
+  meter.style.setProperty('--prior',(max?100:100*Math.max(0,b.xp-gain)/b.xpTarget)+'%')
+  meter.innerHTML='<span>'+heroes[h]+' &nbsp; LV '+b.level+'</span><span>'+(max?'MAX':b.xp+' / '+b.xpTarget+' XP')+'</span><strong>'+(gain&&account.levelFrom>0&&b.level>account.levelFrom?'LEVEL UP &nbsp; ':'')+(max&&!gain?'':'+'+gain+' XP')+'</strong><i></i>'
+  const summary=document.createElement('div')
+  summary.append(...payout.childNodes)
+  payout.append(meter,summary)
  }
  const extras=(bags,gems)=>(bags?'    +'+bags+(bags===1?' BAG':' BAGS'):'')+(gems?'    +'+gems+(gems===1?' DIAMOND':' DIAMONDS'):'')
  if(live.active){
   const a=live.account
   if(!live.lastMatch||a?.match!==live.lastMatch){payout.textContent='Waiting for the referee\u2026';return}
   const label=live.kind==='ranked'?cap(a.tier)+'  '+a.trophies+'  '+(a.gain>0?'+':'')+a.gain:cap(live.kind)
-  payout.textContent=label+'   /   +'+a.earned+' GOLD'+extras(a.bags,a.gemsGained)+progress(a)
-  moneyWords(payout);return
+  payout.textContent=label+'   /   +'+a.earned+' GOLD'+extras(a.bags,a.gemsGained)
+  moneyWords(payout);progress(a);return
  }
- const b=playerBook()
+ const b=playerBook(actors[0].h)
  payout.textContent=(round.stage>=0?[1,2,4].map(bit=>round.stars&bit?'★':'☆').join('')+'     ':'')+
-  '+'+b.earned+' GOLD    '+(b.gain>=0?'+':'')+b.gain+' TROPHIES'+extras(b.bonus,b.gemsGained)+(b.streak>=2?'    '+b.streak+' STRAIGHT':'')+progress(b)
- moneyWords(payout)
+  '+'+b.earned+' GOLD    '+(b.gain>=0?'+':'')+b.gain+' TROPHIES'+extras(b.bonus,b.gemsGained)+(b.streak>=2?'    '+b.streak+' STRAIGHT':'')
+ moneyWords(payout);progress(b)
 }
 function showResults(rewatch=false){
  const resultCourt=court
@@ -291,6 +306,7 @@ function resetRate(){rate=1;$('#filmRate').textContent='1x'}
 function filmControl(n,q=0){
  if(![1,2].includes(n)&&round.mode!==17)return
  replayControl(n,q)
+ if(n===8)resetRate()
  if(n===1||n===2){resetRate();enterGame()}
  if(n===0&&fromArchive){
   fromArchive=false;court=filmCourt;showRoom(filmTab);openArchive(filmIndex);return
@@ -418,15 +434,25 @@ async function openArchive(selected=0){
  if(!rows.length)panel.textContent='Complete a match to unlock replays.'
  rows.forEach((row,i)=>{
   const button=document.createElement('button')
-  button.textContent=(row[4]>0?'WIN':row[4]<0?'LOSS':'DRAW')+'  /  '+row[3]+'v'+row[3]+'  /  '+cap(venues[row[2]])
-  const time=document.createElement('small')
-  time.textContent=new Date(row[0]).toLocaleString(undefined,{dateStyle:'short',timeStyle:'short'})
-  button.append(time);list.append(button)
+  const [stamp,mode,venue,team,result,mvp]=row
+  const seconds=Math.floor((row[10]-1)/20),duration=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
+  const state=!stamp?'PLAY':result>0?'WIN':result<0?'LOSS':'DRAW'
+  button.innerHTML='<span class="recordMark" data-state="'+state+'">'+modeMark(mode)+state+'</span>'+
+   '<span>'+cap(modes[mode][1])+' &nbsp; '+team+'v'+team+'<small>'+cap(venues[venue])+'</small><small></small></span>'
+  const time=button.querySelector('small:last-child')
+  time.textContent=(stamp?new Date(stamp).toLocaleString(undefined,{dateStyle:'short',timeStyle:'short'})+'   /   ':'')+duration
+  list.append(button)
   button.onclick=()=>{
    for(const b of list.children)b.setAttribute('aria-pressed',String(button===b))
-   panel.innerHTML='<table><thead><tr><th>HERO</th><th>HITS</th><th>FALLS</th><th>OUTS</th><th>CATCH</th></tr></thead><tbody>'+
-    Array.from({length:2*row[3]},(_,j)=>'<tr class="'+(j>=row[3]?'red':'')+'"><td>'+heroes[row[11+j]]+(j===0?' / YOU':'')+(j===row[5]?' MVP':'')+'</td>'+row.slice(21+4*j,25+4*j).map(n=>'<td>'+n+'</td>').join('')+'</tr>').join('')+
-    '</tbody></table><footer><button>BEST PLAY</button><button>FULL REPLAY</button></footer>'
+   panel.innerHTML=(stamp?'<table><thead><tr><th>LINEUP</th><th>HITS</th><th>FALLS</th><th>OUTS</th><th>CATCH</th></tr></thead><tbody>'+
+    Array.from({length:2*team},(_,j)=>{
+     const hero=row[11+j]
+     return '<tr class="'+(j>=team?'red':'')+'"><td><div><span class="headshot" data-portrait="'+hero+'"></span>'+
+      heroes[hero]+(j===0?' <b>YOU</b>':'')+(j===mvp?' <b class="mvp">MVP</b>':'')+'</div></td>'+
+      row.slice(21+4*j,25+4*j).map(n=>'<td>'+n+'</td>').join('')+'</tr>'
+    }).join('')+'</tbody></table>':'<p>No stats in this older replay.</p>')+
+    '<footer><button>BEST PLAY</button><button>FULL MATCH</button></footer>'
+   mountPortraits(panel)
    panel.querySelectorAll('button').forEach((b,n)=>b.onclick=async()=>{
     b.disabled=true
     try{
@@ -496,8 +522,8 @@ function lesson(group,index){
  $('#lesson').textContent=copy
  all('.chapters button').forEach((el,i)=>el.setAttribute('aria-pressed',i===index))
  clip.setAttribute('aria-label',label)
- clip.src='lessons/'+file+'.mp4?v=0926'
- clip.poster='lessons/'+file+'.webp?v=0926'
+ clip.src='lessons/'+file+'.mp4?v=0927'
+ clip.poster='lessons/'+file+'.webp?v=0927'
  if(!reduced.matches&&view==='home'&&clip.getBoundingClientRect().top<innerHeight)clip.play().catch(()=>{})
 }
 function category(group){

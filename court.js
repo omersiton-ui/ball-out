@@ -221,9 +221,13 @@ function personFx(a,h){
   if(p){
    const r=clamp(vp[5]*h*.228/p[2],10*scale,75*scale)
    pen.save();pen.globalAlpha=1-t
-   if(t<.57)ring(p,r*(1-t),gold,true)
-   ring(p,r*(1+1.5*t),ink,false,7*scale);ring(p,r*(1+1.5*t),'white',false,4*scale)
-   spark(p,t,'#fffbcd',r*2.9,7);pen.restore()
+   if(quietFlashes())ring(p,r,gold,false,3*scale)
+   else{
+    if(t<.57)ring(p,r*(1-t),gold,true)
+    ring(p,r*(1+1.5*t),ink,false,7*scale);ring(p,r*(1+1.5*t),'white',false,4*scale)
+    spark(p,t,'#fffbcd',r*2.9,7)
+   }
+   pen.restore()
   }
  }
  if(a.out){
@@ -315,7 +319,7 @@ function dashSignal(a,scale){
  if(!pos)return
  const ready=cue.actions&can.dash,boost=round.extra||a.move===5&&status.cd<=0
  const wait=cue.dashLeft
- const flash=ready&&!reduced.matches?unit(1-(round.now-dashAt)/.34):0
+ const flash=ready&&!quietFlashes()?unit(1-(round.now-dashAt)/.34):0
  const tint=ready?boost?gold:azure:'#353535',fg=ready?ink:'#f5f5f5'
  let x=pos[0]+116*scale
  const y=clamp(pos[1]-19*scale,155*scale,665*scale)
@@ -349,7 +353,7 @@ function stateOfPad(id,bit,tint,cd=0){
  if(cd>0)el.dataset.wait=seconds(cd)
  else delete el.dataset.wait
  if(!ready)el.classList.remove('relit')
- else if(gained&bit&&!el.hidden&&!reduced.matches){
+ else if(gained&bit&&!el.hidden&&!quietFlashes()){
   el.classList.remove('relit');void el.offsetWidth;el.classList.add('relit')
  }
 }
@@ -515,7 +519,7 @@ function overlay(){
  }
  if(s.pressure&&!replay){
   const g=pen.createRadialGradient(w/2,h/2,h*.3,w/2,h/2,w*.54)
-  g.addColorStop(0,'transparent');g.addColorStop(1,'rgba(255,20,35,'+(.27+(reduced.matches?0:.11*Math.cos(time*6.28)))+')')
+  g.addColorStop(0,'transparent');g.addColorStop(1,'rgba(255,20,35,'+(.27+(quietFlashes()?0:.11*Math.cos(time*6.28)))+')')
   pen.fillStyle=g;pen.fillRect(0,0,w,h)
  }
  if([14,16,17].includes(k.kind))for(const side of k.kind===16?[1]:[1,-1]){
@@ -528,7 +532,7 @@ function overlay(){
   if(revive){
    const reveal=arcade.reveal
    pen.save()
-   if(reveal&&!cd&&!reduced.matches)for(let i=0;i<64;i+=4){
+   if(reveal&&!cd&&!quietFlashes())for(let i=0;i<64;i+=4){
     const a=i*Math.PI/32,k=.76+.24*Math.cos(a*4-time*5),base=ring[i]
     const top=project([x+3.3*Math.cos(a),y+3.3*Math.sin(a),.07+reveal*k*(i%16===0?1.18:.52)])
     if(!base||!top)continue
@@ -564,9 +568,15 @@ function overlay(){
   pathLine([[x-19,h*.18],[x,h*.35],[x+8,h*.57]],'#efffff77',h*.009)
  }
  if(replay){
-  scoreText('REPLAY');textOf('#notice','')
-  textOf('#clipPlay',k.paused?'PLAY':'PAUSE');textOf('#angle',['FOLLOW','SIDELINE','WIDE'][k.angle])
-  textOf('#follow',heroes[actors[k.viewer].h]);$('#seek').value=Math.round(k.cursor*1000)
+  const clip=filmClip(),clock=filmClock(),seek=$('#seek')
+  scoreText(clip?'BEST PLAY':'FULL MATCH');textOf('#notice','')
+  textOf('#filmClock',clock);textOf('#filmSwitch',clip?'FULL MATCH':'BEST PLAY')
+  textOf('#filmEarlier',clip?'-1 s':'-5 s');textOf('#filmLater',clip?'+1 s':'+5 s')
+  $('#clipPlay').setAttribute('aria-label',k.paused?k.cursor>=1?'Restart':'Play':'Pause')
+  textOf('#angle',['FOLLOW','SIDELINE','WIDE'][k.angle])
+  textOf('#follow',heroes[actors[k.viewer].h]+' / '+(k.viewer+1))
+  seek.value=Math.round(k.cursor*1000);seek.setAttribute('aria-valuetext',clock)
+  seek.parentElement.style.setProperty('--moment',filmMarker()*100+'%')
   return
  }
  if(!soloMode(k.kind)&&k.kind!==7&&active&&!$('#score').hidden)for(const player of actors){

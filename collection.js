@@ -316,14 +316,29 @@ function medalMark(won,id=0){
   '<g transform="translate(17 14) scale(1.16)" fill="currentColor" style="color:'+(won?'#ffdb39':'inherit')+'">'+careerIcons[id%6]+'</g>'+
   (won?'<path fill="#fff" d="m54 0 2 5 6 2-6 2-2 5-2-5-5-2 5-2Z"/>':'')+'</svg>'
 }
+function profileSummary(b){
+ const account=live.active?live.account:null,cups=account?.trophies??b.cups
+ const rank=rankFor(cups),[label,min,next]=catalog('climb',0,cups,false)[0]
+ const games=account?.matches??b.games,wins=account?.wins??b.wins
+ const rate=games?Math.round(100*wins/games)+'%':'--'
+ return '<div class="profileSummary" style="--rank:'+rank.tint+'">'+rank.art+
+  '<div><strong>'+safe(label)+'</strong><span>'+cups+' / '+next+'</span>'+tinyBar(cups-min,Math.max(1,next-min))+'</div>'+
+  [[games,'GAMES'],[rate,'WIN RATE'],[b.streak,'STREAK']].map(([n,stat])=>'<div><b>'+n+'</b>'+stat+'</div>').join('')+'</div>'
+}
 function trophyCase(b){
  const rare=catalog('rarest').map(([id,name])=>'<span class="topMedal" style="--ribbon:'+medalColors[id%8]+'">'+medalMark(true,id)+safe(name)+'</span>').join('')
  const medals=catalog('achievements'),total=medals.filter(r=>r[2]>=r[3]).length
- return '<div class="caseTitle">TROPHY CASE <strong>'+total+' / '+medals.length+' EARNED</strong></div><div class="medals">'+medals.map(([id,name,n,max])=>{
+ // Show the first-match milestones before the long-term Legends.
+ const ordered=medals.slice(12).concat(medals.slice(0,12))
+ return '<section class="profileScroll" aria-label="Career and medals" tabindex="0">'+profileSummary(b)+
+  '<div class="caseTitle">TROPHY CASE <button type="button" class="jumpLegends">LEGENDS</button><strong>'+total+' / '+medals.length+' EARNED</strong></div>'+
+  '<div class="medals">'+ordered.map(([id,name,n,max])=>{
   const earned=n>=max
   return button('medal',id,'<span style="--ribbon:'+medalColors[id%8]+'">'+medalMark(earned,id)+'<b>'+safe(name)+'</b>'+
     '<small>'+(earned?b.title===name?'Current title':'Earned':n+' / '+max)+'</small>'+tinyBar(n,max)+'</span>',earned)
- }).join('')+'</div><p id="medalNote" role="status">'+(rare?'RAREST '+rare:'Tap a medal to see its goal or wear its title.')+'</p>'
+ }).join('')+'</div></section>'+
+  (rare?'<div class="rareShowcase">RAREST '+rare+'</div>':'')+
+  '<p id="medalNote" role="status">Tap a medal to see its goal or wear its title.</p>'
 }
 const careerIcons=[
  '<path d="m12 1 3.3 7 7.7 1-5.5 5.2 1.4 7.7-6.9-3.7L5.1 22l1.4-7.8L1 9l7.7-1Z"/>',
@@ -335,22 +350,30 @@ const careerIcons=[
 ]
 function recordBoard(wins,games,rows){
  const rate=games?Math.max(0,Math.min(100,Math.round(wins/games*100))):0
- return '<div class="recordBoard"><div><b style="--win:'+rate+'%"><strong>'+(games?rate+'%':'?')+'</strong>WIN RATE</b>'+Number(games)+' GAMES</div>'+
+ return '<div class="recordBoard"><div><b style="--win:'+rate+'%"><strong>'+(games?rate+'%':'--')+'</strong>WIN RATE</b>'+Number(games)+' GAMES</div>'+
  rows.map(([key,n],i)=>'<div><svg viewBox="0 0 24 24" aria-hidden="true">'+careerIcons[i]+'</svg><strong>'+Number(n||0)+'</strong>'+key+'</div>').join('')+'</div>'
 }
-function heroRecord(){
- const counts=heroes.map((_,i)=>playerBook(i).winsAs),most=Math.max(1,...counts)
+function heroRecord(roster){
+ const counts=roster.map(b=>b.winsAs),most=Math.max(1,...counts)
  return '<div class="heroRecord"><strong>WINS BY HERO</strong>'+counts.map((n,i)=>
   '<div style="--tint:'+medalColors[i]+';--wins:'+100*n/most+'%" aria-label="'+heroes[i]+' '+n+' wins"><i class="headshot" data-portrait="'+i+'"></i>'+n+(n>=1000?'+':'')+'</div>').join('')+'</div>'
 }
+function heroProgress(roster){
+ return '<div class="rosterXP"><strong>HERO PROGRESS</strong>'+roster.map(({level,xp,xpTarget},i)=>
+  '<div class="heroXP" style="--tint:'+colors[i]+'">'+localHead(i)+'<b>'+heroes[i]+'</b>'+
+  '<span>LV '+level+' &nbsp; '+(xpTarget?xp+' / '+xpTarget+' XP':'MAX')+'</span>'+
+  (xpTarget?tinyBar(xp,xpTarget):tinyBar(1,1))+'</div>').join('')+'</div>'
+}
 function standingSheet(b){
+ const roster=heroes.map((_,i)=>playerBook(i))
  const p=live.active?live.account:null,cups=p?.trophies??b.cups
  const rank=rankFor(cups),[label,min,next,promotion]=catalog('climb',0,cups,false)[0]
  const wins=p?.wins??b.wins,games=p?.matches??b.games
- return '<div class="rankStats" style="--rank:'+rank.tint+'">'+rank.art+'<div><b>'+safe(label)+'</b>'+(p?'Season '+p.season:'Practice standings')+' &nbsp; / &nbsp; '+cups+' trophies</div></div>'+
+ return '<section class="profileScroll careerStats" aria-label="Career and hero progress" tabindex="0">'+
+  '<div class="rankStats" style="--rank:'+rank.tint+'">'+rank.art+'<div><b>'+safe(label)+'</b>'+(p?'Season '+p.season:'Practice standings')+' &nbsp; / &nbsp; '+cups+' trophies</div></div>'+
   '<div class="promotion">'+tinyBar(cups-min,next-min)+(next-cups)+' trophies to '+safe(promotion)+'</div>'+
   recordBoard(wins,games,[['WINS',wins],['BEST',p?.peak??b.best],['STREAK',b.streak],['HITS',b.hits],['CATCHES',b.catches],['FALLS',b.falls]])+
-  helper(games?(b.hits/games).toFixed(1)+' hits per match &nbsp; / &nbsp; '+(b.catches/games).toFixed(1)+' catches per match':'Play your first match to start your record.')+heroRecord()
+  helper(games?(b.hits/games).toFixed(1)+' hits per match &nbsp; / &nbsp; '+(b.catches/games).toFixed(1)+' catches per match':'Play your first match to start your record.')+heroRecord(roster)+heroProgress(roster)+'</section>'
 }
 function frameSheet(b,id){
  const frames=catalog('look').filter(r=>r[0]==='frame')
@@ -416,6 +439,12 @@ function editIdentity(){
  }
  show();picker.onclose=()=>{openSheet('profile');homeWallet()};picker.showModal()
 }
+$('#sheet').addEventListener('click',e=>{
+ if(!e.target.closest('.jumpLegends'))return
+ const first=$('.profileScroll [data-do=medal][data-id="0"]')
+ first?.scrollIntoView({block:'start'})
+ first?.focus({preventScroll:true})
+})
 function profileSheet(b){
  const p=live.active?live.account:null
  const tabs=[['achievements','ACHIEVEMENTS'],['overview','STATS'],['frame','FRAMES'],['title','TITLES']]

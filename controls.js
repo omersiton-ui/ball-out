@@ -347,6 +347,7 @@ function keyStart(e){
  if(view!=='game'||!gameKeys.has(k))return
  if(editing){if(k==='Escape')leavePads(false);return}
  if(round.mode===17){
+  if(k==='ArrowLeft'||k==='ArrowRight'){e.preventDefault();filmControl(9,k==='ArrowLeft'?-1:1);return}
   if(e.repeat||!['Escape','Space','Tab','KeyC'].includes(k))return
   e.preventDefault();$({Escape:'#leaveFilm',Space:'#clipPlay',Tab:'#follow',KeyC:'#angle'}[k]).click();return
  }
@@ -389,7 +390,9 @@ function bindControls(){
  $('#lastWatch').onclick=()=>cmd(11,-1);$('#nextWatch').onclick=()=>cmd(11,1)
  bindFan()
  $('#pause').onclick=pauseGame
- for(const [id,n] of [['leaveFilm',0],['clipPlay',3],['angle',4],['follow',6]])$('#'+id).onclick=()=>filmControl(n)
+ for(const [id,n] of [['leaveFilm',0],['clipPlay',3],['angle',4],['follow',10],['filmSwitch',8]])$('#'+id).onclick=()=>filmControl(n)
+ $('#filmEarlier').onclick=()=>filmControl(9,-1)
+ $('#filmLater').onclick=()=>filmControl(9,1)
  $('#seek').oninput=e=>filmControl(5,e.target.value/1000)
 }
 window.buzz=id=>{

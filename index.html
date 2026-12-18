@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Ball Out &bull; Arcade Dodgeball</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#101431">
-<meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon192.png"><link rel="icon" href="logo.svg"><link rel="stylesheet" href="site.css?v=0926"><link rel="stylesheet" href="court.css?v=0926"><link rel="stylesheet" href="menu.css?v=0926"><link rel="stylesheet" href="teams.css?v=0926">
+<meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon192.png"><link rel="icon" href="logo.svg"><link rel="stylesheet" href="site.css?v=0927"><link rel="stylesheet" href="court.css?v=0927"><link rel="stylesheet" href="menu.css?v=0927"><link rel="stylesheet" href="teams.css?v=0927">
 <style>
 .actions{display:grid;grid-template-columns:1fr 1.15fr 1.55fr;width:min(100%,680px)}
 .actions .cta{display:grid;color:#101431;margin:0;border:0;place-items:center;width:100%;padding:0;min-height:clamp(48px,4.8vw,74px);font-size:clamp(16px,1.65vw,26px);clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
@@ -18,7 +18,7 @@
 <p>Get hit and you become the ball. If a teammate throws you and hits a rival, you’re back in play.</p>
 <div class="actions">
 <button class="cta" id="play">PLAY NOW</button>
-<a class="cta alt" href="Ball-Out.apk?v=0926" download>ANDROID APK</a>
+<a class="cta alt" href="Ball-Out.apk?v=0927" download>ANDROID APK</a>
 <a class="cta iphone" href="#install">INSTALL ON IPHONE</a>
 </div></div>
 <div class="select"><button class="prev" aria-label="Previous character">&#8249;</button><div><b class="name">KAI</b><small class="skill">SLING</small></div><button class="next" aria-label="Next character">&#8250;</button></div></section>
@@ -51,7 +51,7 @@
 <ol><li>Open this page in Safari and tap <b>Share</b>.</li><li>Choose <b>Add to Home Screen</b>. Turn on <b>Open as Web App</b> if you see it.</li><li>Tap <b>Add</b>. Launch Ball Out and turn your phone sideways.</li></ol></details>
 <details id="android"><summary>Android</summary>
 <p>Open the APK on your phone to install the playtest. For a local match, open Friends on both phones on the same Wi-Fi.</p>
-<a class="apk" href="Ball-Out.apk?v=0926" download>Download Ball Out 0.9.26 for Android</a></details>
+<a class="apk" href="Ball-Out.apk?v=0927" download>Download Ball Out 0.9.27 for Android</a></details>
 <p class="fine">Open Quick Play and choose Practice to play offline. Sign in to join friends or play ranked. Your online Locker Room carries over to Android.</p>
 <p class="fine"><a href="mailto:omer.siton2@gmail.com?subject=Ball%20Out%20support">Support</a> &nbsp; <a href="policies/privacy.html">Privacy</a> &nbsp; <a href="policies/delete-account.html">Delete account</a> &nbsp; <a href="policies/purchases.html">Purchases</a> &nbsp; <a href="policies/terms.html">Terms</a></p>
 </div></section></main>
@@ -62,12 +62,12 @@
   </button>
   <button id="homeIdentity" type="button"></button><div id="homeRank" hidden></div>
   <div class="menuMain" role="group" aria-label="Main menu">
-   <button id="homeCharacters" data-room="kit" class="menuCut"><span>LOCKER ROOM</span><small hidden></small></button>
+   <button id="homeCharacters" data-room="kit" class="menuCut"><i class="headshot" aria-hidden="true"></i><span>LOCKER ROOM</span><small hidden></small></button>
    <button id="homeBag" data-room="bag" title="Sport bag" aria-label="Sport bag">
     <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 24V17A14 14 0 0 1 46 17V24" fill="none" stroke="#101431" stroke-width="6"/><path fill="#101431" d="M7 19H57L62 58H2Z"/><path fill="var(--fill)" d="M30 25H44L34 36H44L22 54L27 42H17Z"/></svg>
     <b></b>
    </button>
-   <button id="homeShop" data-room="store" class="menuCut"><span>SHOP</span><small hidden></small></button>
+   <button id="homeShop" data-room="store" class="menuCut"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M2 20L9 4H39L46 20Z M6 27H42V45H27V33H15V45H6Z" fill="#ffdb39"/><path stroke="#fffaea" stroke-width="8" stroke-linecap="round" d="M15 20h.1M33 20h.1"/><path stroke="#ffdb39" stroke-width="8" stroke-linecap="round" d="M6 20h.1M24 20h.1M42 20h.1"/></svg><span>SHOP</span><small hidden></small></button>
   </div>
   <div class="menuSide" role="group" aria-label="Player menu">
    <button id="homeModes" data-room="modes" class="menuCut"><span>ALL MODES</span><small>PRACTICE</small></button>
@@ -177,7 +177,13 @@
  <div id="stick"><i></i></div>
  <button id="skill" data-key="Q"></button><button id="pickup">PICK UP</button><button id="throw">THROW</button>
  <div id="count"></div><div id="spectator" hidden><button id="lastWatch" aria-label="Previous teammate">&#8249;</button><span></span><button id="nextWatch" aria-label="Next teammate">&#8250;</button></div>
- <div id="transport" hidden><button id="leaveFilm">BACK</button><button id="clipPlay">PAUSE</button><button id="filmRate">1x</button><input type="range" id="seek" min="0" max="1000" aria-label="Replay position"><button id="angle">WIDE</button><button id="follow"></button></div>
+ <div id="transport" hidden role="group" aria-label="Replay controls">
+  <div class="filmBar"><div class="filmTrack"><input type="range" id="seek" min="0" max="1000" aria-label="Replay position"></div><span id="filmClock"></span></div>
+  <button id="leaveFilm">BACK</button>
+  <button id="filmEarlier">-5 s</button><button id="clipPlay" aria-label="Pause"></button><button id="filmLater">+5 s</button>
+  <button id="filmRate" title="Playback speed">1x</button><button id="filmSwitch">BEST PLAY</button>
+  <button id="angle" title="Change camera">WIDE</button><button id="follow" title="Follow next player"></button>
+ </div>
  <div id="tuneTools" hidden><button id="resetPads">RESET</button><button id="swapPads">MIRROR</button><label>SIZE <input id="sizePad" type="range" min="70" max="140" step="5"></label><button id="cancelPads">CANCEL</button><button id="savePads">SAVE</button></div>
 </section>
 <section id="end" hidden>
@@ -194,5 +200,5 @@
  <p id="turnHelp">Rotate your device or widen this window.</p><button type="button">GO BACK</button>
 </dialog>
 <div id="error" hidden></div>
-<script src="math.js"></script><script src="engine.js?v=0926"></script><script src="shaders.js?v=0926"></script><script src="render.js?v=0926"></script>
-<script src="live.js?v=0926"></script><script src="circuit.js?v=0926"></script><script src="prize.js?v=0926"></script><script src="controls.js?v=0926"></script><script src="court.js?v=0926"></script><script src="menu.js?v=0926"></script><script src="social.js?v=0926"></script><script src="teams.js?v=0926"></script><script src="collection.js?v=0926"></script><script src="emotes.js?v=0926"></script><script src="app.js?v=0926"></script></body></html>
+<script src="math.js"></script><script src="engine.js?v=0927"></script><script src="shaders.js?v=0927"></script><script src="render.js?v=0927"></script>
+<script src="live.js?v=0927"></script><script src="circuit.js?v=0927"></script><script src="prize.js?v=0927"></script><script src="controls.js?v=0927"></script><script src="court.js?v=0927"></script><script src="menu.js?v=0927"></script><script src="social.js?v=0927"></script><script src="teams.js?v=0927"></script><script src="collection.js?v=0927"></script><script src="emotes.js?v=0927"></script><script src="app.js?v=0927"></script></body></html>

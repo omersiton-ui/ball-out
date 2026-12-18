@@ -156,8 +156,9 @@ body[data-view=setup]:has(#setup.leaderboard) #stage{visibility:hidden}
 
 .search{display:grid;justify-items:center;gap:.7em;padding:.7em;text-align:center}
 .search strong,.search b{font:1.3em Sport}.search b{font-size:2em;color:var(--gold);letter-spacing:.12em}
-.search img{width:12dvh;clip-path:circle(45%);animation:bounce .85s infinite alternate ease-in-out}
-@keyframes bounce{to{transform:translateY(-.45em) rotate(15deg)}}
+.search img{width:12dvh;clip-path:circle(45%);animation:searchRoll 2.6s infinite linear}
+@keyframes searchRoll{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.search img{animation:none}}
 #setup.saving #sheet{opacity:.7;pointer-events:none}
 #sheet .guidePage select{width:100%}
 .guidePage video{width:auto;height:calc(31 * var(--u));display:block;max-width:100%;margin:.6em auto}
@@ -260,7 +261,18 @@ body.fitting .power .revealCard{height:60dvh;width:min(39vw,65dvh)}
 #game #transport button,#game #tuneTools button,#game #spectator button{position:static;width:auto;height:auto;min-height:2.05em;border:0;border-radius:0;padding:.46em .86em;background:#314570;font-size:1em}
 #game #spectator button{font:1.16em Body;background:var(--gold);color:var(--rink)}
 #game #spectator span{min-width:10em;text-align:center;color:var(--aqua)}
-#game #transport input[type=range]{width:20vw}
+#game #transport{bottom:2.4dvh;width:min(94vw,155dvh);display:grid;grid-template-columns:1fr .83fr .83fr .83fr .83fr 1.7fr 1.6fr 1.6fr;gap:1dvh;padding:1.4dvh 2dvh 1.8dvh;font-size:min(3.25dvh,1.98vw)}
+#game #transport button{height:8.3dvh;padding:.25em .36em;touch-action:manipulation}
+#game #transport .filmBar{grid-column:1/-1;display:flex;align-items:center;gap:2dvh}
+#filmClock{font:1em Sport;min-width:5.7em;text-align:center}
+#game .filmTrack{flex:1;position:relative}
+#game #transport input[type=range]{display:block;width:100%;height:5.2dvh;margin:0;accent-color:var(--aqua);touch-action:none}
+#game .filmTrack:after{content:"";position:absolute;top:0;left:var(--moment);transform:translateX(-50%);border:.38em solid transparent;border-top:.45em solid var(--gold);pointer-events:none}
+#game #transport #clipPlay{background:var(--gold);display:grid;place-items:center}
+#game #clipPlay:after{content:"";width:.38em;height:1.1em;border-inline:.3em solid var(--panel)}
+#game #clipPlay:not([aria-label=Pause]):after{width:1em;border:0;background:var(--panel);clip-path:polygon(0 0,100% 50%,0 100%)}
+#game #transport #angle{background:var(--aqua);color:var(--panel)}
+#game #transport #filmSwitch{color:var(--gold)}
 #end #bestMoment{position:absolute;top:5dvh;left:1vw;font:3dvh Sport;background:var(--aqua);color:var(--panel);z-index:3}
 #archive{width:min(94vw,160dvh);border:0;padding:3dvh;background:#101936;color:var(--fg);font:3dvh Sport}
 #archive::backdrop{background:#040b20e8}
@@ -275,6 +287,24 @@ body.fitting .power .revealCard{height:60dvh;width:min(39vw,65dvh)}
 #archive th{color:var(--fg)}
 #archive footer button:last-child{background:var(--gold)}
 #archive small{display:block;margin-top:.2em}
+dialog#archive{font-size:min(3.28dvh,1.97vw);padding:2.6dvh;overflow:auto}
+dialog#archive article{align-items:start}
+dialog#archive aside button{display:grid;grid-template-columns:18% 1fr;align-items:center;min-height:12.8dvh;font-size:1.03em;padding:.2em .5em}
+dialog#archive aside small{font-size:.73em;line-height:1.08}
+#archive .recordMark{display:grid;justify-items:center;align-content:center;gap:.15em;min-height:11dvh;background:#0c142f;color:var(--gold);font:.85em Sport;clip-path:var(--cut)}
+#archive .recordMark[data-state=WIN]{color:#56ff9a}
+#archive .recordMark[data-state=LOSS]{color:#ff8a9b}
+#archive .modeMark{width:6.3dvh;height:6.3dvh}
+dialog#archive table{border-spacing:.22em .1em;font-size:.94em;margin-bottom:1.5dvh}
+#archive td div{display:flex;align-items:center;gap:.36em}
+#archive .headshot{width:4.65dvh;height:4.65dvh;--tint:var(--aqua);border-width:.23dvh}
+#archive .headshot canvas{width:100%;height:100%}
+#archive tr.red .headshot{--tint:#ff8590}
+#archive td b{color:var(--fg);font:.74em Sport}
+#archive td b.mvp{background:var(--gold);color:var(--panel);padding:.17em .36em;clip-path:var(--cut)}
+#archive footer button{flex:1;min-height:8.2dvh}
+#archive footer button:before{display:inline-block;content:"";background:currentColor;margin-right:.45em;width:.85em;height:.85em;clip-path:polygon(0 0,100% 50%,0 100%)}
+#archive footer button:first-child:before{clip-path:polygon(50% 0,61% 34%,100% 34%,69% 56%,80% 97%,50% 73%,20% 97%,31% 56%,0 34%,39% 34%)}
 #game #tuneTools{top:4dvh;bottom:auto}
 #game #tuneTools label{gap:.5em;font-size:.98em;margin:0}
 #game #tuneTools input{width:16vw;padding:0}
@@ -330,6 +360,13 @@ body[data-view=end] #stage{inset:8dvh auto auto 0;width:31%;height:80dvh;z-index
 #end #again{min-width:28%}
 #end #exit{background:#c1d3e8;color:var(--rink)}
 #payout{color:var(--gold)}
+#end:not(.paused) #payout:has(.resultXP){display:flex;align-items:center;justify-content:center;gap:2vw;top:74.2dvh;height:8.5dvh;font-size:min(2.95dvh,1.56vw);line-height:1.16}
+.resultXP{width:42%;max-width:78dvh;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;background:#182950;padding:.3em .85em;color:var(--fg);clip-path:var(--cut)}
+.resultXP strong{color:var(--gold);font-weight:normal}
+.resultXP i,.levelLink i,.xpHeader>div>div{position:relative}
+.resultXP i{width:100%;height:.65em;margin-top:.25em;transform:skewX(-10deg);background:linear-gradient(to right,var(--aqua) var(--prior),var(--gold) var(--prior) var(--total),#3a527c var(--total))}
+.resultXP i:after,.levelLink i:after,.xpHeader>div>div:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(20% - 1px),#18295099 calc(20% - 1px) 20%);box-shadow:inset 0 1px #fff5}
+.resultXP+div{max-width:48%}
 @media(max-aspect-ratio:15/10) and (orientation:landscape){
  #book{top:14%;bottom:10%}
  body[data-view=setup] #stage{height:50dvh;top:18dvh}

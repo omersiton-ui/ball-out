@@ -2,7 +2,7 @@
 #stage{overflow:hidden}
 #scene{top:auto;bottom:0;right:auto;left:0}
 body[data-view=menu] #stage{position:fixed;inset:0;width:100%;height:100dvh;background:#162747}
-body[data-view=menu] #stage:not(.live){background:#182341 url(rally.webp?v=0926) center/cover no-repeat}
+body[data-view=menu] #stage:not(.live){background:#182341 url(rally.webp?v=0927) center/cover no-repeat}
 body[data-view=menu] #stage.live{background:none}
 #menu{
  --top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px);
@@ -84,10 +84,10 @@ body[data-view=menu] #stage.live{background:none}
 #menu .menuMain .menuCut small{color:var(--edge);font:19em/1 Sport;text-transform:uppercase;word-spacing:.1em}
 #menu #homeCharacters .near{color:var(--gold)}
 #menu #homeCharacters:has(small:not([hidden])):after{
- content:"";position:absolute;left:24em;right:24em;height:6em;bottom:0;transform:skew(-12deg);
+ content:"";position:absolute;left:20em;right:20em;height:10em;bottom:2em;transform:skew(-12deg);
  background:linear-gradient(to right,var(--aqua) var(--progress),#354873 var(--progress))
 }
-#homeRank{position:absolute;left:calc(var(--axis) - 7.4em);top:13.18em;width:14.4em;text-align:center;font:20em/1.15 Body;white-space:pre;text-shadow:0 .08em .25em #020926}
+#homeRank{position:absolute;left:calc(var(--axis) - 7.4em);top:13.18em;width:14.4em;text-align:center;font:20em/1.15 Body;white-space:pre;text-shadow:0 .08em .25em #020927}
 #homeRank:after,#missionCount:after{content:"";display:block;transform:skew(-10deg);margin-top:.28em;height:.25em;background:linear-gradient(90deg,var(--rank) var(--progress),#354873 var(--progress))}
 #missionCount{font:18em/1 Sport;color:var(--edge);padding-left:.6em}
 #missionCount:after{background:linear-gradient(90deg,var(--edge) var(--done),#465779 var(--done));mask:repeating-linear-gradient(90deg,black 0 21%,transparent 21% 25%)}
@@ -228,7 +228,7 @@ body[data-view=menu] #stage.live{background:none}
  height:8.2dvh;min-height:8.2dvh;padding:0 0 0 .83em;letter-spacing:0
 }
 .levelLink span{font:1em/1.08 Sport;white-space:nowrap}
-.levelLink i{display:block;background:#465881;transform:skewX(-10deg);height:.36em;margin-top:.39em}
+.levelLink i{display:block;background:#465881;transform:skewX(-10deg);height:.68em;margin-top:.22em}
 .levelLink i:before{content:"";display:block;width:var(--fill);height:100%;background:var(--aqua)}
 .levelLink strong{display:grid;place-items:center;height:100%;color:var(--rink);background:var(--gold);clip-path:var(--cut);font:1.18em/1 Sport}
 .levelLink.complete strong{background:var(--aqua)}
@@ -319,6 +319,15 @@ body[data-view=menu] #stage.live{background:none}
 
 #menu [hidden]{display:none!important}
 #setup .accountSwitch button{padding-inline:1em}
+#sheet .settingGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.32em}
+#sheet .settingGrid button{
+ display:flex;align-items:center;justify-content:center;gap:.5em;line-height:1.05;
+ min-height:max(44px,3.15em);padding:.3em .4em;font-size:1em;text-wrap:balance
+}
+#sheet .settingGrid svg{width:1.6em;height:1.6em;flex:none;color:#b9cce6}
+#sheet .settingGrid small{font:1em/1 Sport;color:#b9cce6;margin:.1em 0 0}
+#setup #sheet .settingGrid button[aria-pressed=true]{background:#224762;color:white}
+#sheet .settingGrid [aria-pressed=true] :is(svg,small){color:var(--aqua)}
 #sheet input:not([type=range]),#friendsPanel input{
  color:#fff9e9;caret-color:var(--gold);background:#0b1231;border:0;box-shadow:inset 0 -2px #4c6799;
  border-radius:0;padding:.55em .95em;font:600 max(16px,.88em)/1.25 Body,sans-serif;outline:0;
@@ -984,6 +993,7 @@ body.studying #setup,body.studying:before,body.studying:after,body.studying #eff
 .xpHeader strong{color:var(--aqua)}
 .xpHeader>div>div{background:#455781;transform:skewX(-10deg);height:.39em;margin-top:.32em}
 .xpHeader i{display:block;height:100%;background:var(--aqua)}
+.xpHeader>div>div:first-of-type{height:.72em}
 #sheet .xpHeader button,#sheet .xpRoad button{background:#21325b;color:var(--fg);font:.94em Sport;padding:.35em .16em;min-height:6.8dvh}
 .xpRoad{grid-template-columns:.68fr repeat(5,1fr) .68fr;gap:.25em}
 #sheet .xpRoad button.earned{background:var(--aqua);color:var(--rink)}
@@ -1147,3 +1157,81 @@ body[data-lobby] :is(#menu,#setup.inLobby)::before{content:'';position:absolute;
 
 body span.walletArt{display:inline-flex!important;align-items:center;justify-content:center;vertical-align:-.19em;line-height:1;width:1.18em;height:1.18em;margin:0 .04em;font-size:inherit!important;transform:none;flex:none}
 body span.walletArt>svg{display:block;width:100%!important;height:100%!important;position:static;margin:0}
+
+.modeRule button[data-do=event]{display:flex;align-items:center;justify-content:center;gap:.35em}
+.modeRule button[data-do=event] .modeMark{width:1.6em;height:1.6em}
+.modeRule:has(button:nth-child(3)) button[data-do=event] span{font-size:.83em}
+.modeMark{width:2.45em;height:2.45em;flex:none;vertical-align:middle}
+#setup.quick #sheet .modeList button{display:flex;align-items:center;justify-content:flex-start;gap:.34em;padding:0 .47em 0 .82em;font-size:1.08em;text-align:left;box-shadow:inset .32em 0 var(--group)}
+#setup.quick #sheet .modeList button span{flex:1;line-height:1.04}
+#setup.quick .modeList [aria-pressed=true]:before{display:none}
+#setup.quick .featured button .modeMark{position:absolute;left:.8em;top:50%;transform:translateY(-50%);width:2.1em;height:2.1em}
+#setup.quick h3 .modeMark{width:1.4em;height:1.4em;margin-right:.4em}
+
+/* Profile tabs and identity stay pinned. Only the career panel scrolls. */
+#setup.playerPage #sheet:has(.profileScroll){overflow:hidden;gap:.74dvh;justify-content:flex-start;padding-bottom:.42dvh}
+#setup.playerPage #book:has(.profileScroll):before{bottom:0}
+#setup.playerPage .profileScroll{
+ flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+ scrollbar-width:thin;scrollbar-color:var(--aqua) #243862;touch-action:pan-y;
+ padding:.6dvh .42em 1.2dvh .12em;scroll-padding-block:.45em
+}
+#setup.playerPage .profileScroll button{touch-action:pan-y}
+#setup.playerPage .profileScroll:focus-visible{outline:2px solid var(--aqua);outline-offset:-2px}
+#setup.playerPage .profileSummary{
+ display:grid;grid-template-columns:auto 2.1fr repeat(3,1fr);align-items:center;gap:.4em;
+ padding:.42em .6em;background:#121e40;clip-path:var(--cut);text-align:center
+}
+#setup.playerPage .profileSummary svg{width:10.8dvh;height:10.8dvh}
+#setup.playerPage .profileSummary div{display:grid;gap:.23em;color:var(--pale);font:.91em/1 Sport}
+#setup.playerPage .profileSummary strong{font:1.36em/1 Sport;color:var(--rank)}
+#setup.playerPage .profileSummary span{color:white;font:1.06em/1 Body}
+#setup.playerPage .profileSummary b{font:1.73em/1 Sport;color:white}
+#setup.playerPage .profileSummary div:nth-last-child(2) b{color:var(--aqua)}
+#setup.playerPage .profileSummary div:last-child b{color:var(--gold)}
+#setup.playerPage .profileSummary .meter i{background:var(--rank)}
+#setup.playerPage .profileScroll .caseTitle{margin:1dvh 0;padding:0 .28em;font-size:1.13em}
+#setup.playerPage .jumpLegends{background:#111c36;color:var(--aqua);font:.86em Sport;min-height:6.5dvh;padding:0 1em}
+#setup.playerPage .jumpLegends:after{content:"";display:inline-block;width:.48em;height:.48em;margin:0 0 .22em .65em;border:solid currentColor;border-width:0 .17em .17em 0;transform:rotate(45deg)}
+#setup.playerPage .profileScroll .medals{height:auto;overflow:visible;grid-auto-rows:minmax(12.7dvh,auto)}
+#setup.playerPage .profileScroll .medals span{margin-right:.76em;grid-template-columns:2.55em 1fr}
+#setup.playerPage .profileScroll .medals button{padding:.4em 0}
+#setup.playerPage .profileScroll .medals b{line-height:1.08;text-wrap:balance}
+#setup.playerPage .rareShowcase{display:flex;align-items:center;justify-content:space-evenly;font:.97em Sport;color:var(--pale);min-height:5.3dvh;background:#101938}
+#setup.playerPage .rareShowcase .topMedal{margin:0}
+#setup.playerPage #sheet:has(.profileScroll) #medalNote{min-height:5.1dvh;height:auto;font-size:.91em}
+#setup.playerPage .careerStats{display:grid;align-content:start;gap:1.12dvh}
+#setup.playerPage .careerStats .rankStats svg{height:10.4dvh}
+#setup.playerPage .careerStats .promotion{margin:0}
+#setup.playerPage .careerStats .helper{font-size:.91em;color:var(--aqua)}
+#setup.playerPage .rosterXP{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.41em;margin-top:1.1dvh}
+#setup.playerPage .rosterXP>strong{grid-column:1/-1;text-align:center;font:1.12em Sport;color:var(--aqua)}
+#setup.playerPage .heroXP{display:grid;grid-template-columns:auto 1fr auto;align-items:center;column-gap:.58em;background:#101733;clip-path:var(--cut);padding:.53em .81em}
+#setup.playerPage .heroXP .headshot{grid-row:1/3;display:block;border-radius:50%;width:5.8dvh;height:5.8dvh;border:2px solid var(--tint);overflow:hidden}
+#setup.playerPage .heroXP canvas{width:100%;height:100%}
+#setup.playerPage .heroXP b{font:1.08em Sport}
+#setup.playerPage .heroXP span:not(.headshot){font:.97em Sport;color:var(--aqua)}
+#setup.playerPage .heroXP .meter{grid-column:2/-1;height:.48em}
+#setup.playerPage .heroXP .meter i{background:var(--tint)}
+
+
+#menu #homeCharacters{padding:0 5em 9em 54em}
+#menu #homeCharacters>span{font-size:23em}
+#menu #homeCharacters small{font-size:17em}
+#menu #homeCharacters .headshot{width:45em;height:45em;position:absolute;left:16em;top:10em;border:2em solid var(--aqua);border-radius:50%;overflow:hidden;background:var(--ink)}
+#menu #homeCharacters canvas{width:100%;height:100%}
+#menu #homeShop{padding-left:50em}
+#homeShop>svg{position:absolute;left:30em;width:45em;height:45em}
+#menu #homeShop small{font-size:18em}
+#menu #homePlay{gap:21em}
+#homePlay:after{content:"";order:-1;width:31em;height:36em;background:#101431;clip-path:polygon(0 0,100% 50%,0 100%)}
+#homeRank{display:grid;grid-template-columns:2.25em 1fr 1fr;align-items:center;gap:0 .35em}
+#homeRank[hidden]{display:none}
+#homeRank svg{width:2.25em;grid-row:span 2}
+#homeRank b{font:1em Sport}
+#homeRank small{font:.88em Sport;color:var(--aqua)}
+#homeRank:after{grid-column:2/4;width:100%;height:.38em;margin-top:0}
+#setup.quick .quickLeft .featured [aria-pressed=true]:before{left:auto;right:1.03em}
+#setup.quick .quickLeft .featured [aria-pressed=true]:after{left:auto;right:1.25em}
+#setup.quick .modeList [aria-pressed=true] svg path:first-child{fill:var(--fg)}
+#setup.quick #book:has(.modeList){width:min(91vw,168dvh)}
