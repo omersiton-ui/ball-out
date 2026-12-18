@@ -213,7 +213,8 @@ function cmd(n,x=0,y=0){if(view==='game'&&!paused&&!editing&&running&&round.mode
 function touchStart(e){
  const id=e.pointerId,el=e.target.closest('#game>button,#stick')
  const pad=el?padIds.indexOf(el.id):-1
- if(e.pointerType==='mouse'&&e.button!==0)return
+ const mouse=e.pointerType==='mouse'
+ if(mouse&&e.button!==0&&(editing||pad>=0))return
  if(editing){
   if(pad<0||editingPointer)return
   activePad=pad;placePads()
@@ -226,6 +227,17 @@ function touchStart(e){
  if(pad<0&&globalThis.ballMove?.pass){
   const area=$('#game').getBoundingClientRect(),k=area.height/720
   for(let i=1;i<actors.length/2;i++)if((ballMove.pass&(1<<i))&&Math.abs(e.clientX-area.left-area.width/2+(217+i*42)*k)<=21*k&&Math.abs(e.clientY-area.top-54*k)<36*k){cmd(17,i);return}
+ }
+ if(mouse&&pad<0&&!e.target.closest('button,input,select,dialog,a')){
+  if(e.button===2){e.preventDefault();cmd(8);return}
+  if(e.button===1){e.preventDefault();cmd(status.held<0?14:15);return}
+  if(e.button!==0||origin||keys.has('Space'))return
+  e.preventDefault()
+  if(!lockThrow())return
+  $('#game').setPointerCapture(id)
+  origin={id,mouse:true,winding:true};cancel=false
+  touchMove(e);keyboard()
+  return
  }
  if(pad===3){
   if(abilityTouch)return
@@ -265,6 +277,12 @@ function touchMove(e){
  }
  if(id===stickTouch?.id){stickMove(e);return}
  if(id===origin?.id&&origin.winding){
+  if(origin.mouse){
+   const r=$('#game').getBoundingClientRect()
+   aimX=clamp((x-r.left-r.width/2)*320/r.width,-140,140)
+   aimY=clamp((r.bottom-y)*150/r.height,12,150)
+   cmd(2,aimX,aimY);indicateAim();return
+  }
   aimX=(x-origin.x)*scale720();aimY=(origin.y-y)*scale720()
   const {x:ax,y:ay,r}=padGeometry()[1]
   cancel=soloMode(round.kind)?aimY< -134&&Math.abs(aimX)<57:
@@ -353,6 +371,7 @@ function keyStart(e){
   e.preventDefault();$({Escape:'#leaveFilm',Space:'#clipPlay',Tab:'#follow',KeyC:'#angle'}[k]).click();return
  }
  e.preventDefault();if(e.repeat)return
+ if(k==='Escape'&&origin?.mouse){endGrip(true);return}
  if(k==='Escape'||k==='KeyP'){pauseGame();return}
  if(k==='Tab'){cmd(11,e.shiftKey?-1:1);return}
  if(k==='Space'&&origin)return

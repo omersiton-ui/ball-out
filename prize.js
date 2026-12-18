@@ -42,9 +42,9 @@ window.scoreCanvas={
   levelInk.save();levelInk.translate(x,y);levelInk.transform(1,0,-.12,1,0,0)
   levelInk.textAlign='center';levelInk.textBaseline='middle';levelInk.fillStyle=levelColor(ink)
   levelInk.font='bold '+size+'px Sport, sans-serif'
-  const price=s.match(/^(.+\d)\s+(GOLD|DIAMONDS)$/)
+  const price=s.match(/^(.*\d)\s+(GOLD|DIAMONDS?)$/i)
   if(price){
-   const image=walletBitmap(price[2]==='GOLD'?'coin':'diamond')
+   const image=walletBitmap(price[2].toUpperCase()==='GOLD'?'coin':'diamond')
    levelInk.fillText(price[1],-.65*size,1,limit-size*1.3)
    if(image.complete&&image.naturalWidth)levelInk.drawImage(image,Math.min(limit-size*1.3,levelInk.measureText(price[1]).width)/2-size*.43,-size*.54,size*1.08,size*1.08)
   }else levelInk.fillText(s,0,1,limit)
@@ -168,7 +168,7 @@ function bagSheet(b){
  const all=catalog('chest'),tier=all.find(a=>a[12])?.[0]??(all[2][1]?2:all[1][1]?1:0)
  const reset=Math.max(0,Math.ceil((b.reset-Date.now())/60000))
  return '<div class="bagTab" style="--tier:'+tones[tier]+'">'+heading(b.pending?'YOUR':b.bags?bagNames[tier]:'SPORT',b.pending?'REWARD':'BAG')+
-  (b.bags&&!b.pending?'<p class="bagChance">'+all[tier][10]+' Gold &nbsp; / &nbsp; '+all[tier][11]+' skins</p>':'')+
+  (b.bags&&!b.pending?'<p class="bagChance">'+all[tier][10]+' '+walletArt('coin')+' &nbsp; / &nbsp; '+all[tier][11]+' skins</p>':'')+
   '<div class="bagStack">'+all.map(([i,n])=>'<span style="color:'+tones[i]+'">'+cap(bagNames[i])+' &nbsp; '+n+'</span>').join('')+'</div>'+
   '<button id="zipper" aria-label="Slide the zipper to the right or press Enter to open" '+(b.bags&&!b.pending?'':'disabled')+'>'+bagSVG(tier)+'</button>'+
   (b.pending?primary('open',0,'VIEW REWARD'):b.bags?'<div id="pullHint">SLIDE THE ZIPPER TO OPEN '+(b.bags>1?button('openAll',0,'OPEN ALL ('+b.bags+')'):'')+'</div>':left?primary('extraBag',0,'EXTRA BAG '+priceTag(price,true)+' &nbsp; / &nbsp; '+left+' LEFT TODAY'):'<p id="pullHint">WIN MATCHES OR COMPLETE GOALS</p>')+

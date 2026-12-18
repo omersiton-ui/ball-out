@@ -13,7 +13,7 @@ const giveTime=ms=>new Promise(ok=>setTimeout(ok,ms))
 function loadSDK(part){
  return new Promise((resolve,reject)=>{
   const script=document.createElement('script')
-  script.src='firebase-'+part+'-compat.js?v=0929'
+  script.src='firebase-'+part+'-compat.js?v=0930'
   script.onload=resolve;script.onerror=reject
   document.head.append(script)
  })
@@ -30,7 +30,7 @@ function onlineNote(){
  if(!live.ready)return 'Connecting…'
  if(live.referee?.version&&live.referee.version!==4)return 'Game update available. Reload this page.'
  if(!fresh())return 'Waiting for the referee. Practice is available.'
- if(live.busy||!live.account?.inventory)return 'Syncing your locker…'
+ if(live.busy&&!live.pending?.preview||!live.account?.inventory)return 'Syncing your locker…'
  return live.account.name+'   /   Season '+live.account.season+'   /   '+(live.account.tier||rankFor(live.account.trophies).name||'Unranked')
 }
 function matchUnavailable(){return !loaded||!fresh()||!live.account?.inventory||live.busy||live.kind==='ranked'&&(!hall.ready||!hall.autoRanked)}
@@ -55,13 +55,15 @@ async function initLive(){
  if(live.app||live.loading)return
  live.loading=true;live.error=''
  try{
-  const config=await fetch('court-config.json?v=0929',{cache:'no-store'}).then(r=>r.json())
+  const config=await fetch('court-config.json?v=0930',{cache:'no-store'}).then(r=>r.json())
   if(!config.databaseURL)throw Error('Online is unavailable in this build.')
   if(!globalThis.firebase)await loadSDK('app')
   await Promise.all(['auth','database'].map(part=>firebase[part]?null:loadSDK(part)))
   live.app=firebase.initializeApp(config,'court')
   live.auth=live.app.auth();live.db=live.app.database()
   live.auth.onAuthStateChanged(user=>{
+   if(live.pending?.preview)clearUpgrade()
+   live.pending=null;live.lastCommand=0
    live.generation++;stopSocial()
    detach(live.watching);leaveQueue()
    live.user=user;live.account=live.referee=null;live.leaders=[];live.ready=false
@@ -89,6 +91,7 @@ async function initLive(){
      if(x.inventory97||x.inventory95||x.inventory94)x.inventory=x.inventory97||x.inventory95||x.inventory94
      if((live.account?.inventory&&(!x.inventory||!safeUpdate(x.inventory)))||(x.inventory&&!restore(x.inventory,0,true))){live.error='Update the game to sync this locker.';liveChanged();return}
      const first=!live.account?.inventory,rev=live.account?.revision
+     if(live.pending?.preview&&x.revision>live.pending.revision)clearUpgrade()
      live.account=x
      if(first&&view==='setup'&&live.active&&tab==='match'&&entryPage!=='match'&&!live.queue){
       if(entryPage==='bag'&&!playerBook().bags&&!playerBook().pending)entryPage='missions'
@@ -140,16 +143,22 @@ async function signOut(){
  live.user=live.account=live.referee=live.pending=null;live.leaders=[];live.ready=false
  tab='match';liveChanged(true)
 }
-async function liveAction(command,item,person=hero){
+async function liveAction(command,item,person=hero,paint=null,receipt=null){
  if(live.queue||live.busy||!fresh()||!live.user)throw Error('Wait for the locker to connect.')
- const uid=live.user.uid,nonce=randomKey(),generation=live.generation,revision=live.account?.revision||0
- const job=live.pending={nonce};live.busy=true;live.error='';liveChanged()
+ const uid=live.user.uid,nonce=receipt||randomKey(),generation=live.generation,revision=live.account?.revision||0
+ const job=live.pending={nonce};live.busy=true;live.error=''
  try{
-  await giveTime(Math.max(0,1050-(performance.now()-live.lastCommand)))
+  if(paint&&live.account?.inventory&&previewUpgrade(command,person,item)){
+   job.preview=true;job.revision=revision;paint()
+  }
+  liveChanged()
+  const wait=(job.preview?310:1050)-(performance.now()-live.lastCommand)
+  if(live.lastCommand&&wait>0)await giveTime(wait)
   if(generation!==live.generation||!fresh())throw Error('Connection interrupted.')
   const until=Date.now()+28000
   live.lastCommand=performance.now()
   const path=live.db.ref('actions/'+uid)
+  if(job.preview&&live.account?.revision!==revision)throw Error("Locker changed. Check your upgrade.")
   await path.set({nonce,nick:playerName(),command,hero:person,item,revision,stamp:stamp()})
    .catch(()=>{throw Error('Could not submit. Please try again.')})
   while(generation===live.generation&&Date.now()<until){
@@ -162,7 +171,7 @@ async function liveAction(command,item,person=hero){
   }
   throw Error('No reply. Check the locker before retrying.')
  }finally{
-  if(live.pending===job){live.pending=null;live.busy=false;liveChanged()}
+  if(live.pending===job){if(job.preview)clearUpgrade();live.pending=null;live.busy=false;liveChanged()}
  }
 }
 // Account-free Quick Play. The only app data sent is team size, hero and match inputs.

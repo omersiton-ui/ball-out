@@ -111,6 +111,7 @@ function menuRoom(page,remember=true){
  if(view!=='menu')return
  unlock();fx(14)
  if(page==='bag'&&(!live.active||liveLevel())&&!playerBook().bags&&!playerBook().pending)page='missions'
+ if(practiceOwner&&practiceOwner===linkedPlayer()&&['kit','profile','store','bag','missions','fit'].includes(page)&&!live.active)switchAccount(true)
  const friends=page==='friends'
  if(page==='team'){
   hall.practice=false

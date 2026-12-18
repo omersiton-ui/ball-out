@@ -656,7 +656,8 @@ function overlay(){
  pickup.style.setProperty('--pickup',tint)
  $('#throw').dataset.key=a.orb?'F':s.held<0?'C':'Space'
  $('#pickup').dataset.key='E'
- if(s.charging&&origin)ribbon('CANCEL',origin.x,Math.min(h-20,origin.y+h*.19),h*.027,cancel?ink:'#fff',cancel?red:ink)
+ if(s.charging&&origin?.mouse)ribbon('ESC   /   CANCEL',w*.5,h*.9,h*.027,'#fff',ink)
+ else if(s.charging&&origin)ribbon('CANCEL',origin.x,Math.min(h-20,origin.y+h*.19),h*.027,cancel?ink:'#fff',cancel?red:ink)
 }
 
 // Free-for-all radar under the emote button, like the Android HUD: red line from a rival winding up at you.

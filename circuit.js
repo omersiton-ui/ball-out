@@ -47,7 +47,7 @@ function moneyWords(root){
  }
  for(const n of list){
   const s=n.data
-  if(!/(?:\d[%]?\s+|earn |more |pay |crest, |for |and |^gold trains|^diamonds, |, diamonds|gold, diamonds)/i.test(s))continue
+  if(!/(?:\d[%]?\s+|earn |more |extra |pay |crest, |for |and |^gold trains|^diamonds, |, diamonds|gold, diamonds)/i.test(s))continue
   const frag=document.createDocumentFragment()
   let i=0
   for(const m of s.matchAll(/\b(gold|diamonds?|coins?)\b(?!\s+(?:star|trim|zipper|[IV]+\b))/gi)){
@@ -123,7 +123,69 @@ function localInit(){
   }catch{saving=false;tip('Storage unavailable. Original data protected.')}
  }
 }
+// A linked Practice match is a disposable copy. Neither the guest save nor
+// a local save may ever overwrite the verified wallet.
+let practiceOwner='',copyRevision=-1,videoPrompt=false
+const linkedPlayer=()=>live.user&&live.account?.inventory&&live.account.practiceLinked?live.user.uid:''
+function syncPractice(){
+ if(!loaded||view==='game'||view==='end')return
+ const uid=linkedPlayer()
+ if(uid===practiceOwner&&(!uid||copyRevision===live.account.revision))return
+ if(career(uid,uid?localStorage.getItem('tour:'+uid)||'':'')){
+  practiceOwner=uid;copyRevision=uid?live.account.revision:-1
+ }else tip('Could not load World Tour. Your previous save is protected.')
+}
+let sendingPractice=false, nextPractice=0, practiceTimer
+function retryPractice(){
+ clearTimeout(practiceTimer)
+ practiceTimer=setTimeout(settlePractice,Math.max(1000,nextPractice-Date.now()))
+}
+async function settlePractice(){
+ if(!practiceOwner||sendingPractice||practiceOwner!==linkedPlayer())return
+ const key='practice:'+practiceOwner,job=localStorage.getItem(key)?.split(',')[0]
+ if(!job||!/^([01][0-6])[a-f0-9]{16}$/.test(job))return
+ if(!fresh()||live.busy||live.queue||Date.now()<nextPractice){retryPractice();return}
+ sendingPractice=true
+ try{
+  await liveAction('practice',Number(job[0]),Number(job[1]),null,job.slice(2))
+  const jobs=localStorage.getItem(key)?.split(',')
+  if(jobs?.[0]===job){
+   if(jobs.length>1)localStorage.setItem(key,jobs.slice(1).join(','))
+   else localStorage.removeItem(key)
+  }
+  syncPractice()
+ }catch{ /* Same receipt is safe to retry after a lost acknowledgement. */ }
+ finally{
+  sendingPractice=false;nextPractice=Date.now()+31000
+  if(localStorage.getItem(key))retryPractice()
+ }
+}
+async function continueTour(price){
+ if(videoPrompt)return
+ videoPrompt=true
+ stopInputs()
+ let paid=false
+ try{
+  if(await ask('WORLD TOUR','Return once with 2 seconds of protection. Your falls still count.','REVIVE   /   '+price+' DIAMONDS')){
+   paid=!practiceOwner||practiceOwner===linkedPlayer()&&await liveAction('tourRevive',price)
+  }
+ }catch{paid=false}
+ finally{finishRevive(paid);videoPrompt=false;saveLocal()}
+}
 function saveLocal(){
+ if(practiceOwner){
+  const credit=takePractice()
+  try{
+   localStorage.setItem('tour:'+practiceOwner,saveBook())
+   if(credit){
+    const key='practice:'+practiceOwner
+    const prev=localStorage.getItem(key)
+    localStorage.setItem(key,(prev?prev+',':'')+(credit>7?'1':'0')+((credit-1)%7)+randomKey())
+    settlePractice()
+   }
+  }catch{tip('Storage unavailable. Check your connection.')}
+  return
+ }
  if(!saving)return
  try{const body=saveBook();if(body!==cachedOffline){if(cachedOffline)localStorage.ballOut9Previous=cachedOffline;localStorage.ballOut9=body;cachedOffline=body}}
  catch{saving=false;tip('Storage full. Progress will last for this session.')}
@@ -134,8 +196,8 @@ function tip(message){
 }
 function ask(title,text,yes='CONFIRM'){
  const dialog=$('#question')
- dialog.querySelector('h2').textContent=title;dialog.querySelector('p').textContent=text;moneyWords(dialog)
- dialog.querySelector('[value=yes]').textContent=yes;dialog.returnValue=''
+ dialog.querySelector('h2').textContent=title;dialog.querySelector('p').textContent=text
+ dialog.querySelector('[value=yes]').textContent=yes;moneyWords(dialog);dialog.returnValue=''
  dialog.showModal()
  return new Promise(y=>dialog.addEventListener('close',()=>y(dialog.returnValue==='yes'),{once:true}))
 }
@@ -471,7 +533,7 @@ async function upgradeCommand(name,price,who,label){
  if(coins>=price)return name
  const due=Math.ceil((price-coins)/12),account=live.active
  if(due>gems){tip('Need '+(due-gems)+' more diamonds. Earn them through missions.');return null}
- if(!await ask(heroes[who]+' / '+label,'Use '+coins+' gold + '+due+' diamonds? Each diamond covers up to 12 gold.','UPGRADE'))return null
+ if(!await ask(heroes[who]+' / '+label,'Price '+price+' gold   /   Short '+(price-coins)+' gold. 1 diamond covers up to 12 gold. No cash charge.','USE '+coins+' GOLD + '+due+' DIAMONDS'))return null
  const next=playerBook(who)
  if(account!==live.active||next.coins!==coins||next.gems!==gems)return null
  return 'mix'+name[0].toUpperCase()+name.slice(1)
@@ -795,6 +857,7 @@ function openSheet(page=tab){
    store:storeSheet,leaders:rankSheet,bag:bagSheet,guide:guideSheet,characters:characterSheet}
  sheet.innerHTML=panels[page](b)
  if(!['profile','match'].includes(page))moneyWords(sheet)
+ else sheet.querySelectorAll('.helper,.priceTag,.bagChance').forEach(moneyWords)
  sheet.dataset.page=page
  if(page==='missions'||old==='missions')music()
  if(old!==tab){sheet.scrollTop=0;if(page!=='profile'&&page!=='store')sheet.animate?.([{opacity:.32,transform:'translateX(10px)'},{opacity:1,transform:'none'}],{duration:reduced.matches?0:150})}
@@ -857,9 +920,15 @@ async function changeBook(command,id,callback,person=hero){
  if(working)return false
  working=true;$('#setup').classList.add('saving')
  try{
-  const ok=live.active?await liveAction(command,id,person):operate(command,person,id)
+  if(!live.active&&practiceOwner&&command!=='boss')throw Error('Open the connected Locker Room to make changes.')
+  const wasLive=live.active,session=live.generation
+  const ok=wasLive?await liveAction(command,id,person,()=>{
+   $('#setup').classList.remove('saving')
+   updateWallet();openSheet()
+  }):operate(command,person,id)
+  if(wasLive&&(session!==live.generation||!live.active))return false
   if(!ok)throw Error('Check your balance, ownership and level.')
-  if(!live.active)saveLocal()
+  if(!wasLive)saveLocal()
   updateWallet()
   if(callback)callback()
   else{fx(15);openSheet()}
@@ -877,7 +946,7 @@ function guideSheet(){
 function bindGuide(){
  const set=()=>{
   const video=$('.guidePage video'),[file,title,note]=Object.values(drills).flat()[$('#drill').selectedIndex]
-  video.src='lessons/'+file+'.mp4?v=0929';video.setAttribute('aria-label',title)
+  video.src='lessons/'+file+'.mp4?v=0930';video.setAttribute('aria-label',title)
   $('.guidePage p').textContent=note
   if(!reduced.matches)video.play().catch(()=>{})
  }

@@ -21,7 +21,7 @@ function unlock(){
    buf.forEach((b,i)=>{const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=true;s.connect(g).connect(ctx.destination);g.gain.value=0;levels[i+1]=g.gain;s.start(when)})
    levels.forEach((g,i)=>g.setTargetAtTime(i===track?.32:0,ctx.currentTime,.08))
   }).catch(console.warn)
-  for(let i=0;i<69;i++)decode('fx'+i+'.wav?v=0929').then(b=>samples[i]=b).catch(console.warn)
+  for(let i=0;i<69;i++)decode('fx'+i+'.wav?v=0930').then(b=>samples[i]=b).catch(console.warn)
  }
  ctx.resume()
 }
@@ -135,6 +135,8 @@ async function begin(tour=false){
  const go=$('[data-do=play]')
  if(go){go.textContent='LOADING…';go.disabled=true}
  try{
+  syncPractice()
+  if(practiceOwner&&practiceOwner!==linkedPlayer())throw Error('Reopen Practice to refresh this account.')
   if(tour){const route=tourRoute()[0];court=route[0];hero=route[2]}
   const choice={h:hero,court,kind,level:tour?tourStage:-1,team:clamp(+localStorage.size||3,1,5)}
   await loadCourt(court)
@@ -247,7 +249,7 @@ function showResults(rewatch=false){
  $('#payout').textContent='';$('#resultWallet').replaceChildren()
  $('#end').classList.toggle('series',!!k.next)
  $('#roundInfo').replaceChildren();$('#stats').replaceChildren()
- if(paused){$('#roundInfo').textContent='Swipe on the right to dash. On desktop press Shift.';return}
+ if(paused){$('#roundInfo').textContent=matchMedia('(pointer:fine)').matches?'WASD move   /   Shift dash   /   E pick up or drop   /   Left drag aim   /   Right click catch   /   Q skill   /   R ultimate':'Swipe on the right to dash.';return}
  if(k.next){
   if(k.kind===19){
    $('#roundInfo').innerHTML='<strong>DRAFT   '+k.blue+' - '+k.red+'</strong><label>PERK<select id="roundStyle">'+arcade.choices.split('|').map((name,id)=>option(id,name,false)).join('')+'</select></label>'
@@ -423,7 +425,8 @@ function loop(t){
     stepTime+=dt*120;steps=Math.floor(stepTime);stepTime-=steps
    }
    guide.length=balls.length=0
-   frame(steps);music();render(dt);overlay()
+   frame(videoPrompt?0:steps);music();render(dt);overlay()
+   if(!retryOrigin&&!live.queue&&reviveCost())continueTour(reviveCost())
    if(retryOrigin)paintMoment()
    else if(status.over||round.next)showResults()
   }else if(view==='end'){
@@ -581,11 +584,11 @@ function startRoom(){
 }
 const drills={
  Throw:[
- ['throw','Pick up and throw','At GO, run to your dashed line and tap Pick Up (E) near a gold ball. Hold Throw (Space) to charge, drag to aim or use the arrow keys, then release. Pull down or press X to cancel. You cannot move or catch while charging.'],
+ ['throw','Pick up and throw','At GO, run to your dashed line and tap Pick Up (E) near a gold ball. Hold Throw or the left mouse button, aim and release. Space and arrow keys also work. Pull down or press X to cancel. You cannot move or catch while charging.'],
  ['dodge','Swipe to dodge','Start in open space on the right. Flick in any direction to dodge, even across your run. Shift uses your current movement. The two marks by your feet light up when ready.'],
  ['curve','Bend a throw','Hold Throw and aim first. Move the left stick sideways (A or D) to bend the flight around a defender. Release the left stick to straighten the shot. Equip Curve on any character for more bend.']],
  Catch:[
- ['catch','Time a catch','Hands full? Tap Drop (E) first. Catch replaces Throw immediately. Tap Catch (C or Space) when the ring turns green. An early tap locks you out briefly.'],
+ ['catch','Time a catch','Hands full? Tap Drop (E) first. Catch replaces Throw immediately. Tap Catch, right-click or press C when the ring turns green. An early tap locks you out briefly.'],
  ['super','Catch a super shot','A fully charged shot pierces players. Catch it before its first hit to slide back behind a shield. During recoil, incoming shots bounce off and can hit either team, including your teammates. Later catches stop the ball without the shield.']],
  Abilities:[
  ['skip','Kai / Sling','With a ball in hand, tap Sling (Q) before charging. Reach full power in half the time and throw a fast line drive.'],
@@ -613,8 +616,8 @@ function lesson(group,index){
  $('#lesson').textContent=copy
  all('.chapters button').forEach((el,i)=>el.setAttribute('aria-pressed',i===index))
  clip.setAttribute('aria-label',label)
- clip.src='lessons/'+file+'.mp4?v=0929'
- clip.poster='lessons/'+file+'.webp?v=0929'
+ clip.src='lessons/'+file+'.mp4?v=0930'
+ clip.poster='lessons/'+file+'.webp?v=0930'
  if(!reduced.matches&&view==='home'&&clip.getBoundingClientRect().top<innerHeight)clip.play().catch(()=>{})
 }
 function category(group){
