@@ -4,7 +4,7 @@ const {mat4:M,vec4:V}=glMatrix
 const stage=$('#stage'),canvas=$('#scene'),gl=canvas.getContext('webgl2',{alpha:true,antialias:true})
 const actors=[],balls=[],guide=[],parts=heroes.map(()=>[]),spheres=[],courts=[]
 let status={},court=0,hero=1,view='home',time=0,cam,vp,fan,ground,gatePost,gateKind,breachKind,meteorKind,fire,program,sky,uniform,loaded=false
-window.actor=(id,h,x,y,z,yaw,f,g,w,side,shield,power,orb,morph,up,hits,falls,vx,vy)=>actors[id]={id,h,x,y,z,yaw,f,g,w,side,shield,power,orb,morph,up,hits,falls,vx,vy}
+window.actor=(id,h,x,y,z,yaw,f,g,w,side,shield,power,orb,morph,up,hits,falls,vx,vy,gone,aim)=>actors[id]={id,h,x,y,z,yaw,f,g,w,side,shield,power,orb,morph,up,hits,falls,vx,vy,gone,aim}
 window.ball=(id,h,x,y,z,spin,state,power,side,owner)=>balls[id]={id,h,x,y,z,spin,state,power,side,owner}
 let cue={}
 window.aim=(i,x,y,z,ox,oy)=>guide[i]={pt:[x,y,z],ox,oy}
@@ -29,7 +29,7 @@ function mesh(points,idx){
  return {vao,n:idx.length}
 }
 async function read(file,rig=false){
- const r=await fetch(file+'?v=0928');if(!r.ok)throw Error(file)
+ const r=await fetch(file+'?v=0929');if(!r.ok)throw Error(file)
  const b=await r.arrayBuffer(),v=new DataView(b);let offset=0
  function int(){let n=v.getUint32(offset,true);offset+=4;return n}
  function bytes(n){let p=offset;offset+=n;return b.slice(p,offset)}
@@ -239,10 +239,6 @@ function matchBall(b){
  }
  b.pin=b.state===1?[x,y,z]:null
  if((round.kind===meteorKind||sea.on)&&!b.buddy&&b.h===8&&b.id<72){
-  if(sea.on&&b.lob>0&&b.state===2){
-   const ring=transform(b.ex,b.ey,.06),r=sea.blast/.85
-   draw(ground,M.scale(ring,ring,[r/12,r/34,1]),10)
-  }
   if(b.fall>0){
    const radius=.66+.61*b.fall,ring=transform(x,y,b.ground+.06)
    draw(ground,M.scale(ring,ring,[radius/12,radius/34,1]),10)
@@ -315,7 +311,7 @@ function projection(eye){
  gl.uniformMatrix4fv(uniform.vp,false,vp);gl.uniform3fv(uniform.eye,eye)
  gl.uniform1i(uniform.theme,court);gl.uniform1f(uniform.clock,view==='game'?round.now??time:time)
  gl.uniform2f(uniform.limits,round.edge??12,round.barrier??12);gl.uniform1f(uniform.clearance,0)
- gl.uniform1i(uniform.ship,sea.on&&view==='game'?1:0)
+ gl.uniform1i(uniform.ship,view!=='game'?0:sea.on?1:soloMode(round.kind)?2:0)
  gl.uniform3f(uniform.badge,0,0,0)
 }
 function previewActor(ratio){

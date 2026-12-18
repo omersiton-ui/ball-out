@@ -259,7 +259,7 @@ function statReceipt(h,id){
 }
 function showAward(info=catalog('award')[0]){
  if(!info||view!=='setup')return
- const [cmd,type,h,id,name,family,equip,rarity,value,tier,caption]=info
+ const [cmd,type,h,id,name,family,equip,rarity,value,tier,caption,queued]=info
  const wrap=$('#reward'),b=playerBook(h)
  const dress=[3,5,9,12].includes(type),power=[6,7,8,11,13].includes(type)
  awardActive=info;$('#inviteBanner').hidden=true
@@ -278,12 +278,14 @@ function showAward(info=catalog('award')[0]){
   '<small>'+safe(type===5?catalog('look',h)[id][6]:caption)+'</small></div><div class="strip'+(remaining||extra?' multi':'')+'"><button id="collect">'+(type<3?'TAP TO COLLECT':'CONTINUE')+'</button>'+
   (equip?'<button id="wear" class="primary">EQUIP</button>':'')+
   (remaining||extra?'<button id="another"><strong>'+(extra?priceTag(price,true):remaining)+'</strong>OPEN AGAIN</button>':'')+'</div></div>'+
-  (remaining>1?'<button class="batchNext">OPEN ALL ('+remaining+')</button>':'')
+  (remaining>1?'<button class="batchNext">OPEN ALL ('+remaining+')</button>':'')+
+  (cmd==='receipt'&&queued>2&&!live.active?'<button id="skipAwards" class="batchNext" style="left:auto;right:4vw">SKIP ALL ('+queued+')</button>':'')
  $('#setup').inert=true
  $('#collect').onclick=()=>collectAward(false)
  if(equip)$('#wear').onclick=()=>collectAward(true)
  if(remaining||extra)$('#another').onclick=extra?buyExtra:()=>collectAward(false,true)
  if(remaining>1)wrap.querySelector('.batchNext').onclick=openBatch
+ if($('#skipAwards'))$('#skipAwards').onclick=()=>collectAward(false,false,true)
  const buttons=wrap.querySelectorAll('button')
  buttons.forEach(x=>x.disabled=true)
  setTimeout(()=>{
@@ -314,14 +316,14 @@ function animateWallet(type,amount){
  }
  requestAnimationFrame(roll)
 }
-async function collectAward(equip,again=false){
+async function collectAward(equip,again=false,skip=false){
  if(awarding||!awardActive)return
  awarding=true
  const [cmd,type,h,id,,,,,value]=awardActive
  const popup=$('#reward')
  try{
   if(cmd==='take'||cmd==='receipt'||equip){
-   const done=await changeBook(cmd,cmd==='take'||cmd==='receipt'?Number(equip):id,()=>{},h)
+   const done=await changeBook(cmd,skip?2:cmd==='take'||cmd==='receipt'?Number(equip):id,()=>{},h)
    if(!done){
     const message=popup.querySelector('small')
     if(message)message.textContent='Check your connection and try again.'
@@ -333,14 +335,14 @@ async function collectAward(equip,again=false){
   if(!reduced.matches&&$('.rewardHero'))$('.rewardHero').animate([{opacity:1},{transform:'translateX(-22vw)',opacity:0}],{duration:330,fill:'both'})
   if(!reduced.matches)await $('.revealPanel').animate([{opacity:1},{transform:'translateY(4vh) scale(1.05)',offset:.18},
    {opacity:0,transform:'translateY(-58vh) scale(.23)'}],{duration:440,easing:'ease-in',fill:'both'}).finished
-  if(!reduced.matches&&type<3)await giveTime(397)
+  if(!reduced.matches&&type<3&&!again)await giveTime(397)
   awardActive=null;posePreview=null;popup.hidden=true;popup.replaceChildren()
   document.body.classList.remove('fitting');$('#setup').inert=false
   if(type===12&&equip){hero=h}
   if(type===13){hero=h;tab='kit';subtab='ability';chosenSkill=-1}
   if(cmd==='take'&&again&&playerBook().bags>0)openSheet('bag')
   else if(cmd==='take'&&tab==='bag'&&entryPage==='bag')backToMenu()
-  else{openSheet(tab);if(cmd==='receipt')showAward()}
+  else{openSheet(tab);if(cmd==='receipt'&&!skip)showAward()}
  }finally{awarding=false;queueMicrotask(showInvitation)}
 }
 function showOdds(){

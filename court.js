@@ -454,10 +454,6 @@ function aimTrace(h){
  const nodes=guide.map(t=>project(t.pt)),col=status.curve?'#d5a2ff':'#87fbff',scale=h/720
  pathLine(nodes,ink+'97',6*scale);pathLine(nodes,col,4*scale);pathLine(nodes,'#ffffff',1.65*scale)
  ring(nodes.at(-1),8*scale,col,false,3*scale)
- if(sea.on){ // Pirate Ship: everyone inside this circle sinks when the cannonball lands
-  const [x,y]=guide.at(-1).pt
-  pathLine(Array.from({length:33},(_,i)=>project([x+sea.blast*Math.cos(Math.PI*i/16),y+sea.blast*Math.sin(Math.PI*i/16),.05])),'#ff7a2a',3*scale)
- }
  const mid=nodes[32]
  if(mid&&status.curve)ring(mid,6*scale,col,true)
  if(!round.lab)return
@@ -558,6 +554,7 @@ function overlay(){
  meterSlots.length=0
  for(const player of actors)personFx(player,h)
  balls.forEach(b=>ballFx(b,h));aimTrace(h)
+ if(soloMode(k.kind)&&active&&!actors[0].orb)minimap(h)
  if(sea.on)for(let k=0;k<4;k++){
   const p=project([k%2?sea.px:-sea.px,k<2?-sea.py:sea.py,1.9]),n=sea.counts[k]
   if(p)ribbon(n+'/'+sea.pile,p[0],p[1],h*.034,n>0?'#ffffff':'#ff7344')
@@ -662,4 +659,20 @@ function overlay(){
  if(s.charging&&origin)ribbon('CANCEL',origin.x,Math.min(h-20,origin.y+h*.19),h*.027,cancel?ink:'#fff',cancel?red:ink)
 }
 
+// Free-for-all radar under the emote button, like the Android HUD: red line from a rival winding up at you.
+function minimap(h){
+ const u=h/720,hw=12,he=26,s=u*Math.min(58/(2*hw),128/(2*he)),cx=60*u,cy=170*u,at=a=>[cx+a.x*s,cy-actors[0].side*a.y*s]
+ pen.save();pen.fillStyle='#0a102eaa';pen.fillRect(cx-hw*s-6*u,cy-he*s-6*u,2*hw*s+12*u,2*he*s+12*u)
+ pen.strokeStyle='#ffffff66';pen.lineWidth=2*u;pen.strokeRect(cx-hw*s,cy-he*s,2*hw*s,2*he*s)
+ const me=at(actors[0])
+ for(const b of balls)if(b&&b.state===0&&!b.buddy&&b.id!==2){const p=at(b);ring(p,1.8*u,'#ffdb39aa',true)}
+ for(const a of actors){
+  if(a.id===0||a.gone||a.orb)continue
+  const p=at(a)
+  if(a.aim)pathLine([p,me],red,2*u)
+  ring(p,(a.aim?4.6:3.4)*u,a.aim?red:'#ffa0a6',true)
+ }
+ ring(me,6.2*u,'#fffaea',true);ring(me,4.4*u,azure,true)
+ pen.restore()
+}
 function soloMode(id){return id===5||id===18}
