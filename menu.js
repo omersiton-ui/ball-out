@@ -34,7 +34,8 @@ function homeWallet(){
   xp.classList.toggle('near',left>0&&left<=20)
   xp.parentElement.style.setProperty('--progress',(b.xpTarget?100*b.xp/b.xpTarget:100)+'%')
   const offer=catalog('shelf',hero)[3]
-  if(offer&&!offer[6]){pick.hidden=false;pick.textContent=offer[1]+'   /   Save 5 diamonds';moneyWords(pick)}
+  if(!catalog('shelfDay',hero)[0][3]){pick.hidden=false;pick.textContent='DAILY FREE REWARD'}
+  else if(offer&&!offer[6]){pick.hidden=false;pick.textContent=offer[1]+'   /   Save 5 diamonds';moneyWords(pick)}
  }
  $('#homeBag b').textContent=bagCount>999?'999+':bagCount||''
  $('#homeBag').classList.toggle('empty',bagCount===0)

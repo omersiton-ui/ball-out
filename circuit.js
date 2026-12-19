@@ -1192,7 +1192,23 @@ function roomEvents(){
     return changeBook(cmd,id)
    }
    case 'shopHero':browseMarket(shopMode,id);break
-   case 'shopCard':marketIndex=id;shopToken='';break
+   case 'shopCard':{
+    marketIndex=id;shopToken=''
+    if(shopMode==='shelf'&&id===3){
+     const deal=offerings()[3]
+     if(!deal.owned){
+      openSheet()
+      return ask('DAILY DEAL   /   '+heroes[marketHero],deal.name+'   /   '+deal.cost+' diamonds   /   Save 5 diamonds. '+deal.detail,'TRY ON')
+     }
+    }
+    break
+   }
+   case 'dailyGift':{
+    const row=catalog('shelfDay',marketHero)[0]
+    if(shopMode!=='shelf'||row[3]||+key!==+row[5])return
+    shopToken=''
+    return changeBook('shelf',+key,()=>{fx(15);homeWallet();openSheet()},marketHero)
+   }
    case 'refreshShop':{
     if(shopMode!=='shelf'||+key!==+catalog('shelfDay',marketHero)[0][1]){shopToken='';return openSheet()}
     if(shopToken!=='refresh-'+key){shopToken='refresh-'+key;return openSheet()}

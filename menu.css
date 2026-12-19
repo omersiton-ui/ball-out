@@ -813,6 +813,15 @@ body[data-view=setup]:has(.marketPage,.lockerPage):not(.fitting) #stage{inset:0;
 #setup.marketPage #book:before{inset:3dvh -.62vw 6.4dvh -1.35vw;background:#111e3e;clip-path:polygon(3% 0,100% 0,97% 100%,0 100%)}
 #setup.marketPage #sheet{padding:0;gap:1.5dvh;justify-content:space-between}
 #setup.marketPage #sheet>.strip{height:8.4dvh}
+#setup.marketPage #sheet:has([data-do=dailyGift]){gap:.7dvh}
+#setup.marketPage #sheet:has([data-do=dailyGift])>.strip button[data-do=buyItem]{height:100%}
+#setup.marketPage #sheet button[data-do=dailyGift]:is(:enabled,:disabled){align-self:center;width:96%;min-height:8dvh;display:flex;align-items:center;justify-content:center;gap:1em;padding:0;background:var(--aqua);color:#101431;font:1.1em Sport}
+#setup.marketPage #sheet button[data-do=dailyGift]:disabled{background:#acc1db;opacity:1}
+#setup.marketPage #sheet:has([data-do=dailyGift]) .offerings{height:39dvh}
+@media(prefers-reduced-motion:no-preference){
+ #setup.marketPage #sheet:has([data-do=dailyGift]) .offerings button:nth-child(4)[aria-pressed=true]{animation:dropDeal .3s ease-out}
+ @keyframes dropDeal{from{transform:translateY(2dvh)}to{transform:translateY(0)}}
+}
 #setup.marketPage #sheet>.strip button{padding:0 1em;flex:1;white-space:nowrap;font:1.07em Sport}
 .fittingRoom{position:fixed;left:22%;width:40%;transform:translateX(-50%);top:11.6dvh;bottom:5dvh;display:flex;align-items:center;flex-direction:column;color:var(--player);pointer-events:none}
 .fittingRoom>div:first-child,.fittingRoom>strong{font:1.67em/.98 Sport;background:#0c1029;width:80%;max-width:44dvh;clip-path:var(--cut);text-align:center;letter-spacing:.015em;padding:.28em .4em}

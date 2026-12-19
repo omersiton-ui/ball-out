@@ -603,9 +603,10 @@ function storeSheet(){
  const buy=button('buyItem',q.token,action,false,shortage||q.equipped,'primary')
  if(ability&&q.owned)return left+tabs+summary+strip(buy+drillButton(h,q.id))+helper(catalog('training',h)[q.id][5])
  if(refresh){
-  const [,quote,cost]=catalog('shelfDay',h)[0]
+  const [,quote,cost,taken,amount,slot]=catalog('shelfDay',h)[0]
   const reset=button('refreshShop',quote,(shopToken==='refresh-'+quote?'CONFIRM':'REFRESH')+' '+priceTag(cost,true),false,b.gems<cost)
-  return left+tabs+summary+strip(buy+reset)+helper(refresh+(shopToken==='refresh-'+quote?'Replace daily offers for all heroes?':safe(note)))
+  const gift=button('dailyGift',slot,taken?'DAILY REWARD COLLECTED':'CLAIM DAILY FREE REWARD '+priceTag(amount,false),false,!!taken)
+  return left+tabs+summary+strip(buy+reset)+gift+helper(refresh+(shopToken==='refresh-'+quote?'Replace daily offers for all heroes?':safe(note)))
  }
  return left+tabs+summary+buy+helper(safe(note))
 }
