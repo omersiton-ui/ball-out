@@ -816,6 +816,9 @@ body[data-view=setup]:has(.marketPage,.lockerPage):not(.fitting) #stage{inset:0;
 #setup.marketPage #sheet:has([data-do=dailyGift]){gap:.7dvh}
 #setup.marketPage #sheet:has([data-do=dailyGift])>.strip button[data-do=buyItem]{height:100%}
 #setup.marketPage #sheet button[data-do=dailyGift]:is(:enabled,:disabled){align-self:center;width:96%;min-height:8dvh;display:flex;align-items:center;justify-content:center;gap:1em;padding:0;background:var(--aqua);color:#101431;font:1.1em Sport}
+#setup.marketPage #sheet button[data-do=dailyGift]:enabled{justify-content:space-between;padding:0 2.1% 0 3.4%}
+#setup.marketPage #sheet button[data-do=dailyGift]>svg{height:1.48em;width:1.48em;flex:none}
+#setup.marketPage #sheet button[data-do=dailyGift]>strong{font:inherit}
 #setup.marketPage #sheet button[data-do=dailyGift]:disabled{background:#acc1db;opacity:1}
 #setup.marketPage #sheet:has([data-do=dailyGift]) .offerings{height:39dvh}
 @media(prefers-reduced-motion:no-preference){
@@ -846,6 +849,7 @@ body[data-view=setup]:has(.marketPage,.lockerPage):not(.fitting) #stage{inset:0;
 .offerings b{font:.94em/1 Body;margin-left:-.28em}
 .offerings button[aria-pressed=true] b{color:var(--swatch)}
 .offerings small{font:.78em/.96 Sport;color:var(--pale)}
+#sheet .offerings b.gainAmount{color:#56ff9a;font-size:1.14em}
 #sheet .offerings :is(.priceTag,strong){grid-column:1/-1;font:.94em/1 Sport}
 .offerings strong{color:var(--aqua)}
 #setup.marketPage :is(.helper,.listingCopy){margin:0;font:1em/1.06 Body;color:#fff;text-align:center}
@@ -1209,6 +1213,8 @@ body[data-lobby] :is(#menu,#setup.inLobby)::before{content:'';position:absolute;
 #setup .identityButtons button[data-do=entry]{background:#ffdb39;color:#101733}
 #setup .identityButtons{width:112%;justify-content:center}
 
+body span.rewardTag{display:inline-flex;align-items:center;justify-content:center;flex:none;gap:.38em;color:#56ff9a;background:#10132e;clip-path:polygon(.44em 0,100% 0,calc(100% - .44em) 100%,0 100%);padding:.24em .9em;font:1.13em/1 Sport,sans-serif}
+body span.rewardTag>svg{display:block;width:1.09em;height:1.09em;position:static}
 body span.walletArt{display:inline-flex!important;align-items:center;justify-content:center;vertical-align:-.19em;line-height:1;width:1.18em;height:1.18em;margin:0 .04em;font-size:inherit!important;transform:none;flex:none}
 body span.walletArt>svg{display:block;width:100%!important;height:100%!important;position:static;margin:0}
 

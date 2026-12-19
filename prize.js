@@ -42,12 +42,29 @@ window.scoreCanvas={
   levelInk.save();levelInk.translate(x,y);levelInk.transform(1,0,-.12,1,0,0)
   levelInk.textAlign='center';levelInk.textBaseline='middle';levelInk.fillStyle=levelColor(ink)
   levelInk.font='bold '+size+'px Sport, sans-serif'
-  const price=s.match(/^(.*\d)\s+(GOLD|DIAMONDS?)$/i)
-  if(price){
-   const image=walletBitmap(price[2].toUpperCase()==='GOLD'?'coin':'diamond')
-   levelInk.fillText(price[1],-.65*size,1,limit-size*1.3)
-   if(image.complete&&image.naturalWidth)levelInk.drawImage(image,Math.min(limit-size*1.3,levelInk.measureText(price[1]).width)/2-size*.43,-size*.54,size*1.08,size*1.08)
-  }else levelInk.fillText(s,0,1,limit)
+  const tokens=walletUnits(s)
+  if(!tokens.length)levelInk.fillText(s,0,1,limit)
+  else{
+   const parts=[]
+   let pos=0
+   for(const t of tokens){
+    parts.push({value:s.slice(pos,t.index)},{image:walletBitmap(t.key)})
+    pos=t.index+t.word.length
+   }
+   parts.push({value:s.slice(pos)})
+   const widths=parts.map(p=>p.image?size*1.24:levelInk.measureText(p.value).width)
+   const width=widths.reduce((sum,w)=>sum+w,0)
+   const scale=Math.min(1,limit/width)
+   levelInk.scale(scale,scale);levelInk.textAlign='left'
+   let left=-width/2
+   for(let i=0;i<parts.length;i++){
+    const p=parts[i]
+    if(p.image){
+     if(p.image.complete&&p.image.naturalWidth)levelInk.drawImage(p.image,left+.08*size,-size*.54,size*1.08,size*1.08)
+    }else levelInk.fillText(p.value,left,1)
+    left+=widths[i]
+   }
+  }
   levelInk.restore()
  }
 }
@@ -157,7 +174,7 @@ async function openBatch(){
  const wrap=$('#reward')
  posePreview=null;awardActive=null;document.body.classList.remove('fitting')
  wrap.hidden=false;$('#setup').inert=true
- wrap.innerHTML='<div class="batchPrize"><h2>'+before.bags+' BAGS OPENED</h2><div>'+priceTag(after.coins-before.coins)+' '+priceTag(after.gems-before.gems,true)+'</div><section>'+
+ wrap.innerHTML='<div class="batchPrize"><h2>'+before.bags+' BAGS OPENED</h2><div>'+(after.coins>before.coins?rewardTag(after.coins-before.coins):'')+' '+(after.gems>before.gems?rewardTag(after.gems-before.gems,true):'')+'</div><section>'+
   (gains.map(([name,n])=>'<p>'+safe(name)+' &nbsp; +'+n+'</p>').join('')||'Added to your wallet')+'</section><button class="primary">DONE</button></div>'
  fx(57);buzz(54)
  wrap.querySelector('button').onclick=()=>{wrap.hidden=true;wrap.replaceChildren();$('#setup').inert=false;openSheet('bag')}

@@ -589,8 +589,8 @@ function storeSheet(){
    '<div class="ultDrill"><span>'+ult[1]+' &nbsp; / &nbsp; '+ult[5]+'</span>'+drillButton(h,7)+'</div>'
  }else{
   summary='<div class="offerings">'+items.map((p,i)=>button('shopCard',i,
-    '<span style="--swatch:'+p.tint+'">'+inventoryArt(p.type<=2?0:p.type,p.id,p.gems)+'<b>'+safe(p.name)+'</b>'+
-    '<small>'+(p.type<=2?'EXCHANGE':shopMode==='shelf'&&i===3&&!p.owned?'SAVE 5':cap(p.caption))+'</small>'+(p.owned?'<strong>'+(p.equipped?'EQUIPPED':'OWNED')+'</strong>':priceTag(p.cost,p.gems))+'</span>',marketIndex===i)).join('')+'</div>'+
+    '<span style="--swatch:'+p.tint+'">'+inventoryArt(p.type<=2?0:p.type,p.id,p.gems)+'<b'+(p.type<=2?' class="gainAmount" aria-label="'+safe(p.name)+'"':'')+'>'+safe(p.type<=2?p.name.split(' ')[0]:p.name)+'</b>'+
+    '<small>'+(p.type<=2?'EXCHANGE':shopMode==='shelf'&&i===3&&!p.owned?'SAVE 5 diamonds':cap(p.caption))+'</small>'+(p.owned?'<strong>'+(p.equipped?'EQUIPPED':'OWNED')+'</strong>':priceTag(p.cost,p.gems))+'</span>',marketIndex===i)).join('')+'</div>'+
     '<p class="listingCopy">'+safe(q.detail)+'</p>'
  }
  const action=q.equipped?'EQUIPPED':q.owned?'EQUIP FOR '+heroName:q.free?selecting?'CONFIRM FREE PICK':'USE FREE PICK':
@@ -605,7 +605,7 @@ function storeSheet(){
  if(refresh){
   const [,quote,cost,taken,amount,slot]=catalog('shelfDay',h)[0]
   const reset=button('refreshShop',quote,(shopToken==='refresh-'+quote?'CONFIRM':'REFRESH')+' '+priceTag(cost,true),false,b.gems<cost)
-  const gift=button('dailyGift',slot,taken?'DAILY REWARD COLLECTED':'CLAIM DAILY FREE REWARD '+priceTag(amount,false),false,!!taken)
+  const gift=button('dailyGift',slot,taken?'DAILY REWARD COLLECTED':symbol('gift')+'<strong>CLAIM DAILY GIFT</strong>'+rewardTag(amount),false,!!taken)
   return left+tabs+summary+strip(buy+reset)+gift+helper(refresh+(shopToken==='refresh-'+quote?'Replace daily offers for all heroes?':safe(note)))
  }
  return left+tabs+summary+buy+helper(safe(note))

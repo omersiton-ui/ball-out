@@ -1,5 +1,6 @@
 // Game-room navigation and human-readable views of the shared catalogs.
 const iconPaths={
+ gift:'<path d="M22 16C0 16 9-4 22 12v4zm4 0C48 16 39-4 26 12v4z"/><path fill="currentColor" stroke="none" d="M6 26h36l-3 18H3zm-1-8h40l-1 7H4z"/><path fill="#ffdb39" stroke="none" d="M22 18h6l-3 26h-6z"/>',
  music:'<path d="M16 35V12l23-5v23M16 19l23-5"/><ellipse cx="10" cy="36" rx="6" ry="5"/><ellipse cx="33" cy="31" rx="6" ry="5"/>',
  sound:'<path d="M4 18h8L24 8v32L12 30H4zm26-2q8 8 0 16m6-22q14 14 0 28"/>',
  voice:'<rect x="17" y="4" width="14" height="25" rx="7"/><path d="M10 21a14 14 0 0 0 28 0M24 35v8m-8 0h16"/>',
@@ -40,23 +41,33 @@ function symbol(name){
 function walletArt(key){
  return '<span class="walletArt" role="img" aria-label="'+(key==='coin'?'Coins':'Diamonds')+'">'+symbol(key)+'</span>'
 }
+// Use this same scanner for game canvas copy. Leave ranks, material colors and handles intact.
+function walletUnits(s){
+ if(!/\s/.test(s))return []
+ const tokens=[]
+ for(const m of s.matchAll(/\b(gold|diamonds?|coins?|gems?)\b(?!\s+(?:stars?|trim|zipper|balls?|trail|league|rank|tier|medal|I{1,3}|IV|V)\b)/gi)){
+  const prior=s.slice(0,m.index)
+  if(/^(gold|diamond)$/i.test(m[0])&&(!prior.trim()&&!/^(gold trains|gold,)/i.test(s)||/\b(?:tier|division|league|rank|reach|to)\s+$/i.test(prior)))continue
+  tokens.push({index:m.index,word:m[0],key:/^(?:d|gem)/i.test(m[0])?'diamond':'coin'})
+ }
+ return tokens
+}
 function moneyWords(root){
  const scan=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),list=[]
  for(let n=scan.nextNode();n;n=scan.nextNode()){
-  if(/\b(gold|diamonds?|coins?)\b/i.test(n.data)&&!n.parentElement.closest('svg,.walletArt,script,style,textarea,input'))list.push(n)
+  if(!/\b(gold|diamonds?|coins?|gems?)\b/i.test(n.data)||n.parentElement.closest('svg,.walletArt,script,style,textarea,input,[data-player-name]'))continue
+  const icons=walletUnits(n.data)
+  if(icons.length)list.push([n,icons])
  }
- for(const n of list){
-  const s=n.data
-  if(!/(?:\d[%]?\s+|earn |more |extra |pay |crest, |for |and |^gold trains|^diamonds, |, diamonds|gold, diamonds)/i.test(s))continue
-  const frag=document.createDocumentFragment()
+ for(const [n,icons] of list){
+  const s=n.data,frag=document.createDocumentFragment()
   let i=0
-  for(const m of s.matchAll(/\b(gold|diamonds?|coins?)\b(?!\s+(?:star|trim|zipper|[IV]+\b))/gi)){
-   if(/^gold|^diamond/i.test(s)&&!/^gold trains/i.test(s)&&m.index===0)continue
-   const icon=document.createElement('span'),gem=/^d/i.test(m[0])
-   icon.className='walletArt';icon.role='img';icon.setAttribute('aria-label',m[0]);icon.innerHTML=symbol(gem?'diamond':'coin')
-   frag.append(s.slice(i,m.index),icon);i=m.index+m[0].length
+  for(const m of icons){
+   const icon=document.createElement('span')
+   icon.className='walletArt';icon.role='img';icon.setAttribute('aria-label',m.word);icon.innerHTML=symbol(m.key)
+   frag.append(s.slice(i,m.index),icon);i=m.index+m.word.length
   }
-  if(i){frag.append(s.slice(i));n.replaceWith(frag)}
+  frag.append(s.slice(i));n.replaceWith(frag)
  }
 }
 const colors=['#44f1ff','#ffdb47','#ff6dbe','#ff8b43','#cf94ff','#9af3ff','#42ffbd']
@@ -533,7 +544,7 @@ async function upgradeCommand(name,price,who,label){
  if(coins>=price)return name
  const due=Math.ceil((price-coins)/12),account=live.active
  if(due>gems){tip('Need '+(due-gems)+' more diamonds. Earn them through missions.');return null}
- if(!await ask(heroes[who]+' / '+label,'Price '+price+' gold   /   Short '+(price-coins)+' gold. 1 diamond covers up to 12 gold. No cash charge.','USE '+coins+' GOLD + '+due+' DIAMONDS'))return null
+ if(!await ask(heroes[who]+' / '+label,'Price '+price+' gold   /   Short '+(price-coins)+' gold. 1 diamond covers up to 12 gold. No cash charge.','SPEND '+(coins?coins+' coins + ':'')+due+' diamonds'))return null
  const next=playerBook(who)
  if(account!==live.active||next.coins!==coins||next.gems!==gems)return null
  return 'mix'+name[0].toUpperCase()+name.slice(1)
@@ -547,6 +558,10 @@ async function trainMove(quote){
  if(!purchase)return
  if(tab!==page||online!==live.active||(tab==='store'?marketHero:hero)!==h||catalog('training',h)[i][4]!==quote)return
  return changeBook(purchase,quote,()=>{fx(15);openSheet();tip(name+' upgraded')},h)
+}
+function rewardTag(n,gems=false){
+ const kind=gems?'diamond':'coin'
+ return '<span class="rewardTag" role="img" aria-label="Earn '+n+' '+kind+(n===1?'':'s')+'">+'+n+symbol(kind)+'</span>'
 }
 function priceTag(n,gems=false){
  const kind=gems?'diamond':'coin'
@@ -1207,7 +1222,7 @@ function roomEvents(){
     const row=catalog('shelfDay',marketHero)[0]
     if(shopMode!=='shelf'||row[3]||+key!==+row[5])return
     shopToken=''
-    return changeBook('shelf',+key,()=>{fx(15);homeWallet();openSheet()},marketHero)
+    return changeBook('shelf',+key,()=>{fx(15);homeWallet();openSheet();tip('Daily gift   /   +'+row[4]+' coins')},marketHero)
    }
    case 'refreshShop':{
     if(shopMode!=='shelf'||+key!==+catalog('shelfDay',marketHero)[0][1]){shopToken='';return openSheet()}
