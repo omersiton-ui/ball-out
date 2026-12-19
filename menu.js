@@ -181,7 +181,7 @@ function historyChanged(){
 }
 const vertical=matchMedia('(orientation: portrait)')
 const turn=document.getElementById('turn')
-let welcomePending=false,resumeLesson=false
+let welcomePending=false
 const agePrompt=document.getElementById('agePrompt')
 const entry=document.getElementById('entry')
 // Compare calendar dates, never an elapsed count of 365-day years.
@@ -275,13 +275,9 @@ function orientationGate(){
   turn.querySelector('button').hidden=view!=='menu'||course.open||panel.open
   if(turn.open)return
   if(view==='game'&&!editing)stopInputs()
-  resumeLesson=course.open&&!lessonClip.paused
-  if(course.open)lessonClip.pause()
   turn.showModal()
  }else if(turn.open){
   turn.close()
-  if(resumeLesson&&course.open)lessonClip.play().catch(()=>{})
-  resumeLesson=false
   last=performance.now()
  }
 }

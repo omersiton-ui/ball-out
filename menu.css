@@ -2,7 +2,7 @@
 #stage{overflow:hidden}
 #scene{top:auto;bottom:0;right:auto;left:0}
 body[data-view=menu] #stage{position:fixed;inset:0;width:100%;height:100dvh;background:#162747}
-body[data-view=menu] #stage:not(.live){background:#182341 url(rally.webp?v=0932) center/cover no-repeat}
+body[data-view=menu] #stage:not(.live){background:#182341 url(rally.webp?v=0933) center/cover no-repeat}
 body[data-view=menu] #stage.live{background:none}
 #menu{
  --top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px);
@@ -463,25 +463,31 @@ dialog #inviteBanner{top:0;position:sticky;justify-content:center;left:0;transfo
  #clubSheet .clubGoals{font-size:.94em;gap:.5em}
 }
 #clubSheet progress{display:block;accent-color:var(--gold);width:100%;height:12px}
-#tutorial{width:min(1150px,94vw)}
-#lessonPage{font:1.25em/1 Sport;padding:.55em 1em;clip-path:var(--slice)}
-.lessonBody{display:grid;grid-template-columns:1.6fr 1fr;align-items:center;gap:2.4%;padding:1em 0}
-#lessonVideo{display:block;width:100%;aspect-ratio:2;background:var(--deep);border-bottom:3px solid var(--aqua)}
-.lessonBody p{margin:.55em 0;text-wrap:pretty}
-#lessonB{color:#bcd1ee}
-#lessonKeys{color:var(--aqua);font:1em Sport}
-#tutorial footer{justify-content:space-between;background:transparent;padding:0}
-#lessonProgress{width:32%;height:10px;accent-color:var(--aqua)}
-#lessonNext{min-width:7em;font-size:1.55em}
-@media (hover:none){#lessonKeys{display:none}}
+#tutorial{width:min(440px,70vw);text-align:center;padding:4dvh 4vw}
+#tutorial h2{font:8dvh/1 Sport;margin:0;color:var(--gold)}
+#tutorial p{margin:2dvh 0 3dvh}
+#tutorial button{display:block;min-height:10dvh;width:100%;margin-top:1.6dvh;clip-path:var(--slice);background:var(--aqua);color:#10132e;font:4dvh/1 Sport}
+#tutorial #lessonNext{background:var(--gold)}
+#tutorial #lessonSkip{background:#fffaea}
+.learning #notice{visibility:hidden}
+#coachCard,#coachRing{position:fixed;pointer-events:none;z-index:9}
+#coachCard{left:50%;top:14.4dvh;transform:translateX(-50%);width:min(99dvh,63vw);display:flex;align-items:center;gap:1.3dvh;background:#101632f5;color:#fffaea;clip-path:var(--slice);padding:.6dvh 1.7dvh 1.2dvh;text-align:center}
+#coachCard>div{display:grid;align-content:center;flex:0 0 27%;background:var(--cue);clip-path:var(--slice);color:#10132e;height:8.9dvh;font:3.2dvh/1.1 Sport}
+#coachStep{font-size:2.5dvh}
+#coachCopy{flex:1;font:700 3.05dvh/1.12 system-ui;text-wrap:balance}
+#coachCard:after{content:"";position:absolute;left:0;bottom:0;width:100%;height:.7dvh;background:linear-gradient(90deg,var(--aqua) var(--step),#344361 var(--step))}
+#coachRing{transform:translate(-50%,-50%);box-sizing:border-box;border:.55dvh solid;border-radius:50%}
+#coachRing.faceCue{border-radius:1dvh}
+#coachRing.swipeCue{border:none;border-top:.8dvh solid;border-radius:0}
+#coachRing.swipeCue:after{content:"";position:absolute;right:0;top:-2dvh;width:2.5dvh;height:2.5dvh;border:solid;border-width:.8dvh .8dvh 0 0;transform:rotate(45deg)}
+@media(prefers-reduced-motion:no-preference){#coachRing{animation:coachBeat 1.1s ease-in-out infinite alternate}}
+@keyframes coachBeat{to{transform:translate(-50%,-50%) scale(1.06);opacity:.68}}
 @media (orientation:landscape) and (max-height:500px){
  #friendsPanel{width:min(710px,94vw);padding:8px 16px}
  #friendsPanel label{margin:.15em 0}
  #friendsPanel input{min-height:44px}
  #friendNote{margin:.2em 0;min-height:1.28em}
  #tutorial{font-size:clamp(13px,3.55dvh,17px);padding:9px 16px}
- .lessonBody{padding:.65em 0;grid-template-columns:1.37fr 1fr}
- #lessonVideo{max-height:calc(94dvh - 130px)}
  #setup .accountSwitch button{padding-inline:.6em}
 }
 @media (max-width:500px){

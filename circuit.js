@@ -942,17 +942,11 @@ async function changeBook(command,id,callback,person=hero){
 }
 function guideSheet(){
  return heading('HOW TO','PLAY')+
- '<div class="guidePage"><select id="drill" aria-label="Lesson">'+Object.entries(drills).map(([title,items])=>'<optgroup label="'+title+'">'+items.map(([,name],index)=>option(title+'-'+index,name)).join('')+'</optgroup>').join('')+'</select>'+
- '<video muted loop playsinline controls></video><p></p></div>'
+  '<div class="guidePage"><select id="drill" aria-label="Start at lesson">'+drillList().split('|').map((name,i)=>option(i,(i+1)+'   /   '+name)).join('')+'</select>'+
+  '<button class="accent" id="startDrill">PRACTICE ON COURT</button></div>'
 }
 function bindGuide(){
- const set=()=>{
-  const video=$('.guidePage video'),[file,title,note]=Object.values(drills).flat()[$('#drill').selectedIndex]
-  video.src='lessons/'+file+'.mp4?v=0932';video.setAttribute('aria-label',title)
-  $('.guidePage p').textContent=note
-  if(!reduced.matches)video.play().catch(()=>{})
- }
- $('#drill').onchange=set;set()
+ $('#startDrill').onclick=()=>teach(+$('#drill').value)
 }
 function roomEvents(){
  $('#prefs').innerHTML=symbol('prefs');$('#prefs').onclick=()=>navigate('settings')

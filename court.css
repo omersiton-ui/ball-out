@@ -161,8 +161,8 @@ body[data-view=setup]:has(#setup.leaderboard) #stage{visibility:hidden}
 @media(prefers-reduced-motion:reduce){.search img{animation:none}}
 #setup.saving #sheet{opacity:.7;pointer-events:none}
 #sheet .guidePage select{width:100%}
-.guidePage video{width:auto;height:calc(31 * var(--u));display:block;max-width:100%;margin:.6em auto}
-.guidePage p{font-size:.9em;color:#e0edff;margin:.6em 0 0}
+#sheet .guidePage{display:grid;gap:1em;margin:1em auto;max-width:30em}
+#sheet .guidePage button{min-height:3em}
 #tip{position:fixed;bottom:4dvh;background:#07132e;color:var(--gold);left:50%;transform:translateX(-50%);padding:.72em 1.2em;z-index:20;max-width:90%;text-align:center}
 #tip:empty{display:none}
 #question{margin:auto;width:min(78%,calc(93 * var(--u)));max-height:94dvh;overflow:auto;touch-action:pan-y;background:var(--panel);color:var(--fg);border:0;border-top:.34em solid var(--gold);font:calc(3.2 * var(--u))/1.22 Body;padding:1.2em}

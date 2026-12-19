@@ -1,4 +1,3 @@
-const tutorialSteps=[["dodge", "GET MOVING", "Choose Online or Practice in Quick Play. In Classic, turn every rival into a ball to win.", "Use the stick or tilt to run. Swipe on open court on the action side to dash. The marks by your feet show when it's ready.", "WASD to move   /   Shift to dash"], ["throw", "PICK UP & THROW", "At GO, run to a gold ball on your dashed line and tap Pick Up. An extra ball in the middle is fair game.", "Hold Throw to charge and drag to aim. Release to fire or pull down to cancel. You cannot move, catch or dash while charging.", "E to pick up   /   Hold Space   /   Arrows to aim   /   X to cancel"], ["curve", "BEND A SHOT", "Aim first. While holding Throw, slide the left stick sideways to bend the ball around a defender.", "Lift your left thumb to straighten the shot. Keep it in place until you release Throw to keep the bend.", "Hold A or D while charging"], ["catch", "TIME THE CATCH", "Tap Catch as the ring turns green. Too early and you\u2019ll need to wait before trying again.", "Hands full? Tap Drop to leave the ball at your feet. Catch replaces Throw right away. Tap it to catch the incoming ball.", "E to drop   /   C or Space to catch"], ["super", "SUPER SHOT", "Full charge sends the ball through everyone in its path until somebody catches it.", "Catch before the first hit to slide back with a shield. It reflects shots into either team. Later catches stop the ball without the shield.", "C just before impact"], ["parry", "PICK YOUR POWER", "Tap your character before a match to change your hero, ability and skin. Each hero keeps their own passive.", "Use Parry just before impact, or arm a shot ability before charging. Curve and Dash enhance your usual controls automatically.", "Q to activate your ability"], ["ultimate", "CHARGE YOUR ULT", "A takedown or catch fills one slot. Swipe up from your skill when full. With Dash or Curve, tap ULT.", "Luna shields each ally for one shot or 15 seconds. Hit Luna to break every shield.", "R to use your ultimate"], ["push", "YOU\u2019RE THE BALL", "Run with the left stick. On enemy ground your first view faces home. Cross midfield without lifting your thumb.", "Stopping keeps the same view. Run into another ball to push it. The arrow by the clock points home or to a teammate.", "WASD to run   /   G + 1-5 for a trick"], ["rescue", "GET BACK IN", "Tap Call to ask for a pickup. When a teammate holds you, tap Throw to request a launch.", "Steer a normal friendly throw with the left stick. Hit a rival to return to play. Super shots follow their original path.", "F to call   /   A and D to steer"], ["out", "STAY IN PLAY", "If a rival picks you up or catches you in flight, you\u2019re out until the match ends. A deflection alone won\u2019t eliminate you.", "Watch your teammates with the side arrows. The log shows hits, catches, revivals and who eliminated whom.", "Tab to switch teammates"], ["extra", "OVERTIME", "After three minutes, teams tied on players standing, balls and eliminations get one extra minute.", "Shots fly 10% faster. The first hit or elimination wins. If neither team scores, it\u2019s a draw.", "Watch for the gold OT clock"], ["dance", "EQUIP A DANCE", "In Locker Room, open Emotes & Dances. Pick a dance, tap a slot and confirm. All five slots can hold dances.", "Stand still. Hold Emote, drag to your dance and release. A quick tap uses slot 1. Moving cancels a dance.", "Hold F, press 1-5 and release F"], ["tricks", "BALL TRICKS", "Find Ball Tricks beside Dances. Preview a move before unlocking it for all heroes. Big Cheer is free.", "On the ground as a ball, hold Tricks and drag to a move. Release to perform it. Tap Call separately to ask for a pickup.", "Hold G and press 1-5   /   F to call"]];
 // One lobby for the browser and Android. Only public player names reach this UI.
 const hall={
  socket:null,ready:false,blocked:false,retry:0,expect:false,edition:0,timer:null,squads:false,events:0,version:0,menuOnline:false,practice:false,
@@ -34,7 +33,7 @@ async function checkCourt(force=false){
  if(view!=='menu'||checkingPulse||!force&&Date.now()-pulseAt<16000)return
  checkingPulse=true;pulseAt=Date.now()
  try{
-  const conf=await fetch('court-config.json?v=0932',{cache:'no-store'}).then(r=>r.json())
+  const conf=await fetch('court-config.json?v=0933',{cache:'no-store'}).then(r=>r.json())
   if(!conf.databaseURL)throw Error()
   const read=k=>fetch(conf.databaseURL.replace(/\/$/,'')+'/referee/'+k+'.json',{cache:'no-store'}).then(r=>r.json())
   const [version,last]=await Promise.all([read('version'),read('stamp')])
@@ -686,38 +685,87 @@ async function googleLogin(){
   live.error=e.code==='auth/popup-closed-by-user'?'Sign-in canceled.':'Allow the Google sign-in window or use email.'
  }finally{live.inflight=false;liveChanged();ensureLocker()}
 }
-const course=document.getElementById('tutorial')
-let lessonIndex=0
-function teach(i=0){
- if(!course.open)course.showModal()
- const [file,name,a,b,keys]=tutorialSteps[lessonIndex=i]
- $('#lessonPage').textContent='BALL OUT   /   '+(i+1)+' OF '+tutorialSteps.length
- $('#lessonName').textContent=name
- $('#lessonA').textContent=a;$('#lessonB').textContent=b;$('#lessonKeys').textContent=keys
- const video=$('#lessonVideo')
- video.poster='lessons/'+file+'.webp?v=0932'
- video.src='lessons/'+file+'.mp4?v=0932'
- video.setAttribute('aria-label','Play or pause '+name)
- if(!reduced.matches)video.play().catch(()=>{})
- $('#lessonProgress').max=tutorialSteps.length
- $('#lessonProgress').value=i+1
- $('#lessonBack').disabled=!i
- $('#lessonNext').textContent=i+1===tutorialSteps.length?'LET’S PLAY':'NEXT'
+const course=$('#tutorial'),coachCard=$('#coachCard'),coachRing=$('#coachRing')
+let drill=null
+async function teach(step=0){
+ if(drill||live.queue||follow.active||loadingCourt||!['menu','setup'].includes(view))return
+ const prev={view,tab,court,hero,epoch:roomEpoch,round:0,done:false}
+ loadingCourt=true
+ try{
+  unlock();await loadCourt(0)
+  if(prev.epoch!==roomEpoch||live.queue)return
+  stopInputs()
+  beginDrills(aimGain(),step)
+  drill=prev;court=0
+  document.body.classList.add('learning')
+  enterGame();paintDrill()
+ }catch(e){
+  if(drill)exitDrill(false)
+  console.error(e);tip('Training court unavailable. Try again in Settings.')
+ }finally{loadingCourt=false}
 }
-const lessonClip=$('#lessonVideo')
-function toggleLesson(){
- if(lessonClip.paused)lessonClip.play().catch(()=>{})
- else lessonClip.pause()
+function paintDrill(){
+ if(!drill)return
+ const kb=matchMedia('(pointer:fine)').matches
+ const [roundNo,index,count,name,copy,id,result]=drillHint(kb,pads[0][0]>.5).split('|')
+ if(drill.round!==roundNo){
+  if(drill.round)stopInputs()
+  drill.round=roundNo
+ }
+ if(result==='done'){pauseDrill(true);return}
+ const color=result==='ok'||result==='now'?'#56ff9a':result==='retry'?'#ff976c':'#ffdb39'
+ coachCard.hidden=false
+ if(drill.copy!==copy||drill.label!==name){
+  drill.copy=copy;drill.label=name
+  $('#coachStep').textContent=index+' / '+count
+  $('#coachName').textContent=name
+  $('#coachCopy').textContent=copy
+  coachCard.style.setProperty('--cue',color)
+  coachCard.style.setProperty('--step',100*(index-(result==='ok'?0:1))/count+'%')
+ }
+ const n=+id
+ coachRing.hidden=result==='ok'||result==='retry'||!!reactionFan
+ if(coachRing.hidden)return
+ const k=innerHeight/720,area=$('#game').getBoundingClientRect()
+ let spot=padGeometry()[n]
+ if(n===4)spot={x:innerWidth/2+(pads[0][0]<.5?250:-250)*k,y:310*k,r:30*k}
+ if(n===5)spot={x:area.left+area.width/2-259*k,y:area.top+54*k,r:24*k}
+ if(n===6){const el=$('#emote').getBoundingClientRect();spot={x:el.left+el.width/2,y:el.top+el.height/2,r:el.height/2}}
+ if(!spot)return
+ const size=2*spot.r+16*k
+ coachRing.className=n===4?'swipeCue':n===6?'faceCue':''
+ coachRing.style.cssText='left:'+px(spot.x)+';top:'+px(spot.y)+';width:'+px(n===6?$('#emote').offsetWidth+8:size)+';height:'+px(size)+';color:'+color
 }
-lessonClip.onclick=toggleLesson
-lessonClip.onkeydown=e=>{
- if(e.key===' '||e.key==='Enter'){e.preventDefault();e.stopPropagation();toggleLesson()}
+function pauseDrill(done=false){
+ if(course.open)return
+ stopInputs();running=false;paused=true;drill.done=done
+ $('#coachTitle').textContent=done?'COURT READY':'TIME OUT'
+ $('#coachSummary').textContent=done?'Turn all rivals into balls to win Classic.':drill.label
+ $('#lessonNext').textContent=done?'FINISH':'RESUME'
+ $('#lessonBack').textContent=done?'PLAY AGAIN':'RETRY STEP'
+ $('#lessonSkip').hidden=done
+ course.showModal()
 }
-$('#lessonSkip').onclick=()=>course.close()
-$('#lessonNext').onclick=()=>lessonIndex+1===tutorialSteps.length?course.close():teach(lessonIndex+1)
-$('#lessonBack').onclick=()=>{if(lessonIndex>0)teach(lessonIndex-1)}
-course.addEventListener('close',()=>{
- const v=$('#lessonVideo');v.pause();v.removeAttribute('src');v.load()
- localStorage.tutorialSeen='yes';socialReady()
- if(hall.link&&view==='menu')menuRoom('friends')
-})
+function resumeDrill(retry=false){
+ if(!drill)return
+ if(drill.done&&!retry)return exitDrill(true)
+ if(retry){retryDrill(drill.done);drill.done=false;drill.round=0}
+ course.close();last=performance.now();stepTime=0;paused=false;running=true
+}
+function exitDrill(seen){
+ if(!drill)return
+ const prev=drill
+ stopInputs();running=paused=false;course.close();endDrills()
+ coachCard.hidden=coachRing.hidden=true;document.body.classList.remove('learning')
+ court=prev.court;hero=prev.hero;drill=null
+ if(seen)localStorage.tutorialSeen='yes'
+ if(prev.view==='menu'){
+  if(seen)showMenu()
+  else{viewAs('menu');refreshMenu()}
+ }else showRoom(prev.tab,false)
+ socialReady()
+}
+$('#lessonNext').onclick=()=>resumeDrill()
+$('#lessonBack').onclick=()=>resumeDrill(true)
+$('#lessonSkip').onclick=()=>exitDrill(true)
+course.oncancel=e=>{e.preventDefault();resumeDrill()}

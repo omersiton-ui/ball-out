@@ -21,7 +21,7 @@ function unlock(){
    buf.forEach((b,i)=>{const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=true;s.connect(g).connect(ctx.destination);g.gain.value=0;levels[i+1]=g.gain;s.start(when)})
    levels.forEach((g,i)=>g.setTargetAtTime(i===track?.32:0,ctx.currentTime,.08))
   }).catch(console.warn)
-  for(let i=0;i<69;i++)decode('fx'+i+'.wav?v=0932').then(b=>samples[i]=b).catch(console.warn)
+  for(let i=0;i<69;i++)decode('fx'+i+'.wav?v=0933').then(b=>samples[i]=b).catch(console.warn)
  }
  ctx.resume()
 }
@@ -337,6 +337,7 @@ function exitMoment(){
  running=false;showRoom(prev.tab);openArchive(prev.index)
 }
 async function pauseGame(){
+ if(drill)return pauseDrill()
  if(retryOrigin){
   if(!paused)pauseMoment(false)
   else if(momentStatus())resumeMoment(false)
@@ -428,8 +429,9 @@ function loop(t){
    }
    guide.length=balls.length=0
    frame(videoPrompt?0:steps);music();render(dt);overlay()
-   if(!retryOrigin&&!live.queue&&reviveCost())continueTour(reviveCost())
-   if(retryOrigin)paintMoment()
+   if(!drill&&!retryOrigin&&!live.queue&&reviveCost())continueTour(reviveCost())
+   if(drill)paintDrill()
+   else if(retryOrigin)paintMoment()
    else if(status.over||round.next)showResults()
   }else if(view==='end'){
    if(!paused&&!round.next&&!reduced.matches&&t-playedAt<3100)render(dt)
@@ -618,8 +620,8 @@ function lesson(group,index){
  $('#lesson').textContent=copy
  all('.chapters button').forEach((el,i)=>el.setAttribute('aria-pressed',i===index))
  clip.setAttribute('aria-label',label)
- clip.src='lessons/'+file+'.mp4?v=0932'
- clip.poster='lessons/'+file+'.webp?v=0932'
+ clip.src='lessons/'+file+'.mp4?v=0933'
+ clip.poster='lessons/'+file+'.webp?v=0933'
  if(!reduced.matches&&view==='home'&&clip.getBoundingClientRect().top<innerHeight)clip.play().catch(()=>{})
 }
 function category(group){
