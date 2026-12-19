@@ -13,13 +13,20 @@ function homeWallet(){
  avatar.dataset.portrait=hero
  mountPortraits(avatar.parentNode)
  const daily=$('#missionCount'),rank=$('#homeRank')
- daily.hidden=rank.hidden=waiting
+ daily.hidden=waiting
+ rank.hidden=false
+ rank.disabled=!!(waiting&&live.user)
+ if(waiting){
+  rank.innerHTML=rankFor(0).art+'<b>RANKED</b><small>'+(live.user?'SYNCING':'SIGN IN')+'</small>'
+  rank.style.setProperty('--progress','0%')
+  rank.style.setProperty('--rank','var(--aqua)')
+ }
  if(!waiting){
   const tasks=catalog('goals').slice(0,4),done=tasks.filter(([, ,value,goal])=>value>=goal).length
   daily.textContent='DAILY  '+done+'/'+tasks.length
   daily.style.setProperty('--done',100*done/tasks.length+'%')
   const [level,start,next]=catalog('climb',0,b.cups,false)[0]
-  rank.innerHTML=rankFor(b.cups).art+'<b>'+safe(level)+'</b><small>'+b.cups+' / '+next+'</small>'
+  rank.innerHTML=rankFor(b.cups).art+'<b>'+safe(level.toUpperCase())+'</b><strong>'+(onlineHome()?'RANKED':'LEAGUE')+'</strong><small>'+b.cups+' / '+next+'</small>'
   rank.style.setProperty('--progress',100*(b.cups-start)/Math.max(1,next-start)+'%')
   rank.style.setProperty('--rank',rankFor(b.cups).tint)
   const left=b.xpTarget-b.xp
@@ -287,6 +294,12 @@ function bindMenu(){
  document.addEventListener('keydown',e=>{if(['Tab','Enter','Escape','Space'].includes(e.code))keyboardMenu=true},true)
  $('#play').onclick=openHome
  $('#menuLogo').onclick=leaveMenu
+ $('#homeRank').onclick=()=>{
+  if(!onlineHome())return $('#homeLeague').click()
+  lastButton=$('#homeRank')
+  live.kind='ranked'
+  menuRoom('match')
+ }
  $('#menu').addEventListener('click',event=>{
   const button=event.target.closest('[data-room]')
   if(!button)return

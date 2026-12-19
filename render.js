@@ -29,7 +29,7 @@ function mesh(points,idx){
  return {vao,n:idx.length}
 }
 async function read(file,rig=false){
- const r=await fetch(file+'?v=0933');if(!r.ok)throw Error(file)
+ const r=await fetch(file+'?v=0934');if(!r.ok)throw Error(file)
  const b=await r.arrayBuffer(),v=new DataView(b);let offset=0
  function int(){let n=v.getUint32(offset,true);offset+=4;return n}
  function bytes(n){let p=offset;offset+=n;return b.slice(p,offset)}
@@ -54,10 +54,11 @@ const frameTints=['#40e8ff','#ff9246','#d484ff','#ffdc4b','#73ff9e','#a1d8ff','#
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),unit=x=>clamp(x,0,1),smooth=x=>unit(x)**2*(3-2*unit(x))
 const mix=(a,b,q)=>a+(b-a)*q,deg=Math.PI/180
 function ballSkin(p){
- if(p?.id===0&&view==='game'&&earnedEffects?.heroHits>=500&&p.skin<27)return 42
+ if(p?.id===0&&view==='game'&&earnedEffects?.heroHits>=500&&!p.skin)return 42
  return p?.skin?paintKit(p):p?.signature||(p?.honors&1)?9:0
 }
-const team=(h,side)=>h>=3&&side===1?1:h<3&&side===-1?2:0
+const ballTeam=side=>side===1?1:side===-1?2:0
+const kitPaint=(h,skin)=>skin||(h<7?-1-h:0)
 let round={},frameProgram,framed,posePreview=null,frontTime=0,camKey=''
 window.motion=(id,out,armor,move,held,outs,catches,shatter,sx,sy,sz,emote,emoteId,skin,gear,trail,lean,turn,stride,across,plant,brake,lift,hitX,hitY,impact,captain,name,frame,echo,echoX,echoY,title,crest,fromX,fromY,honors,armorPulse,daze)=>
  Object.assign(actors[id],{out,armor,move,held,outs,catches,shatter,sx,sy,sz,emote,emoteId,skin,gear,trail,lean,turn,stride,across,plant,brake,lift,hitX,hitY,impact,captain,name,frame,echo,echoX,echoY,title,crest,fromX,fromY,honors,armorPulse,daze})
@@ -115,17 +116,17 @@ function athlete(a,show=false,ghost=false){
   }
  }
  const face=a.studio||a.intro||show&&a.f>=104&&a.f<123||a.f>=315&&a.f<347||a.f>=379?2:a.f>=347?4:a.morph>0||a.f>=242&&a.f<289?3:(time+a.h*.48)%3.75<.09?5:1
- const side=show&&!a.intro?0:team(a.h,a.side)
+ const side=0
  for(const p of parts[a.h]){
   if(p.face>0&&p.face!==face)continue
   posePart(p,a);M.multiply(tmp,root,joint)
-  draw(p,tmp,ghost?6:2,side,ghost?unit(a.echo*2.2):0,p.kit?paintKit(a):0)
+  draw(p,tmp,ghost?6:2,side,ghost?unit(a.echo*2.2):0,p.kit?kitPaint(a.h,paintKit(a)):0)
   if(p.head&&!ghost){
    if(wear[a.gear])draw(wear[a.gear],tmp,2,side)
    const costume=wear[([22,21,20,18,15,17,16,18,16,17,12,22][a.skin-20]??(a.skin+4))];if(a.skin>=10&&costume)draw(costume,tmp,2,side)
   }
   if(!ghost&&p.palm){
-   if(show&&a.displayBall)draw(spheres[a.h],transform(tmp[12]-(a.dancing?.035:.085)*k,tmp[13]+(a.dancing?0:.068)*k,tmp[14]+(a.dancing?.48:.596)*k,(12+19*Math.sin(time*1.65))*deg,1.13*k),3,0,.2,ballSkin(a))
+   if(show&&a.displayBall)draw(spheres[a.h],transform(tmp[12]-(a.dancing?.035:.085)*k,tmp[13]+(a.dancing?0:.068)*k,tmp[14]+(a.dancing?.48:.596)*k,(12+19*Math.sin(time*1.65))*deg,1.13*k),3,1,.2,kitPaint(a.h,ballSkin(a)))
    else if(!show&&a.held>=0)wrists[a.id]=[tmp[12]-.035*Math.cos(a.yaw),tmp[13]-.026*Math.sin(a.yaw),tmp[14]]
   }
  }
@@ -173,7 +174,7 @@ function rescueTrail(p){
   const pt=rescuePosition(p,i*.013)
   if(!pt)continue
   const [x,y,z,t,k]=pt
-  draw(spheres[p.h],transform(x,y,z,17*t,k*(1.14-.205*i)),3,team(p.h,p.side),1,ballSkin(p))
+  draw(spheres[p.h],transform(x,y,z,17*t,k*(1.14-.205*i)),3,ballTeam(soloMode(round.kind)?(p.id===0?1:-1):p.side),1,kitPaint(p.h,ballSkin(p)))
  }
 }
 function ballContacts(){
@@ -213,7 +214,7 @@ function drawRunner(h,side,paint,power,r,phase,run,fold,trick){
  }
  for(const limb of [1,2,-2,3,-3]){
   gl.uniform4f(uniform.runner,phase,run,fold,limb)
-  draw(runners[limb===1?h:Math.abs(limb)+5],r,3,team(h,side),power,paint)
+  draw(runners[limb===1?h:Math.abs(limb)+5],r,3,ballTeam(side),power,kitPaint(h,paint))
  }
  gl.uniform4f(uniform.runner,0,0,0,0)
 }
@@ -260,12 +261,12 @@ function matchBall(b){
   if(b.state===0)yaw=p.yaw+deg*Math.sin(phase)*run*8
   const r=transform(x,y,z,yaw,s)
   if(b.state===2)M.rotateX(r,r,4*Math.PI*smooth((b.progress-.025)/.89))
-  drawRunner(h,p.side,ballSkin(p),Math.max(b.power,.17*(b.chain||0)),r,phase,run,fold,b.state===0&&p.trick)
+  drawRunner(h,b.side,ballSkin(p),Math.max(b.power,.17*(b.chain||0)),r,phase,run,fold,b.state===0&&p.trick)
   return
  }
  const root=transform(x,y,z,b.side===1?Math.PI:0,s)
  M.rotate(root,root,spin,[1,0,.11])
- draw(spheres[b.h],root,3,b.h<7?team(b.h,b.side):0,Math.max(b.power,.17*(b.chain||0)),ballSkin(actors[b.buddy?b.id-2:b.state===1?b.owner:b.state===2?b.source:-1]))
+ draw(spheres[b.h],root,3,b.h<7?ballTeam(b.side):0,Math.max(b.power,.17*(b.chain||0)),ballSkin(actors[b.buddy?b.id-2:b.state===1?b.owner:b.state===2?b.source:-1]))
 }
 function frameLayout(a,w,h){
  const n=actors.length/2,scale=Math.min(w/1190,h/720)

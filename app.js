@@ -21,7 +21,7 @@ function unlock(){
    buf.forEach((b,i)=>{const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=true;s.connect(g).connect(ctx.destination);g.gain.value=0;levels[i+1]=g.gain;s.start(when)})
    levels.forEach((g,i)=>g.setTargetAtTime(i===track?.32:0,ctx.currentTime,.08))
   }).catch(console.warn)
-  for(let i=0;i<69;i++)decode('fx'+i+'.wav?v=0933').then(b=>samples[i]=b).catch(console.warn)
+  for(let i=0;i<69;i++)decode('fx'+i+'.wav?v=0934').then(b=>samples[i]=b).catch(console.warn)
  }
  ctx.resume()
 }
@@ -415,6 +415,11 @@ function loop(t){
  const dt=clamp((t-last)/1000,0,.1);last=t
  // Live rooms keep receiving authoritative time. Practice and replays wait for landscape.
  if(loaded&&!document.hidden&&(!turn.open||view==='game'&&live.queue)&&(view!=='home'||scrollY<innerHeight)){
+  if(showcase&&t>=marketMinute){
+   marketMinute=t+1000
+   const clock=gallery.querySelector('[data-rotation]')
+   if(clock)clock.textContent=rotationClock().label
+  }
   if(view==='setup'&&tab==='store'&&shopMode==='shelf')tickShelf(t)
   if(matchRise)checkMatchLevel(t)
   if(emoteStudio){drawEmotes(t);render(reduced.matches?0:dt)}
@@ -620,8 +625,8 @@ function lesson(group,index){
  $('#lesson').textContent=copy
  all('.chapters button').forEach((el,i)=>el.setAttribute('aria-pressed',i===index))
  clip.setAttribute('aria-label',label)
- clip.src='lessons/'+file+'.mp4?v=0933'
- clip.poster='lessons/'+file+'.webp?v=0933'
+ clip.src='lessons/'+file+'.mp4?v=0934'
+ clip.poster='lessons/'+file+'.webp?v=0934'
  if(!reduced.matches&&view==='home'&&clip.getBoundingClientRect().top<innerHeight)clip.play().catch(()=>{})
 }
 function category(group){

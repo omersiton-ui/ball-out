@@ -129,7 +129,10 @@ function refreshGallery(){
  const [,id,name,has,,price,desc,tone,,original]=s.slots[1],confirm=s.confirm===id
  const reason=s.slots[1][10]
  const other=!has&&(live.active||liveLevel())&&catalog('look',s.h,0,!live.active).some(r=>r[0]==='skin'&&r[1]===id&&r[3])
- const balance=other?(live.active?'Owned in Practice only':'Owned online only'):confirm?'For '+heroes[s.h]+' only':original>price?'Daily pick · Save '+(original-price):'Your balance'
+ const adultOffer=ageBand==='adult'&&!s.draft
+ const daily=has&&adultOffer&&s.looks.find(row=>!row[3]&&row[9]>row[5]&&row[5]>0)
+ const reset=()=>'<span data-rotation>'+rotationClock().label+'</span>'
+ const balance=other?(live.active?'Owned in Practice only':'Owned online only'):confirm?'For '+heroes[s.h]+' only':original>price?(adultOffer?'WAS '+original+' / '+reset():'Daily pick'):'Your balance'
  const [perk,ball]=desc.split(/\s+\/\s+/),gems=playerBook(s.h).gems
  gallery.style.setProperty('--dye',rgb(tone))
  if(s.grid){
@@ -144,12 +147,12 @@ function refreshGallery(){
    '<div class="rail">'+neighbour(s.slots[0],'prev')+'<h2 aria-live="polite">'+cap(name)+'</h2>'+neighbour(s.slots[2],'next')+'</div>'+
    '<button class="turner" aria-label="Previous skin" data-ui="prev">‹</button><button class="turner" aria-label="Next skin" data-ui="next">›</button></div>'+
    '<div class="samples">'+s.options.map(r=>'<button data-ui="pick" data-index="'+r[1]+'" aria-label="'+safe(r[2])+'" aria-pressed="'+(r[1]===id)+'"></button>').join('')+'</div>'+
-   '<div class="skinOffer"><div><strong>'+perk+'</strong><span>'+(id>=27?ball+' / '+s.slots[1][11]:ball?ball+' · Perk off in Ranked':id===9?'Mastery ball':'Standard ball')+'</span></div>'+
+   '<div class="skinOffer"><div><strong>'+perk+'</strong><span>'+(id>=27?ball+' / '+s.slots[1][11]:ball?ball+(id>=10?' / Casual perk':''):id===9?'Mastery ball':name+' ball')+'</span></div>'+
    (has?'<button class="wearNow" data-ui="equip">'+(s.draft?'SELECT':id===s.on?'EQUIPPED':'EQUIP')+'</button>':
    price?'<button class="wearNow" data-ui="buy">'+(confirm?'CONFIRM':'BUY')+' '+priceTag(price,true)+'</button>':
    '<p class="lockedLook"><b>LOCKED</b>'+reason+'</p>')+
-   '<div>'+(has||!price?'<strong>'+heroes[s.h]+'</strong><span>'+(has?'In your collection':'Exclusive reward')+'</span>':
-   priceTag(gems,true)+'<span>'+balance+'</span>')+'</div></div>'+
+   (daily?'<button data-ui="featured">PREVIEW / '+safe(daily[2].toUpperCase())+reset()+'</button>':'<div>'+(has||!price?'<strong>'+heroes[s.h]+'</strong><span>'+(has?'In your collection':'Exclusive reward')+'</span>':
+   priceTag(gems,true)+'<span>'+balance+'</span>')+'</div>')+'</div>'+
    '<output role="status"></output>'
 }
 function turnGallery(d){
@@ -164,6 +167,12 @@ gallery.onclick=async e=>{
  if(!s||!el||working)return
  const k=el.dataset.ui
  if(k==='close')return hideGallery()
+ if(k==='featured'&&ageBand==='adult'&&!s.draft){
+  s.looks=catalog('look',s.h).filter(r=>r[0]==='skin')
+  const daily=s.looks.find(row=>!row[3]&&row[9]>row[5]&&row[5]>0)
+  if(daily){s.index=daily[1];s.showAll=true;s.back=false;s.confirm=-1;s.shift=0}
+  return refreshGallery()
+ }
  if(k==='grid'||k==='single'||k==='comparePick'){
   s.grid=k==='grid'
   if(k==='comparePick'){s.index=+el.dataset.index;s.showAll=true;s.back=false}
