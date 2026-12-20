@@ -351,12 +351,15 @@ dialog#entry{background:linear-gradient(113deg,#21396a 0 26%,#132040 26%);text-a
 #entry button{display:block;width:94%;margin:.36em auto}
 #entrySign{background:var(--gold);color:#101733}
 #entryLocal{color:var(--aqua);background:#213664}
-#ageYears{letter-spacing:.13em}
+#ageYears{letter-spacing:.12em;text-align:center;font-variant-numeric:tabular-nums;border-radius:3px}
+#ageYears::placeholder{color:#92a7cc;opacity:1}
+#ageFormat{text-align:center;font:600 .8em Body,sans-serif;letter-spacing:.09em;color:#b3c9eb;margin:.5em 0}
+#ageYears[aria-invalid=true]{outline-color:#ff9da5}
 #agePrompt header{display:flex;align-items:center;justify-content:space-between;gap:10px}
 #agePrompt h2{font:1.65em/1 Sport,sans-serif;color:#ffdb39;margin:0}
 #agePrompt p{margin:.6em .2em;color:#d6e1f6}
 #agePrompt label{display:block;font:1em Sport,sans-serif;color:#32eff4;margin:.25em}
-#ageYears{width:100%;box-sizing:border-box;padding:.65em .9em;background:#0b1231;color:#fffaec;border:1px solid #4c6799;font:600 17px Body,sans-serif}
+#ageYears{width:100%;box-sizing:border-box;padding:.42em .8em;background:#0b1231;color:#fffaec;border:1px solid #4c6799;font:600 clamp(20px,6vh,26px) Body,sans-serif}
 #ageYears:focus{outline:2px solid #32eff4}
 #agePrompt #ageError{color:#ff9da5}
 #agePrompt #ageError:empty{display:none}
@@ -1306,3 +1309,14 @@ body span.walletArt>svg{display:block;width:100%!important;height:100%!important
 #setup.playerPage #sheet .rareShowcase button:focus-visible{box-shadow:inset 0 0 0 3px white}
 #setup.playerPage #sheet .rareShowcase svg{flex:none;width:1.55em;height:1.55em}
 #setup.playerPage #sheet .rareShowcase .topMedal{font-size:.96em;text-wrap:balance}
+
+#menu #homeFamily{position:absolute;top:calc(375em - var(--height)*.5);left:302em;width:142em;height:68em;--fill:#142451;--edge:var(--aqua)}
+#menu #homeFamily span{font-size:22em}
+#menu #homeFamily.linked{--fill:var(--gold);color:var(--ink)}
+#familyOptions{display:grid;gap:.55em}
+#familyOptions button{background:var(--aqua,#39e9f3);color:#0b1231}
+#familyOptions button.primary{background:var(--gold,#ffdb39)}
+#familyOptions input{box-sizing:border-box;min-width:0;width:100%;font:1.3em Body,sans-serif;letter-spacing:.12em;text-align:center;text-transform:uppercase;background:#0b1231;color:#fffaec;padding:.55em;border:1px solid #8aa9ca}
+#familyOptions[inert]{opacity:.6}
+
+#familyOptions .reviewRef{grid-column:1/-1;color:var(--yellow,#ffdb36);font:bold 1.08em monospace;user-select:all;-webkit-user-select:all;letter-spacing:.04em;overflow-wrap:anywhere}

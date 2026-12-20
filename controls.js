@@ -45,7 +45,7 @@ function placePads(){
 }
 function actionLabel(id,icon,label){
  const el=$('#'+id),key=icon+label
- if(el.dataset.action!==key){el.dataset.action=key;el.innerHTML=symbol(icon)+'<span>'+label+'</span>'}
+ if(el.dataset.action!==key){el.dataset.action=key;el.innerHTML=symbol(icon)+'<span>'+safe(label)+'</span>'}
 }
 function editPads(){
  editing=true;activePad=0;running=false;paused=false
@@ -63,7 +63,7 @@ function editPads(){
  }
  delete $('#pickup').dataset.ball
  $('#pickup').style.removeProperty('--pickup')
- actionLabel('throw','throw','THROW');actionLabel('pickup','pickup','PICK UP');actionLabel('skill','parry','SKILL')
+ actionLabel('throw','throw',Words.t('THROW'));actionLabel('pickup','pickup',Words.t('PICK UP'));actionLabel('skill','parry',Words.t('SKILL'))
  for(const id of ['score','count','notice'])$('#'+id).textContent=''
  $('#transport').hidden=$('#spectator').hidden=true
  placePads()
@@ -171,7 +171,7 @@ function drawFan(scale){
 }
 function bindFan(){
  const el=$('#emote')
- el.innerHTML='<canvas width="120" height="120" aria-hidden="true"></canvas><span aria-hidden="true">EMOTE</span>'
+ el.innerHTML=('<canvas width="120" height="120" aria-hidden="true"></canvas><span aria-hidden="true">'+Words.html('EMOTE')+'</span>')
  el.addEventListener('pointerdown',e=>{
   if(e.button!==0||!openFan(e.pointerId,e.clientX,e.clientY))return
   e.preventDefault();e.stopPropagation();el.setPointerCapture(e.pointerId)

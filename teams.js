@@ -50,7 +50,7 @@ const draft=(()=>{
   }
   if(!p){
    if(entered){
-    clear();news='This lobby has closed.'
+    clear();news=Words.t('This lobby has closed.')
     if(panel.open)panel.close()
     if(tab==='fit')openSheet('team')
    }
@@ -76,7 +76,7 @@ const draft=(()=>{
  }
  function disconnected(){
   if(!shown()&&!(tab==='fit'&&fit?.back==='team'))return
-  entered=true;creating=false;clear();news='The lobby disconnected.'
+  entered=true;creating=false;clear();news=Words.t('The lobby disconnected.')
   if(panel.open)panel.close()
   if(tab==='fit')openSheet('team')
   paint()
@@ -109,7 +109,7 @@ const draft=(()=>{
  }
  function config(fields){
   const p=modern()
-  if(!p?.owner)return notice('Only the host can change the match.')
+  if(!p?.owner)return notice(Words.t('Only the host can change the match.'))
   const {team,arena,event,versus}=p
   const q={team,arena,event,versus,...fields}
   if(q.event===playground)q.arena=5
@@ -117,7 +117,7 @@ const draft=(()=>{
   if(needsTeam(q.event))q.team=Math.max(2,q.team)
   if(q.versus)q.team=Math.max(q.team,p.members.length)
   if(q.team===team&&q.arena===arena&&q.event===event&&q.versus===versus)return
-  if(q.team>5||p.members.length>q.team*(q.versus?1:2))return notice('Choose enough seats for everyone.')
+  if(q.team>5||p.members.length>q.team*(q.versus?1:2))return notice(Words.t('Choose enough seats for everyone.'))
   send('configure',q)
  }
  const action=(key,text,attrs='')=>'<button data-party="'+key+'" '+attrs+'>'+text+'</button>'
@@ -127,45 +127,45 @@ const draft=(()=>{
  function seat(p,m,i,s){
   if(!m){
    const bot=isBot(p,i,s),attr='data-val="'+(5*s+i)+'"'
-   if(bot)return p.owner&&!p.locked?action('bot','CPU / REMOVE','class="emptySeat" '+attr):'<div class="emptySeat">CPU</div>'
-   if(p.locked)return '<div class="emptySeat">'+(i<p.team?'LOCKED':'')+'</div>'
-   if(p.owner&&!p.versus&&p.bots!=null&&i<p.team)return '<div class="customSeat">'+action('place','MOVE HERE',attr)+action('bot','+ BOT',attr)+'</div>'
-   if(i<p.team)return action('place','MOVE HERE &nbsp; / &nbsp; '+(i+1),'class="emptySeat" data-val="'+(5*s+i)+'"')
-   const label='ADD SEAT'
-   return p.owner?action('invite','<i>+</i>'+label,'class="emptySeat" data-val="'+s+'" aria-label="'+label+' to '+(s?'red':'blue')+' team, slot '+(i+1)+'"'):
-     '<div class="emptySeat">'+(i<p.team?'OPEN':'')+'</div>'
+   if(bot)return p.owner&&!p.locked?action('bot',Words.t('CPU / REMOVE'),'class="emptySeat" '+attr):('<div class="emptySeat">'+Words.html('CPU')+'</div>')
+   if(p.locked)return '<div class="emptySeat">'+(i<p.team?Words.t('LOCKED'):'')+'</div>'
+   if(p.owner&&!p.versus&&p.bots!=null&&i<p.team)return '<div class="customSeat">'+action('place',Words.t('MOVE HERE'),attr)+action('bot',Words.t('+ BOT'),attr)+'</div>'
+   if(i<p.team)return action('place',Words.t('MOVE HERE \u00a0 / \u00a0 ')+(i+1),'class="emptySeat" data-val="'+(5*s+i)+'"')
+   const label=Words.t('ADD SEAT')
+   return p.owner?action('invite','<i>+</i>'+label,'class="emptySeat" data-val="'+s+'" aria-label="'+label+Words.t(' to ')+(s?'red':'blue')+Words.t(' team, slot ')+(i+1)+'"'):
+     '<div class="emptySeat">'+(i<p.team?Words.t('OPEN'):'')+'</div>'
   }
   const target=screen==='swap'&&m.side!==card()?.side
-  const state=target?'SWAP':m.name===p.host?m.self?'HOST / YOU':'HOST':m.self?m.ready?'YOU / READY':'YOU':m.ready?'READY':m.joined?'NOT READY':'INVITED'
+  const state=target?Words.t('SWAP'):m.name===p.host?m.self?Words.t('HOST / YOU'):Words.t('HOST'):m.self?m.ready?Words.t('YOU / READY'):Words.t('YOU'):m.ready?Words.t('READY'):m.joined?Words.t('NOT READY'):Words.t('INVITED')
   const face=m.joined?head(m):'<i>?</i>',crest=m.joined?rankFor(m.trophies).art:'<i></i>'
   return action('member',face+'<strong>'+safe(m.name)+'</strong>'+crest+'<span>'+state+'</span>',
     'data-val="'+p.members.indexOf(m)+'" class="squadSeat'+(m.self?' isMe':'')+(target?' swapTo':'')+(m.ready?' ready':'')+'"')
  }
  function column(p,s){
   const players=p.members.filter(m=>m.side===s),rivals=p.versus&&s===1
-  const title=p.versus?s?'RIVAL TEAM':'YOUR TEAM':s?'RED TEAM':'BLUE TEAM'
+  const title=p.versus?s?Words.t('RIVAL TEAM'):Words.t('YOUR TEAM'):s?Words.t('RED TEAM'):Words.t('BLUE TEAM')
   return '<section class="side'+(s?' coral':'')+'" aria-label="'+title+'"><h3>'+title+(rivals?'':' &nbsp; '+players.filter(x=>x.joined).length+' / '+p.team)+'</h3>'+
-   (rivals?'<div class="rivals"><b>FIND A TEAM</b><p>Your friends play on the same side.</p><p>Face another group playing '+p.team+'v'+p.team+'.</p></div>':
+   (rivals?('<div class="rivals"><b>'+Words.html('FIND A TEAM')+'</b><p>'+Words.html('Your friends play on the same side.')+'</p><p>'+Words.html('Face another group playing')+' ')+p.team+'v'+p.team+'.</p></div>':
    [0,1,2,3,4].map(i=>seat(p,players.some(x=>x.slot!=null)?players.find(x=>x.slot===i):players[i],i,s)).join(''))+'</section>'
  }
  function overlay(p){
   if(!screen||screen==='swap')return ''
-  const m=card(),close=action('close','BACK')
+  const m=card(),close=action('close',Words.t('BACK'))
   let content
   if(screen==='setup'){
-   content='<h3>MATCH SETUP</h3><div class="sizes">'+[1,2,3,4,5].map(n=>option('size',n,n+'v'+n,n===p.team)).join('')+'</div>'+
+   content=('<h3>'+Words.html('MATCH SETUP')+'</h3><div class="sizes">')+[1,2,3,4,5].map(n=>option('size',n,n+'v'+n,n===p.team)).join('')+'</div>'+
     '<div class="draftModes">'+[0,...eventIds,...(hall.edition>=94?[playground,deathmatch,lastChance]:[])].map(id=>option('mode',id,modeMark(id)+'<span>'+cap(modes[id][1])+'</span>',p.event===id)).join('')+'</div>'+
-    (p.event===playground?'<strong>SLIDE PARK   /   Climb stairs and ride slides</strong>':'<div class="draftCourts">'+venues.map((v,id)=>id===5?'':option('court',id,cap(v),p.arena===id)).join('')+'</div>')+
-    '<p>'+safe(news||'Changing the rules resets guest readiness.')+'</p>'+action('close','DONE','class="gold"')
+    (p.event===playground?('<strong>'+Words.html('SLIDE PARK   /   Climb stairs and ride slides')+'</strong>'):'<div class="draftCourts">'+venues.map((v,id)=>id===5?'':option('court',id,cap(v),p.arena===id)).join('')+'</div>')+
+    '<p>'+safe(news||Words.t('Changing the rules resets guest readiness.'))+'</p>'+action('close',Words.t('DONE'),'class="gold"')
   }else if(screen==='leave'||screen==='remove'){
    const kick=screen==='remove'
-   content='<h3>'+(kick?'Remove '+safe(focus)+'?':p.owner?'CLOSE LOBBY?':'LEAVE LOBBY?')+'</h3><footer>'+
-    action('close','CANCEL')+action(kick?'kick':'leave',kick?'REMOVE':p.owner?'CLOSE':'LEAVE','class="red"')+'</footer>'
+   content='<h3>'+(kick?Words.t('Remove ')+safe(focus)+'?':p.owner?Words.t('CLOSE LOBBY?'):Words.t('LEAVE LOBBY?'))+'</h3><footer>'+
+    action('close',Words.t('CANCEL'))+action(kick?'kick':'leave',kick?Words.t('REMOVE'):p.owner?Words.t('CLOSE'):Words.t('LEAVE'),'class="red"')+'</footer>'
   }else if(m){
    content='<h3>'+safe(m.name)+'</h3>'+(m.joined?'<div class="memberInfo"><figure>'+head(m)+'<figcaption>'+heroes[m.hero]+'</figcaption></figure><div>'+rankFor(m.trophies).art+
-    '<b>'+m.trophies+' TROPHIES</b><strong>BEST '+m.peak+'</strong><p>'+m.wins+' wins in '+m.played+' matches</p><p>'+m.hits+' hits / '+m.outs+' outs</p></div></div>':
-    '<h4>INVITE SENT</h4>')+'<footer>'+close+(!p.versus&&(m.self||p.owner)?action('move','SWITCH SIDE','class="blue"'):'')+
-    (m.self?action('edit','EDIT HERO','class="gold"'):p.owner?action('remove','REMOVE','class="red"'):'')+'</footer>'
+    '<b>'+m.trophies+(' '+Words.html('TROPHIES')+'</b><strong>'+Words.html('BEST')+' ')+m.peak+'</strong><p>'+m.wins+Words.t(' wins in ')+m.played+' matches</p><p>'+m.hits+Words.t(' hits / ')+m.outs+' outs</p></div></div>':
+    ('<h4>'+Words.html('INVITE SENT')+'</h4>'))+'<footer>'+close+(!p.versus&&(m.self||p.owner)?action('move',Words.t('SWITCH SIDE'),'class="blue"'):'')+
+    (m.self?action('edit',Words.t('EDIT HERO'),'class="gold"'):p.owner?action('remove',Words.t('REMOVE'),'class="red"'):'')+'</footer>'
   }
   return '<div class="teamOverlay"><section class="'+screen+(m?.side?' coral':'')+'" role="dialog" aria-modal="true">'+content+'</section></div>'
  }
@@ -184,26 +184,26 @@ const draft=(()=>{
   const p=modern()
   if(!p){
    const retry=hall.ready&&hall.squads&&!creating&&fresh()
-   const reason=news||(!fresh()?'Online play is unavailable':!hall.ready?'Connecting to the lobby':!hall.squads?'Waiting for the lobby update':'Opening your lobby')
-   root.innerHTML='<div class="teamMessage"><strong>'+safe(reason)+'</strong>'+action(retry?'retry':'leave',retry?'NEW LOBBY':'BACK TO HOME','class="gold"')+'</div>'
+   const reason=news||(!fresh()?Words.t('Online play is unavailable'):!hall.ready?Words.t('Connecting to the lobby'):!hall.squads?Words.t('Waiting for the lobby update'):Words.t('Opening your lobby'))
+   root.innerHTML='<div class="teamMessage"><strong>'+safe(reason)+'</strong>'+action(retry?'retry':'leave',retry?Words.t('NEW LOBBY'):Words.t('BACK TO HOME'),'class="gold"')+'</div>'
    return
   }
   const joined=p.members.filter(x=>x.joined),count=joined.filter(x=>x.ready).length
   const split=joined.some(x=>x.side!==joined[0].side)
   const next=primary(p)
-  const tip=p.locked?'Roster locked. Ready up to play.':screen==='swap'?'Pick a player on the other side to swap.':news||(p.bots?'Custom teams. Empty seats stay empty.':!p.owner?p.versus?'Tap your portrait to edit. Tap Ready when set.':'Choose a seat, then tap Ready.':
-   joined.length<2?p.members.length>1?'Waiting for a friend to accept.':'Share the code or invite a friend.':!p.versus&&!split?'Place a player on each side or shuffle teams.':
-   count<joined.length?'Waiting for '+(joined.length-count)+' more to get ready.':p.versus?'The first lobby picks the court. Bots fill open seats.':'Tap a player for their card. Bots fill empty seats.')
-  const start=p.owner?{invite:'INVITE FRIENDS',balance:'SHUFFLE TEAMS',start:p.versus?'FIND OPPONENTS':'START MATCH',
-    waiting:p.bots?'CHECK TEAMS':joined.length<2?'INVITE SENT':count+' / '+joined.length+' READY'}[next]:self()?.ready?'READY / UNDO':'READY'
+  const tip=p.locked?Words.t('Roster locked. Ready up to play.'):screen==='swap'?Words.t('Pick a player on the other side to swap.'):news||(p.bots?Words.t('Custom teams. Empty seats stay empty.'):!p.owner?p.versus?Words.t('Tap your portrait to edit. Tap Ready when set.'):Words.t('Choose a seat, then tap Ready.'):
+   joined.length<2?p.members.length>1?Words.t('Waiting for a friend to accept.'):Words.t('Share the code or invite a friend.'):!p.versus&&!split?Words.t('Place a player on each side or shuffle teams.'):
+   count<joined.length?Words.t('Waiting for ')+(joined.length-count)+Words.t(' more to get ready.'):p.versus?Words.t('The first lobby picks the court. Bots fill open seats.'):Words.t('Tap a player for their card. Bots fill empty seats.'))
+  const start=p.owner?{invite:Words.t('INVITE FRIENDS'),balance:Words.t('SHUFFLE TEAMS'),start:p.versus?Words.t('FIND OPPONENTS'):Words.t('START MATCH'),
+    waiting:p.bots?Words.t('CHECK TEAMS'):joined.length<2?Words.t('INVITE SENT'):count+' / '+joined.length+Words.t(' READY')}[next]:self()?.ready?Words.t('READY / UNDO'):Words.t('READY')
   const size=s=>p.bots?joined.filter(x=>x.side===s).length+[0,1,2,3,4].filter(i=>isBot(p,i,s)).length:p.team
-  const configuration='<b>'+size(0)+'v'+size(1)+'</b><strong>'+modeMark(p.event)+cap(modes[p.event][1])+'</strong><small>'+(p.event===playground?'SLIDE PARK':cap(venues[p.arena]))+'</small>'
+  const configuration='<b>'+size(0)+'v'+size(1)+'</b><strong>'+modeMark(p.event)+cap(modes[p.event][1])+'</strong><small>'+(p.event===playground?Words.t('SLIDE PARK'):cap(venues[p.arena]))+'</small>'
   const active=document.activeElement,prev=active?.dataset.party,val=active?.dataset.val
   root.innerHTML='<div class="draftBoard" '+(screen&&screen!=='swap'?'inert':'')+'><header>'+
-    option('friends',0,'VS FRIENDS',!p.versus)+option('teams',1,'VS TEAMS',p.versus)+action('setup',configuration,'class="ruleSummary"')+
-    '</header><main>'+column(p,0)+'<b>VS</b>'+column(p,1)+'</main>'+
-    '<p role="status">'+(p.owner&&!p.locked?action('lock','LOCK LOBBY','class="shareCode"'):p.locked?'LOCKED &nbsp; ':'')+(p.owner&&!p.locked&&!p.versus?action('inviteAny','+ INVITE','class="shareCode"'):'')+(p.code?action('copy','CODE  '+safe(p.code),'class="shareCode"'):'')+safe(tip)+'</p><footer>'+action('edit','EDIT HERO')+
-    (p.owner&&p.locked?action('lock','UNLOCK LOBBY','class="blue"'):p.owner?action('setup','MATCH SETUP','class="blue"')+(p.versus?action('invite','INVITE'):action('shuffle',p.bots?'AUTO-FILL':'SHUFFLE')):action('confirm','LEAVE LOBBY'))+
+    option('friends',0,Words.t('VS FRIENDS'),!p.versus)+option('teams',1,Words.t('VS TEAMS'),p.versus)+action('setup',configuration,'class="ruleSummary"')+
+    '</header><main>'+column(p,0)+('<b>'+Words.html('VS')+'</b>')+column(p,1)+'</main>'+
+    '<p role="status">'+(p.owner&&!p.locked?action('lock',Words.t('LOCK LOBBY'),'class="shareCode"'):p.locked?Words.t('LOCKED \u00a0 '):'')+(p.owner&&!p.locked&&!p.versus?action('inviteAny',Words.t('+ INVITE'),'class="shareCode"'):'')+(p.code?action('copy',Words.t('CODE  ')+safe(p.code),'class="shareCode"'):'')+safe(tip)+'</p><footer>'+action('edit',Words.t('EDIT HERO'))+
+    (p.owner&&p.locked?action('lock',Words.t('UNLOCK LOBBY'),'class="blue"'):p.owner?action('setup',Words.t('MATCH SETUP'),'class="blue"')+(p.versus?action('invite',Words.t('INVITE')):action('shuffle',p.bots?Words.t('AUTO-FILL'):Words.t('SHUFFLE'))):action('confirm',Words.t('LEAVE LOBBY')))+
     action('ready',start,'class="'+(p.owner&&next==='waiting'?'waiting':!p.owner&&self()?.ready?'blue':'gold')+'"')+'</footer></div>'+overlay(p)
   mountPortraits(root)
   if(keyboardMenu){
@@ -217,15 +217,15 @@ const draft=(()=>{
   const key=el.dataset.party,n=Number(el.dataset.val)
   news='';fx(14)
   if(key==='copy'){
-   navigator.clipboard?.writeText(p.code).then(()=>notice('Lobby code copied.')).catch(()=>notice('Lobby code: '+p.code))
+   navigator.clipboard?.writeText(p.code).then(()=>notice(Words.t('Lobby code copied.'))).catch(()=>notice(Words.t('Lobby code: ')+p.code))
    return
   }
   if(key==='leave')return leave()
   if(key==='retry'){entered=false;request();paint();return}
   if(!p)return
-  if(p.locked&&['shuffle','place','setup','inviteAny','invite','teams','friends','move'].includes(key))return notice('Lobby locked')
+  if(p.locked&&['shuffle','place','setup','inviteAny','invite','teams','friends','move'].includes(key))return notice(Words.t('Lobby locked'))
   switch(key){
-   case 'setup':if(!p.owner)return notice('Only the host can change the match.')
+   case 'setup':if(!p.owner)return notice(Words.t('Only the host can change the match.'))
     screen='setup';break
    case 'size':return config({team:n})
    case 'mode':return config({event:n})
@@ -248,7 +248,7 @@ const draft=(()=>{
    }
    case 'move':{
     if(p.members.filter(m=>m.side!==card()?.side).length===p.team){
-     if(!p.owner){clear();return notice('Ask the host to swap you with another player.')}
+     if(!p.owner){clear();return notice(Words.t('Ask the host to swap you with another player.'))}
      screen='swap'
     }else{send('switchTeam',{name:focus});clear()}
     break
@@ -261,12 +261,12 @@ const draft=(()=>{
    case 'confirm':screen='leave';break
    case 'close':clear();break
    case 'ready':
-    if(!fresh())return notice('Waiting for the referee.')
+    if(!fresh())return notice(Words.t('Waiting for the referee.'))
     if(p.owner){
      switch(primary(p)){
       case 'invite':side=-1;return openFriends()
       case 'balance':return send('shuffle')
-      case 'waiting':return notice(p.members.some(m=>!m.joined)?'Waiting for a friend to accept.':'Everyone needs to tap Ready.')
+      case 'waiting':return notice(p.members.some(m=>!m.joined)?Words.t('Waiting for a friend to accept.'):Words.t('Everyone needs to tap Ready.'))
       default:hall.starting=p.id;send('startParty')
      }
     }

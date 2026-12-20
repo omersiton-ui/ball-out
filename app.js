@@ -3,7 +3,7 @@ let ctx,enabled=localStorage.sound!=='no',paused=false,running=false,stepTime=0,
 let musicOn=localStorage.music!=='no',reduceFlashes=localStorage.reduceFlashes==='yes'
 function quietFlashes(){return reduceFlashes||reduced.matches}
 const samples=[],levels=[],keys=new Set(),timers={},tails=[]
-function fail(e){$('#error').hidden=false;$('#error').textContent='Game unavailable. '+e.message+' - Reload to retry.';console.error(e)}
+function fail(e){$('#error').hidden=false;$('#error').textContent=Words.t('Game unavailable. ')+e.message+Words.t(' - Reload to retry.');console.error(e)}
 async function decode(url){const r=await fetch(url);return ctx.decodeAudioData(await r.arrayBuffer())}
 function unlock(){
  if(!enabled)return
@@ -21,7 +21,7 @@ function unlock(){
    buf.forEach((b,i)=>{const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=true;s.connect(g).connect(ctx.destination);g.gain.value=0;levels[i+1]=g.gain;s.start(when)})
    levels.forEach((g,i)=>g.setTargetAtTime(i===track?.32:0,ctx.currentTime,.08))
   }).catch(console.warn)
-  for(let i=0;i<69;i++)decode('fx'+i+'.wav?v=0939').then(b=>samples[i]=b).catch(console.warn)
+  for(let i=0;i<69;i++)decode('fx'+i+'.wav?v=0940').then(b=>samples[i]=b).catch(console.warn)
  }
  ctx.resume()
 }
@@ -76,7 +76,7 @@ function music(){
  if(next===0||next===3||next>=5)menuSong(next)
  if(next===4)resultSong(status.won).catch(console.warn)
 }
-function soundLabel(){$('#sound').textContent=enabled?'Sound on':'Sound off'}
+function soundLabel(){$('#sound').textContent=enabled?Words.t('Sound on'):Words.t('Sound off')}
 soundLabel();$('#sound').onclick=()=>{enabled=!enabled;localStorage.sound=enabled?'yes':'no';soundLabel();if(enabled)unlock();else ctx?.suspend();music()}
 window.fx=(id,pitch=1)=>{
  if(!enabled||!ctx||paused||document.hidden||turn.open)return
@@ -125,7 +125,7 @@ function showRoom(page='match',review=true){
  running=false;paused=false;played=false;posePreview=null;resultsOpen=false
  if(live.queue)leaveQueue()
  viewAs('setup');openSheet(page)
- if(dirtySave){dirtySave=false;tip('Could not read the previous save. A backup was kept.')}
+ if(dirtySave){dirtySave=false;tip(Words.t('Could not read the previous save. A backup was kept.'))}
  // An immediate rematch or party launch locks the locker on the referee.
  // Leave its receipts intact for the next ordinary visit.
  if(review&&page!=='team'&&(!live.active||live.account?.inventory))showAward()
@@ -135,7 +135,7 @@ async function begin(tour=false){
  const request=roomEpoch,originalTab=tab
  loadingCourt=true;unlock()
  const go=$('[data-do=play]')
- if(go){go.textContent='LOADING…';go.disabled=true}
+ if(go){go.textContent=Words.t('LOADING…');go.disabled=true}
  try{
   syncPractice()
   if(practiceOwner&&practiceOwner!==linkedPlayer())throw Error('Reopen Practice to refresh this account.')
@@ -150,7 +150,7 @@ async function begin(tour=false){
   if(!startEvent(hero,choice.team,court,aimGain(),kind,choice.level,localStorage.lab==='yes',playerName()))throw Error('Finish the previous stage first.')
   enterGame()
  }catch(e){
-  if(request===roomEpoch){showRoom();tip('Could not start. '+e.message)}
+  if(request===roomEpoch){showRoom();tip(Words.t('Could not start. ')+e.message)}
  }finally{
   loadingCourt=false
   if(view==='setup'&&go?.isConnected&&go.disabled)openSheet()
@@ -195,31 +195,31 @@ function showPayout(){
  if(view!=='end'||paused||round.next)return
  const payout=$('#payout')
  reportBalances()
- if(guestResult){payout.textContent='GUEST MATCH   /   UNRANKED';return}
- if(follow.finished){payout.textContent='WATCHED   /   '+follow.finished;return}
- if(isUltTest()){payout.textContent='ULT LAB   /   NO REWARDS';return}
+ if(guestResult){payout.textContent=Words.t('GUEST MATCH   /   UNRANKED');return}
+ if(follow.finished){payout.textContent=Words.t('WATCHED   /   ')+follow.finished;return}
+ if(isUltTest()){payout.textContent=Words.t('ULT LAB   /   NO REWARDS');return}
  const progress=(account)=>{
   const h=actors[0].h,b=playerBook(h)
   const meter=document.createElement('div'),max=!b.xpTarget,gain=account.xpEarned||0
   meter.className='resultXP'
   meter.style.setProperty('--total',(max?100:100*b.xp/b.xpTarget)+'%')
   meter.style.setProperty('--prior',(max?100:100*Math.max(0,b.xp-gain)/b.xpTarget)+'%')
-  meter.innerHTML='<span>'+heroes[h]+' &nbsp; LV '+b.level+'</span><span>'+(max?'MAX':b.xp+' / '+b.xpTarget+' XP')+'</span><strong>'+(gain&&account.levelFrom>0&&b.level>account.levelFrom?'LEVEL UP &nbsp; ':'')+(max&&!gain?'':'+'+gain+' XP')+'</strong><i></i>'
+  meter.innerHTML='<span>'+heroes[h]+Words.t(' \u00a0 LV ')+b.level+'</span><span>'+(max?'MAX':b.xp+' / '+b.xpTarget+Words.t(' XP'))+'</span><strong>'+(gain&&account.levelFrom>0&&b.level>account.levelFrom?Words.t('LEVEL UP \u00a0 '):'')+(max&&!gain?'':'+'+gain+Words.t(' XP'))+'</strong><i></i>'
   const summary=document.createElement('div')
   summary.append(...payout.childNodes)
   payout.append(meter,summary)
  }
- const extras=(bags,gems)=>(bags?'    +'+bags+(bags===1?' BAG':' BAGS'):'')+(gems?'    +'+gems+(gems===1?' DIAMOND':' DIAMONDS'):'')
+ const extras=(bags,gems)=>(bags?'    +'+bags+(bags===1?Words.t(' BAG'):Words.t(' BAGS')):'')+(gems?'    +'+gems+(gems===1?Words.t(' DIAMOND'):Words.t(' DIAMONDS')):'')
  if(live.active){
   const a=live.account
   if(!live.lastMatch||a?.match!==live.lastMatch){payout.textContent='Waiting for the referee\u2026';return}
   const label=live.kind==='ranked'?cap(a.tier)+'  '+a.trophies+'  '+(a.gain>0?'+':'')+a.gain:cap(live.kind)
-  payout.textContent=label+'   /   +'+a.earned+' GOLD'+extras(a.bags,a.gemsGained)
+  payout.textContent=label+'   /   +'+a.earned+Words.t(' GOLD')+extras(a.bags,a.gemsGained)
   moneyWords(payout);progress(a);return
  }
  const b=playerBook(actors[0].h)
  payout.textContent=(round.stage>=0?[1,2,4].map(bit=>round.stars&bit?'★':'☆').join('')+'     ':'')+
-  '+'+b.earned+' GOLD    '+(b.gain>=0?'+':'')+b.gain+' TROPHIES'+extras(b.bonus,b.gemsGained)+(b.streak>=2?'    '+b.streak+' STRAIGHT':'')
+  '+'+b.earned+Words.t(' GOLD    ')+(b.gain>=0?'+':'')+b.gain+Words.t(' TROPHIES')+extras(b.bonus,b.gemsGained)+(b.streak>=2?'    '+b.streak+Words.t(' STRAIGHT'):'')
  moneyWords(payout);progress(b)
 }
 function showResults(rewatch=false){
@@ -233,7 +233,7 @@ function showResults(rewatch=false){
  if(!paused&&!round.next&&!live.active&&!rewatch)saveLocal()
  const s=status,k=round
  running=false;resultsOpen=true;viewAs('end')
- const title=paused?'TIME OUT':k.next?'ROUND '+(k.blue+k.red+Number(!s.won)):s.won>0?'VICTORY':s.won<0?'DEFEATED':'DRAW'
+ const title=paused?Words.t('TIME OUT'):k.next?Words.t('ROUND ')+(k.blue+k.red+Number(!s.won)):s.won>0?Words.t('VICTORY'):s.won<0?Words.t('DEFEATED'):Words.t('DRAW')
  const announce=!paused&&!k.next&&!rewatch&&s.won!==0
  matchRise=!guestResult&&!paused&&!k.next&&!rewatch&&!follow.finished&&!isUltTest()?
   {h:actors[0].h,delay:announce&&!reduced.matches?3120:450,id:live.lastMatch}:null
@@ -241,41 +241,41 @@ function showResults(rewatch=false){
  $('#end').classList.toggle('loss',s.won<0)
  $('#end').classList.toggle('paused',paused)
  $('#outcome strong').textContent=title
- $('#outcome small').textContent=cap(venues[resultCourt])+'   /   '+(soloMode(k.kind)?'SOLO':actors.length/2+'v'+actors.length/2)
+ $('#outcome small').textContent=cap(venues[resultCourt])+'   /   '+(soloMode(k.kind)?Words.t('SOLO'):actors.length/2+'v'+actors.length/2)
  $('#result').textContent=title
- $('#again').textContent=paused?'RESUME':k.next?'NEXT ROUND':'PLAY AGAIN'
+ $('#again').textContent=paused?Words.t('RESUME'):k.next?Words.t('NEXT ROUND'):Words.t('PLAY AGAIN')
  $('#again').hidden=!!follow.finished
- $('#exit').textContent='RETURN TO MAIN MENU'
- $('#backLobby').textContent=follow.finished?'RETURN TO FRIENDS':'RETURN TO LOBBY'
+ $('#exit').textContent=Words.t('RETURN TO MAIN MENU')
+ $('#backLobby').textContent=follow.finished?Words.t('RETURN TO FRIENDS'):Words.t('RETURN TO LOBBY')
  $('#backLobby').hidden=paused||k.next
  $('#payout').textContent='';$('#resultWallet').replaceChildren()
  $('#end').classList.toggle('series',!!k.next)
  $('#roundInfo').replaceChildren();$('#stats').replaceChildren()
- if(paused){$('#roundInfo').textContent=matchMedia('(pointer:fine)').matches?'WASD move   /   Shift dash   /   E pick up or drop   /   Left drag aim   /   Right click catch   /   Q skill   /   R ultimate':'Swipe on the right to dash.';return}
+ if(paused){$('#roundInfo').textContent=matchMedia('(pointer:fine)').matches?Words.t('WASD move   /   Shift dash   /   E pick up or drop   /   Left drag aim   /   Right click catch   /   Q skill   /   R ultimate'):Words.t('Swipe on the right to dash.');return}
  if(k.next){
   if(k.kind===19){
-   $('#roundInfo').innerHTML='<strong>DRAFT   '+k.blue+' - '+k.red+'</strong><label>PERK<select id="roundStyle">'+arcade.choices.split('|').map((name,id)=>option(id,name,false)).join('')+'</select></label>'
+   $('#roundInfo').innerHTML=('<strong>'+Words.html('DRAFT')+'   ')+k.blue+' - '+k.red+('</strong><label>'+Words.html('PERK')+'<select id="roundStyle">')+arcade.choices.split('|').map((name,id)=>option(id,name,false)).join('')+'</select></label>'
    return
   }
-  $('#roundInfo').innerHTML='<strong>SERIES   '+k.blue+' – '+k.red+'</strong><label>STYLE<select id="roundStyle">'+catalog('style').map(([id,name,,can])=>option(id,name,!can)).join('')+'</select></label>'
+  $('#roundInfo').innerHTML=('<strong>'+Words.html('SERIES')+'   ')+k.blue+' – '+k.red+('</strong><label>'+Words.html('STYLE')+'<select id="roundStyle">')+catalog('style').map(([id,name,,can])=>option(id,name,!can)).join('')+'</select></label>'
   $('#roundStyle').value=playerBook().style
  }else{
   const star=actors[k.mvp]
-  const size=soloMode(k.kind)?'SOLO':actors.length/2+'v'+actors.length/2
+  const size=soloMode(k.kind)?Words.t('SOLO'):actors.length/2+'v'+actors.length/2
   $('#roundInfo').textContent=[cap(venues[resultCourt]),size,cap(modes[k.kind][1]),Math.ceil(k.now)+'s'].join('   /   ')
   posePreview={h:star.h,gear:star.gear,skin:star.skin,honors:star.honors,podium:true,
    veteran:k.mvp===0&&s.won>0&&!rewatch&&!follow.finished&&!guestResult&&playerBook().victorySpin}
  }
  for(let side=0;side<2;side++){
   const table=document.createElement('table')
-  const heading=soloMode(k.kind)?'PLAYERS':side?'RIVALS':follow.finished?'WATCHING':'YOUR TEAM'
-  table.innerHTML='<thead><tr><th>'+heading+'</th>'+(k.kind===13?'<th>KILLS</th><th>K/D</th><th>DEATHS</th>':'<th>HITS</th><th>OUTS</th><th>FALLS</th>')+'<th>CATCH</th></tr></thead>'
+  const heading=soloMode(k.kind)?Words.t('PLAYERS'):side?Words.t('RIVALS'):follow.finished?Words.t('WATCHING'):Words.t('YOUR TEAM')
+  table.innerHTML='<thead><tr><th>'+heading+'</th>'+(k.kind===13?('<th>'+Words.html('KILLS')+'</th><th>K/D</th><th>'+Words.html('DEATHS')+'</th>'):('<th>'+Words.html('HITS')+'</th><th>'+Words.html('OUTS')+'</th><th>'+Words.html('FALLS')+'</th>'))+('<th>'+Words.html('CATCH')+'</th></tr></thead>')
   const body=table.createTBody(),size=actors.length/2
   for(const a of actors.slice(side*size,(side+1)*size)){
    const tr=body.insertRow(),mvp=a.id===k.mvp&&!k.next
    tr.classList.toggle('me',a.id===0)
    tr.classList.toggle('mvp',mvp)
-   tr.innerHTML='<td><strong>'+heroes[a.h]+(mvp?' &nbsp; MVP':'')+'</strong><small>'+safe(a.name)+'</small></td>'+
+   tr.innerHTML='<td><strong>'+heroes[a.h]+(mvp?Words.t(' \u00a0 MVP'):'')+'</strong><small>'+safe(a.name)+'</small></td>'+
     [a.hits,k.kind===13?(a.hits/Math.max(1,a.falls)).toFixed(2):a.outs,a.falls,a.catches].map(v=>'<td>'+v+'</td>').join('')
    if(avatars[a.h]){
     const head=document.createElement('canvas');head.width=head.height=96;head.className='statsPortrait'
@@ -298,27 +298,27 @@ async function retryMoment(fromFilm,index=0){
   const record=matchInfo(index)
   if(!record||!archive?.open)return
   next=Number(record.split(',')[2])
-  try{await loadCourt(next)}catch{tip('Court unavailable');return}
+  try{await loadCourt(next)}catch{tip(Words.t('Court unavailable'));return}
   if(!archive.open||!trigger?.isConnected||retryOrigin||matchInfo(index)!==record)return
  }
- if(!retryFilmAt(fromFilm?-1:index)){tip('Recording unavailable');return}
+ if(!retryFilmAt(fromFilm?-1:index)){tip(Words.t('Recording unavailable'));return}
  retryOrigin={fromFilm,index,court,tab}
  if(!fromFilm)archive.close()
  court=next
- $('#momentExit').textContent=fromFilm?'BACK TO REPLAY':'BACK TO HISTORY'
+ $('#momentExit').textContent=fromFilm?Words.t('BACK TO REPLAY'):Words.t('BACK TO HISTORY')
  enterGame();paintMoment()
 }
 function paintMoment(){
  if(!retryOrigin)return
  const t=momentStatus(),clock=$('#momentClock')
  clock.hidden=false
- clock.textContent=t<0?'READY    '+(-t):'RETRY   /   '+t+'s'
+ clock.textContent=t<0?Words.t('READY    ')+(-t):Words.t('RETRY   /   ')+t+'s'
  if(t<0)textOf('#count',String(-t))
  if(!t&&!paused)pauseMoment(true)
 }
 function pauseMoment(done){
  stopInputs();running=false;paused=true
- $('#momentTitle').textContent=done?'MOMENT COMPLETE':'PRACTICE PAUSED'
+ $('#momentTitle').textContent=done?Words.t('MOMENT COMPLETE'):Words.t('PRACTICE PAUSED')
  $('#momentStats').textContent=momentScore()
  $('#momentResume').hidden=done
  $('#momentMenu').showModal()
@@ -349,7 +349,7 @@ async function pauseGame(){
  if(live.queue){
   const match=live.queue
   stopInputs()
-  if(await ask('LEAVE MATCH',match.ranked?'Leaving counts as a loss.':'Give up your seat and return home.','LEAVE MATCH')&&live.queue===match){
+  if(await ask(Words.t('LEAVE MATCH'),match.ranked?Words.t('Leaving counts as a loss.'):Words.t('Give up your seat and return home.'),Words.t('LEAVE MATCH'))&&live.queue===match){
    // Remove the active match before moving browser history. Otherwise a
    // hardware Back guard would pause the released seat as if it were local.
    leaveQueue(true);stopInputs();showMenu()
@@ -401,7 +401,7 @@ function postGame(again){
    connectLobby()
    const button=$(again?'#again':'#backLobby')
    button.textContent='RECONNECTING'
-   setTimeout(()=>{if(button.textContent==='RECONNECTING')button.textContent=again?'PLAY AGAIN':'RETURN TO LOBBY'},1800)
+   setTimeout(()=>{if(button.textContent==='RECONNECTING')button.textContent=again?Words.t('PLAY AGAIN'):Words.t('RETURN TO LOBBY')},1800)
    return
   }
   hall.expect=true
@@ -425,7 +425,7 @@ function loop(t){
   if(emoteStudio){drawEmotes(t);render(reduced.matches?0:dt)}
   else if(rise){paintTicket(t);render(reduced.matches?0:dt)}
   else if(view==='game'&&running&&!editing){
-   if(follow.active&&Date.now()-follow.last>12000){endViewing(false,'Viewing interrupted.');requestAnimationFrame(loop);return}
+   if(follow.active&&Date.now()-follow.last>12000){endViewing(false,Words.t('Viewing interrupted.'));requestAnimationFrame(loop);return}
    let steps=0
    if(live.queue?.inputTimer!=null)seatTick(live.queue)
    else{
@@ -499,18 +499,18 @@ async function openArchive(selected=null){
  if(!dialog){dialog=document.createElement('dialog');dialog.id='archive';document.body.append(dialog)}
  const rows=Array.from({length:5},(_,i)=>matchInfo(i)).filter(Boolean).map(s=>s.split(',').map(Number))
  const prior=selected===null?[]:Array.from(dialog.querySelectorAll('select'),s=>s.value)
- dialog.innerHTML='<header><button>BACK</button><span>MATCH HISTORY<small>'+(filmLocalOnly?'Session only':'Last 5 on this device')+
-  '</small></span><form aria-label="Filter matches"><input type="reset" value="CLEAR"></form></header><article><aside></aside><section></section></article>'
+ dialog.innerHTML=('<header><button>'+Words.html('BACK')+'</button><span>'+Words.html('MATCH HISTORY')+'<small>')+(filmLocalOnly?Words.t('Session only'):Words.t('Last 5 on this device'))+
+  ('</small></span><form aria-label="'+Words.html('Filter matches')+'"><input type="reset" value="CLEAR"></form></header><article><aside></aside><section></section></article>')
  dialog.querySelector('header button').onclick=()=>dialog.close()
  const panel=dialog.querySelector('section'),list=dialog.querySelector('aside'),form=dialog.querySelector('form')
  const filters=[
-  ['Hero',row=>row[11],id=>heroes[id]],
-  ['Mode',row=>row[1],id=>cap(modes[id][1])],
-  ['Outcome',row=>row[0]?row[4]:null,id=>id>0?'WIN':id<0?'LOSS':'DRAW']
+  [Words.t('Hero'),row=>row[11],id=>heroes[id]],
+  [Words.t('Mode'),row=>row[1],id=>cap(modes[id][1])],
+  [Words.t('Outcome'),row=>row[0]?row[4]:null,id=>id>0?Words.t('WIN'):id<0?Words.t('LOSS'):Words.t('DRAW')]
  ].map(([name,get,label],n)=>{
   const select=document.createElement('select')
-  select.id='archive'+name;select.setAttribute('aria-label','Filter by '+name.toLowerCase())
-  select.add(new Option(name==='Hero'?'ALL HEROES':'ALL '+cap(name)+'S',''))
+  select.id='archive'+['Hero','Mode','Outcome'][n];select.setAttribute('aria-label',Words.format('Filter by {0}',name.toLowerCase()))
+  select.add(new Option([Words.t('ALL HEROES'),Words.t('ALL MODES'),Words.t('ALL OUTCOMES')][n],''))
   for(const value of [...new Set(rows.map(get))].sort((a,b)=>a-b))if(value!==null)select.add(new Option(label(value),value))
   select.value=prior[n]||''
   if(select.selectedIndex<0)select.selectedIndex=0
@@ -521,7 +521,7 @@ async function openArchive(selected=null){
   const button=document.createElement('button')
   const [stamp,mode,venue,team,result,mvp]=row,hero=row[11]
   const seconds=Math.floor((row[10]-1)/20),duration=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
-  const state=!stamp?'PLAY':result>0?'WIN':result<0?'LOSS':'DRAW'
+  const state=!stamp?Words.t('PLAY'):result>0?Words.t('WIN'):result<0?Words.t('LOSS'):Words.t('DRAW')
   button.innerHTML='<span class="recordMark" data-state="'+state+'">'+modeMark(mode)+state+'</span>'+
    '<span class="recordHero"><span class="headshot" data-portrait="'+hero+'"></span>'+heroes[hero]+'</span>'+
    '<span>'+cap(modes[mode][1])+' &nbsp; '+team+'v'+team+'<small>'+cap(venues[venue])+'</small><small></small></span>'
@@ -530,14 +530,14 @@ async function openArchive(selected=null){
   button.onclick=()=>{
    selected=i
    for(const b of list.children)b.setAttribute('aria-pressed',String(button===b))
-   panel.innerHTML=(stamp?'<table><thead><tr><th>LINEUP</th><th>HITS</th><th>FALLS</th><th>OUTS</th><th>CATCH</th></tr></thead><tbody>'+
+   panel.innerHTML=(stamp?('<table><thead><tr><th>'+Words.html('LINEUP')+'</th><th>'+Words.html('HITS')+'</th><th>'+Words.html('FALLS')+'</th><th>'+Words.html('OUTS')+'</th><th>'+Words.html('CATCH')+'</th></tr></thead><tbody>')+
     Array.from({length:2*team},(_,j)=>{
      const hero=row[11+j]
      return '<tr class="'+(j>=team?'red':'')+'"><td><div><span class="headshot" data-portrait="'+hero+'"></span>'+
-      heroes[hero]+(j===0?' <b>YOU</b>':'')+(j===mvp?' <b class="mvp">MVP</b>':'')+'</div></td>'+
+      heroes[hero]+(j===0?(' <b>'+Words.html('YOU')+'</b>'):'')+(j===mvp?(' <b class="mvp">'+Words.html('MVP')+'</b>'):'')+'</div></td>'+
       row.slice(21+4*j,25+4*j).map(n=>'<td>'+n+'</td>').join('')+'</tr>'
-    }).join('')+'</tbody></table>':'<p>No stats in this older replay.</p>')+
-    '<footer><button data-film>BEST PLAY</button><button id="retryRecord" title="Take control before the best play">RETRY MOMENT</button><button data-film>FULL MATCH</button></footer>'
+    }).join('')+'</tbody></table>':('<p>'+Words.html('No stats in this older replay.')+'</p>'))+
+    ('<footer><button data-film>'+Words.html('BEST PLAY')+'</button><button id="retryRecord" title="'+Words.html('Take control before the best play')+'">'+Words.html('RETRY MOMENT')+'</button><button data-film>'+Words.html('FULL MATCH')+'</button></footer>')
    mountPortraits(panel)
    $('#retryRecord').onclick=()=>retryMoment(false,i)
    panel.querySelectorAll('[data-film]').forEach((b,n)=>b.onclick=async()=>{
@@ -547,7 +547,7 @@ async function openArchive(selected=null){
      if(!dialog.open||!b.isConnected)return
      if(!viewFilm(i,n===0))throw Error()
      dialog.close();filmTab=tab;filmIndex=i;filmCourt=court;court=row[2];fromArchive=true;resetRate();enterGame()
-    }catch{b.textContent='RETRY'}finally{b.disabled=false}
+    }catch{b.textContent=Words.t('RETRY')}finally{b.disabled=false}
    })
   }
   return button
@@ -556,7 +556,7 @@ async function openArchive(selected=null){
   for(const {select} of filters)select.classList.toggle('active',select.value!=='')
   list.replaceChildren(...buttons.filter((button,i)=>filters.every(({select,get})=>select.value===''||get(rows[i])===+select.value)))
   if(!list.childElementCount){
-   panel.textContent=rows.length?'No matches found. Clear the filters to see recent matches.':'Complete a match to unlock replays.'
+   panel.textContent=rows.length?Words.t('No matches found. Clear the filters to see recent matches.'):Words.t('Complete a match to unlock replays.')
    return
   }
   mountPortraits(list)
@@ -593,30 +593,30 @@ function startRoom(){
 }
 const drills={
  Throw:[
- ['throw','Pick up and throw','At GO, run to your dashed line and tap Pick Up (E) near a gold ball. Hold Throw or the left mouse button, aim and release. Space and arrow keys also work. Pull down or press X to cancel. You cannot move or catch while charging.'],
- ['dodge','Swipe to dodge','Start in open space on the right. Flick in any direction to dodge, even across your run. Shift uses your current movement. The two marks by your feet light up when ready.'],
- ['curve','Bend a throw','Hold Throw and aim first. Move the left stick sideways (A or D) to bend the flight around a defender. Release the left stick to straighten the shot. Equip Curve on any character for more bend.']],
+ ['throw',Words.t('Pick up and throw'),Words.t('At GO, run to your dashed line and tap Pick Up (E) near a gold ball. Hold Throw or the left mouse button, aim and release. Space and arrow keys also work. Pull down or press X to cancel. You cannot move or catch while charging.')],
+ ['dodge',Words.t('Swipe to dodge'),Words.t('Start in open space on the right. Flick in any direction to dodge, even across your run. Shift uses your current movement. The two marks by your feet light up when ready.')],
+ ['curve',Words.t('Bend a throw'),Words.t('Hold Throw and aim first. Move the left stick sideways (A or D) to bend the flight around a defender. Release the left stick to straighten the shot. Equip Curve on any character for more bend.')]],
  Catch:[
- ['catch','Time a catch','Hands full? Tap Drop (E) first. Catch replaces Throw immediately. Tap Catch, right-click or press C when the ring turns green. An early tap locks you out briefly.'],
- ['super','Catch a super shot','A fully charged shot pierces players. Catch it before its first hit to slide back behind a shield. During recoil, incoming shots bounce off and can hit either team, including your teammates. Later catches stop the ball without the shield.']],
+ ['catch',Words.t('Time a catch'),Words.t('Hands full? Tap Drop (E) first. Catch replaces Throw immediately. Tap Catch, right-click or press C when the ring turns green. An early tap locks you out briefly.')],
+ ['super',Words.t('Catch a super shot'),Words.t('A fully charged shot pierces players. Catch it before its first hit to slide back behind a shield. During recoil, incoming shots bounce off and can hit either team, including your teammates. Later catches stop the ball without the shield.')]],
  Abilities:[
- ['skip','Kai / Sling','With a ball in hand, tap Sling (Q) before charging. Reach full power in 12% less time and throw a fast line drive.'],
- ['curve','Zoe / Curve','Curve adds extra reach on any character. Hold Throw (Space) and steer the left stick sideways (A or D). No skill button needed.'],
- ['decoy','Rin / Decoy','Tap Decoy (Q), charge and release. A second ball bends the opposite way to distract defenders. Only the real ball can hit.'],
- ['boost','Max / Boost','Tap Boost (Q) before throwing for a fast shot. Charge it all the way if you also want to pierce.'],
- ['parry','Luna / Parry','Tap Parry (Q) just before impact. Shots bounce off while the ring is active. Watch the cooldown before trying again.'],
- ['dash','Leo / Dash','Swipe across open space on the right or press Shift while moving. With Dash equipped, a ready dash travels farther. You still have to clear the shot.'],
- ['phase','Flux / Switch','Tap Switch (Q) for an S-curve with 8% less charge time. Use the left stick to reverse its first bend. Cover still blocks the ball.'],
- ['ultimate','Charge an ultimate','Take down an opponent with a throw or catch a ball to fill one slot. At full charge swipe up from your ability or press R. With Curve or Dash, tap ULT. Luna reflects one shot per ally for 15 seconds. Hit Luna to break all shields.']],
+ ['skip',Words.t('Kai / Sling'),Words.t('With a ball in hand, tap Sling (Q) before charging. Reach full power in 12% less time and throw a fast line drive.')],
+ ['curve',Words.t('Zoe / Curve'),Words.t('Curve adds extra reach on any character. Hold Throw (Space) and steer the left stick sideways (A or D). No skill button needed.')],
+ ['decoy',Words.t('Rin / Decoy'),Words.t('Tap Decoy (Q), charge and release. A second ball bends the opposite way to distract defenders. Only the real ball can hit.')],
+ ['boost',Words.t('Max / Boost'),Words.t('Tap Boost (Q) before throwing for a fast shot. Charge it all the way if you also want to pierce.')],
+ ['parry',Words.t('Luna / Parry'),Words.t('Tap Parry (Q) just before impact. Shots bounce off while the ring is active. Watch the cooldown before trying again.')],
+ ['dash',Words.t('Leo / Dash'),Words.t('Swipe across open space on the right or press Shift while moving. With Dash equipped, a ready dash travels farther. You still have to clear the shot.')],
+ ['phase',Words.t('Flux / Switch'),Words.t('Tap Switch (Q) for an S-curve with 8% less charge time. Use the left stick to reverse its first bend. Cover still blocks the ball.')],
+ ['ultimate',Words.t('Charge an ultimate'),Words.t('Take down an opponent with a throw or catch a ball to fill one slot. At full charge swipe up from your ability or press R. With Curve or Dash, tap ULT. Luna reflects one shot per ally for 15 seconds. Hit Luna to break all shields.')]],
  'Play as the ball':[
- ['roll','Run home','Use the left stick (WASD). On enemy ground your first view faces home. The view stays fixed even after you stop. A new landing sets the next view. Tap your ball move (Q) to help the team. Change it in Edit Hero under Ball.'],
- ['push','Push another player','Run into the back or side of a player in ball form. Keep pressing forward to move them away from a pickup. If they push against you, the two pushes can cancel out.'],
- ['out','Escape a pickup','An opponent who picks you up or catches you in flight takes you out permanently. Keep moving. If you are out, tap the sides of the spectator bar or press Tab.'],
- ['rescue','Get back in play','When a teammate carries you, tap Throw (F) to request a launch. On a normal allied throw, steer with the left stick or A and D. Center to stop steering. Hit a rival to turn back into a player.'],
- ['extra','Win in overtime','After four minutes, tied teams get one extra minute if standing players, balls and eliminations match. Shots fly 10% faster. The first hit or elimination wins. If nobody scores, the match ends in a draw.']],
+ ['roll',Words.t('Run home'),Words.t('Use the left stick (WASD). On enemy ground your first view faces home. The view stays fixed even after you stop. A new landing sets the next view. Tap your ball move (Q) to help the team. Change it in Edit Hero under Ball.')],
+ ['push',Words.t('Push another player'),Words.t('Run into the back or side of a player in ball form. Keep pressing forward to move them away from a pickup. If they push against you, the two pushes can cancel out.')],
+ ['out',Words.t('Escape a pickup'),Words.t('An opponent who picks you up or catches you in flight takes you out permanently. Keep moving. If you are out, tap the sides of the spectator bar or press Tab.')],
+ ['rescue',Words.t('Get back in play'),Words.t('When a teammate carries you, tap Throw (F) to request a launch. On a normal allied throw, steer with the left stick or A and D. Center to stop steering. Hit a rival to turn back into a player.')],
+ ['extra',Words.t('Win in overtime'),Words.t('After four minutes, tied teams get one extra minute if standing players, balls and eliminations match. Shots fly 10% faster. The first hit or elimination wins. If nobody scores, the match ends in a draw.')]],
  Reactions:[
- ['dance','Equip a dance','Open Locker Room and choose Emotes & Dances. Pick a dance, choose a numbered slot and confirm. All five slots can be dances. Stand still, hold Emote, drag and release. On a keyboard, hold F and press 1-5.'],
- ['tricks','Ball tricks','See each move in Ball Tricks. Big Cheer is free. While on the ground in ball form, hold Tricks, drag to a move and release. Hold G and press 1-5 on a keyboard. Call (F) stays separate.']]
+ ['dance',Words.t('Equip a dance'),Words.t('Open Locker Room and choose Emotes & Dances. Pick a dance, choose a numbered slot and confirm. All five slots can be dances. Stand still, hold Emote, drag and release. On a keyboard, hold F and press 1-5.')],
+ ['tricks',Words.t('Ball tricks'),Words.t('See each move in Ball Tricks. Big Cheer is free. While on the ground in ball form, hold Tricks, drag to a move and release. Hold G and press 1-5 on a keyboard. Call (F) stays separate.')]]
 }
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const clip=$('#example')
@@ -625,12 +625,12 @@ function lesson(group,index){
  $('#lesson').textContent=copy
  all('.chapters button').forEach((el,i)=>el.setAttribute('aria-pressed',i===index))
  clip.setAttribute('aria-label',label)
- clip.src='lessons/'+file+'.mp4?v=0939'
- clip.poster='lessons/'+file+'.webp?v=0939'
+ clip.src='lessons/'+file+'.mp4?v=0940'
+ clip.poster='lessons/'+file+'.webp?v=0940'
  if(!reduced.matches&&view==='home'&&clip.getBoundingClientRect().top<innerHeight)clip.play().catch(()=>{})
 }
 function category(group){
- all('.drills button').forEach(el=>el.setAttribute('aria-pressed',el.textContent===group))
+ all('.drills button').forEach(el=>el.setAttribute('aria-pressed',el.dataset.drill===group))
  $('.chapters').replaceChildren(...drills[group].map((item,i)=>{
   const button=document.createElement('button')
   button.textContent=item[1];button.onclick=()=>lesson(group,i);return button
@@ -638,7 +638,7 @@ function category(group){
  lesson(group,0)
 }
 for(const group of Object.keys(drills)){
- const button=document.createElement('button');button.textContent=group
+ const button=document.createElement('button');button.dataset.drill=group;button.textContent=Words.t(group)
  button.onclick=()=>category(group);$('.drills').append(button)
 }
 category('Throw')

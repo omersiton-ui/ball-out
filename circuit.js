@@ -46,7 +46,7 @@ function symbol(name){
 }
 // Only transform economy copy. Preserve rank names, handles, color names and accessibility labels.
 function walletArt(key){
- return '<span class="walletArt" role="img" aria-label="'+(key==='coin'?'Coins':'Diamonds')+'">'+symbol(key)+'</span>'
+ return '<span class="walletArt" role="img" aria-label="'+(key==='coin'?Words.t('Coins'):Words.t('Diamonds'))+'">'+symbol(key)+'</span>'
 }
 // Use this same scanner for game canvas copy. Leave ranks, material colors and handles intact.
 function walletUnits(s){
@@ -93,7 +93,7 @@ function rankFor(cups){
  while(n>0&&!(cups>=badges[n].min))n--
  return badges[n]
 }
-const bagNames=['Court','All-Star','Legend'],groups=['','Gold','Diamonds','Outfit','Frame','Skin','Ability','Boost','Trail','Gear']
+const bagNames=[Words.t('Court'),Words.t('All-Star'),Words.t('Legend')],groups=['',Words.t('Gold'),Words.t('Diamonds'),Words.t('Outfit'),Words.t('Frame'),Words.t('Skin'),Words.t('Ability'),Words.t('Boost'),Words.t('Trail'),Words.t('Gear')]
 const safe=(s)=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const cap=x=>String(x).toUpperCase()
 const playerName=()=>localStorage.nick||'Player'
@@ -136,22 +136,22 @@ function localInit(){
    if(prior&&restore(prior,-new Date().getTimezoneOffset(),false)){
     localStorage.ballOut9Unreadable=cachedOffline
     localStorage.ballOut9=cachedOffline=prior
-    tip('Practice restored from the last backup.')
-   }else{saving=false;tip('Practice save unavailable. Original data protected.')}
-  }catch{saving=false;tip('Storage unavailable. Original data protected.')}
+    tip(Words.t('Practice restored from the last backup.'))
+   }else{saving=false;tip(Words.t('Practice save unavailable. Original data protected.'))}
+  }catch{saving=false;tip(Words.t('Storage unavailable. Original data protected.'))}
  }
 }
 // A linked Practice match is a disposable copy. Neither the guest save nor
 // a local save may ever overwrite the verified wallet.
 let practiceOwner='',copyRevision=-1,videoPrompt=false
-const linkedPlayer=()=>live.user&&live.account?.inventory&&live.account.practiceLinked?live.user.uid:''
+const linkedPlayer=()=>live.familyId?live.familyId:live.user&&live.account?.inventory&&live.account.practiceLinked?live.user.uid:''
 function syncPractice(){
  if(!loaded||view==='game'||view==='end')return
  const uid=linkedPlayer()
  if(uid===practiceOwner&&(!uid||copyRevision===live.account.revision))return
  if(career(uid,uid?localStorage.getItem('tour:'+uid)||'':'')){
   practiceOwner=uid;copyRevision=uid?live.account.revision:-1
- }else tip('Could not load World Tour. Your previous save is protected.')
+ }else tip(Words.t('Could not load World Tour. Your previous save is protected.'))
 }
 let sendingPractice=false, nextPractice=0, practiceTimer
 function retryPractice(){
@@ -165,7 +165,7 @@ async function settlePractice(){
  if(!fresh()||live.busy||live.queue||Date.now()<nextPractice){retryPractice();return}
  sendingPractice=true
  try{
-  await liveAction('practice',Number(job[0]),Number(job[1]),null,job.slice(2))
+  if(!await liveAction('practice',Number(job[0]),Number(job[1]),null,job.slice(2)))return
   const jobs=localStorage.getItem(key)?.split(',')
   if(jobs?.[0]===job){
    if(jobs.length>1)localStorage.setItem(key,jobs.slice(1).join(','))
@@ -184,7 +184,7 @@ async function continueTour(price){
  stopInputs()
  let paid=false
  try{
-  if(await ask('WORLD TOUR','Return once with 2 seconds of protection. Your falls still count.','REVIVE   /   '+price+' DIAMONDS')){
+  if(await ask(Words.t('WORLD TOUR'),Words.t('Return once with 2 seconds of protection. Your falls still count.'),Words.t('REVIVE   /   ')+price+Words.t(' DIAMONDS'))){
    paid=!practiceOwner||practiceOwner===linkedPlayer()&&await liveAction('tourRevive',price)
   }
  }catch{paid=false}
@@ -201,18 +201,18 @@ function saveLocal(){
     localStorage.setItem(key,(prev?prev+',':'')+(credit>7?'1':'0')+((credit-1)%7)+randomKey())
     settlePractice()
    }
-  }catch{tip('Storage unavailable. Check your connection.')}
+  }catch{tip(Words.t('Storage unavailable. Check your connection.'))}
   return
  }
  if(!saving)return
  try{const body=saveBook();if(body!==cachedOffline){if(cachedOffline)localStorage.ballOut9Previous=cachedOffline;localStorage.ballOut9=body;cachedOffline=body}}
- catch{saving=false;tip('Storage full. Progress will last for this session.')}
+ catch{saving=false;tip(Words.t('Storage full. Progress will last for this session.'))}
 }
 function tip(message){
  clearTimeout(hintHandle);$('#tip').textContent=message;moneyWords($('#tip'))
  hintHandle=setTimeout(()=>$('#tip').textContent='',3400)
 }
-function ask(title,text,yes='CONFIRM'){
+function ask(title,text,yes=Words.t('CONFIRM')){
  const dialog=$('#question')
  dialog.querySelector('h2').textContent=title;dialog.querySelector('p').textContent=text
  dialog.querySelector('[value=yes]').textContent=yes;moneyWords(dialog);dialog.returnValue=''
@@ -243,15 +243,15 @@ function pickFit(id){
 function presetSheet(b){
  const {rows,slot,codes}=fit.build,code=codes[slot],orb=code%7
  const [name,help,seconds]=rows[1+orb],native=rows.slice(1,8).findIndex(r=>Number(r[3]))
- return '<div class="presets"><div class="fitTop"><b>'+heroes[fit.id]+' / BUILDS</b><b>'+(live.active?'ONLINE':'PRACTICE')+' &nbsp; LV '+b.level+'</b></div>'+
-  strip(codes.map((_,i)=>button('preset',i,'BUILD 0'+(i+1),slot===i)).join(''))+
-  '<div class="fitTop"><b>BALL MOVE</b>'+button('pickTrait',native,'DEFAULT &nbsp; '+rows[1+native][0],false,false,'buildEntry')+'<span>Upgrades at levels 7 and 15</span></div>'+
-  '<div class="chooseSeven">'+rows.slice(1,8).map(([label],i)=>button('pickTrait',i,symbol('orb'+label)+label,i===orb)).join('')+'</div>'+
-  '<p>'+help+' &nbsp; / &nbsp; '+Number(seconds)+'s cooldown</p>'+
-  '<div class="branches"><b></b><b>PRECISION</b><b>TRICKSTER</b><b>MOBILITY</b>'+
-  rows.slice(8).map(([lv,...effects],r)=>'<small>LV '+lv+'</small>'+effects.map((effect,i)=>button('pickTrait',10*(r+1)+i,effect,b.level>=lv&&Math.floor(code/(7*3**r))%3===i,b.level<lv)).join('')).join('')+'</div>'+
-  helper('Tap '+name+' as a ball or press Q. '+(live.active?'Ranked uses tier I without talents.':'Pick one talent per row.'))+
-  strip(button('fitCancel',0,'BACK')+primary('applyBuild',0,'USE BUILD 0'+(slot+1)))+'</div>'
+ return '<div class="presets"><div class="fitTop"><b>'+heroes[fit.id]+(' '+Words.html('/ BUILDS')+'</b><b>')+(live.active?Words.t('ONLINE'):Words.t('PRACTICE'))+Words.t(' \u00a0 LV ')+b.level+'</b></div>'+
+  strip(codes.map((_,i)=>button('preset',i,Words.t('BUILD 0')+(i+1),slot===i)).join(''))+
+  ('<div class="fitTop"><b>'+Words.html('BALL MOVE')+'</b>')+button('pickTrait',native,Words.t('DEFAULT \u00a0 ')+rows[1+native][0],false,false,'buildEntry')+('<span>'+Words.html('Upgrades at levels 7 and 15')+'</span></div>')+
+  '<div class="chooseSeven">'+rows.slice(1,8).map(([label],i)=>button('pickTrait',i,symbol('orb'+orbIcons[i])+label,i===orb)).join('')+'</div>'+
+  '<p>'+help+' &nbsp; / &nbsp; '+Number(seconds)+(Words.html('s cooldown')+'</p>')+
+  ('<div class="branches"><b></b><b>'+Words.html('PRECISION')+'</b><b>'+Words.html('TRICKSTER')+'</b><b>'+Words.html('MOBILITY')+'</b>')+
+  rows.slice(8).map(([lv,...effects],r)=>('<small>'+Words.html('LV')+' ')+lv+'</small>'+effects.map((effect,i)=>button('pickTrait',10*(r+1)+i,effect,b.level>=lv&&Math.floor(code/(7*3**r))%3===i,b.level<lv)).join('')).join('')+'</div>'+
+  helper(Words.t('Tap ')+name+Words.t(' as a ball or press Q. ')+(live.active?Words.t('Ranked uses tier I without talents.'):Words.t('Pick one talent per row.')))+
+  strip(button('fitCancel',0,Words.t('BACK'))+primary('applyBuild',0,Words.t('USE BUILD 0')+(slot+1)))+'</div>'
 }
 function fitSheet(){
  const {id,move,skin,arena,inspect}=fit,b=playerBook(id),powers=catalog('ability',id)
@@ -261,26 +261,26 @@ function fitSheet(){
  paintCharacter(b,id)
  const chosen=looks.find(r=>r[1]===skin)
  if(chosen)Object.assign(gearPreview,{skin,gear:b.gear})
- $('#kitAbility').innerHTML=symbol(skills[move])+'<b>'+skills[move]+'</b><small>'+(chosen?cap(chosen[2]):'BOSS')+'</small>'
+ $('#kitAbility').innerHTML=symbol(skillIcons[move])+'<b>'+skills[move]+'</b><small>'+(chosen?cap(chosen[2]):Words.t('BOSS'))+'</small>'
  if(fit.build)return presetSheet(b)
  if(fit.leveling){
-  const title=b.level===20?'LEVELS':'LEVEL UP'
+  const title=b.level===20?Words.t('LEVELS'):Words.t('LEVEL UP')
   return '<div class="growthTitle"><strong>'+heroes[id]+' &nbsp; / &nbsp; '+title+'</strong>'+
-   button('editBack',0,'BACK TO EDIT',false,false,'accent')+'</div>'+
+   button('editBack',0,Words.t('BACK TO EDIT'),false,false,'accent')+'</div>'+
    xpPanel(b,catalog('level',id),id,true)
  }
  const buildRows=catalog('builds',id),build=buildRows[0],ballMove=buildRows[1+build[1+Number(build[0])]%7][0]
- return '<div class="fitTop"><b>'+(fit.back==='tour'?'REQUIRED HERO':'CHARACTER')+'</b>'+(button('showBuild',0,symbol('orb'+ballMove)+'BALL &nbsp; / &nbsp; '+ballMove,false,false,'buildEntry'))+'</div>'+
+ return '<div class="fitTop"><b>'+(fit.back==='tour'?Words.t('REQUIRED HERO'):Words.t('CHARACTER'))+'</b>'+(button('showBuild',0,symbol('orb'+orbIcons[build[1+Number(build[0])]%7])+Words.t('BALL \u00a0 / \u00a0 ')+ballMove,false,false,'buildEntry'))+'</div>'+
   '<div class="chooseSeven">'+heroes.map((name,i)=>button('fitHero',i,
    '<span class="headshot" style="--tint:'+colors[i]+'" data-portrait="'+i+'"></span>'+name,id===i,fit.back==='tour'&&id!==i)).join('')+'</div>'+
-  '<div class="fitRule"><b>ABILITY</b><span>'+safe(powers[inspect][2])+'</span>'+button('fitLesson',0,'DEMO',false,false,'showMove')+'</div>'+
+  ('<div class="fitRule"><b>'+Words.html('ABILITY')+'</b><span>')+safe(powers[inspect][2])+'</span>'+button('fitLesson',0,Words.t('DEMO'),false,false,'showMove')+'</div>'+
   '<div class="chooseSeven">'+powers.map(([i,name,,owned])=>button('fitMove',i,
-   symbol(name)+name+(owned?'':'<i aria-label="Locked"></i>'),i===move,false,(owned?'':'locked ')+(inspect===i?'inspected':''))).join('')+'</div>'+
-  '<div class="fitUlt"><div><b>ULT &nbsp; / &nbsp; '+cap(ult)+'</b><strong>'+need+(need===1?' TAKEDOWN OR CATCH':' TAKEDOWNS / CATCHES')+'</strong></div>'+
-   '<span>'+safe(rule)+'</span>'+button('fitLesson',1,'DEMO',false,false,'showMove')+'</div>'+
-  '<div class="fitSkin"><b>SKIN</b><strong>'+cap(safe(chosen?.[2]||'Boss'))+'</strong>'+
-   button('gallery',0,'BROWSE SKINS &nbsp; / &nbsp; '+looks.filter(r=>r[3]).length+' OWNED',false,false,'accent')+'</div>'+
-  strip(button('fitCancel',0,'CANCEL')+primary('fitDone',0,'EQUIP'))
+   symbol(skillIcons[i])+name+(owned?'':('<i aria-label="'+Words.html('Locked')+'"></i>')),i===move,false,(owned?'':'locked ')+(inspect===i?'inspected':''))).join('')+'</div>'+
+  '<div class="fitUlt"><div><b>ULT &nbsp; / &nbsp; '+cap(ult)+'</b><strong>'+need+(need===1?Words.t(' TAKEDOWN OR CATCH'):Words.t(' TAKEDOWNS / CATCHES'))+'</strong></div>'+
+   '<span>'+safe(rule)+'</span>'+button('fitLesson',1,Words.t('DEMO'),false,false,'showMove')+'</div>'+
+  ('<div class="fitSkin"><b>'+Words.html('SKIN')+'</b><strong>')+cap(safe(chosen?.[2]||Words.t('Boss')))+'</strong>'+
+   button('gallery',0,Words.t('BROWSE SKINS \u00a0 / \u00a0 ')+looks.filter(r=>r[3]).length+Words.t(' OWNED'),false,false,'accent')+'</div>'+
+  strip(button('fitCancel',0,Words.t('CANCEL'))+primary('fitDone',0,Words.t('EQUIP')))
 }
 async function saveFit(){
  const {id,skin,move,back}=fit
@@ -320,8 +320,8 @@ function paintGrowth(b,who){
  $('#lockerLevel').hidden=!inRoom||subtab==='level'
  $('#editLevel').hidden=!inEdit&&tab!=='characters'
  if(link.hidden)return
- const full=b.level===20,count=full?'MAX LEVEL':b.xp+' / '+b.xpTarget+' XP'
- const action=viewing?'EDIT HERO':full?'LEVELS':'LEVEL UP'
+ const full=b.level===20,count=full?Words.t('MAX LEVEL'):b.xp+' / '+b.xpTarget+Words.t(' XP')
+ const action=viewing?Words.t('EDIT HERO'):full?Words.t('LEVELS'):Words.t('LEVEL UP')
  link.style.setProperty('--fill',(full?100:100*b.xp/b.xpTarget)+'%')
  link.classList.toggle('complete',full||!!viewing)
  link.innerHTML='<span>'+count+'<i></i></span><strong>'+action+'</strong>'
@@ -346,13 +346,13 @@ function paintCharacter(b,heroId=hero){
  document.documentElement.style.setProperty('--hero',colors[heroId])
  all('.name').forEach(el=>el.textContent=heroes[heroId])
  $('.skill').textContent=skills[b.move]
- $('#heroLevel').textContent='LV '+b.level
- $('#passive').textContent='PASSIVE   /   '+cap(b.passive)
+ $('#heroLevel').textContent=Words.t('LV ')+b.level
+ $('#passive').textContent=Words.t('PASSIVE   /   ')+cap(b.passive)
  $('#passiveHelp').textContent=b.rule
- const skinName=catalog('look',heroId,0,live.active&&!!live.account?.inventory).find(r=>r[0]==='skin'&&r[1]===b.skin)?.[2]||'Classic'
+ const skinName=catalog('look',heroId,0,live.active&&!!live.account?.inventory).find(r=>r[0]==='skin'&&r[1]===b.skin)?.[2]||Words.t('Classic')
  $('#characterName').setAttribute('aria-label','Edit '+heroes[heroId]+', '+skills[b.move]+', '+skinName)
- $('#kitAbility').innerHTML=symbol(skills[b.move])+'<b>'+skills[b.move]+'</b><small>'+cap(b.boss>=0&&courses[b.boss][5]===heroId?'Boss':skinName)+'</small>'
- $('#openKit').textContent=tab==='kit'?'CHARACTERS':'LOCKER ROOM'
+ $('#kitAbility').innerHTML=symbol(skillIcons[b.move])+'<b>'+skills[b.move]+'</b><small>'+cap(b.boss>=0&&courses[b.boss][5]===heroId?Words.t('Boss'):skinName)+'</small>'
+ $('#openKit').textContent=tab==='kit'?Words.t('CHARACTERS'):Words.t('LOCKER ROOM')
  let gear=b.gear,skin=b.skin
  if(b.boss>=0&&courses[b.boss][5]===heroId){gear=5+b.boss;skin=6+b.boss%3}
  Object.assign(gearPreview,{h:heroId,skin,gear,trail:b.trail,signature:catalog('mastery',heroId,0,live.active&&!!live.account)[0][2]>=100})
@@ -381,11 +381,11 @@ const selectors=(options,selected)=>strip(options.map(([k,t])=>button('switch',k
 const primary=(cmd,id,label,inactive=false)=>button(cmd,id,label,false,inactive,'primary')
 const helper=text=>'<p class="helper">'+text+'</p>'
 const grid=items=>'<div class="list">'+items.join('')+'</div>'
-const loginPrompt=()=>!live.loading&&!live.app?primary('connect',0,'RETRY'):live.loading?heading('Connecting…'):
- '<button type="button" class="googleSign" data-do="google">Sign in with Google</button>'+
- '<form id="login" novalidate><label>EMAIL<input name="email" type="email" autocomplete="email" maxlength="254" placeholder="name@example.com" required></label>'+
- '<label>PASSWORD<input name="password" type="password" autocomplete="current-password" minlength="6" maxlength="128" placeholder="Your password" required><button type="button" data-do="peek">SHOW</button></label>'+
- '<div class="strip"><button type="submit" class="primary" value="sign">SIGN IN</button><button type="submit" value="new">CREATE ACCOUNT</button></div></form>'
+const loginPrompt=()=>!live.loading&&!live.app?primary('connect',0,Words.t('RETRY')):live.loading?heading(Words.t('Connecting…')):
+ ('<button type="button" class="googleSign" data-do="google">'+Words.html('Sign in with Google')+'</button>')+
+ ('<form id="login" novalidate><label>'+Words.html('EMAIL')+'<input name="email" type="email" autocomplete="email" maxlength="254" placeholder="name@example.com" required></label>')+
+ ('<label>'+Words.html('PASSWORD')+'<input name="password" type="password" autocomplete="current-password" minlength="6" maxlength="128" placeholder="'+Words.html('Your password')+'" required><button type="button" data-do="peek">'+Words.html('SHOW')+'</button></label>')+
+ ('<div class="strip"><button type="submit" class="primary" value="sign">'+Words.html('SIGN IN')+'</button><button type="submit" value="new">'+Words.html('CREATE ACCOUNT')+'</button></div></form>')
 const eventIds=[1,2,3,8,9],playground=11,pirate=12,deathmatch=13,lastChance=14
 function courtForMode(id){
  const prev=court
@@ -414,8 +414,8 @@ function chooseMode(id){
  allModes=false
 }
 const practiceGroups=[
- ['CORE',[0,13,6,5,7]],['OBJECTIVES',[14,16,17,15,2]],
- ['WILD CARDS',[19,18,1,3,4]],['ARENAS',[11,12,10,9,8]]
+ [Words.t('CORE'),[0,13,6,5,7]],[Words.t('OBJECTIVES'),[14,16,17,15,2]],
+ [Words.t('WILD CARDS'),[19,18,1,3,4]],[Words.t('ARENAS'),[11,12,10,9,8]]
 ]
 function modeMark(id){
  const [body,detail]=modes[id][3].split('|')
@@ -426,39 +426,39 @@ function libraryGrid(id){
   '<section aria-label="'+name+'"><h3>'+name+'</h3>'+group.map(i=>
    button('event',i,modeMark(i)+'<span>'+cap(modes[i][1])+'</span>',id===i)).join('')+'</section>').join('')+'</div>'
 }
-const botLevels=['EASY','NORMAL','HARD','SUPER HARD']
+const botLevels=[Words.t('EASY'),Words.t('NORMAL'),Words.t('HARD'),Words.t('SUPER HARD')]
 const offlineDifficulty=()=>[0,1,2,3].includes(+localStorage.botDifficulty)?+localStorage.botDifficulty:1
 function modePicker(id,local){
  const visible=local||offersEvents(),p=picks(),team=clamp(+localStorage.size||3,1,5)
  const featured=(key,tag)=>button('event',key,
    modeMark(key)+'<small>'+tag+(needsTeam(key)?' / 2v2+':'')+'</small><strong>'+cap(modes[key][1])+'</strong>',id===key)
- const teamRow=id===7?'<strong class="moving">MOVING TARGETS</strong>':'<div class="teams" role="group" aria-label="Team size">'+
-  [1,2,3,4,5].map(n=>button('team',n,(id===5||id===18)?n*2+' solo':n+'v'+n,n===team,n===1&&needsTeam(id))).join('')+'</div>'
- const cards='<div class="featured" role="group" aria-label="Game mode">'+button('event',0,modeMark(0)+'CLASSIC',id===0)+
-  (visible?featured(p.rotation,'DAILY ROTATION')+featured(p.favorite,p.popular?'COMMUNITY PICK':'SPOTLIGHT'):'')+'</div>'
- const more=visible?'<div class="modeRule">'+(local||hall.edition>=94?button('event',playground,modeMark(playground)+'<span>PLAYGROUND</span>',id===playground):'')+
-    (!local&&hall.edition>=94?button('event',deathmatch,modeMark(deathmatch)+'<span>DEATHMATCH</span>',id===deathmatch)+button('event',lastChance,modeMark(lastChance)+'<span>LAST CHANCE</span>',id===lastChance):'')+
-  (local?button('library',1,'ALL MODES'):'')+'</div>':''
- return teamRow+(visible?cards:'')+more+(local&&id!==7?button('bots',0,'BOTS &nbsp; / &nbsp; '+botLevels[offlineDifficulty()]+' &nbsp; &gt;',false,false,'botPick'):'')
+ const teamRow=id===7?('<strong class="moving">'+Words.html('MOVING TARGETS')+'</strong>'):('<div class="teams" role="group" aria-label="'+Words.html('Team size')+'">')+
+  [1,2,3,4,5].map(n=>button('team',n,(id===5||id===18)?n*2+Words.t(' solo'):n+'v'+n,n===team,n===1&&needsTeam(id))).join('')+'</div>'
+ const cards=('<div class="featured" role="group" aria-label="'+Words.html('Game mode')+'">')+button('event',0,modeMark(0)+Words.t('CLASSIC'),id===0)+
+  (visible?featured(p.rotation,Words.t('DAILY ROTATION'))+featured(p.favorite,p.popular?Words.t('COMMUNITY PICK'):Words.t('SPOTLIGHT')):'')+'</div>'
+ const more=visible?'<div class="modeRule">'+(local||hall.edition>=94?button('event',playground,modeMark(playground)+('<span>'+Words.html('PLAYGROUND')+'</span>'),id===playground):'')+
+    (!local&&hall.edition>=94?button('event',deathmatch,modeMark(deathmatch)+('<span>'+Words.html('DEATHMATCH')+'</span>'),id===deathmatch)+button('event',lastChance,modeMark(lastChance)+('<span>'+Words.html('LAST CHANCE')+'</span>'),id===lastChance):'')+
+  (local?button('library',1,Words.t('ALL MODES')):'')+'</div>':''
+ return teamRow+(visible?cards:'')+more+(local&&id!==7?button('bots',0,Words.t('BOTS \u00a0 / \u00a0 ')+botLevels[offlineDifficulty()]+' &nbsp; &gt;',false,false,'botPick'):'')
 }
 function courtChoice(){
  const ink=rgb(courses[court][8])
- const content=court===5?'<strong>SLIDE PARK</strong>':kind===pirate&&!live.active?'<strong>PIRATE SEAS</strong>':
-  '<button data-do="changeCourt" data-id="-1" aria-label="Previous court">‹</button>'+
-  '<select id="court" aria-label="Court">'+courses.filter(row=>row[0]!==5).map(row=>option(row[0],row[1])).join('')+'</select>'+
-  '<button data-do="changeCourt" data-id="1" aria-label="Next court">›</button>'
+ const content=court===5?('<strong>'+Words.html('SLIDE PARK')+'</strong>'):kind===pirate&&!live.active?('<strong>'+Words.html('PIRATE SEAS')+'</strong>'):
+  ('<button data-do="changeCourt" data-id="-1" aria-label="'+Words.html('Previous court')+'">‹</button>')+
+  ('<select id="court" aria-label="'+Words.html('Court')+'">')+courses.filter(row=>row[0]!==5).map(row=>option(row[0],row[1])).join('')+'</select>'+
+  ('<button data-do="changeCourt" data-id="1" aria-label="'+Words.html('Next court')+'">›</button>')
  return '<div class="courtSelect" style="--arena:'+ink+'">'+content+'</div><p>'+safe(courses[court][2])+'</p>'
 }
 function startButton(){
- return '<button id="go" data-do="play" class="primary" '+(loaded?'':'disabled')+'>'+(loaded?(ultLab.active?'PLAY   /   ULT LAB':kind===7?'START TRAINING':'PLAY'):'LOADING…')+'</button>'
+ return '<button id="go" data-do="play" class="primary" '+(loaded?'':'disabled')+'>'+(loaded?(ultLab.active?Words.t('PLAY   /   ULT LAB'):kind===7?Words.t('START TRAINING'):Words.t('PLAY')):Words.t('LOADING…'))+'</button>'
 }
 function rankedCard(){
  const p=live.account,cups=Math.max(0,p.trophies||0),rank=rankFor(cups)
  const [name,min,next,promotion]=catalog('climb',0,cups,false)[0]
- return '<div class="rankedCard"><span>SEASON '+Number(p.season||1)+'</span>'+
-  '<div>'+rank.art+'<strong>'+cap(name)+'<b>'+cups+' TROPHIES</b><small>Best &nbsp; '+Math.max(cups,p.peak||0)+'</small></strong></div>'+
-  tinyBar(cups-min,next-min)+'<small>'+(next-cups)+' to '+safe(promotion)+'</small></div>'+
-  button('goto','leaders','LEADERBOARD',false,false,'accent')
+ return ('<div class="rankedCard"><span>'+Words.html('SEASON')+' ')+Number(p.season||1)+'</span>'+
+  '<div>'+rank.art+'<strong>'+cap(name)+'<b>'+cups+(' '+Words.html('TROPHIES')+'</b><small>Best &nbsp; ')+Math.max(cups,p.peak||0)+'</small></strong></div>'+
+  tinyBar(cups-min,next-min)+'<small>'+(next-cups)+Words.t(' to ')+safe(promotion)+'</small></div>'+
+  button('goto','leaders',Words.t('LEADERBOARD'),false,false,'accent')
 }
 function rankedTeam(){
  const n=Number(localStorage.rankedTeam||localStorage.size)
@@ -466,62 +466,62 @@ function rankedTeam(){
 }
 function matchSheet(b){
  const team=clamp(+localStorage.size||3,1,5)
- if(live.active&&!live.user)return (hall.pending||entryPage==='team'||live.kind==='private'?heading('Play with','friends')+helper('Sign in to find a player, invite a friend or join a private room.'):heading('Ball Out','Live'))+'<p id="connection" role="status"></p>'+loginPrompt()
+ if(live.active&&!live.user)return (hall.pending||entryPage==='team'||live.kind==='private'?heading(Words.t('Play with'),'friends')+helper(Words.t('Sign in to find a player, invite a friend or join a private room.')):heading('Ball Out',Words.t('Live')))+'<p id="connection" role="status"></p>'+loginPrompt()
  if(live.queue){
   const q=live.queue
   if(q.ranked){
-   return '<div class="rankQueue"><h2>RANKED</h2>'+rankFor(live.account.trophies||0).art+
-    '<strong id="searchLabel" role="status">'+safe(q.label||'FINDING A MATCH')+'</strong>'+
+   return ('<div class="rankQueue"><h2>'+Words.html('RANKED')+'</h2>')+rankFor(live.account.trophies||0).art+
+    '<strong id="searchLabel" role="status">'+safe(q.label||Words.t('FINDING A MATCH'))+'</strong>'+
     '<div id="foundPlayers" aria-hidden="true">'+rankedSeats(q)+'</div>'+
-    primary('cancel',0,'CANCEL SEARCH')+'</div>'
+    primary('cancel',0,Words.t('CANCEL SEARCH'))+'</div>'
   }
   if(q.party){
    const names=q.party.roster.map(m=>'<span'+(m.self?' class="you"':'')+'>'+safe(m.name)+'</span>')
-   return heading(q.party.versus?'Your team':'Private',team+'v'+team)+
+   return heading(q.party.versus?Words.t('Your team'):Words.t('Private'),team+'v'+team)+
     '<div class="search squadQueue"><img src="logo.svg" alt=""><strong id="searchLabel">'+
-    (q.party.versus?'FINDING OPPONENTS':'OPENING PRIVATE COURT')+'</strong><div>'+names.join('')+'</div></div>'+button('cancel',0,'CANCEL SEARCH')
+    (q.party.versus?Words.t('FINDING OPPONENTS'):Words.t('OPENING PRIVATE COURT'))+'</strong><div>'+names.join('')+'</div></div>'+button('cancel',0,Words.t('CANCEL SEARCH'))
   }
-  return heading(q.group==='PUBLIC'?'Classic':'Private',q.team+'v'+q.team)+
-   '<div class="search"><img src="logo.svg" alt=""><strong id="searchLabel">FINDING A MATCH</strong>'+
-   (q.group==='PUBLIC'?'':'<b>'+q.group+'</b>')+'</div>'+button('cancel',0,'CANCEL SEARCH')
+  return heading(q.group==='PUBLIC'?Words.t('Classic'):Words.t('Private'),q.team+'v'+q.team)+
+   ('<div class="search"><img src="logo.svg" alt=""><strong id="searchLabel">'+Words.html('FINDING A MATCH')+'</strong>')+
+   (q.group==='PUBLIC'?'':'<b>'+q.group+'</b>')+'</div>'+button('cancel',0,Words.t('CANCEL SEARCH'))
  }
  if(guestMode()){
   const picks=heroes.map((name,i)=>button('guestHero',i,
    '<span class="headshot" data-portrait="'+i+'"></span>'+name,hero===i)).join('')
-  return '<div class="quickTabs"><h2>QUICK PLAY</h2><strong class="guestTitle">GUEST MATCH</strong></div>'+
-   '<section class="guestCourt"><div class="guestRow"><h3>TEAM SIZE</h3><div class="teams">'+
+  return ('<div class="quickTabs"><h2>'+Words.html('QUICK PLAY')+'</h2><strong class="guestTitle">'+Words.html('GUEST MATCH')+'</strong></div>')+
+   ('<section class="guestCourt"><div class="guestRow"><h3>'+Words.html('TEAM SIZE')+'</h3><div class="teams">')+
    [1,2,3,4,5].map(n=>button('team',n,n+'v'+n,n===team)).join('')+'</div></div>'+
-   '<div class="guestRow"><h3>HERO</h3><div class="guestHeroes">'+picks+'</div></div>'+
-   '<h3>CLASSIC   /   '+cap(courses[0][1])+'   /   UNRANKED</h3><p role="status">'+
-   safe(live.error||'Play with temporary names. CPU players fill empty team spots.')+'</p>'+
-   '<button id="go" data-do="guest" class="primary" '+(loaded?'':'disabled')+'>'+(loaded?'FIND MATCH':'LOADING...')+'</button></section>'
+   ('<div class="guestRow"><h3>'+Words.html('HERO')+'</h3><div class="guestHeroes">')+picks+'</div></div>'+
+   ('<h3>'+Words.html('CLASSIC   /')+'   ')+cap(courses[0][1])+('   '+Words.html('/   UNRANKED')+'</h3><p role="status">')+
+   safe(live.error||Words.t('Play with temporary names. CPU players fill empty team spots.'))+'</p>'+
+   '<button id="go" data-do="guest" class="primary" '+(loaded?'':'disabled')+'>'+(loaded?Words.t('FIND MATCH'):Words.t('LOADING...'))+'</button></section>'
  }
- if(live.active&&!live.account?.inventory)return heading('Quick','Play')+'<p id="connection" role="status"></p>'+button('connect',0,'RETRY')
+ if(live.active&&!live.account?.inventory)return heading(Words.t('Quick'),Words.t('Play'))+'<p id="connection" role="status"></p>'+button('connect',0,Words.t('RETRY'))
  const practice=!live.active,ranked=!practice&&live.kind==='ranked',privateRoom=!practice&&live.kind==='private'
- const active=practice?strip(button('library',0,'MODES',true)+button('goto','tour','WORLD TOUR')+button('goto','missions','MISSIONS')+
-  button('lastMatch',0,'HISTORY')):hall.edition>=94?strip(button('switch','casual','CLASSIC',live.kind==='casual')+button('switch','ranked','RANKED',ranked)+
-  button('createParty',0,hall.room?'MY LOBBY':'CREATE A LOBBY',false,false,'accent')+button('joinCode',0,'JOIN A LOBBY')):
-  selectors([['casual','CLASSIC'],['ranked','RANKED'],['private','ROOM CODE']],live.kind)
- const styles=ranked?'<label>STYLE<select id="rankStyle">'+catalog('style').map(([id,name])=>option(id,name)).join('')+'</select></label>':
-  !practice?button('quickStyle',0,'STYLE   /   '+cap(b.styleName),false,false,'qStyle'):''
- const room=privateRoom?'<label>ROOM<input type="text" id="group" aria-label="Room code" maxlength="6" value="'+live.group+'"><button data-do="code">NEW</button></label>'+button('friends',0,'INVITE FRIENDS'):''
+ const active=practice?strip(button('library',0,Words.t('MODES'),true)+button('goto','tour',Words.t('WORLD TOUR'))+button('goto','missions',Words.t('MISSIONS'))+
+  button('lastMatch',0,Words.t('HISTORY'))):hall.edition>=94?strip(button('switch','casual',Words.t('CLASSIC'),live.kind==='casual')+button('switch','ranked',Words.t('RANKED'),ranked)+
+  button('createParty',0,hall.room?Words.t('MY LOBBY'):Words.t('CREATE A LOBBY'),false,false,'accent')+button('joinCode',0,Words.t('JOIN A LOBBY'))):
+  selectors([['casual',Words.t('CLASSIC')],['ranked',Words.t('RANKED')],['private',Words.t('ROOM CODE')]],live.kind)
+ const styles=ranked?('<label>'+Words.html('STYLE')+'<select id="rankStyle">')+catalog('style').map(([id,name])=>option(id,name)).join('')+'</select></label>':
+  !practice?button('quickStyle',0,Words.t('STYLE   /   ')+cap(b.styleName),false,false,'qStyle'):''
+ const room=privateRoom?('<label>'+Words.html('ROOM')+'<input type="text" id="group" aria-label="'+Words.html('Room code')+'" maxlength="6" value="')+live.group+('"><button data-do="code">'+Words.html('NEW')+'</button></label>')+button('friends',0,Words.t('INVITE FRIENDS')):''
  const id=practice?kind:live.kind==='casual'?casualEvent:0
  const automatic=hall.ready&&hall.autoRanked
- const explainer=privateRoom?'Join with the same code and team size.':ranked?(automatic?'Human players only. Equal power on both teams.':'Connecting to Ranked...'):modes[id][2]
- const autoCourt='<div class="rankSizes"><strong>TEAM SIZE</strong><div class="teams" role="group" aria-label="Ranked team size">'+
+ const explainer=privateRoom?Words.t('Join with the same code and team size.'):ranked?(automatic?Words.t('Human players only. Equal power on both teams.'):Words.t('Connecting to Ranked...')):modes[id][2]
+ const autoCourt=('<div class="rankSizes"><strong>'+Words.html('TEAM SIZE')+'</strong><div class="teams" role="group" aria-label="'+Words.html('Ranked team size')+'">')+
   [1,2,3,4,5].map(n=>button('rankTeam',n,n+'v'+n,n===rankedTeam())).join('')+'</div></div>'
  const look=catalog('look',hero).find(row=>row[0]==='skin'&&row[1]===b.skin)
- const outfit=b.boss>=0&&courses[b.boss][5]===hero?'BOSS':cap(look?.[2]||'Classic')
- const fitButton='<button data-do="quickFit" id="matchHero"><strong>'+heroes[hero]+'</strong><span>'+symbol(skills[b.move])+'<b>'+skills[b.move]+'</b><small>'+outfit+'</small><i>EDIT</i></span></button>'
- const go=practice?startButton():'<button id="find" data-do="find" class="primary" disabled>'+(privateRoom?'JOIN ROOM':ranked?'PLAY RANKED':'FIND MATCH')+'</button>'
- const header='<div class="quickTabs"><h2>QUICK PLAY</h2>'+active+'</div>'
+ const outfit=b.boss>=0&&courses[b.boss][5]===hero?Words.t('BOSS'):cap(look?.[2]||Words.t('Classic'))
+ const fitButton='<button data-do="quickFit" id="matchHero"><strong>'+heroes[hero]+'</strong><span>'+symbol(skillIcons[b.move])+'<b>'+skills[b.move]+'</b><small>'+outfit+('</small><i>'+Words.html('EDIT')+'</i></span></button>')
+ const go=practice?startButton():'<button id="find" data-do="find" class="primary" disabled>'+(privateRoom?Words.t('JOIN ROOM'):ranked?Words.t('PLAY RANKED'):Words.t('FIND MATCH'))+'</button>'
+ const header=('<div class="quickTabs"><h2>'+Words.html('QUICK PLAY')+'</h2>')+active+'</div>'
  if(practice&&allModes)return header+libraryGrid(id)
  return header+'<div class="quickBody">'+
-  '<section class="quickLeft'+(ranked?' rankedLeft':'')+'" aria-label="'+(ranked?'Rank and style':'Mode and size')+'">'+
+  '<section class="quickLeft'+(ranked?' rankedLeft':'')+'" aria-label="'+(ranked?Words.t('Rank and style'):Words.t('Mode and size'))+'">'+
   (ranked?rankedCard():modePicker(id,practice))+room+styles+
   (practice?'':'<p id="connection" role="status"></p>')+'</section>'+
-  '<section class="quickRight" aria-label="Court and character">'+(ranked?autoCourt:courtChoice())+
-  '<h3>'+(ranked?'RANDOM MODE + COURT':modeMark(id)+cap(modes[id][1]))+'</h3><p class="qRule">'+safe(explainer)+'</p>'+fitButton+go+'</section></div>'
+  ('<section class="quickRight" aria-label="'+Words.html('Court and character')+'">')+(ranked?autoCourt:courtChoice())+
+  '<h3>'+(ranked?Words.t('RANDOM MODE + COURT'):modeMark(id)+cap(modes[id][1]))+'</h3><p class="qRule">'+safe(explainer)+'</p>'+fitButton+go+'</section></div>'
 }
 function tourRoute(){return catalog('route',hero,tourStage,false)}
 function tourSheet(){
@@ -529,30 +529,30 @@ function tourSheet(){
  const stages=catalog('tour',hero,w+(night?venues.length:0)),secret=stages.pop()
  const [id,num,open,,n,a,b,,tip,,goal,mode,reward]=stages.find(row=>row[0]===tourStage)||secret
  const stars=mask=>[1,2,4].map(bit=>mask&bit?'\u2605':'\u2606').join('')
- const label=night?'NORMAL TOUR':unlocked?'NIGHTMARE':'NIGHTMARE / WIN 9-15'
+ const label=night?Words.t('NORMAL TOUR'):unlocked?Words.t('NIGHTMARE'):Words.t('NIGHTMARE / WIN 9-15')
  paintCharacter(playerBook(required),required)
- return '<div class="routeHead"><select aria-label="World" id="world">'+
-  venues.map(([start,name,total,crest],i)=>option(i,(i+1)+'  '+name+'  /  '+total+' of 45'+(crest?'  \u2605':''))).join('')+
+ return ('<div class="routeHead"><select aria-label="'+Words.html('World')+'" id="world">')+
+  venues.map(([start,name,total,crest],i)=>option(i,(i+1)+'  '+name+'  /  '+total+Words.t(' of 45')+(crest?'  \u2605':''))).join('')+
   '</select>'+button('stage',alternate,label,night,!unlocked)+'</div>'+
   '<div class="stages">'+stages.map(([i,label,ok,mask],slot)=>button('stage',i,
-   '<strong>'+(slot===14?'BOSS':slot===7?'MID':label)+'</strong><span>'+(ok?stars(mask):'LOCKED')+'</span>',i===id,false,ok?'':'closed')).join('')+'</div>'+
-  '<div class="routeHead">'+button('stage',current,'CURRENT')+
-  button('stage',secret[0],'SECRET  /  '+(secret[2]?stars(secret[3]):key+' STARS'),id===secret[0],!secret[2])+'</div>'+
-  '<div class="passLine"><strong>'+cap(mode)+' &nbsp; '+n+'v'+n+'</strong>'+button('quickFit',required,heroes[required]+' REQUIRED / EDIT')+'</div>'+
+   '<strong>'+(slot===14?Words.t('BOSS'):slot===7?Words.t('MID'):label)+'</strong><span>'+(ok?stars(mask):Words.t('LOCKED'))+'</span>',i===id,false,ok?'':'closed')).join('')+'</div>'+
+  '<div class="routeHead">'+button('stage',current,Words.t('CURRENT'))+
+  button('stage',secret[0],Words.t('SECRET  /  ')+(secret[2]?stars(secret[3]):key+Words.t(' STARS')),id===secret[0],!secret[2])+'</div>'+
+  '<div class="passLine"><strong>'+cap(mode)+' &nbsp; '+n+'v'+n+'</strong>'+button('quickFit',required,heroes[required]+Words.t(' REQUIRED / EDIT'))+'</div>'+
   helper(goal+'. '+a+'. '+b+'.')+'<div class="tourCue">'+safe(tip)+'</div>'+
   '<div class="tourPrize">'+(night&&venues[w][3]?'<i aria-label="Nightmare crest">\u2605</i> ':'')+safe(reward)+'</div>'+
-  primary('play',1,!open?'WIN THE PREVIOUS STAGE':loaded?'PLAY '+num+'   /   '+heroes[required]:'LOADING\u2026',!open||!loaded)
+  primary('play',1,!open?Words.t('WIN THE PREVIOUS STAGE'):loaded?Words.t('PLAY ')+num+'   /   '+heroes[required]:'LOADING\u2026',!open||!loaded)
 }
 function drillButton(h,move){
  const [,name,rank,price,quote]=catalog('training',h)[move]
- return button('drill',quote,rank>=7?'MAX':(move===7?'TRAIN ULT ':'TRAIN ')+priceTag(price),false,rank>=7,move===7?'ultTrain':'primary')
+ return button('drill',quote,rank>=7?'MAX':(move===7?Words.t('TRAIN ULT '):Words.t('TRAIN '))+priceTag(price),false,rank>=7,move===7?'ultTrain':'primary')
 }
 async function upgradeCommand(name,price,who,label){
  const {coins,gems}=playerBook(who)
  if(coins>=price)return name
  const due=Math.ceil((price-coins)/12),account=live.active
- if(due>gems){tip('Need '+(due-gems)+' more diamonds. Earn them through missions.');return null}
- if(!await ask(heroes[who]+' / '+label,'Price '+price+' gold   /   Short '+(price-coins)+' gold. 1 diamond covers up to 12 gold. No cash charge.','SPEND '+(coins?coins+' coins + ':'')+due+' diamonds'))return null
+ if(due>gems){tip(Words.t('Need ')+(due-gems)+Words.t(' more diamonds. Earn them through missions.'));return null}
+ if(!await ask(heroes[who]+' / '+label,Words.t('Price ')+price+Words.t(' gold   /   Short ')+(price-coins)+Words.t(' gold. 1 diamond covers up to 12 gold. No cash charge.'),Words.t('SPEND ')+(coins?coins+Words.t(' coins + '):'')+due+' diamonds'))return null
  const next=playerBook(who)
  if(account!==live.active||next.coins!==coins||next.gems!==gems)return null
  return 'mix'+name[0].toUpperCase()+name.slice(1)
@@ -565,7 +565,7 @@ async function trainMove(quote){
  const purchase=await upgradeCommand('train',price,h,name)
  if(!purchase)return
  if(tab!==page||online!==live.active||(tab==='store'?marketHero:hero)!==h||catalog('training',h)[i][4]!==quote)return
- return changeBook(purchase,quote,()=>{fx(15);openSheet();tip(name+' upgraded')},h)
+ return changeBook(purchase,quote,()=>{fx(15);openSheet();tip(name+Words.t(' upgraded'))},h)
 }
 function rewardTag(n,gems=false){
  const kind=gems?'diamond':'coin'
@@ -578,22 +578,22 @@ function priceTag(n,gems=false){
 function spend(title,desc,action,amount,gems=false,exchange=0){
  const answer=ask(title,desc,action)
  const line=$('#question p')
- line.insertAdjacentHTML('beforeend','<span class="spendLine">'+priceTag(amount,gems)+(exchange?' for '+priceTag(exchange,!gems):'')+'</span>')
+ line.insertAdjacentHTML('beforeend','<span class="spendLine">'+priceTag(amount,gems)+(exchange?Words.t(' for ')+priceTag(exchange,!gems):'')+'</span>')
  return answer
 }
 function pathSheet(b,rows){
  const neutral=rows.every(r=>!r[3])
- const tip=!rows[0][4]?'Reach level 3 to unlock paths for '+heroes[hero]+'.':
-  rows.every(r=>r[2])?'Both paths owned. Switch for free and keep your upgrades.':
-  'Unlocking a path equips it. You can own both.'
- return '<div class="pathTree">'+button('path',1,neutral?'BALANCED':'UNEQUIP',neutral,neutral,'baseNode')+
+ const tip=!rows[0][4]?Words.t('Reach level 3 to unlock paths for ')+heroes[hero]+'.':
+  rows.every(r=>r[2])?Words.t('Both paths owned. Switch for free and keep your upgrades.'):
+  Words.t('Unlocking a path equips it. You can own both.')
+ return '<div class="pathTree">'+button('path',1,neutral?Words.t('BALANCED'):Words.t('UNEQUIP'),neutral,neutral,'baseNode')+
    '<div class="pathSplit">'+rows.map(([side,name,rank,on,limit,action,cost,first,second])=>{
-    const active=on?' equipped':''
+    const active=on?Words.t(' equipped'):''
     const cmd=rank===0?
-     (limit?button('path',action,'UNLOCK '+priceTag(cost)):button('path',action,'LEVEL 3',false,true)):
-     button('path',side+1,on?'EQUIPPED':'EQUIP',on,on)
-    const boost=rank===1&&limit===2?button('path',action,'UPGRADE '+priceTag(cost),false,false,'upgradePath'):
-     '<small>'+(rank===2?'MAX RANK':rank===1?'UPGRADE AT LV 7':'')+'</small>'
+     (limit?button('path',action,Words.t('UNLOCK ')+priceTag(cost)):button('path',action,Words.t('LEVEL 3'),false,true)):
+     button('path',side+1,on?Words.t('EQUIPPED'):Words.t('EQUIP'),on,on)
+    const boost=rank===1&&limit===2?button('path',action,Words.t('UPGRADE ')+priceTag(cost),false,false,'upgradePath'):
+     '<small>'+(rank===2?Words.t('MAX RANK'):rank===1?Words.t('UPGRADE AT LV 7'):'')+'</small>'
     return '<section class="branch'+active+'" data-side="'+side+'"><div class="node">'+symbol(side===1?'boost':'dash')+'</div>'+
      '<h3>'+cap(name)+(on?' <i aria-hidden="true"></i>':'')+'</h3>'+
      [first,second].map((line,i)=>'<p class="'+(i<rank?'earned':'')+'">'+line+'</p>').join('')+cmd+boost+'</section>'
@@ -604,19 +604,19 @@ function clothesList(type,rows){
  if(type==='skin'){
   const active=items.find(r=>r[4])||items[0]
   const owned=items.filter(r=>r[3]).length
-  return '<div class="lookHero" style="--fabric:'+rgb(active[7])+'"><span>'+cap(active[2])+'<small>EQUIPPED</small></span><span>'+owned+' / '+items.length+'<small>OWNED</small></span></div>'+
+  return '<div class="lookHero" style="--fabric:'+rgb(active[7])+'"><span>'+cap(active[2])+('<small>'+Words.html('EQUIPPED')+'</small></span><span>')+owned+' / '+items.length+('<small>'+Words.html('OWNED')+'</small></span></div>')+
    '<div class="lookScale">'+items.map(([,i,,has,,,,tone])=>'<i style="background:'+(has?rgb(tone):'#34466a')+'"></i>').join('')+'</div>'+
-   primary('gallery',0,'BROWSE SKINS')+helper('Swipe to compare. Preview every skin before you equip.')
+   primary('gallery',0,Words.t('BROWSE SKINS'))+helper(Words.t('Swipe to compare. Preview every skin before you equip.'))
  }
  const icons={skin:'shirt',gear:'visor',trail:'phase',frame:'frame',title:'trophy',boss:'boost'}
  const chips=items.map(([cmd,i,label,has,on,price,goal])=>{
-  const note=on?'EQUIPPED':has?'EQUIP':price?priceTag(price):goal||'LOCKED'
+  const note=on?Words.t('EQUIPPED'):has?Words.t('EQUIP'):price?priceTag(price):goal||Words.t('LOCKED')
   const icon=cmd==='trail'?'<span class="streakMini" style="--strand:'+(traces[i]||'#67dfff')+'"></span>':cmd==='frame'?'<i style="--tint:'+frameTints[i]+'">'+symbol('frame')+'</i>':
     cmd==='title'?'':cmd==='gear'&&i===0?'':symbol(cmd==='gear'?['','visor','headset','star','wings'][i]:icons[cmd])
   return button(cmd,i,icon+'<span>'+safe(cap(label))+'<small>'+note+'</small></span>',on,!has&&!price||on,'piece')
  }).join('')
  const owned=items.filter(r=>r[3]).length
- return '<div class="items inventory">'+chips+'</div>'+(type==='trail'?trailPreview(items.find(r=>r[4])?.[1]||0):'')+helper(owned+' / '+items.length+' owned'+(type==='title'?'    /    Earn titles in Achievements and Mastery.':''))
+ return '<div class="items inventory">'+chips+'</div>'+(type==='trail'?trailPreview(items.find(r=>r[4])?.[1]||0):'')+helper(owned+' / '+items.length+Words.t(' owned')+(type==='title'?Words.t('    /    Earn titles in Achievements and Mastery.'):''))
 }
 function lookTabs(type,keys){
  return strip(keys.map(([n,title])=>button('looks',n,title,type===n)).join(''))
@@ -628,38 +628,38 @@ function statsPanel(b,rows){
  if(trainingHero!==hero){trainingSlot=first;trainingHero=hero}
  const [,value,,rank,,next,open,cost,quote,help,,stat]=stats[trainingSlot]
  const upgrade=open===b.level
- const status=upgrade?value+' &nbsp; &gt; &nbsp; '+next:open?'Level cap reached':'Fully trained'
- const action=upgrade?button('raiseStat',quote,'TRAIN STAT '+priceTag(cost),false,false,b.coins>=cost?'primary':'poor'):
-   button('switch','level',open?'NEXT AT LV '+open:'MAX',false,!open,'accent')
- return '<div class="statHead"><h3>ATTRIBUTES</h3><span>'+safe(role)+' &nbsp; / &nbsp; '+safe(b.styleName)+'</span></div>'+
+ const status=upgrade?value+' &nbsp; &gt; &nbsp; '+next:open?Words.t('Level cap reached'):Words.t('Fully trained')
+ const action=upgrade?button('raiseStat',quote,Words.t('TRAIN STAT ')+priceTag(cost),false,false,b.coins>=cost?'primary':'poor'):
+   button('switch','level',open?Words.t('NEXT AT LV ')+open:'MAX',false,!open,'accent')
+ return ('<div class="statHead"><h3>'+Words.html('ATTRIBUTES')+'</h3><span>')+safe(role)+' &nbsp; / &nbsp; '+safe(b.styleName)+'</span></div>'+
   '<div class="statGauges trainingSlots">'+stats.map(([text,amount,,count,limit],i)=>
    button('focusStat',i,'<span>'+text+'</span><b>'+amount+'</b><span class="ranks">'+Array.from({length:limit},(_,j)=>'<i class="'+(j<count?'filled':'')+'"></i>').join('')+
     '</span><small>'+count+' / '+limit+'</small>',trainingSlot===i)).join('')+'</div>'+
   '<div class="trainDetail"><div><strong>'+cap(stat)+'</strong><span>'+status+'</span><small>'+
-   safe(upgrade?help:!open?'All upgrades earned.':'Level up to unlock the next slot.')+'</small></div>'+action+'</div>'+
-  '<div class="statDemos">'+button('watchStat',0,'<strong>ABILITY &nbsp; / &nbsp; '+skills[b.move]+'</strong><span>'+(b.move===0?'On throw':delay+' reset')+'</span>')+
-   button('watchStat',1,'<strong>ULT &nbsp; / &nbsp; '+cap(name)+'</strong><span>'+n+(n>1?' takedowns / catches':' takedown or catch')+'</span>')+'</div>'+
-  helper('Catch window '+windowTime+' &nbsp; / &nbsp; Ranked uses equal levels.')
+   safe(upgrade?help:!open?Words.t('All upgrades earned.'):Words.t('Level up to unlock the next slot.'))+'</small></div>'+action+'</div>'+
+  '<div class="statDemos">'+button('watchStat',0,'<strong>ABILITY &nbsp; / &nbsp; '+skills[b.move]+'</strong><span>'+(b.move===0?Words.t('On throw'):delay+Words.t(' reset'))+'</span>')+
+   button('watchStat',1,'<strong>ULT &nbsp; / &nbsp; '+cap(name)+'</strong><span>'+n+(n>1?Words.t(' takedowns / catches'):Words.t(' takedown or catch'))+'</span>')+'</div>'+
+  helper(Words.t('Catch window ')+windowTime+Words.t(' \u00a0 / \u00a0 Ranked uses equal levels.'))
 }
 let previewLevel=0
 function xpPanel(b,rows,who=hero,editing=false){
  const [level,active,guard]=rows,full=b.level===20,target=previewLevel||Math.min(b.level+1,20)
  const [goal,...data]=catalog('growth',who,target),[,growth,gift,step,first,second]=goal
  const show=gift||b.nextLevel
- const progress='<div class="xpHeader"><div><strong>HERO XP</strong> &nbsp; '+(full?'MAX LEVEL':b.xp+' / '+b.xpTarget)+
+ const progress=('<div class="xpHeader"><div><strong>'+Words.html('HERO XP')+'</strong> &nbsp; ')+(full?Words.t('MAX LEVEL'):b.xp+' / '+b.xpTarget)+
   '<div><i style="width:'+(full?100:100*b.xp/b.xpTarget)+'%"></i></div></div>'+
-  button('previewLevel',previewLevel?0:target,previewLevel?'BACK TO XP':'ALL LEVELS')+'</div>'
+  button('previewLevel',previewLevel?0:target,previewLevel?Words.t('BACK TO XP'):Words.t('ALL LEVELS'))+'</div>'
  if(previewLevel){
   const start=Math.floor((target-1)/5)*5+1
-  const tab=offset=>button('previewLevel',start+offset,'LV '+(start+offset),start+offset===target,false,start+offset<=b.level?'earned':'')
+  const tab=offset=>button('previewLevel',start+offset,Words.t('LV ')+(start+offset),start+offset===target,false,start+offset<=b.level?'earned':'')
   return progress+'<div class="xpRoad">'+button('previewLevel',target-5,'‹',false,start===1)+[0,1,2,3,4].map(tab).join('')+
    button('previewLevel',target+5,'›',false,start===16)+'</div>'+
-   '<div class="xpGoal"><strong>LV '+target+' &nbsp; / &nbsp; '+(step?step+' XP':'BASE')+(target<=b.level?' &nbsp; OWNED':'')+'</strong>'+
-   '<span>'+growth+'</span><small>'+(gift||'Each cap limits the ranks you can train.')+'</small></div>'+
+   ('<div class="xpGoal"><strong>'+Words.html('LV')+' ')+target+' &nbsp; / &nbsp; '+(step?step+Words.t(' XP'):Words.t('BASE'))+(target<=b.level?Words.t(' \u00a0 OWNED'):'')+'</strong>'+
+   '<span>'+growth+'</span><small>'+(gift||Words.t('Each cap limits the ranks you can train.'))+'</small></div>'+
    '<div class="xpDetails">'+data.map(([i,text,was,next,cap,old])=>
     '<div><b>'+text+'</b>'+(was===next?'<span>'+was+'</span>':'<em>'+was+' &nbsp; &gt; &nbsp; '+next+'</em>')+
-    '<strong class="'+(cap>old?'higher':'')+'">CAP '+cap+'</strong></div>').join('')+'</div>'+
-   helper('Online XP &nbsp; / &nbsp; Hit +2 &nbsp; Catch +3 &nbsp; Rescue +5 &nbsp; Out +2 &nbsp; / &nbsp; Up to 20')
+    '<strong class="'+(cap>old?'higher':'')+('">'+Words.html('CAP')+' ')+cap+'</strong></div>').join('')+'</div>'+
+   helper(Words.t('Online XP \u00a0 / \u00a0 Hit +2 \u00a0 Catch +3 \u00a0 Rescue +5 \u00a0 Out +2 \u00a0 / \u00a0 Up to 20'))
  }
  const [,quote,,,gold,,gems,fast]=level
  const comparison=i=>{
@@ -667,31 +667,31 @@ function xpPanel(b,rows,who=hero,editing=false){
   const text=name.split(' ').pop().replace('RESET',name.split(' ')[0])+' &nbsp; '+(full?next:was+' &gt; '+next)
   return editing?'<span>'+text+'</span>':button('focusStat',i,text)
  }
- const body=progress+helper(full?'Level 20 reached. Train any open slots in Stats.':'Practice +5 XP &nbsp; / &nbsp; World Tour +15 &nbsp; / &nbsp; Online +20 to 50')+
-  '<div class="xpGoal"><strong>'+(full?'MAX':'LV '+target)+' &nbsp; / &nbsp; '+cap(growth)+'</strong><div>'+
+ const body=progress+helper(full?Words.t('Level 20 reached. Train any open slots in Stats.'):Words.t('Practice +5 XP \u00a0 / \u00a0 World Tour +15 \u00a0 / \u00a0 Online +20 to 50'))+
+  '<div class="xpGoal"><strong>'+(full?'MAX':Words.t('LV ')+target)+' &nbsp; / &nbsp; '+cap(growth)+'</strong><div>'+
    comparison(first)+comparison(second)+'</div><small>'+show+'</small></div>'+
-  (full?(editing?'':primary('switch','attributes','TRAIN ATTRIBUTES')):helper('Play as '+heroes[who]+' to level up automatically, or skip '+(b.xpTarget-b.xp)+' XP')+
-   '<div class="xpOptions">'+button('level',quote,'LV '+target+' NOW '+priceTag(gold),false,false,b.coins<gold?'poor':'gold')+
-    button('fastLevel',fast,'LV '+target+' NOW '+priceTag(gems,true),false,false,b.gems<gems?'poor':'gem')+'</div>')
- if(editing)return body+helper('Online bonuses &nbsp; / &nbsp; Win +10 XP &nbsp; / &nbsp; Plays up to +20')+
-  helper('Level changes are saved separately from your outfit.')
+  (full?(editing?'':primary('switch','attributes',Words.t('TRAIN ATTRIBUTES'))):helper(Words.t('Play as ')+heroes[who]+Words.t(' to level up automatically, or skip ')+(b.xpTarget-b.xp)+Words.t(' XP'))+
+   '<div class="xpOptions">'+button('level',quote,Words.t('LV ')+target+Words.t(' NOW ')+priceTag(gold),false,false,b.coins<gold?'poor':'gold')+
+    button('fastLevel',fast,Words.t('LV ')+target+Words.t(' NOW ')+priceTag(gems,true),false,false,b.gems<gems?'poor':'gem')+'</div>')
+ if(editing)return body+helper(Words.t('Online bonuses \u00a0 / \u00a0 Win +10 XP \u00a0 / \u00a0 Plays up to +20'))+
+  helper(Words.t('Level changes are saved separately from your outfit.'))
  return body+'<div class="xpTraining">'+[active,guard].map(([cmd,id,name,help,cost,max])=>button(cmd,id,
-   '<span>'+(id?'CATCH':'ABILITY')+' &nbsp; '+name.split(' ').pop()+'<small>'+(id?'Window +6 ms':name.split('  ')[0]+' '+help)+'</small></span>'+(max?'MAX':priceTag(cost)),false,max)).join('')+
-  '</div>'+helper('Gold trains abilities and catch timing separately. Ranked uses equal power.')
+   '<span>'+(id?Words.t('CATCH'):Words.t('ABILITY'))+' &nbsp; '+name.split(' ').pop()+'<small>'+(id?Words.t('Window +6 ms'):name.split('  ')[0]+' '+help)+'</small></span>'+(max?'MAX':priceTag(cost)),false,max)).join('')+
+  '</div>'+helper(Words.t('Gold trains abilities and catch timing separately. Ranked uses equal power.'))
 }
 function gearSheet(b){
- let text=selectors([['attributes','STATS'],['level','LEVEL'],['ability','ABILITIES'],['paths','PATHS'],['style','STYLE'],['mastery','MASTERY'],['look','LOOK']],subtab)
+ let text=selectors([['attributes',Words.t('STATS')],['level',Words.t('LEVEL')],['ability',Words.t('ABILITIES')],['paths',Words.t('PATHS')],['style',Words.t('STYLE')],['mastery',Words.t('MASTERY')],['look',Words.t('LOOK')]],subtab)
  const rows=catalog(subtab)
  if(subtab==='attributes'){
   text+=statsPanel(b,rows)
  }else if(subtab==='ability'){
   const n=chosenSkill>=0?chosenSkill:b.move
   const [index,label,rule,owned,wear,price,variation]=rows[n]
-  const unlock=owned?'EQUIP':b.picks?'USE FREE PICK':'UNLOCK '+priceTag(price,true)
+  const unlock=owned?Words.t('EQUIP'):b.picks?Words.t('USE FREE PICK'):Words.t('UNLOCK ')+priceTag(price,true)
   const rowsTrain=catalog('training'),ult=rowsTrain[7]
-  text+='<div class="moves">'+rows.map(([i,name,,has,on,cost])=>button('pickMove',i,symbol(name)+'<strong>'+name+'</strong><span>'+(on?'ON':has?'READY':b.picks?'FREE':symbol('diamond')+cost)+'</span>',n===i,false,on?'wearing':'')).join('')+'</div>'
-  text+='<div class="moveInfo">'+button('watchStat',2,'DEMO',false,false,'showMove')+'<strong>'+heroes[hero]+'   /   '+label+'</strong><p>'+rule+'</p><small>'+rowsTrain[index][5]+'</small></div>'+
-   (owned?strip(button('ability',index,wear?'EQUIPPED':'EQUIP',wear,wear)+drillButton(hero,index)):primary('ability',index,unlock))+
+  text+='<div class="moves">'+rows.map(([i,name,,has,on,cost])=>button('pickMove',i,symbol(name)+'<strong>'+name+'</strong><span>'+(on?Words.t('ON'):has?Words.t('READY'):b.picks?Words.t('FREE'):symbol('diamond')+cost)+'</span>',n===i,false,on?'wearing':'')).join('')+'</div>'
+  text+='<div class="moveInfo">'+button('watchStat',2,Words.t('DEMO'),false,false,'showMove')+'<strong>'+heroes[hero]+'   /   '+label+'</strong><p>'+rule+'</p><small>'+rowsTrain[index][5]+'</small></div>'+
+   (owned?strip(button('ability',index,wear?Words.t('EQUIPPED'):Words.t('EQUIP'),wear,wear)+drillButton(hero,index)):primary('ability',index,unlock))+
    '<div class="ultDrill"><span>'+ult[1]+' &nbsp; / &nbsp; '+ult[5]+'</span>'+drillButton(hero,7)+'</div>'
  }else if(subtab==='paths'){
   text+=pathSheet(b,rows)
@@ -699,14 +699,14 @@ function gearSheet(b){
   text+=xpPanel(b,rows)
  }else if(subtab==='style'){
   const path=catalog('level')[3][1]
-  text+=grid(rows.map(([i,name,help,can,on,need])=>button('style',i,'<span>'+name+'<small>'+(i===0?'Use base stats':help)+'</small></span><b>'+(on?'ON':can?'USE':'LV '+need)+'</b>',on,!can,'upgrade')))
-  text+=button('switch','paths','PATHS   /   '+['DASH RESET','BALANCED','POWER'][path],false,false,'wide')+
-   button('variant',1-b.variant,'LV 12   /   '+cap(catalog('ability')[b.move][6])+(b.variant?'    ON':''),b.variant===1,b.level<12,'wide')
+  text+=grid(rows.map(([i,name,help,can,on,need])=>button('style',i,'<span>'+name+'<small>'+(i===0?Words.t('Use base stats'):help)+'</small></span><b>'+(on?Words.t('ON'):can?Words.t('USE'):Words.t('LV ')+need)+'</b>',on,!can,'upgrade')))
+  text+=button('switch','paths',Words.t('PATHS   /   ')+[Words.t('DASH RESET'),Words.t('BALANCED'),Words.t('POWER')][path],false,false,'wide')+
+   button('variant',1-b.variant,Words.t('LV 12   /   ')+cap(catalog('ability')[b.move][6])+(b.variant?Words.t('    ON'):''),b.variant===1,b.level<12,'wide')
  }else if(subtab==='mastery'){
   text+=taskRows(rows)
  }else{
-  const keys=[['skin','SKINS'],['gear','GEAR'],['trail','TRAILS']]
-  if(!live.active)keys.push(['boss','RIVALS'])
+  const keys=[['skin',Words.t('SKINS')],['gear',Words.t('GEAR')],['trail',Words.t('TRAILS')]]
+  if(!live.active)keys.push(['boss',Words.t('RIVALS')])
   text+=lookTabs(lookMode,keys)+clothesList(lookMode,rows)
  }
  return text
@@ -742,12 +742,12 @@ function rankSheet(b){
   return '<li'+(mine?' class="mine"':'')+'><strong>'+place+'</strong>'+rankFor(cups).art+
    '<span>'+safe(!online&&name==='Player'?playerName():name)+'</span><b>'+symbol('trophy')+cups+'</b></li>'
  }).join('')
- return heading(online?'TOP 15':'PRACTICE',online?'SEASON '+live.account.season:'LEADERS')+
-  (rows?'<ol class="ladder">'+rows+'</ol>':helper('Win a ranked match to join the leaderboard.'))+
-  helper(safe(b.tier)+'   /   '+b.cups+' trophies   /   Season best   '+b.best)+
-  (online&&live.account.seasonEnd?helper('Ends '+new Date(live.account.seasonEnd).toISOString().slice(0,10)+' UTC   /   Reset to '+live.account.resetScore+
-    (live.account.ranked?'   /   Peak reward   '+live.account.seasonGold+' gold + '+live.account.seasonGems+' diamonds':'   /   Play Ranked to earn rewards')):'')+
-  button('goto','profile','MY PROFILE',false,false,'wide')
+ return heading(online?Words.t('TOP 15'):Words.t('PRACTICE'),online?Words.t('SEASON ')+live.account.season:Words.t('LEADERS'))+
+  (rows?'<ol class="ladder">'+rows+'</ol>':helper(Words.t('Win a ranked match to join the leaderboard.')))+
+  helper(safe(b.tier)+'   /   '+b.cups+Words.t(' trophies   /   Season best   ')+b.best)+
+  (online&&live.account.seasonEnd?helper(Words.t('Ends ')+new Date(live.account.seasonEnd).toISOString().slice(0,10)+Words.t(' UTC   /   Reset to ')+live.account.resetScore+
+    (live.account.ranked?Words.t('   /   Peak reward   ')+live.account.seasonGold+Words.t(' gold + ')+live.account.seasonGems+' diamonds':Words.t('   /   Play Ranked to earn rewards'))):'')+
+  button('goto','profile',Words.t('MY PROFILE'),false,false,'wide')
 }
 function ultLabSheet(){
  const rows=heroes.map((name,i)=>{
@@ -757,23 +757,23 @@ function ultLabSheet(){
     '<strong style="color:'+colors[i]+'">'+name+'</strong><span>'+safe(ult)+'</span>'+
     [1,2,3].map(n=>button('ultCost',i*4+n,n,selected===n)).join('')+'</div>'
  }).join('')
- return '<div class="ultEditor"><div><b>TAKEDOWNS OR CATCHES</b>'+
-  button('ultToggle',0,ultLab.active?'TESTING ON':'TESTING OFF',ultLab.active)+'</div>'+
-  rows+helper('Practice and private matches only. Match settings with friends. No rewards.')+
-  strip(button('ultReset',0,'RESET DEFAULTS')+primary('ultDone',0,'DONE'))+'</div>'
+ return ('<div class="ultEditor"><div><b>'+Words.html('TAKEDOWNS OR CATCHES')+'</b>')+
+  button('ultToggle',0,ultLab.active?Words.t('TESTING ON'):Words.t('TESTING OFF'),ultLab.active)+'</div>'+
+  rows+helper(Words.t('Practice and private matches only. Match settings with friends. No rewards.'))+
+  strip(button('ultReset',0,Words.t('RESET DEFAULTS'))+primary('ultDone',0,Words.t('DONE')))+'</div>'
 }
 function settingsSheet(){
  if(ultLab.open)return ultLabSheet()
- return heading('CONTROL','ROOM')+
-  '<label>AIM<input type="range" id="gain" min="50" max="150" step="5" value="'+aimGain()+'"><output id="pct">'+aimGain()+'%</output></label>'+
+ return heading(Words.t('CONTROL'),Words.t('ROOM'))+
+  ('<label>'+Words.html('AIM')+'<input type="range" id="gain" min="50" max="150" step="5" value="')+aimGain()+'"><output id="pct">'+aimGain()+'%</output></label>'+
   strip(['floating','fixed'].map(n=>button('stickMode',n,cap(n),(localStorage.stick||'floating')===n)).join(''))+
-  '<div class="settingGrid">'+[['music','MUSIC'],['sound','SOUND'],['voice','VOICE'],['lab','AIM LAB'],['rumble','HAPTICS'],['reduceFlashes','REDUCE FLASHES']].map(([k,v])=>{
+  '<div class="settingGrid">'+[['music',Words.t('MUSIC')],['sound',Words.t('SOUND')],['voice',Words.t('VOICE')],['lab',Words.t('AIM LAB')],['rumble',Words.t('HAPTICS')],['reduceFlashes',Words.t('REDUCE FLASHES')]].map(([k,v])=>{
    const on=k==='lab'||k==='reduceFlashes'?localStorage[k]==='yes':localStorage[k]!=='no'
-   return button('toggle',k,symbol(k)+'<span>'+v+'<small>'+(on?'ON':'OFF')+'</small></span>',on)
+   return button('toggle',k,symbol(k)+'<span>'+v+'<small>'+(on?Words.t('ON'):Words.t('OFF'))+'</small></span>',on)
   }).join('')+'</div>'+
-  helper('Swipe on open court on the right to dash. Press Shift on a keyboard.')+
-  strip(button('pads',0,'EDIT CONTROLS')+button('tutorial',0,'TUTORIAL')+button('goto','guide','ALL LESSONS'))+
-  (ultLab.unlocked?strip(button('ultOpen',0,ultLab.active?'ULT LAB   /   TESTING ON':'ULT LAB   /   TESTING OFF',ultLab.active)):'')
+  helper(Words.t('Swipe on open court on the right to dash. Press Shift on a keyboard.'))+
+  strip(button('pads',0,Words.t('EDIT CONTROLS'))+button('tutorial',0,Words.t('TUTORIAL'))+button('goto','guide',Words.t('ALL LESSONS')))+
+  (ultLab.unlocked?strip(button('ultOpen',0,ultLab.active?Words.t('ULT LAB   /   TESTING ON'):Words.t('ULT LAB   /   TESTING OFF'),ultLab.active)):'')
 }
 let selectedSeason=-1,passPage=-1,seasonTrack=-1,prestigeHero=-1
 function passSheet(){
@@ -781,7 +781,7 @@ function passSheet(){
  selectedSeason=s;seasonTrack=track
  if(passPage<0)passPage=Math.min(19,Math.floor(level/5))
  const rewards=catalog('passRewards',hero,s*100+passPage*5)
- const lane=plus=>'<strong>'+(plus?'PREMIUM':'FREE')+'</strong>'+rewards.map(([n,free,bonus])=>{
+ const lane=plus=>'<strong>'+(plus?Words.t('PREMIUM'):Words.t('FREE'))+'</strong>'+rewards.map(([n,free,bonus])=>{
   const earned=n<=level&&(!plus||paid),label=plus?bonus:free
   const icon=earned?'&#10003;':label.includes('Gold')?symbol('coin'):label.includes('diamond')?symbol('diamond'):label.includes('bag')?symbol('bag'):'&#9733;'
   return '<span class="'+(earned?'earned':'')+'"><i>'+icon+'</i>'+safe(earned?label:label.replace(/ (Gold|diamonds?)$/,''))+'</span>'
@@ -789,37 +789,37 @@ function passSheet(){
  return '<section class="seasonDesk" style="--tone:'+rgb(tint)+'">'+
   strip(list.map(([i,title])=>button('season',i,title,i===s)).join(''))+
   '<div class="passLine"><b>S'+(s+1)+' / '+cap(name)+'</b><span>'+range+' / '+period+'</span></div>'+
-  '<div class="passLine"><b>LV '+level+' / 100</b>'+tinyBar(level===100?100:xp,100)+'<span>'+(level===100?'COMPLETE':xp+' / 100 XP')+'</span></div>'+
-  '<p><b>'+event+' +30 XP</b> &nbsp; '+goal+' on '+venue+'</p>'+
-  '<div class="passLanes"><b></b>'+rewards.map(([n])=>'<b>LV '+n+'</b>').join('')+lane(false)+lane(true)+'</div>'+
-  strip(button('seasonPage',-1,'&lt; PREV')+button('seasonPage',0,passPage===19?'MY LEVEL':'LEVEL 100')+button('seasonPage',1,'NEXT &gt;'))+
-  '<p><b>Legendary / '+look+'</b> &nbsp; '+ball+' ball + '+tail+' + entrance</p>'+
-  '<div class="passLine"><span>Play +25 XP / Win +15 XP<br>Rewards auto-claimed</span>'+
-   (paid?'<b>PREMIUM ACTIVE</b>':active?button('ballPass',s,'PREMIUM '+priceTag(price,true),false,false,'primary'):'')+'</div></section>'
+  ('<div class="passLine"><b>'+Words.html('LV')+' ')+level+' / 100</b>'+tinyBar(level===100?100:xp,100)+'<span>'+(level===100?Words.t('COMPLETE'):xp+Words.t(' / 100 XP'))+'</span></div>'+
+  '<p><b>'+event+(' '+Words.html('+30 XP')+'</b> &nbsp; ')+goal+Words.t(' on ')+venue+'</p>'+
+  '<div class="passLanes"><b></b>'+rewards.map(([n])=>('<b>'+Words.html('LV')+' ')+n+'</b>').join('')+lane(false)+lane(true)+'</div>'+
+  strip(button('seasonPage',-1,Words.t('&lt; PREV'))+button('seasonPage',0,passPage===19?Words.t('MY LEVEL'):Words.t('LEVEL 100'))+button('seasonPage',1,Words.t('NEXT &gt;')))+
+  ('<p><b>'+Words.html('Legendary /')+' ')+look+'</b> &nbsp; '+ball+Words.t(' ball + ')+tail+(' '+Words.html('+ entrance')+'</p>')+
+  ('<div class="passLine"><span>'+Words.html('Play +25 XP / Win +15 XP')+'<br>'+Words.html('Rewards auto-claimed')+'</span>')+
+   (paid?('<b>'+Words.html('PREMIUM ACTIVE')+'</b>'):active?button('ballPass',s,Words.t('PREMIUM ')+priceTag(price,true),false,false,'primary'):'')+'</div></section>'
 }
 function prestigeSheet(){
  const rows=catalog('prestige'),[id,name,lv,rank,wins,total]=rows[prestigeHero<0?hero:prestigeHero]
  return '<section class="seasonDesk prestigeDesk"><div class="chooseSeven">'+rows.map(([i,title,,p])=>
   button('prestigeHero',i,'<span class="headshot" data-portrait="'+i+'"></span>'+title+'<small>P'+p+'</small>',id===i)).join('')+
-  '</div><div class="passLine"><b>'+name+' / LV '+lv+'</b><b>PRESTIGE '+rank+' OF 10</b></div>'+
-  tinyBar(rank*20+wins,200)+helper(lv<20?'Reach hero level 20, then win 20 matches per rank.':rank===10?'Prestige complete':wins+' / 20 wins to Prestige '+(rank+1))+
-  '<div class="passSteps">'+[[1,'Apex kit'],[3,'Lucky star'],[5,'Gold trim'],[7,'Wings'],[10,'Prism trim']].map(([step,label])=>
+  '</div><div class="passLine"><b>'+name+Words.t(' / LV ')+lv+('</b><b>'+Words.html('PRESTIGE')+' ')+rank+(' '+Words.html('OF 10')+'</b></div>')+
+  tinyBar(rank*20+wins,200)+helper(lv<20?Words.t('Reach hero level 20, then win 20 matches per rank.'):rank===10?Words.t('Prestige complete'):wins+Words.t(' / 20 wins to Prestige ')+(rank+1))+
+  '<div class="passSteps">'+[[1,Words.t('Apex kit')],[3,Words.t('Lucky star')],[5,Words.t('Gold trim')],[7,Words.t('Wings')],[10,Words.t('Prism trim')]].map(([step,label])=>
    '<span class="'+(rank>=step?'earned':'')+'"><b>P'+step+'</b>'+label+'</span>').join('')+'</div>'+
-  helper('Cosmetics only / Fireball '+playerBook(id).heroHits+' of 500 hits / Streak trail 3+ wins / Victory spin 10,000 games')+
-  '<p>Legendary skins evolve at 25 and 100 hero wins. <b>'+name+' / '+total+' wins</b></p></section>'
+  helper(Words.t('Cosmetics only / Fireball ')+playerBook(id).heroHits+Words.t(' of 500 hits / Streak trail 3+ wins / Victory spin 10,000 games'))+
+  ('<p>'+Words.html('Legendary skins evolve at 25 and 100 hero wins.')+' <b>')+name+' / '+total+' wins</b></p></section>'
 }
 function goalsSheet(){
- const tabs=selectors([['goals','DAILY & WEEKLY'],['achievements','ACHIEVEMENTS'],['pass','BALL PASS'],['prestige','PRESTIGE']],goalsMode)
+ const tabs=selectors([['goals',Words.t('DAILY & WEEKLY')],['achievements',Words.t('ACHIEVEMENTS')],['pass',Words.t('BALL PASS')],['prestige',Words.t('PRESTIGE')]],goalsMode)
  if(goalsMode==='pass')return tabs+passSheet()
  if(goalsMode==='prestige')return tabs+prestigeSheet()
  return tabs+
   (goalsMode==='goals'?'<div class="taskList">'+catalog('goals').map(([i,name,n,total,gift])=>
-   '<div><strong><i>'+(i<4?'DAY':'WEEK')+'</i>'+safe(name)+'</strong><b>'+n+'/'+total+'</b><span>'+safe(gift)+'</span>'+tinyBar(n,total)+'</div>').join('')+'</div>':
+   '<div><strong><i>'+(i<4?Words.t('DAY'):Words.t('WEEK'))+'</i>'+safe(name)+'</strong><b>'+n+'/'+total+'</b><span>'+safe(gift)+'</span>'+tinyBar(n,total)+'</div>').join('')+'</div>':
    '<div class="achList">'+catalog('achievements').map(([,name,n,total,detail])=>'<div><strong>'+name+'</strong><b>'+n+'/'+total+'</b><small>'+detail+'</small>'+tinyBar(n,total)+'</div>').join('')+'</div>')+
-  helper(goalsMode==='goals'?'Open bags beside Locker Room. Mission rewards do not count toward the win limit.':'Finish games to earn Gold, diamonds, portraits and lobby themes. Legends unlock bonus bags.')
+  helper(goalsMode==='goals'?Words.t('Open bags beside Locker Room. Mission rewards do not count toward the win limit.'):Words.t('Finish games to earn Gold, diamonds, portraits and lobby themes. Legends unlock bonus bags.'))
 }
 function switchAccount(use){
- if(use&&!accountAllowed())return
+ if(use&&(!accountAllowed()||live.familyId))return
  if(live.queue||working||zipBusy)return
  roomTrail.length=0;allModes=false
  if(live.active===use&&view==='setup'&&tab==='match'&&(!use||live.account?.inventory))return
@@ -832,6 +832,10 @@ function switchAccount(use){
 }
 function openSheet(page=tab){
  if(view!=='setup')return
+ if(live.familyId){
+  if(page==='team')return
+  live.active=['kit','profile','store','bag','missions','fit','characters'].includes(page)
+ }
  if(heroLesson&&(live.queue||page!==tab||live.active&&!live.account?.inventory))closeLesson()
  if(showcase&&(live.queue||page!==tab||live.active&&!live.account?.inventory))hideGallery()
  if(live.queue)page='match'
@@ -859,11 +863,11 @@ function openSheet(page=tab){
  if(page==='kit')lockerControls(b,empty)
  $('#setup').classList.toggle('marketPage',page==='store')
  $('#setup').classList.toggle('focusPage',page!=='match')
- const title=({team:'LOBBY',kit:'LOCKER ROOM',fit:'EDIT HERO',characters:'CHARACTERS',tour:'WORLD TOUR',settings:ultLab.open?'ULT LAB':'SETTINGS',missions:'MISSIONS',profile:'MY PROFILE',store:'SHOP',leaders:'LEADERBOARD',bag:'SPORT BAG',guide:'HOW TO PLAY'})[page]
+ const title=({team:Words.t('LOBBY'),kit:Words.t('LOCKER ROOM'),fit:Words.t('EDIT HERO'),characters:Words.t('CHARACTERS'),tour:Words.t('WORLD TOUR'),settings:ultLab.open?Words.t('ULT LAB'):Words.t('SETTINGS'),missions:Words.t('MISSIONS'),profile:Words.t('MY PROFILE'),store:Words.t('SHOP'),leaders:Words.t('LEADERBOARD'),bag:Words.t('SPORT BAG'),guide:Words.t('HOW TO PLAY')})[page]
  $('#editHero').hidden=page!=='kit'
  $('#screenTitle').hidden=!title
- $('#screenTitle').innerHTML=title?title+(['kit','store','profile','bag'].includes(page)?'<small>'+(live.active?'ONLINE':'PRACTICE')+'</small>':''):''
- $('#back').textContent='BACK'
+ $('#screenTitle').innerHTML=title?title+(['kit','store','profile','bag'].includes(page)?'<small>'+(live.active?Words.t('ONLINE'):Words.t('PRACTICE'))+'</small>':''):''
+ $('#back').textContent=Words.t('BACK')
  const online=live.active||guestMode()&&page==='match'
  $('#soloMode').setAttribute('aria-pressed',!online)
  $('#liveMode').setAttribute('aria-pressed',online)
@@ -964,9 +968,9 @@ async function changeBook(command,id,callback,person=hero){
  }finally{working=false;$('#setup').classList.remove('saving');queueMicrotask(showInvitation)}
 }
 function guideSheet(){
- return heading('HOW TO','PLAY')+
-  '<div class="guidePage"><select id="drill" aria-label="Start at lesson">'+drillList().split('|').map((name,i)=>option(i,(i+1)+'   /   '+name)).join('')+'</select>'+
-  '<button class="accent" id="startDrill">PRACTICE ON COURT</button></div>'
+ return heading(Words.t('HOW TO'),Words.t('PLAY'))+
+  ('<div class="guidePage"><select id="drill" aria-label="'+Words.html('Start at lesson')+'">')+drillList().split('|').map((name,i)=>option(i,(i+1)+'   /   '+name)).join('')+'</select>'+
+  ('<button class="accent" id="startDrill">'+Words.html('PRACTICE ON COURT')+'</button></div>')
 }
 function bindGuide(){
  $('#startDrill').onclick=()=>teach(+$('#drill').value)
@@ -1044,10 +1048,10 @@ function roomEvents(){
    case 'ballPass':{
     const [[s,name,,,active,level,,paid,price]]=catalog('pass',hero,id),account=live.active
     if(!active||paid||s!==id)return openSheet()
-    if(bookData.gems<price)return tip('Need '+(price-bookData.gems)+' more diamonds.')
-    if(!await spend(name+' / Premium','Unlock the second track for this season only, including all rewards through level '+level+'?','UNLOCK',price,true))return
+    if(bookData.gems<price)return tip(Words.t('Need ')+(price-bookData.gems)+Words.t(' more diamonds.'))
+    if(!await spend(name+Words.t(' / Premium'),Words.t('Unlock the second track for this season only, including all rewards through level ')+level+'?',Words.t('UNLOCK'),price,true))return
     if(account!==live.active||tab!=='missions'||id!==selectedSeason||goalsMode!=='pass')return
-    return changeBook('ballPass',s,()=>{openSheet();fx(15);tip('Premium rewards added')})
+    return changeBook('ballPass',s,()=>{openSheet();fx(15);tip(Words.t('Premium rewards added'))})
    }
    case 'quickFit':return startFit()
    case 'quickStyle':navigate('kit');subtab='style';return openSheet()
@@ -1098,7 +1102,7 @@ function roomEvents(){
    case 'tutorial':return teach()
    case 'peek':{
     const p=$('#login input[name=password]')
-    p.type=p.type==='password'?'text':'password';node.textContent=p.type==='password'?'SHOW':'HIDE';return
+    p.type=p.type==='password'?'text':'password';node.textContent=p.type==='password'?Words.t('SHOW'):Words.t('HIDE');return
    }
    case 'connect':return switchAccount(true)
    case 'code':live.group=roomKey();break
@@ -1106,8 +1110,8 @@ function roomEvents(){
    case 'personalize':return editIdentity()
    case 'logout':{
     if(live.busy||live.queue)return
-    if(await ask('Switch account?', 'Your progress stays with this account.', 'SWITCH ACCOUNT')){
-     try{await signOut();choosePlayer(true)}catch{tip('Could not sign out. Try again.')}
+    if(await ask(Words.t('Switch account?'), Words.t('Your progress stays with this account.'), Words.t('SWITCH ACCOUNT'))){
+     try{await signOut();choosePlayer(true)}catch{tip(Words.t('Could not sign out. Try again.'))}
     }
     return
    }
@@ -1139,7 +1143,7 @@ function roomEvents(){
    case 'rival':{
     if(live.active||id<0||id>=courses.length||!courses[id])return
     const h=courses[id][5],target=bookData.boss===id?-1:id
-    if(!catalog('courses')[id][6])return tip('Beat this rival in World Tour to unlock them.')
+    if(!catalog('courses')[id][6])return tip(Words.t('Beat this rival in World Tour to unlock them.'))
     return changeBook('boss',target,()=>{
      if(target!==-1){hero=h;localStorage.hero=h}
      openSheet('profile')
@@ -1161,7 +1165,7 @@ function roomEvents(){
    case 'ability':{
     const [,,,_own,,cost]=catalog('ability')[id]
     const label=heroes[hero]+' / '+skills[id]
-    if(!_own&&!await (bookData.picks?ask(label,'Use one free pick for this ability?','UNLOCK'):spend(label,'Unlock and equip for '+heroes[hero]+'?','UNLOCK',cost,true)))return
+    if(!_own&&!await (bookData.picks?ask(label,Words.t('Use one free pick for this ability?'),Words.t('UNLOCK')):spend(label,Words.t('Unlock and equip for ')+heroes[hero]+'?',Words.t('UNLOCK'),cost,true)))return
     return changeBook(cmd,id)
    }
    case 'focusStat':
@@ -1193,12 +1197,12 @@ function roomEvents(){
     const row=catalog('level',who)[level?0:1+id],cost=gems?row[6]:row[4]
     if(row[5]||level&&id!==(gems?row[7]:row[1]))return openSheet()
     const missing=cost-(gems?actor.gems:actor.coins)
-    if(gems&&missing>0)return tip('Need '+missing+' more diamonds.')
+    if(gems&&missing>0)return tip(Words.t('Need ')+missing+Words.t(' more diamonds.'))
     const lv=actor.level
-    const text=level?'Complete '+(actor.xpTarget-actor.xp)+' XP now. '+row[3]+'. You can also play to level up for free.':
-      id===0?'Train '+skills[actor.move]+' for '+heroes[who]+'. '+row[2].split('  ')[0]+' '+row[3]+'.':row[3]
+    const text=level?Words.t('Complete ')+(actor.xpTarget-actor.xp)+Words.t(' XP now. ')+row[3]+'. You can also play to level up for free.':
+      id===0?Words.t('Train ')+skills[actor.move]+Words.t(' for ')+heroes[who]+'. '+row[2].split('  ')[0]+' '+row[3]+'.':row[3]
     const purchase=gems?'level':await upgradeCommand(level?'level':'train',cost,who,row[2])
-    if(!purchase||gems&&!await spend(heroes[who]+' / '+row[2],text,'LEVEL UP',cost,true))return
+    if(!purchase||gems&&!await spend(heroes[who]+' / '+row[2],text,Words.t('LEVEL UP'),cost,true))return
     if(account!==live.active||(editing?tab!=='fit'||!fit.leveling||who!==fit.id:tab!=='kit'||who!==hero))return
     const fresh=playerBook(who)
     if(fresh.level!==lv||level&&fresh.xp!==actor.xp)return openSheet()
@@ -1206,12 +1210,12 @@ function roomEvents(){
      previewLevel=0;openSheet()
      if(level&&playerBook(who).level===lv+1&&celebrateHero(who))return
      fx(15)
-     tip(heroes[who]+'   /   '+(level?'Level '+(lv+1):id?'Catch window +6 ms':'Ability trained'))
+     tip(heroes[who]+'   /   '+(level?Words.t('Level ')+(lv+1):id?Words.t('Catch window +6 ms'):Words.t('Ability trained')))
     },who)
    }
    case 'frame':{
     const row=catalog('look').find(r=>r[0]==='frame'&&r[1]===id)
-    if(!row[3]&&!await spend(row[2],'Buy this frame?','BUY',row[5]))return
+    if(!row[3]&&!await spend(row[2],Words.t('Buy this frame?'),Words.t('BUY'),row[5]))return
     return changeBook(cmd,id)
    }
    case 'shopHero':browseMarket(shopMode,id);break
@@ -1221,7 +1225,7 @@ function roomEvents(){
      const deal=offerings()[3]
      if(!deal.owned){
       openSheet()
-      return ask('DAILY DEAL   /   '+heroes[marketHero],deal.name+'   /   '+deal.cost+' diamonds   /   Save 5 diamonds. '+deal.detail,'TRY ON')
+      return ask(Words.t('DAILY DEAL   /   ')+heroes[marketHero],deal.name+'   /   '+deal.cost+Words.t(' diamonds   /   Save 5 diamonds. ')+deal.detail,Words.t('TRY ON'))
      }
     }
     break
@@ -1230,7 +1234,7 @@ function roomEvents(){
     const row=catalog('shelfDay',marketHero)[0]
     if(shopMode!=='shelf'||row[3]||+key!==+row[5])return
     shopToken=''
-    return changeBook('shelf',+key,()=>{fx(15);homeWallet();openSheet();tip('Daily gift   /   +'+row[4]+' coins')},marketHero)
+    return changeBook('shelf',+key,()=>{fx(15);homeWallet();openSheet();tip(Words.t('Daily gift   /   +')+row[4]+' coins')},marketHero)
    }
    case 'refreshShop':{
     if(shopMode!=='shelf'||+key!==+catalog('shelfDay',marketHero)[0][1]){shopToken='';return openSheet()}

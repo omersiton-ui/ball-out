@@ -1,5 +1,7 @@
 const $=s=>document.querySelector(s),all=s=>document.querySelectorAll(s)
-const heroes=['ZOE','KAI','RIN','MAX','LUNA','LEO','FLUX'],skills=['CURVE','SLING','DECOY','BOOST','PARRY','DASH','SWITCH']
+const skillIcons=['curve','sling','decoy','boost','parry','dash','switch']
+const orbIcons=['hop','smoke','bump','anchor','magnet','sling','slip']
+const heroes=['ZOE','KAI','RIN','MAX','LUNA','LEO','FLUX'],skills=[Words.t('CURVE'),Words.t('SLING'),Words.t('DECOY'),Words.t('BOOST'),Words.t('PARRY'),Words.t('DASH'),Words.t('SWITCH')]
 const {mat4:M,vec4:V}=glMatrix
 const stage=$('#stage'),canvas=$('#scene'),gl=canvas.getContext('webgl2',{alpha:true,antialias:true})
 const actors=[],balls=[],guide=[],parts=heroes.map(()=>[]),spheres=[],courts=[]
@@ -29,7 +31,7 @@ function mesh(points,idx){
  return {vao,n:idx.length}
 }
 async function read(file,rig=false){
- const r=await fetch(file+'?v=0939');if(!r.ok)throw Error(file)
+ const r=await fetch(file+'?v=0940');if(!r.ok)throw Error(file)
  const b=await r.arrayBuffer(),v=new DataView(b);let offset=0
  function int(){let n=v.getUint32(offset,true);offset+=4;return n}
  function bytes(n){let p=offset;offset+=n;return b.slice(p,offset)}

@@ -17,30 +17,30 @@ function homeWallet(){
  rank.hidden=false
  rank.disabled=!!(waiting&&live.user)
  if(waiting){
-  rank.innerHTML=rankFor(0).art+'<b>RANKED</b><small>'+(live.user?'SYNCING':'SIGN IN')+'</small>'
+  rank.innerHTML=rankFor(0).art+('<b>'+Words.html('RANKED')+'</b><small>')+(live.user?Words.t('SYNCING'):Words.t('SIGN IN'))+'</small>'
   rank.style.setProperty('--progress','0%')
   rank.style.setProperty('--rank','var(--aqua)')
  }
  if(!waiting){
   const tasks=catalog('goals').slice(0,4),done=tasks.filter(([, ,value,goal])=>value>=goal).length
-  daily.textContent='DAILY  '+done+'/'+tasks.length
+  daily.textContent=Words.t('DAILY  ')+done+'/'+tasks.length
   daily.style.setProperty('--done',100*done/tasks.length+'%')
   const [level,start,next]=catalog('climb',0,b.cups,false)[0]
-  rank.innerHTML=rankFor(b.cups).art+'<b>'+safe(level.toUpperCase())+'</b><strong>'+(onlineHome()?'RANKED':'LEAGUE')+'</strong><small>'+b.cups+' / '+next+'</small>'
+  rank.innerHTML=rankFor(b.cups).art+'<b>'+safe(level.toUpperCase())+'</b><strong>'+(onlineHome()?Words.t('RANKED'):Words.t('LEAGUE'))+'</strong><small>'+b.cups+' / '+next+'</small>'
   rank.style.setProperty('--progress',100*(b.cups-start)/Math.max(1,next-start)+'%')
   rank.style.setProperty('--rank',rankFor(b.cups).tint)
   const left=b.xpTarget-b.xp
-  xp.textContent=heroes[hero]+'   LV '+b.level+(left>0?'   '+b.xp+'/'+b.xpTarget+' XP':'   MAX')
+  xp.textContent=heroes[hero]+Words.t('   LV ')+b.level+(left>0?'   '+b.xp+'/'+b.xpTarget+Words.t(' XP'):'   MAX')
   xp.classList.toggle('near',left>0&&left<=20)
   xp.parentElement.style.setProperty('--progress',(b.xpTarget?100*b.xp/b.xpTarget:100)+'%')
   const offer=catalog('shelf',hero)[3]
-  if(!catalog('shelfDay',hero)[0][3]){pick.hidden=false;pick.textContent='DAILY FREE REWARD'}
-  else if(offer&&!offer[6]){pick.hidden=false;pick.textContent=offer[1]+'   /   Save 5 diamonds';moneyWords(pick)}
+  if(!catalog('shelfDay',hero)[0][3]){pick.hidden=false;pick.textContent=Words.t('DAILY FREE REWARD')}
+  else if(offer&&!offer[6]){pick.hidden=false;pick.textContent=offer[1]+Words.t('   /   Save 5 diamonds');moneyWords(pick)}
  }
  $('#homeBag b').textContent=bagCount>999?'999+':bagCount||''
  $('#homeBag').classList.toggle('empty',bagCount===0)
  $('#homeBag').classList.toggle('large',bagCount>99)
- $('#homeBag').title=waiting?'Sign in to see your bags':b.pending?'View reward':'Sport bag'
+ $('#homeBag').title=waiting?Words.t('Sign in to see your bags'):b.pending?Words.t('View reward'):Words.t('Sport bag')
  $('#homeBag').setAttribute('aria-label',waiting?$('#homeBag').title:b.pending?'Sport bag, view reward':'Sport bag, '+bagCount+' available')
  $('#homeProfile').style.setProperty('--frame',frameTints[b.frame])
  const crest=$('#homeProfile i')
@@ -55,7 +55,7 @@ function homeWallet(){
   streak.setAttribute('aria-label',b.streak+' wins in a row')
  }
  for(const [key,title,value,action] of [
-  ['trophy','Trophies',b.cups,'League'],['coin','Gold',b.coins,'Shop'],['diamond','Diamonds',b.gems,'Shop']
+  ['trophy',Words.t('Trophies'),b.cups,Words.t('League')],['coin',Words.t('Gold'),b.coins,Words.t('Shop')],['diamond',Words.t('Diamonds'),b.gems,Words.t('Shop')]
  ]){
   const btn=$('#homeWallet [data-currency='+key+']')
   btn.innerHTML=symbol(key)+'<strong class="'+(value>999999?'large':'')+'">'+(key==='trophy'?'<small>'+cap(title)+'</small>':'')+'<b>'+(waiting?'–':value)+'</b></strong><i aria-hidden="true"></i>'
@@ -67,11 +67,11 @@ function previewCourt(){
  message.textContent=''
  if(!gl||courts[id])return
  const current=()=>view==='menu'&&court===id
- const slow=setTimeout(()=>{if(current())message.textContent='Loading '+venues[id]+'…'},650)
+ const slow=setTimeout(()=>{if(current())message.textContent=Words.t('Loading ')+venues[id]+'…'},650)
  loadCourt(id).then(()=>{
   if(current())message.textContent=''
  }).catch(()=>{
-  if(current())message.textContent='Court unavailable. Choose another court or reconnect.'
+  if(current())message.textContent=Words.t('Court unavailable. Choose another court or reconnect.')
  }).finally(()=>clearTimeout(slow))
 }
 let directModes=false,returnGuest=false
@@ -210,7 +210,7 @@ function audience(today=localDay()){
  return group
 }
 let ageBand=audience(),entryOnline=false,entered=sessionStorage.ballOutEntry==='yes'&&!!ageBand
-function accountAllowed(){return ageBand==='adult'||ageBand==='teen'}
+function accountAllowed(){return !live.familyId&&(ageBand==='adult'||ageBand==='teen')}
 document.body.classList.toggle('noAccount',!accountAllowed())
 function finishWelcome(){
  if(view!=='menu'||!ageBand)return
@@ -236,13 +236,36 @@ entry.addEventListener('cancel',event=>event.preventDefault())
 document.getElementById('entrySign').onclick=()=>entryChoice(true)
 document.getElementById('entryLocal').onclick=()=>entryChoice(false)
 agePrompt.addEventListener('cancel',e=>e.preventDefault())
+let eraseSeparator=false
+const birthdayInput=document.getElementById('ageYears')
+birthdayInput.addEventListener('beforeinput',e=>{
+ const field=e.target,caret=field.selectionStart
+ eraseSeparator=e.inputType==='deleteContentBackward'&&caret===field.selectionEnd&&field.value[caret-1]==='/'
+})
+birthdayInput.addEventListener('input',e=>{
+ const field=e.target,original=field.value,caret=field.selectionStart
+ let digits=original.replace(/[^0-9]/g,'').slice(0,8)
+ let pos=original.slice(0,caret).replace(/[^0-9]/g,'').length
+ if(e.inputType==='deleteContentBackward'&&original[caret-1]!=='/'&&
+     (caret===2||caret===5)&&digits.length>pos&&eraseSeparator){
+  digits=digits.slice(0,pos-1)+digits.slice(pos)
+  pos--
+ }
+ field.value=digits.replace(/^(\d{2})(?=\d)/,'$1/').replace(/^(\d{2}\/\d{2})(?=\d)/,'$1/')
+ eraseSeparator=false
+ const offset=pos+Number(pos>2)+Number(pos>4)
+ field.setSelectionRange(offset,offset)
+ field.removeAttribute('aria-invalid')
+ $('#ageError').textContent=''
+})
 document.getElementById('ageForm').onsubmit=e=>{
  e.preventDefault()
- const field=$('#ageYears'),target=adultDay(field.value.trim())
+ const field=$('#ageYears'),target=adultDay(field.value.replaceAll('/',''))
  if(!target){
-  $('#ageError').textContent='Enter a valid date as DDMMYYYY.'
+  $('#ageError').textContent=Words.t('Enter a valid date as DD/MM/YYYY.')
   field.setAttribute('aria-invalid','true');field.focus();return
  }
+ eraseSeparator=false
  localStorage.ballOutAdultDay=target
  ageBand=audience()
  field.value='';field.removeAttribute('aria-invalid');$('#ageError').textContent=''
@@ -268,7 +291,7 @@ function choosePlayer(reset){
  }
  sessionStorage.removeItem('ballOutEntry')
  entered=false;hall.practice=false
- $('#entryTitle').textContent=reset?'SWITCH ACCOUNT':'SIGN IN'
+ $('#entryTitle').textContent=reset?Words.t('SWITCH ACCOUNT'):Words.t('SIGN IN')
  backToMenu()
 }
 async function landscapeLock(entering){
@@ -330,13 +353,13 @@ function bindMenu(){
  }
 }
 function characterSheet(){
- return heading('Pick a','character')+
+ return heading(Words.t('Pick a'),'character')+
   '<div class="roster">'+heroes.map((name,h)=>{
    const portrait='<span class="headshot" style="--tint:'+colors[h]+'" data-portrait="'+h+'"></span>'
-   return button('character',h,portrait+'<strong>'+name+'</strong><small>LV '+playerBook(h).level+'</small>',hero===h)
+   return button('character',h,portrait+'<strong>'+name+('</strong><small>'+Words.html('LV')+' ')+playerBook(h).level+'</small>',hero===h)
   }).join('')+'</div>'+
-  helper('Your pick stays selected for the next match.')+
-  primary('confirmHero',0,'SELECT '+heroes[hero])
+  helper(Words.t('Your pick stays selected for the next match.'))+
+  primary('confirmHero',0,Words.t('SELECT ')+heroes[hero])
 }
 function mountPortraits(parent=document){
  for(const el of parent.querySelectorAll('.headshot')){
