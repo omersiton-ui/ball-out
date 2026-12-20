@@ -1,4 +1,4 @@
-const version='ballout-0941-permission-1'
+const version='ballout-0941-permission-2'
 const files=['policies/family.html','policies/privacy.html','policies/delete-account.html','policies/purchases.html','policies/terms.html','policies/policy.css','./','index.html','math.js','logo.svg','icon192.png','icon512.png','barlow.woff2','barlow-condensed.woff2','manifest.webmanifest','kai.webp','curve.png','roll.png','shield.png',
  ...['language.js','family.js','app.js','site.css','court.css','circuit.js','controls.js','court.js','prize.js','live.js','social.js','engine.js','render.js','shaders.js','menu.css','menu.js','collection.js','emotes.js','teams.css','teams.js'].map(file=>file+'?v=0941'+(['court.css','menu.css'].includes(file)?'-2':'')),'rally.webp?v=0941',
  ...'dodge throw curve catch super parry ultimate push rescue out extra boost roll dance tricks skip decoy dash phase'.split(' ').map(name=>'lessons/'+name+'.webp?v=0941'),

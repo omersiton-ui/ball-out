@@ -27,3 +27,9 @@ li{margin:6px 0}
 .permission #decline{background:#22365a;color:white;margin-top:12px}
 .permission button:disabled{background:#354567;color:#c4cde0;cursor:default}
 .permission :focus-visible{outline:3px solid #38f0ef;outline-offset:4px}
+
+@media print{
+ .permission #step,.permission header,.permission header b{color:inherit}
+ .permission header{background:none;clip-path:none;padding:0}
+ .permission label,.permission button{display:none}
+}
