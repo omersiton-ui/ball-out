@@ -3,6 +3,8 @@ const families=(()=>{
  const dialog=$('#familyPanel'), content=$('#familyOptions'), note=$('#familyNote')
  let session=null, page=0
  const error=key=>({
+  busy:Words.t('Please wait before requesting another message.'),
+  unavailable:Words.t('Email setup is unavailable. Ask a parent to open Family.'),
   verify:Words.t('Guardian access unavailable. Contact support from your verified email.'),
   recent:Words.t('Sign out and sign back in to manage your family.'),
   expired:Words.t('Code expired or already used. Ask for a new code.'),
@@ -68,7 +70,7 @@ const families=(()=>{
   }
   const token=await user.getIdToken()
   if(user!==live.user||page!==seq)return
-  const r=await rpc(op,{...data,token})
+  const r=await rpc(op,{policy:'private-us-1',...data,token})
   if(page===seq&&user===live.user&&dialog.open)done(r)
  }
  function review(reference){
@@ -90,7 +92,47 @@ const families=(()=>{
    else list(r)
   }),true)
  }
- function list({children,verification,reference}){
+ function emailRequest(state,id){
+  const notes={
+   start:Words.t('For US families. We will send a link to your verified sign-in address. Confirm again after 24 hours. No purchase is made.'),
+   sending:Words.t('Your message is queued. Check back in a minute.'),
+   first:Words.t('Open the first email to review your request. Check spam if needed.'),
+   delay:Words.t('First step complete. A second email will arrive 24 hours after your decision.'),
+   second:Words.t('Open the second email to confirm or withdraw. The request expires 7 days after it began.'),
+   failed:Words.t('Delivery failed. Check your email settings and try again.')
+  }
+  panel(Words.t('PARENT PERMISSION'),notes[state])
+  option(Words.t('PARENT NOTICE'),()=>window.open('policies/family.html','_blank','noopener,noreferrer'))
+  if(state==='start'||state==='failed'){
+   option(Words.t('US FAMILY / SEND EMAIL'),()=>parent('sendMail',{country:'US'},list),true)
+   if(state==='start')option(Words.t('USE SIGNED FORM'),()=>review(''))
+  }
+  if(id){
+   option(Words.t('CANCEL REQUEST'),()=>parent('cancelMail',{requestId:id},list))
+   option(Words.t('CHECK STATUS'),()=>parent('list',{},list),state!=='failed')
+  }
+ }
+ function askParent(){
+  panel(Words.t('ASK A PARENT'),Words.t('US families only. Enter the verified email of an existing parent account. We use it only to request permission.'))
+  const address=input(Words.t('PARENT EMAIL'))
+  address.type='email';address.maxLength=254
+  option(Words.t('SEND REQUEST'),async()=>{
+   if(!address.value.trim()||!address.checkValidity())throw Error(Words.t('Check the email address.'))
+   const seq=page
+   await rpc('invite',{policy:'private-us-1',email:address.value.trim(),country:'US'})
+   if(seq!==page||!dialog.open)return
+   panel(Words.t('ASK A PARENT'),Words.t('If the address is eligible, your parent will get a message. Otherwise ask them to sign in and open Family.'))
+   option(Words.t('BACK'),show,true)
+  },true)
+ }
+ function list({children,verification,reference,mailState,requestId,withdrawn}){
+  if(withdrawn){
+   panel(Words.t('PERMISSION WITHDRAWN'),Words.t('All devices are disconnected. Existing lockers stay saved until you delete them.'))
+   for(const child of children)option(child.label+' / '+Words.t('DELETE PROFILE'),()=>remove(child.id))
+   option(Words.t('REQUEST PERMISSION'),()=>parent('list',{resume:true},list),true)
+   return
+  }
+  if(mailState)return emailRequest(mailState,requestId)
   if(verification)return review(reference)
   panel(Words.t('MY FAMILY'),Words.t('Choose a profile to restore it. Each player has a separate locker.'))
   for(const child of children)option(child.label+(child.linked?Words.t('   /   LINKED'):Words.t('   /   SET UP')),()=>manage(child))
@@ -98,16 +140,22 @@ const families=(()=>{
    panel(Words.t('PARENT CONSENT'),Words.t('I am the parent or legal guardian. I agree to save this player’s progress, purchases and device link under my account. No public profile, friend requests or ads. I can delete this profile here.'))
    option(Words.t('AGREE AND CREATE'),()=>parent('create',{consent:1},list),true)
   },true)
+  option(Words.t('WITHDRAW PERMISSION'),()=>{
+   panel(Words.t('WITHDRAW PERMISSION'),Words.t('Disconnect every player and stop saving progress? Lockers are kept until you delete them.'))
+   option(Words.t('DISCONNECT ALL'),()=>parent('withdraw',{confirm:true},list),true)
+   option(Words.t('BACK'),()=>parent('list',{},list))
+  })
+ }
+ function remove(id){
+  panel(Words.t('DELETE PROFILE'),Words.t('Permanently delete this player\u2019s saved progress and purchased items? This cannot be undone.'))
+  option(Words.t('DELETE PERMANENTLY'),()=>parent('delete',{id,confirm:id},()=>parent('list',{},list)),true)
  }
  function manage({label,id,linked}){
   panel(label,Words.t('A new link replaces the previous device only after approval.'))
   option(Words.t('LINK DEVICE'),()=>parent('issue',{id},r=>approve(id,r.code)),true)
   option(Words.t('ENTER APPROVAL PIN'),()=>approve(id))
   if(linked)option(Words.t('REVOKE DEVICE'),()=>parent('revoke',{id},list))
-  option(Words.t('DELETE PROFILE'),()=>{
-   panel(label,Words.t('Permanently delete this player’s saved progress and purchased items? This cannot be undone.'))
-   option(Words.t('DELETE PERMANENTLY'),()=>parent('delete',{id,confirm:id},()=>parent('list',{},list)),true)
-  })
+  option(Words.t('DELETE PROFILE'),()=>remove(id))
  }
  function approve(id,code){
   panel(code?code.match(/.{4}/g).join(' '):Words.t('APPROVE DEVICE'),Words.t('Valid for 10 minutes. Enter the link code on the child’s device. Type the six digits it shows below.'))
@@ -167,6 +215,10 @@ const families=(()=>{
     panel(r.label,Words.format('Enter {0} on your parent’s device to approve. Then tap Continue.',pin))
     option(Words.t('CONTINUE'),()=>link({id:r.id,secret}),true)
    },true)
+   const seq=page
+   if(ageBand==='junior')rpc('mailEnabled').then(r=>{
+    if(r.enabled&&seq===page&&dialog.open)option(Words.t('ASK A PARENT'),askParent)
+   }).catch(()=>{})
    if(localStorage.ballOutFamily)option(Words.t('RESTORE LINK'),()=>{
     const {id,secret}=JSON.parse(localStorage.ballOutFamily)
     return link({id,secret})
