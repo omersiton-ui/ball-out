@@ -29,7 +29,7 @@ function mesh(points,idx){
  return {vao,n:idx.length}
 }
 async function read(file,rig=false){
- const r=await fetch(file+'?v=0938');if(!r.ok)throw Error(file)
+ const r=await fetch(file+'?v=0939');if(!r.ok)throw Error(file)
  const b=await r.arrayBuffer(),v=new DataView(b);let offset=0
  function int(){let n=v.getUint32(offset,true);offset+=4;return n}
  function bytes(n){let p=offset;offset+=n;return b.slice(p,offset)}
@@ -66,7 +66,7 @@ window.ultimateState=(id,stacks,cost,armed,ward,caster,blitz,overclock,contact,c
 let sea={on:false,half:12,end:34,counts:[0,0,0,0]}
 window.ships=(on,half,end,gap,blast,barrel,px,py,counts,pile)=>sea={on,half,end,gap,blast,barrel,px,py,counts,pile}
 window.landing=(id,ex,ey,lob)=>Object.assign(balls[id],{ex,ey,lob})
-window.flight=(id,source,attack,chain,buddy,hot,flash,ability,signature,fall,ground,ultimate,grip,gx,gy,gz,progress,settle)=>Object.assign(balls[id],{source,attack,chain,buddy,hot,flash,ability,signature,fall,ground,ultimate,grip,gx,gy,gz,progress,settle})
+window.flight=(id,source,attack,chain,buddy,hot,flash,ability,signature,fall,ground,ultimate,grip,gx,gy,gz,progress,settle,mist)=>Object.assign(balls[id],{source,attack,chain,buddy,hot,flash,ability,signature,fall,ground,ultimate,grip,gx,gy,gz,progress,settle,mist})
 window.roundState=(mode,kind,stage,viewer,now,intro,go,twist,edge,barrier,fuse,chain,crowd,groan,mvp,lab,hits,tosses,blue,red,next,angle,cursor,paused,complete,tag,precision,extra,stars,finish,impact,strength,pickSide,pickHint,ballHint,canCall,holeX,gap,overtime)=>
  round={mode,kind,stage,viewer,now,intro,go,twist,edge,barrier,fuse,chain,crowd,groan,mvp,lab,hits,tosses,blue,red,next,angle,cursor,paused,complete,tag,precision,extra,stars,finish,impact,strength,pickSide,pickHint,ballHint,canCall,holeX,gap,overtime}
 const ident=M.create(),tmp=M.create(),joint=M.create()

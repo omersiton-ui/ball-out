@@ -21,7 +21,7 @@ function unlock(){
    buf.forEach((b,i)=>{const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=true;s.connect(g).connect(ctx.destination);g.gain.value=0;levels[i+1]=g.gain;s.start(when)})
    levels.forEach((g,i)=>g.setTargetAtTime(i===track?.32:0,ctx.currentTime,.08))
   }).catch(console.warn)
-  for(let i=0;i<69;i++)decode('fx'+i+'.wav?v=0938').then(b=>samples[i]=b).catch(console.warn)
+  for(let i=0;i<69;i++)decode('fx'+i+'.wav?v=0939').then(b=>samples[i]=b).catch(console.warn)
  }
  ctx.resume()
 }
@@ -600,20 +600,20 @@ const drills={
  ['catch','Time a catch','Hands full? Tap Drop (E) first. Catch replaces Throw immediately. Tap Catch, right-click or press C when the ring turns green. An early tap locks you out briefly.'],
  ['super','Catch a super shot','A fully charged shot pierces players. Catch it before its first hit to slide back behind a shield. During recoil, incoming shots bounce off and can hit either team, including your teammates. Later catches stop the ball without the shield.']],
  Abilities:[
- ['skip','Kai / Sling','With a ball in hand, tap Sling (Q) before charging. Reach full power in half the time and throw a fast line drive.'],
+ ['skip','Kai / Sling','With a ball in hand, tap Sling (Q) before charging. Reach full power in 12% less time and throw a fast line drive.'],
  ['curve','Zoe / Curve','Curve adds extra reach on any character. Hold Throw (Space) and steer the left stick sideways (A or D). No skill button needed.'],
  ['decoy','Rin / Decoy','Tap Decoy (Q), charge and release. A second ball bends the opposite way to distract defenders. Only the real ball can hit.'],
  ['boost','Max / Boost','Tap Boost (Q) before throwing for a fast shot. Charge it all the way if you also want to pierce.'],
  ['parry','Luna / Parry','Tap Parry (Q) just before impact. Shots bounce off while the ring is active. Watch the cooldown before trying again.'],
- ['dash','Leo / Dash','Swipe across open space on the right or press Shift while moving. With Dash equipped, a ready dash travels farther and protects you briefly.'],
- ['phase','Flux / Switch','Tap Switch (Q) before charging for an S-curve. Use the left stick to reverse its first bend. Cover still blocks the ball.'],
+ ['dash','Leo / Dash','Swipe across open space on the right or press Shift while moving. With Dash equipped, a ready dash travels farther. You still have to clear the shot.'],
+ ['phase','Flux / Switch','Tap Switch (Q) for an S-curve with 8% less charge time. Use the left stick to reverse its first bend. Cover still blocks the ball.'],
  ['ultimate','Charge an ultimate','Take down an opponent with a throw or catch a ball to fill one slot. At full charge swipe up from your ability or press R. With Curve or Dash, tap ULT. Luna reflects one shot per ally for 15 seconds. Hit Luna to break all shields.']],
  'Play as the ball':[
- ['roll','Run home','Use the left stick (WASD). On enemy ground your first view faces home. The view stays fixed even after you stop. A new landing sets the next view. Hold Tricks, drag and release to show off (G + 1-5).'],
+ ['roll','Run home','Use the left stick (WASD). On enemy ground your first view faces home. The view stays fixed even after you stop. A new landing sets the next view. Tap your ball move (Q) to help the team. Change it in Edit Hero under Ball.'],
  ['push','Push another player','Run into the back or side of a player in ball form. Keep pressing forward to move them away from a pickup. If they push against you, the two pushes can cancel out.'],
  ['out','Escape a pickup','An opponent who picks you up or catches you in flight takes you out permanently. Keep moving. If you are out, tap the sides of the spectator bar or press Tab.'],
  ['rescue','Get back in play','When a teammate carries you, tap Throw (F) to request a launch. On a normal allied throw, steer with the left stick or A and D. Center to stop steering. Hit a rival to turn back into a player.'],
- ['extra','Win in overtime','After three minutes, tied teams get one extra minute if standing players, balls and eliminations match. Shots fly 10% faster. The first hit or elimination wins. If nobody scores, the match ends in a draw.']],
+ ['extra','Win in overtime','After four minutes, tied teams get one extra minute if standing players, balls and eliminations match. Shots fly 10% faster. The first hit or elimination wins. If nobody scores, the match ends in a draw.']],
  Reactions:[
  ['dance','Equip a dance','Open Locker Room and choose Emotes & Dances. Pick a dance, choose a numbered slot and confirm. All five slots can be dances. Stand still, hold Emote, drag and release. On a keyboard, hold F and press 1-5.'],
  ['tricks','Ball tricks','See each move in Ball Tricks. Big Cheer is free. While on the ground in ball form, hold Tricks, drag to a move and release. Hold G and press 1-5 on a keyboard. Call (F) stays separate.']]
@@ -625,8 +625,8 @@ function lesson(group,index){
  $('#lesson').textContent=copy
  all('.chapters button').forEach((el,i)=>el.setAttribute('aria-pressed',i===index))
  clip.setAttribute('aria-label',label)
- clip.src='lessons/'+file+'.mp4?v=0938'
- clip.poster='lessons/'+file+'.webp?v=0938'
+ clip.src='lessons/'+file+'.mp4?v=0939'
+ clip.poster='lessons/'+file+'.webp?v=0939'
  if(!reduced.matches&&view==='home'&&clip.getBoundingClientRect().top<innerHeight)clip.play().catch(()=>{})
 }
 function category(group){

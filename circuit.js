@@ -1,5 +1,12 @@
 // Game-room navigation and human-readable views of the shared catalogs.
 const iconPaths={
+ orbhop:'<path d="M12 17 24 6l12 11M7 44h34"/><circle cx="24" cy="31" r="8" fill="currentColor"/>',
+ orbsmoke:'<path d="M13 35a9 9 0 1 1 2-18 11 11 0 0 1 21 1 8.5 8.5 0 0 1 0 17z" fill="currentColor"/><path d="M10 43h19"/><circle cx="40" cy="6" r="2"/>',
+ orbbump:'<circle cx="24" cy="24" r="6" fill="currentColor"/><path d="m10 18-6 6 6 6m28-12 6 6-6 6M17 10l7-6 7 6M17 38l7 6 7-6"/>',
+ orbanchor:'<circle cx="24" cy="9" r="6"/><path d="M24 15v27M14 21h20M6 28c4 19 32 19 36 0M3 32l3-6 6 5m24 0 6-5 3 6"/>',
+ orbmagnet:'<path d="M11 18v11a13 13 0 0 0 26 0V18M11 6v2M37 6v2" stroke-width="8" stroke-linecap="butt"/>',
+ orbsling:'<circle cx="33" cy="15" r="9" fill="currentColor"/><path d="M5 12h13M8 20h8M5 37l36-8m-10-4 10 4-6 9"/>',
+ orbslip:'<circle cx="39" cy="12" r="6" fill="currentColor"/><path d="M4 36C32 39 11 9 27 12M14 43h13M3 25h6"/>',
  gift:'<path d="M22 16C0 16 9-4 22 12v4zm4 0C48 16 39-4 26 12v4z"/><path fill="currentColor" stroke="none" d="M6 26h36l-3 18H3zm-1-8h40l-1 7H4z"/><path fill="#ffdb39" stroke="none" d="M22 18h6l-3 26h-6z"/>',
  music:'<path d="M16 35V12l23-5v23M16 19l23-5"/><ellipse cx="10" cy="36" rx="6" ry="5"/><ellipse cx="33" cy="31" rx="6" ry="5"/>',
  sound:'<path d="M4 18h8L24 8v32L12 30H4zm26-2q8 8 0 16m6-22q14 14 0 28"/>',
@@ -235,15 +242,15 @@ function pickFit(id){
 }
 function presetSheet(b){
  const {rows,slot,codes}=fit.build,code=codes[slot],orb=code%7
- const [name,help,seconds]=rows[1+orb]
+ const [name,help,seconds]=rows[1+orb],native=rows.slice(1,8).findIndex(r=>Number(r[3]))
  return '<div class="presets"><div class="fitTop"><b>'+heroes[fit.id]+' / BUILDS</b><b>'+(live.active?'ONLINE':'PRACTICE')+' &nbsp; LV '+b.level+'</b></div>'+
   strip(codes.map((_,i)=>button('preset',i,'BUILD 0'+(i+1),slot===i)).join(''))+
-  '<div class="fitTop"><b>BALL MOVE</b><b>TRY '+rows.slice(1,8).find(r=>Number(r[3]))[0]+'</b><span>Upgrades at levels 7 and 15</span></div>'+
-  '<div class="chooseSeven">'+rows.slice(1,8).map(([label],i)=>button('pickTrait',i,symbol(skills[[1,2,3,4,0,6,5][i]])+label,i===orb)).join('')+'</div>'+
-  '<p>'+help+' &nbsp; / &nbsp; '+(seconds-(b.level>=15?1:b.level>=7?.5:0))+'s cooldown</p>'+
+  '<div class="fitTop"><b>BALL MOVE</b>'+button('pickTrait',native,'DEFAULT &nbsp; '+rows[1+native][0],false,false,'buildEntry')+'<span>Upgrades at levels 7 and 15</span></div>'+
+  '<div class="chooseSeven">'+rows.slice(1,8).map(([label],i)=>button('pickTrait',i,symbol('orb'+label)+label,i===orb)).join('')+'</div>'+
+  '<p>'+help+' &nbsp; / &nbsp; '+Number(seconds)+'s cooldown</p>'+
   '<div class="branches"><b></b><b>PRECISION</b><b>TRICKSTER</b><b>MOBILITY</b>'+
   rows.slice(8).map(([lv,...effects],r)=>'<small>LV '+lv+'</small>'+effects.map((effect,i)=>button('pickTrait',10*(r+1)+i,effect,b.level>=lv&&Math.floor(code/(7*3**r))%3===i,b.level<lv)).join('')).join('')+'</div>'+
-  helper('Tap Skill as a ball or press Q. '+(live.active?'Ranked uses tier I without talents.':'Pick one talent per row.'))+
+  helper('Tap '+name+' as a ball or press Q. '+(live.active?'Ranked uses tier I without talents.':'Pick one talent per row.'))+
   strip(button('fitCancel',0,'BACK')+primary('applyBuild',0,'USE BUILD 0'+(slot+1)))+'</div>'
 }
 function fitSheet(){
@@ -262,7 +269,8 @@ function fitSheet(){
    button('editBack',0,'BACK TO EDIT',false,false,'accent')+'</div>'+
    xpPanel(b,catalog('level',id),id,true)
  }
- return '<div class="fitTop"><b>'+(fit.back==='tour'?'REQUIRED HERO':'CHARACTER')+'</b>'+(button('showBuild',0,'BUILDS &nbsp; / &nbsp; 0'+(catalog('builds',id)[0][0]+1),false,false,'buildEntry'))+'</div>'+
+ const buildRows=catalog('builds',id),build=buildRows[0],ballMove=buildRows[1+build[1+Number(build[0])]%7][0]
+ return '<div class="fitTop"><b>'+(fit.back==='tour'?'REQUIRED HERO':'CHARACTER')+'</b>'+(button('showBuild',0,symbol('orb'+ballMove)+'BALL &nbsp; / &nbsp; '+ballMove,false,false,'buildEntry'))+'</div>'+
   '<div class="chooseSeven">'+heroes.map((name,i)=>button('fitHero',i,
    '<span class="headshot" style="--tint:'+colors[i]+'" data-portrait="'+i+'"></span>'+name,id===i,fit.back==='tour'&&id!==i)).join('')+'</div>'+
   '<div class="fitRule"><b>ABILITY</b><span>'+safe(powers[inspect][2])+'</span>'+button('fitLesson',0,'DEMO',false,false,'showMove')+'</div>'+
@@ -651,7 +659,7 @@ function xpPanel(b,rows,who=hero,editing=false){
    '<div class="xpDetails">'+data.map(([i,text,was,next,cap,old])=>
     '<div><b>'+text+'</b>'+(was===next?'<span>'+was+'</span>':'<em>'+was+' &nbsp; &gt; &nbsp; '+next+'</em>')+
     '<strong class="'+(cap>old?'higher':'')+'">CAP '+cap+'</strong></div>').join('')+'</div>'+
-   helper('Hit +2 XP &nbsp; Catch +3 &nbsp; Rescue +5 &nbsp; Elimination +2 &nbsp; / &nbsp; Up to 20')
+   helper('Online XP &nbsp; / &nbsp; Hit +2 &nbsp; Catch +3 &nbsp; Rescue +5 &nbsp; Out +2 &nbsp; / &nbsp; Up to 20')
  }
  const [,quote,,,gold,,gems,fast]=level
  const comparison=i=>{
@@ -659,13 +667,13 @@ function xpPanel(b,rows,who=hero,editing=false){
   const text=name.split(' ').pop().replace('RESET',name.split(' ')[0])+' &nbsp; '+(full?next:was+' &gt; '+next)
   return editing?'<span>'+text+'</span>':button('focusStat',i,text)
  }
- const body=progress+helper(full?'Level 20 reached. Train any open slots in Stats.':'Finish a match +20 XP &nbsp; / &nbsp; Win +10 &nbsp; / &nbsp; Plays up to +20')+
+ const body=progress+helper(full?'Level 20 reached. Train any open slots in Stats.':'Practice +5 XP &nbsp; / &nbsp; World Tour +15 &nbsp; / &nbsp; Online +20 to 50')+
   '<div class="xpGoal"><strong>'+(full?'MAX':'LV '+target)+' &nbsp; / &nbsp; '+cap(growth)+'</strong><div>'+
    comparison(first)+comparison(second)+'</div><small>'+show+'</small></div>'+
   (full?(editing?'':primary('switch','attributes','TRAIN ATTRIBUTES')):helper('Play as '+heroes[who]+' to level up automatically, or skip '+(b.xpTarget-b.xp)+' XP')+
    '<div class="xpOptions">'+button('level',quote,'LV '+target+' NOW '+priceTag(gold),false,false,b.coins<gold?'poor':'gold')+
     button('fastLevel',fast,'LV '+target+' NOW '+priceTag(gems,true),false,false,b.gems<gems?'poor':'gem')+'</div>')
- if(editing)return body+helper('Hit +2 XP &nbsp; Catch +3 &nbsp; Rescue +5 &nbsp; Elimination +2')+
+ if(editing)return body+helper('Online bonuses &nbsp; / &nbsp; Win +10 XP &nbsp; / &nbsp; Plays up to +20')+
   helper('Level changes are saved separately from your outfit.')
  return body+'<div class="xpTraining">'+[active,guard].map(([cmd,id,name,help,cost,max])=>button(cmd,id,
    '<span>'+(id?'CATCH':'ABILITY')+' &nbsp; '+name.split(' ').pop()+'<small>'+(id?'Window +6 ms':name.split('  ')[0]+' '+help)+'</small></span>'+(max?'MAX':priceTag(cost)),false,max)).join('')+

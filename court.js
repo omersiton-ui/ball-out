@@ -368,6 +368,23 @@ function spinGauge(s){
  stick.dataset.spin=(s.curve===0?'STRAIGHT':Math.round(Math.abs(s.curve)*100)+'% '+(s.curve>0?'R':'L'))
  $('#stick i').style.transform='translateX('+(s.curve*132)+'%)'
 }
+function runnerMist(b,h){
+ if(!b.mist)return
+ const p=project([b.x,b.y,b.z+.35])
+ if(!p)return
+ const r=Math.min(h*.31,h*2.45/p[2])
+ pen.save()
+ pen.translate(p[0],p[1])
+ const fog=pen.createRadialGradient(0,0,0,0,0,1)
+ fog.addColorStop(0,'#d8e2fa');fog.addColorStop(1,'#adb7d900')
+ pen.fillStyle=fog;pen.globalAlpha=Math.min(.33,b.mist*.135)
+ for(let i=0;i<7;i++){
+  const a=i*2.4+round.now*.95,t=Math.sin(a)
+  pen.save();pen.translate(i?r*.51*Math.cos(a):0,r*(.18*t-.04*i));pen.scale(.66*r,r*(.5+.06*t))
+  pen.beginPath();pen.arc(0,0,1,0,Math.PI*2);pen.fill();pen.restore()
+ }
+ pen.restore()
+}
 function ballFx(b,h){
  if(b.state!==2)tails[b.id]=[]
  if(b.state===3)return
@@ -553,7 +570,7 @@ function overlay(){
  }
  meterSlots.length=0
  for(const player of actors)personFx(player,h)
- balls.forEach(b=>ballFx(b,h));aimTrace(h)
+ balls.forEach(b=>runnerMist(b,h));balls.forEach(b=>ballFx(b,h));aimTrace(h)
  if(soloMode(k.kind)&&active&&!actors[0].orb)minimap(h)
  if(sea.on)for(let k=0;k<4;k++){
   const p=project([k%2?sea.px:-sea.px,k<2?-sea.py:sea.py,1.9]),n=sea.counts[k]
@@ -639,7 +656,7 @@ function overlay(){
   if(!integrated)pathLine([[x-13*f,top-8*f],[x,top-21*f],[x+13*f,top-8*f]],gold,5*f)
   ribbon(integrated?'READY':'SWIPE UP',x,top,17*f,gold)
  }
- actionLabel('skill',orbPower?'dash':fireUlt?'throw':skills[a.move],orbPower|| (fireUlt?'ULT':cue.armed?'ARMED':skills[a.move]))
+ actionLabel('skill',orbPower?'orb'+orbPower:fireUlt?'throw':skills[a.move],orbPower|| (fireUlt?'ULT':cue.armed?'ARMED':skills[a.move]))
  spinGauge(s)
  const catching=s.held<0&&!a.orb,green=s.ready&&(cue.actions&can.catch)
  stateOfPad('throw',a.orb?can.call:catching?can.catch:can.throw,catching?green?'#5aff9d':azure:gold,a.orb?cue.call:catching?cue.lock:0)

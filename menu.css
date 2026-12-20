@@ -285,6 +285,7 @@ body[data-view=menu] #stage.live{background:none}
 #setup button#openKit:hover:not(:disabled),#setup button#openKit:focus-visible{background:var(--hero);color:var(--rink)}
 #sheet[data-page=fit]{gap:.4em;padding-top:.57em;padding-bottom:.72em;justify-content:safe center}
 #sheet .fitTop .buildEntry{background:var(--aqua);color:#0a1433;min-height:1.7em;padding:.15em 1.25em;font-size:.95em}
+#sheet .fitTop .buildEntry svg{width:1.08em;height:1.08em;margin-right:.4em;vertical-align:-.12em}
 #sheet .presets{display:flex;flex-direction:column;gap:.5em}
 .presets .branches{display:grid;grid-template-columns:3em repeat(3,1fr);text-align:center;align-items:center;gap:.32em}
 #sheet .branches button{min-height:2.7em;font-size:.95em;padding:.15em}
