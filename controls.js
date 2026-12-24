@@ -4,27 +4,32 @@ const padIds=['stick','throw','pickup','skill']
 const diameters=[.29,.245,.178,.168]
 let pads=[],editing=false,activePad=0,editingPointer=null,aimX=0,aimY=0
 let origin=null,stickTouch=null,swipeTouch=null,cancel=false
-const scale720=()=>720/innerHeight
+const scale720=()=>720/hudHeight
 const px=n=>Math.round(n)+'px'
 function defaults(){
- const k=Math.min(.74,innerHeight/innerWidth)
- return [[.282*k,.78,1],[1-.215*k,.737,1],[1-.482*k,.831,1],[1-.203*k,.472,1]]
+ const k=Math.min(.74,hudHeight/hudWidth)
+ // Move the action cluster together when Safari exposes the sensor housing.
+ const shift=phoneScreen()?Math.max(0,courtRight+2-.107*hudHeight)/hudWidth:0
+ return [[.282*k,.78,1],[1-.215*k-shift,.737,1],[1-.482*k-shift,.831,1],[1-.203*k-shift,.472,1]]
 }
 function readPads(){
  let user
  try{user=JSON.parse(localStorage.controls9)}catch{}
- if(user?.length===4&&user.every(a=>Array.isArray(a)&&a.length===3&&a.every(Number.isFinite)))return user
+ if(user?.length===4&&user.every(a=>Array.isArray(a)&&a.length===3&&a.every(Number.isFinite)&&a[0]>=0&&a[0]<=1&&a[1]>=0&&a[1]<=1&&a[2]>=.7&&a[2]<=1.4))return user
  return defaults()
 }
+let courtLeft=0,courtRight=0,courtBottom=0
 function padGeometry(arr=pads){
+ const phone=phoneScreen(),left=phone?Math.max(9,courtLeft):9,right=phone?Math.max(9,courtRight):9
+ const sizeBase=phone?Math.min(hudHeight,hudWidth*.52)*.88:hudHeight
  return arr.map(([rx,ry,size],i)=>{
-  const r=size*diameters[i]*innerHeight/2
-  return {x:clamp(rx*innerWidth,r+9,innerWidth-r-9),y:clamp(ry*innerHeight,.19*innerHeight+r,innerHeight-r-(i===1?.13:.055)*innerHeight),r}
+  const r=Math.max(phone?22:0,size*diameters[i]*sizeBase/2)
+  return {x:clamp(rx*hudWidth,r+left,hudWidth-r-right),y:clamp(ry*hudHeight,.19*hudHeight+r,hudHeight-r-Math.max(phone?courtBottom:0,(i===1?.13:.055)*hudHeight)),r}
  })
 }
 function conflicts(arr){
  const g=padGeometry(arr)
- return g.some(({x,y,r},i)=>g.some((other,j)=>j<i&&Math.hypot(x-other.x,y-other.y)<r+other.r+innerHeight*.008))
+ return g.some(({x,y,r},i)=>g.some((other,j)=>j<i&&Math.hypot(x-other.x,y-other.y)<r+other.r+hudHeight*.008))
 }
 function placePads(){
  if(!editing){
@@ -147,7 +152,7 @@ function closeFan(send=false){
 }
 function openFan(id,x,y,keys=false){
  if(reactionFan||view!=='game'||editing||paused||!running||$('#emote').hidden||!(cue.actions&can.emote))return false
- const scale=innerHeight/720
+ const scale=hudHeight/720
  reactionFan={id,scale,keys}
  fanEdge(keys?2:1,x/scale,y/scale)
  return true
@@ -225,7 +230,7 @@ function touchStart(e){
  }
  if(view!=='game'||!running||paused||round.mode!==1&&round.mode!==16||actors[0].out)return
  if(el&&pad<0||e.target.closest('#spectator,#transport,#tuneTools,#brief,#draft,#pausePanel'))return
- if(round.mode===16&&pad!==0&&(mouse||pad>0||(e.clientX<innerWidth*.5)!==(pads[0][0]<.5)))return
+ if(round.mode===16&&pad!==0&&(mouse||pad>0||(e.clientX<hudWidth*.5)!==(pads[0][0]<.5)))return
  if(mouse&&pad<0&&!e.target.closest('button,input,select,dialog,a')){
   if(e.button===2){e.preventDefault();cmd(8);return}
   if(e.button===1){e.preventDefault();cmd(status.held<0?14:15);return}
@@ -254,11 +259,11 @@ function touchStart(e){
   if(origin||keys.has('Space'))return
   if(!lockThrow()){e.preventDefault();return}
   origin={id,x,y,winding:true};cancel=false;aimX=aimY=0;indicateAim()
- }else if(pad===0||localStorage.stick!=='fixed'&&((x<innerWidth*.5)===(pads[0][0]<.5))){
+ }else if(pad===0||localStorage.stick!=='fixed'&&((x<hudWidth*.5)===(pads[0][0]<.5))){
   if(stickTouch||!status.canMove)return
   const pos=localStorage.stick==='fixed'?padGeometry()[0]:{x,y}
   stickTouch={...pos,id};thumbPosition(pos.x,pos.y);$('#stick').classList.add('active');stickMove(e)
- }else if(!swipeTouch&&!status.charging&&!origin&&!actors[0].orb&&((x>=innerWidth*.5)===(pads[0][0]<.5))&&y>innerHeight*.13){
+ }else if(!swipeTouch&&!status.charging&&!origin&&!actors[0].orb&&((x>=hudWidth*.5)===(pads[0][0]<.5))&&y>hudHeight*.13){
   swipeTouch={id,x,y,time:e.timeStamp}
  }else return
  e.preventDefault();$('#game').setPointerCapture(id)
@@ -271,7 +276,7 @@ function touchMove(e){
   return
  }
  if(editingPointer?.id===id){
-  const a=pads[activePad];a[0]=unit((x+editingPointer.dx)/innerWidth);a[1]=unit((y+editingPointer.dy)/innerHeight);placePads();return
+  const a=pads[activePad];a[0]=unit((x+editingPointer.dx)/hudWidth);a[1]=unit((y+editingPointer.dy)/hudHeight);placePads();return
  }
  if(id===stickTouch?.id){stickMove(e);return}
  if(id===origin?.id&&origin.winding){
@@ -409,14 +414,24 @@ function bindControls(){
  window.addEventListener('keydown',keyStart)
  window.addEventListener('keyup',keyEnd)
  window.addEventListener('blur',()=>{if(view==='game'&&!editing)stopInputs()})
- let shape=innerWidth/innerHeight
- window.addEventListener('resize',()=>{
-  // The address bar of a phone changes the height a little. Only a real turn or a new window drops the fingers.
-  const next=innerWidth/innerHeight
-  if(!editing&&view==='game'&&Math.abs(next/shape-1)>.12){stopInputs();shape=next}
+ let portrait=innerWidth<innerHeight
+ function sizeCourt(){
+  const next=innerWidth<innerHeight
+  if(!editing&&view==='game'&&next!==portrait)stopInputs()
+  portrait=next
+  syncCourtSize()
+  const style=getComputedStyle(game)
+  courtLeft=parseFloat(style.getPropertyValue('--courtLeft'))||0
+  courtRight=parseFloat(style.getPropertyValue('--courtRight'))||0
+  courtBottom=parseFloat(style.getPropertyValue('--courtBottom'))||0
   placePads()
-  if(view==='game'&&paused&&!editing&&loaded){render(0);overlay()}
- })
+  if(stickTouch)thumbPosition(stickTouch.x,stickTouch.y)
+  if(view==='game'&&paused&&!editing&&loaded&&!portrait){render(0);overlay()}
+ }
+ sizeCourt()
+ window.addEventListener('resize',sizeCourt)
+ window.visualViewport?.addEventListener('resize',sizeCourt)
+ window.addEventListener('pageshow',sizeCourt)
  $('#brief').onclick=e=>{if(e.target.closest('[data-skip]'))skipIntro()}
  $('#draft').onclick=e=>{const b=e.target.closest('[data-perk]');if(b)pickPerk(+b.dataset.perk)}
  $('#lastWatch').onclick=()=>cmd(11,-1);$('#nextWatch').onclick=()=>cmd(11,1)

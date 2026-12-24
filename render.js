@@ -3,6 +3,9 @@ const skillIcons=['curve','sling','decoy','boost','parry','dash','switch']
 const orbIcons=['hop','smoke','bump','anchor','magnet','sling','slip']
 const heroes=['ZOE','KAI','RIN','MAX','LUNA','LEO','FLUX'],skills=[Words.t('CURVE'),Words.t('SLING'),Words.t('DECOY'),Words.t('BOOST'),Words.t('PARRY'),Words.t('DASH'),Words.t('SWITCH')]
 const {mat4:M,vec4:V}=glMatrix
+// The game, effects and hit targets use the same visible rectangle on a phone.
+const touchScreen=navigator.maxTouchPoints>0||'ontouchstart' in window||matchMedia('(pointer:coarse)').matches||/iPhone|iPod/.test(navigator.userAgent)
+const phoneScreen=()=>touchScreen&&Math.min(innerWidth,innerHeight)<=560
 const stage=$('#stage'),canvas=$('#scene'),gl=canvas.getContext('webgl2',{alpha:true,antialias:true})
 const actors=[],balls=[],guide=[],parts=heroes.map(()=>[]),spheres=[],courts=[]
 let status={},court=0,hero=1,view='home',time=0,cam,vp,fan,ground,gatePost,gateKind,breachKind,meteorKind,fire,program,sky,heaven,uniform,loaded=false
@@ -22,7 +25,8 @@ function compile(v,f,flag=''){
  return p
 }
 function finish(p){
- if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p)||gl.getAttachedShaders(p).map(s=>gl.getShaderInfoLog(s)).join())
+ if(gl.isContextLost())throw Error('Graphics context lost')
+ if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p)||(gl.getAttachedShaders(p)||[]).map(s=>gl.getShaderInfoLog(s)).join()||'Shader link failed')
  return p
 }
 const link=(...source)=>finish(compile(...source))
@@ -465,7 +469,21 @@ function camera(dt,ratio){
   const fly=smooth((status.countdown-.65)/1.35)
   eye[0]+=fly*6;eye[1]-=fly*4;eye[2]+=fly*11;fov+=fly*9
  }
- if(pic.lens!==1&&!onBall&&!round.angle)eye=eye.map((v,i)=>subject[i]+(v-subject[i])*pic.lens) // the player's own distance
+ // Leave room for two thumbs and the nearest balls. Keep manual camera
+ // selection relative to the phone framing, including while charging.
+ if(!onBall&&round.angle<=0){
+  const phone=phoneScreen()&&!soloMode(round.kind)
+  const distance=pic.lens*(phone?1.24:1)
+  if(distance!==1)eye=eye.map((v,i)=>subject[i]+(v-subject[i])*distance)
+  if(phone){
+   eye[2]+=1.05
+   target[2]+=.55
+   fov+=4+2.2*smooth(a.power)
+  }
+ }else if(onBall&&round.angle<=0&&phoneScreen()){
+  eye=eye.map((v,i)=>subject[i]+(v-subject[i])*1.16)
+  fov+=4
+ }
  const rest=round.mode===16,shot=FX.shot
  // A fallen viewer sees whoever won the round, from the front. Until the cut the lens stays where the last hit happened. 1.35 is Match.LINEUP.
  const star=rest&&round.rest>1.35&&round.angle<1&&actors[shot?.star],aired=!!star&&time-shot.t>.45
@@ -561,7 +579,7 @@ function depthTexture(size){
 }
 // The court from the sun: what it does not see lies in the shade.
 function castShadows(half,end,floor,figures){
- const size=Math.min(pic.graphics==='ultra'?3072:2048,gl.getParameter(gl.MAX_TEXTURE_SIZE))
+ const size=Math.min(pic.graphics==='ultra'?3072:phoneScreen()&&pic.graphics==='auto'?1536:2048,gl.getParameter(gl.MAX_TEXTURE_SIZE))
  if(sunSize!==size){
   if(sunDepth){gl.deleteTexture(sunDepth);gl.deleteFramebuffer(sunFrame)}
   sunSize=size;sunDepth=depthTexture(size);sunFrame=gl.createFramebuffer()
@@ -583,7 +601,8 @@ function drawArena(clearance,home=false,figures=null){
  else if(court===5)M.scale(floor,floor,[16/12,42/34,1])
  const ocean=!home&&sea.on
  passing=true
- if(figures&&pic.shadows==='real')castShadows(home?12:sea.half,home?34:sea.end,!ocean&&courts[court]&&(court===5?ident:floor),figures)
+ const savePass=phoneScreen()&&pic.graphics==='auto'&&sceneLevel>0&&view==='game'&&chosen.shadows!=='real'
+ if(figures&&pic.shadows==='real'&&!savePass)castShadows(home?12:sea.half,home?34:sea.end,!ocean&&courts[court]&&(court===5?ident:floor),figures)
  const shine=figures&&pic.floor==='glossy'&&!ocean?polish[court]:0
  if(shine){ // the players again, upside down under a floor that lets them through
   gl.uniformMatrix4fv(uniform.vp,false,M.scale(M.create(),vp,[1,1,-1]));figures();gl.uniformMatrix4fv(uniform.vp,false,vp)
@@ -694,12 +713,15 @@ function renderHome(ratio){
 // after its first frame. Resize only the viewport, anchored at the GL origin.
 // The stage clips the unused pixels. Projection and touch stay in CSS pixels.
 function pixelRatio(w,h){
- return Math.min(devicePixelRatio||1,lightDevice?2:4,Math.sqrt(pic.pixels/(w*h)))
+ const cap=lightDevice?2:phoneScreen()&&pic.graphics==='auto'?3:4
+ return Math.min(devicePixelRatio||1,cap,Math.sqrt(pic.pixels/(w*h)))
 }
 function allocateStage(){
+ drawnWidth=drawnHeight=0
  const long=Math.max(innerWidth,innerHeight,screen.width,screen.height)
  const short=Math.max(Math.min(innerWidth,innerHeight),Math.min(screen.width,screen.height))
- const size=Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),lightDevice?1850:pic.graphics==='ultra'?4096:2880)
+ glLimit=gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)
+ const size=Math.min(glLimit,lightDevice?1850:pic.graphics==='ultra'?4096:2880)
  const density=Math.min(pixelRatio(long,short),size/long,pic.short/short)
  canvas.width=Math.round(Math.min(size,Math.max(960,long*density)))
  canvas.height=Math.round(Math.min(size,Math.max(720,short*density)))
@@ -710,10 +732,10 @@ function repicture(){
  if(!loaded)return
  allocateStage();drawnWidth=0;sceneLevel=0;buildPicture()
 }
-let sceneLevel=0,sceneTime=0,sceneFrames=0,samplingMatch=false
+let stableWindows=0,sceneLevel=0,sceneTime=0,sceneFrames=0,samplingMatch=false
 function sampleScene(dt,playing){
  if(playing!==samplingMatch||dt<=0){
-  sceneTime=sceneFrames=0;samplingMatch=playing
+  sceneTime=sceneFrames=stableWindows=0;samplingMatch=playing
   if(dt<=0)return
  }
  // A hitch counts once. Consecutive capped frames still need relief.
@@ -721,25 +743,41 @@ function sampleScene(dt,playing){
  if(sceneTime<(playing?2.4:9))return
  const fps=sceneFrames/sceneTime
  sceneFrames=sceneTime=0
- if(playing&&fps<(pic.rate===30?23:46)&&!['high','ultra'].includes(pic.graphics))sceneLevel=Math.min(2,sceneLevel+1)
+ if(playing&&fps<(pic.rate===30?23:46)&&!['high','ultra'].includes(pic.graphics)){
+  stableWindows=0;sceneLevel=Math.min(2,sceneLevel+1)
+ }else if(playing&&sceneLevel&&phoneScreen()&&pic.graphics==='auto'){
+  stableWindows=fps>=(pic.rate===30?29:57)?stableWindows+1:0
+  if(stableWindows>=3){sceneLevel--;stableWindows=0}
+ }
  else if(!playing&&fps>=(pic.rate===30?28:57))sceneLevel=Math.max(0,sceneLevel-1)
 }
-let drawnWidth=0,drawnHeight=0
+let drawnWidth=0,drawnHeight=0,glLimit=4096
 function render(dt){
  if(view!=='home'&&vertical.matches)return
  time+=dt;frontTime+=dt
  const w=stageWide=stage.clientWidth,h=stageTall=stage.clientHeight
  if(!w||!h)return
- const ratio=w/h,native=Math.min(devicePixelRatio||1,canvas.width/w,canvas.height/h)
+ const fitted=phoneScreen()&&view==='game'
+ // Safari can change its visible height without changing screen.height.
+ // Never stretch the leftover part of a larger GL surface over the match.
+ const ratio=w/h,native=fitted?Math.min(pixelRatio(w,h),pic.short/h,glLimit/w):Math.min(devicePixelRatio||1,canvas.width/w,canvas.height/h)
  const playing=view==='game'&&round.mode===1
- if(wanted!==program&&gl.getProgramParameter(wanted,parallel.COMPLETION_STATUS_KHR))takePicture()
+ if(parallel&&wanted!==program&&gl.getProgramParameter(wanted,parallel.COMPLETION_STATUS_KHR))takePicture()
  shapeTurn=3
  sampleScene(dt,playing)
  const factor=playing&&sceneLevel?(sceneLevel===1?.85:.71):1
- const scale=Math.min(native,Math.max(720/h,native*factor))
- const width=Math.round(w*scale),height=Math.round(h*scale)
+ const scale=Math.min(native,Math.max((fitted?Math.min(720,h*2):720)/h,native*factor))
+ let width=Math.round(w*scale),height=Math.round(h*scale)
+ if(fitted){
+  if(canvas.width!==width||canvas.height!==height)drawnWidth=drawnHeight=0
+  if(canvas.width!==width)canvas.width=width
+  if(canvas.height!==height)canvas.height=height
+  width=gl.drawingBufferWidth;height=gl.drawingBufferHeight
+  if(!width||!height)return
+ }
  if(width!==drawnWidth||height!==drawnHeight){
-  canvas.style.width=(100*canvas.width/width)+'%';canvas.style.height=(100*canvas.height/height)+'%'
+  canvas.style.width=fitted?'100%':(100*canvas.width/width)+'%'
+  canvas.style.height=fitted?'100%':(100*canvas.height/height)+'%'
   drawnWidth=width;drawnHeight=height
  }
  gl.viewport(0,0,width,height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)

@@ -118,7 +118,9 @@ function viewAs(next){
  if(view==='game'&&next!=='game'&&!editing)stopInputs()
  if(view!==next)roomEpoch++
  if((view==='home')!==(next==='home'))landscapeLock(next!=='home')
+ if(view==='game'&&next!=='game'&&phoneScreen()&&loaded)allocateStage()
  view=next;document.body.dataset.view=next
+ if(view==='game')syncCourtSize()
  queueMicrotask(()=>{showInvitation();showSeated()})
  for(const id of ['menu','setup','game','end'])$('#'+id).hidden=id!==next
  orientationGate()

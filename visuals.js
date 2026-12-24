@@ -1,8 +1,11 @@
 // The personal settings of this device: picture, camera, sound. Android keeps the same list in Visuals.java.
 // A picture level: 3D pixels, short side, models, shadows, floor. AUTO is the level this device always had, and it sheds pixels under load.
 const lightDevice=(navigator.deviceMemory||8)<=2||(navigator.hardwareConcurrency||8)<=2
+// Match Android's HIGH lighting at native phone density. Auto can shed the
+// shadow pass separately from resolution. Manual presets always take priority.
+const phoneLighting=phoneScreen()&&!lightDevice&&(devicePixelRatio||1)>=2
 const levels3d={
- auto:lightDevice?[1.6e6,920,'high','simple','matte']:[3e6,1440,'high','simple','matte'],
+ auto:lightDevice?[1.6e6,920,'high','simple','matte']:[3e6,1440,'high',phoneLighting?'real':'simple','matte'],
  low:[1.1e6,720,'low','simple','matte'],
  medium:[2.6e6,1080,'high','simple','matte'],
  high:[5e6,1440,'high','real','matte'],

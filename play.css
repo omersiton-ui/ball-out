@@ -270,3 +270,21 @@ div.seat>.slab{width:86%;min-width:0;flex:0 1 auto;font-size:var(--t1);padding:0
 /* The lowest screens: four rows of 44 px do not fit, so the wall and the rules move. */
 @media(max-height:370px){.modeWall,.explain{min-height:0;overflow:hidden auto;scrollbar-width:thin}}
 @media(max-height:340px){.slab.seat{padding:2px;gap:2px}.slab.member .headshot{width:24px;height:24px}.side h3{font-size:11px}}
+
+/* Keep every group reachable when the browser bars shorten the screen. */
+@media (orientation:landscape) and (max-height:560px){
+ .playPage:has(.modeWall){grid-template-columns:minmax(0,1.34fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+ .modeWall,.playPage>.explain{min-height:0;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--aqua) #10132e}
+ .modeWall{scroll-snap-type:y proximity;padding:2px 4px 5px 0;gap:max(4px,1.45dvh)}
+ .modeWall h3{scroll-snap-align:start;scroll-margin-top:2px}
+ .modeTile .modePic::after{background:linear-gradient(transparent 24%,#0a112994 56%,#080f27fa)}
+ .modeTile[aria-pressed=true] .modePic::after{background:linear-gradient(transparent 23%,#0b536db0 56%,#063242)}
+ .modeTile>span{font-size:clamp(11px,1.42vw,14px);bottom:4px;line-height:.98}
+ .modeWall+.explain{padding:5px 10px;gap:5px;justify-content:flex-start}
+ .modeWall+.explain header{grid-template-columns:31% minmax(0,1fr)}
+ .modeWall+.explain .steps{gap:4px}
+ .modeWall+.explain .steps .pict{font-size:10px}
+ .modeWall+.explain .steps li{font-size:clamp(11px,3.1dvh,14px)}
+ .modeWall+.explain header p{font-size:clamp(11px,3.2dvh,14px)}
+ .playPage:has(.modeWall) footer .chip{background-color:transparent}
+}

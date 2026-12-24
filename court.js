@@ -133,7 +133,15 @@ const attr=(e,k,v)=>{if(e.getAttribute(k)!==v)v===null?e.removeAttribute(k):e.se
 const vary=(e,k,v)=>{const c=e.varied??={};if(c[k]!==v){c[k]=v;e.style.setProperty(k,v)}}
 const once=(e,key,html)=>{if(e.painted===key)return false;e.painted=key;e.innerHTML=html();return true}
 let hudWidth=innerWidth,hudHeight=innerHeight,hudEdge=null // reading them from the window can force a layout
-addEventListener('resize',()=>{hudWidth=innerWidth;hudHeight=innerHeight;hudEdge=null})
+function syncCourtSize(){
+ const vv=window.visualViewport
+ const visible=phoneScreen()&&vv&&Math.abs(vv.scale-1)<.02
+ hudWidth=visible?Math.min(innerWidth,Math.round(vv.width)):innerWidth
+ hudHeight=visible?Math.min(innerHeight,Math.round(vv.height)):innerHeight
+ hudEdge=null
+ document.body.style.setProperty('--courtW',hudWidth+'px')
+ document.body.style.setProperty('--courtH',hudHeight+'px')
+}
 // Same unit as --h in court.css: 720 high, and narrow enough for ten faces beside the plate.
 const hudScale=()=>Math.min(hudHeight/720,hudWidth/1280)
 const heart=full=>'<svg class="heart" data-full="'+full+'" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 43C5 29 3 21 4 15 6 4 19 3 24 13 29 3 42 4 44 15c1 6-1 14-20 28z"/></svg>'
@@ -651,7 +659,7 @@ function aimTrace(h){
 }
 function overlay(){
  const w=hudWidth,h=hudHeight,s=status,a=actors[0],k=round
- const density=Math.max(1,Math.min(2.5,pixelRatio(w,h))),pw=Math.round(w*density),ph=Math.round(h*density)
+ const density=Math.max(1,Math.min(phoneScreen()?3:2.5,pixelRatio(w,h))),pw=Math.round(w*density),ph=Math.round(h*density)
  if(effects.width!==pw||effects.height!==ph){effects.width=pw;effects.height=ph}
  pen.setTransform(pw/w,0,0,ph/h,0,0)
  pen.clearRect(0,0,w,h)

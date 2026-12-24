@@ -483,3 +483,50 @@ dialog:is(#entry,#agePrompt){width:min(94vw,max(482px,calc(800*var(--px))))}
 #agePrompt{padding:calc(30*var(--px)) calc(38*var(--px))}
 #agePrompt #ageYears{min-height:max(var(--tap),calc(96*var(--px)));font-size:max(20px,calc(44*var(--px)))}
 #teamCourt .seat :is(b,strong,span){line-height:1.2}
+
+/* The visible match may be shorter than the layout viewport in iPhone Safari. */
+body:not([data-view=home]){-webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavior:none}
+body[data-view=game] :is(#stage,#game){
+ position:fixed;inset:0 auto auto 0;width:var(--courtW,100vw);height:var(--courtH,100dvh);
+ overflow:hidden;touch-action:none
+}
+#game{--courtLeft:env(safe-area-inset-left,0px);--courtRight:env(safe-area-inset-right,0px);--courtBottom:env(safe-area-inset-bottom,0px);--h:min(calc(var(--courtH,100dvh)/720),calc(var(--courtW,100vw)/1280))}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:560px){
+ body:not([data-view=home]) :is(input,textarea,select){font-size:max(16px,1em)}
+ #game #throw,#game #pickup,#game #skill,#game #stick{touch-action:none;-webkit-touch-callout:none}
+ #game #skill span{font-size:.85em}
+}
+/* Compact landscape keeps Android's profile and progress rail clear of the match. */
+@media (orientation:landscape) and (max-height:560px){
+ #menu .menuLayout{--edgeTop:max(4px,1.7dvh);--edgeEnd:max(6px,2.5dvh);--col:min(29vw,max(173px,calc(372*var(--px))))}
+ #menu{background:linear-gradient(90deg,#060c24e0,transparent 43%,transparent 68%,#08102f52),linear-gradient(0deg,#10132e61,transparent 28%)}
+ #menu #menuLogo,#menu:has(#firstSteps[hidden]) #menuLogo{left:calc(50% - 125*var(--px));top:var(--edgeTop);margin-top:0;scale:.68}
+ #menu #homeIdentity,#menu:has(#firstSteps[hidden]) #homeIdentity{display:block;left:50%;top:calc(var(--edgeTop) + 77*var(--px));margin:0;color:var(--white);background:#10132ee8;clip-path:var(--cut);padding:.25em .9em;font-size:var(--t1)}
+ #homeIdentity::before{content:"";display:inline-block;width:.54em;height:.54em;margin-right:.5em;border-radius:50%;background:var(--aqua)}
+ #menu .menuMain{gap:clamp(4px,1.6dvh,8px)}
+ #menu .menuSide{top:calc(var(--edgeTop) + var(--tap) + 2dvh);row-gap:1.7dvh}
+ #menu #homeFriends{--a:#52fbff;--b:#21d8e4;--text:var(--ink);--lip:#12788a}
+ #menu #homeFriends svg{color:var(--ink)}
+ #menu #homeCharacters b{display:flex;align-items:baseline;gap:.35em}
+ #menu #homePlay{width:min(28vw,max(158px,calc(342*var(--px))));padding-inline:.65em}
+ #menu #homePlay::before,.playPage #go::before{border-left:max(3px,calc(8*var(--px))) solid var(--white);background:linear-gradient(115deg,#ffffff38 10%,transparent 10% 75%,#fff3 75% 85%,transparent 85%),linear-gradient(#ffe769,#ffcb20)}
+ #menu #homeModes{align-content:center;row-gap:.25em}
+ .navBar .slab:not([aria-current=page]),.navTabs .slab:not([aria-current=page]),#menu .menuMain .tile{--a:#202e5b;--b:#101936;--lip:#080f2b}
+ .navBar .section[aria-current=page]{--a:#334987;--b:#172858}
+ #game:not(.tuning)>#stick:not(.spin){background:radial-gradient(circle,#101d40a8 40%,#13214572 42% 66%,#0a153694 68%);border:1.5px solid #ffffffab;box-shadow:inset 0 0 0 2px #14244770}
+ #game:not(.tuning)>#stick.active:not(.spin){border-color:var(--aqua)}
+ #game #stick:not(.spin) i{background:linear-gradient(#fff,#d4eaff);box-shadow:0 2px 3px #10132e70}
+ #game:not(.tuning)>:is(#throw,#pickup,#skill).waiting{background:linear-gradient(#243455ed,#101931f2);border-color:#b6c9e2;color:#dae5ff}
+ #game:not(.tuning)>:is(#throw,#pickup,#skill):not(.waiting,.held,.armed,.ready){background-image:linear-gradient(155deg,#fff5,transparent 50%,#1321451a)}
+ #game #skill span{font-size:clamp(9px,1em,3dvh);max-width:96%;line-height:1;white-space:normal;text-align:center}
+}
+@media (orientation:landscape) and (max-height:340px){
+ #menu .menuMain{gap:4px}
+ #menu #homeIdentity{display:none}
+ #menu .menuLayout{--edgeEnd:5px;--edgeTop:4px}
+ #menu #homeFamily{left:calc(var(--side) + 256*var(--px))}
+}
+@media (orientation:landscape) and (max-height:300px){
+ #menu .menuMain{max-height:calc(var(--height) - 58px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+ #menu .menuMain>*{flex-shrink:0}
+}
