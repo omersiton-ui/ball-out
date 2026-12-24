@@ -70,7 +70,7 @@ function ballSkin(p){
  return p?.skin?paintKit(p):p?.signature||(p?.honors&1)?9:0
 }
 const ballTeam=side=>side===1?1:side===-1?2:0
-const kitPaint=(h,skin)=>skin||(h<7?-1-h:0)
+const kitPaint=(h,skin)=>h>=7?skin:skin?skin+64*(h+1):-1-h
 let round={},frameProgram,framed,posePreview=null,frontTime=0,camKey='',camDir=1
 window.motion=(id,out,armor,move,held,outs,catches,shatter,sx,sy,sz,emote,emoteId,skin,gear,trail,lean,turn,stride,across,plant,brake,lift,hitX,hitY,impact,captain,name,frame,echo,echoX,echoY,title,crest,fromX,fromY,honors,armorPulse,daze)=>
  Object.assign(actors[id],{out,armor,move,held,outs,catches,shatter,sx,sy,sz,emote,emoteId,skin,gear,trail,lean,turn,stride,across,plant,brake,lift,hitX,hitY,impact,captain,name,frame,echo,echoX,echoY,title,crest,fromX,fromY,honors,armorPulse,daze})
@@ -91,7 +91,7 @@ function paintKit(a){
 }
 function draw(part,m,kind,team=0,power=0,skin=0){
  gl.uniformMatrix4fv(uniform.model,false,m);gl.uniform1i(uniform.kind,kind);gl.uniform1i(uniform.team,team);gl.uniform1f(uniform.power,power)
- gl.uniform1i(uniform.skin,skin);gl.uniform1i(uniform.stuff,part.stuff||0)
+ gl.uniform1i(uniform.lookCode,skin);gl.uniform1i(uniform.stuff,part.stuff||0)
  const s=shape(part,near);gl.bindVertexArray(s.vao);gl.drawElements(gl.TRIANGLES,s.n,s.type,0)
 }
 function posePart(p,a){
@@ -201,7 +201,7 @@ function drawCrowd(crowdLevel,groan,eye,home,near){
   }
  }
  if(!seats||!pic.crowd)return
- gl.uniform1i(uniform.stuff,0);gl.uniformMatrix4fv(uniform.model,false,ident);gl.uniform1i(uniform.kind,2);gl.uniform1i(uniform.team,4);gl.uniform1i(uniform.skin,0)
+ gl.uniform1i(uniform.stuff,0);gl.uniformMatrix4fv(uniform.model,false,ident);gl.uniform1i(uniform.kind,2);gl.uniform1i(uniform.team,4);gl.uniform1i(uniform.lookCode,0)
  gl.bindVertexArray(fan.vao);gl.bindBuffer(gl.ARRAY_BUFFER,crowdSeats);gl.bufferSubData(gl.ARRAY_BUFFER,0,crowd.subarray(0,7*seats))
  gl.drawElementsInstanced(gl.TRIANGLES,fan.n,fan.type,0,seats)
 }
@@ -318,7 +318,7 @@ function matchBall(b){
  }
  const root=transform(x,y,z,b.side===1?Math.PI:0,s)
  M.rotate(root,root,spin,[1,0,.11])
- draw(spheres[b.h],root,3,b.h<7?ballTeam(b.side):0,Math.max(b.power,.17*(b.chain||0)),ballSkin(actors[b.buddy?b.id-2:b.state===1?b.owner:b.state===2?b.source:-1]))
+ draw(spheres[b.h],root,3,b.h<7?ballTeam(b.side):0,Math.max(b.power,.17*(b.chain||0)),kitPaint(b.h,ballSkin(actors[b.buddy?b.id-2:b.state===1?b.owner:b.state===2?b.source:-1])))
 }
 function lineup(width,height){
  gl.enable(gl.SCISSOR_TEST)
@@ -840,7 +840,7 @@ function buildPicture(){
 }
 function takePicture(){
  program=finish(wanted)
- uniform=locate(program,['vp','model','eye','kind','team','theme','power','clock','feet','clearance','skin','limits','opening','badge','tint','ship','runner','rimTint','dim','stuff','flesh','sunVP','sunOn','gloss'])
+ uniform=locate(program,['vp','model','eye','kind','team','theme','power','clock','feet','clearance','lookCode','limits','opening','badge','tint','ship','runner','rimTint','dim','stuff','flesh','sunVP','sunOn','gloss'])
  if(pic.rich&&!noDepth)noDepth=depthTexture(1)
 }
 async function initScene(){

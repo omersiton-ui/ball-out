@@ -93,6 +93,7 @@ const catalog=(id,h=hero,n=0,remote=live.active)=>{
  const data=describe(id,h,n,remote)
  return data?data.split('\n').map(line=>line.split('\t').map(x=>x==='true'?true:x==='false'?false:/^-?\d+$/.test(x)?Number(x):x)):[]
 }
+const techniques=heroes.map((_,h)=>catalog('techniques',h,0,false).map(row=>row[0]))
 const courses=catalog('courses',1,0,false),modes=catalog('modes',1,0,false)
 // Android and Web share the same rank thresholds and hand-drawn paths.
 const badges=catalog('insignia',0,0,false).map(([min,name,tint,layers])=>({
@@ -258,13 +259,13 @@ function paintCharacter(b,heroId=hero){
  paintGrowth(b,heroId)
  document.documentElement.style.setProperty('--hero',colors[heroId])
  all('.name').forEach(el=>el.textContent=heroes[heroId])
- $('.skill').textContent=skills[b.move]
+ $('.skill').textContent=techniques[heroId][b.move]
  $('#heroLevel').textContent=Words.t('LV ')+b.level
  $('#passive').textContent=Words.t('PASSIVE   /   ')+cap(b.passive)
  $('#passiveHelp').textContent=b.rule
  const skinName=catalog('look',heroId,0,live.active&&!!live.account?.inventory).find(r=>r[0]==='skin'&&r[1]===b.skin)?.[2]||Words.t('Classic')
- $('#characterName').setAttribute('aria-label',Words.t('EDIT')+' '+heroes[heroId]+', '+skills[b.move]+', '+skinName)
- $('#kitAbility').innerHTML=symbol(skillIcons[b.move])+'<b>'+skills[b.move]+'</b><small>'+cap(b.boss>=0&&courses[b.boss][5]===heroId?Words.t('Boss'):skinName)+'</small>'
+ $('#characterName').setAttribute('aria-label',Words.t('EDIT')+' '+heroes[heroId]+', '+techniques[heroId][b.move]+', '+skinName)
+ $('#kitAbility').innerHTML=symbol(skillIcons[b.move])+'<b>'+techniques[heroId][b.move]+'</b><small>'+cap(b.boss>=0&&courses[b.boss][5]===heroId?Words.t('Boss'):skinName)+'</small>'
  let gear=b.gear,skin=b.skin
  if(b.boss>=0&&courses[b.boss][5]===heroId){gear=5+b.boss;skin=6+b.boss%3}
  Object.assign(gearPreview,{h:heroId,skin,gear,trail:b.trail,signature:catalog('mastery',heroId,0,live.active&&!!live.account)[0][2]>=100})

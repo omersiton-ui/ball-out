@@ -1,7 +1,7 @@
-const version='ballout-0946-phone1'
-const revised=['app.js', 'controls.js', 'ui.css', 'court.js', 'render.js', 'visuals.js', 'play.css']
+const version='ballout-0946-heroes1'
+const revised=['app.js', 'controls.js', 'ui.css', 'court.js', 'render.js', 'visuals.js', 'play.css', 'language.js', 'engine.js', 'shaders.js', 'heroes.js', 'circuit.js']
 const files=['policies/family.html','policies/privacy.html','policies/delete-account.html','policies/purchases.html','policies/terms.html','policies/policy.css','./','index.html','math.js','logo.svg','icon192.png','icon512.png','barlow.woff2','barlow-condensed.woff2','manifest.webmanifest','kai.webp',
- ...['language.js','family.js','app.js','results.js','site.css','court.css','circuit.js','play.js','heroes.js','shop.js','rewards.js','ui.css','play.css','heroes.css','moments.css','controls.js','court.js','prize.js','live.js','social.js','engine.js','visuals.js','render.js','shaders.js','menu.css','menu.js','collection.js','emotes.js','teams.css','teams.js'].map(file=>file+'?v=0946'+(['court.css','menu.css'].includes(file)?'-2':revised.includes(file)?'-phone1':'')),'rally.webp?v=0946',
+ ...['language.js','family.js','app.js','results.js','site.css','court.css','circuit.js','play.js','heroes.js','shop.js','rewards.js','ui.css','play.css','heroes.css','moments.css','controls.js','court.js','prize.js','live.js','social.js','engine.js','visuals.js','render.js','shaders.js','menu.css','menu.js','collection.js','emotes.js','teams.css','teams.js'].map(file=>file+'?v=0946'+(['court.css','menu.css'].includes(file)?'-2':revised.includes(file)?'-heroes1':'')),'rally.webp?v=0946',
  ...'dodge throw curve catch super parry ultimate push rescue out extra boost roll dance tricks skip decoy dash phase'.split(' ').map(name=>'lessons/'+name+'.webp?v=0946'),
  ...['players.bin','runners.bin','fans.bin','gear.bin','meteor.bin'].map(file=>file+'?v=0946'),
  ...['court0.bin?v=0946'],...Array.from({length:69},(_,i)=>'fx'+i+'.wav?v=0946')]

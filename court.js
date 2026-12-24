@@ -805,7 +805,7 @@ function overlay(){
   if(!integrated)pathLine([[x-13*f,top-8*f],[x,top-21*f],[x+13*f,top-8*f]],gold,5*f)
   ribbon(integrated?Words.t('READY'):Words.t('SWIPE UP'),x,top,17*f,gold)
  }
- actionLabel('skill',orbPower?'orb'+orbIcons[ballMove.id]:fireUlt?'throw':skillIcons[a.move],orbPower|| (fireUlt?Words.t('ULT'):cue.armed?Words.t('ARMED'):skills[a.move]))
+ actionLabel('skill',orbPower?'orb'+orbIcons[ballMove.id]:fireUlt?'throw':skillIcons[a.move],orbPower|| (fireUlt?Words.t('ULT'):cue.armed?Words.t('ARMED'):techniques[a.h][a.move]))
  spinGauge(s)
  const catching=s.held<0&&!a.orb,green=s.ready&&(cue.actions&can.catch)
  stateOfPad('throw',a.orb?can.call:catching?can.catch:can.throw,catching?green?'#5aff9d':azure:gold,a.orb?cue.call:catching?cue.lock:0)

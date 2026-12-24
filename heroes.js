@@ -424,7 +424,7 @@ function fitSheet(){
  const chip=(cmd,key,icon,small,big)=>slab(cmd,key,symbol(icon)+'<b>'+big+'</b><small>'+small+'</small>','tile')
  return abilityPart(b,id,'fitMove',inspect,move)+
   '<div class="fitChips">'+chip('showBuild',0,'orb'+orbIcons[orb],Words.t('Ball move'),builds[1+orb][0])+chip('gallery',0,'shirt',Words.t('Skin'),safe(cap(worn?.[2]||Words.t('Boss'))))+
-   chip('fitLesson',1,'play',Words.t('Ultimate')+' '+need+'x',cap(ult))+chip('fitLesson',0,'play',Words.t('Demo'),skills[inspect])+'</div>'+
+   chip('fitLesson',1,'play',Words.t('Ultimate')+' '+need+'x',cap(ult))+chip('fitLesson',0,'play',Words.t('Demo'),techniques[id][inspect])+'</div>'+
   '<div class="acts">'+slab('fitCancel',0,Words.t('CANCEL'))+(inspect!==move?slab('none',0,Words.t('UNLOCK IT IN LOADOUT'),'big',true):slab('fitDone',0,Words.t('EQUIP')+' '+name,'gold big'))+'</div>'
 }
 actions.quickFit=()=>startFit()
