@@ -1,8 +1,14 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Ball Out &bull; Arcade Dodgeball</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#101431">
-<meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon192.png"><link rel="icon" href="logo.svg"><link rel="stylesheet" href="site.css?v=0941"><link rel="stylesheet" href="court.css?v=0941-2"><link rel="stylesheet" href="menu.css?v=0941-2"><link rel="stylesheet" href="teams.css?v=0941">
-<style>
+<meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon192.png"><link rel="icon" href="logo.svg"><style>
+/* The older sheets share one low layer, so ui.css and every newer sheet win without longer selectors. */
+@import "site.css?v=0946" layer(base);
+@import "court.css?v=0946-2" layer(base);
+@import "menu.css?v=0946-2" layer(base);
+@import "teams.css?v=0946" layer(base);
+</style><link rel="stylesheet" href="ui.css?v=0946"><link rel="stylesheet" href="play.css?v=0946"><link rel="stylesheet" href="heroes.css?v=0946"><link rel="stylesheet" href="moments.css?v=0946">
+<style>@layer base{
 .actions{display:grid;grid-template-columns:1fr 1.15fr 1.55fr;width:min(100%,680px)}
 .actions .cta{display:grid;color:#101431;margin:0;border:0;place-items:center;width:100%;padding:0;min-height:clamp(48px,4.8vw,74px);font-size:clamp(16px,1.65vw,26px);clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
 .actions .iphone{background:#fffaec}.actions .cta:hover{color:#193c80}
@@ -12,9 +18,9 @@
 .actions .cta:focus-visible{outline:3px solid #193c80;outline-offset:-9px}
 @media(max-width:760px) and (orientation:portrait){.actions .cta{font-size:clamp(14px,4.5vw,24px)}}
 @media(max-width:760px) and (orientation:landscape){.actions .cta{font-size:2vw;min-height:42px}}
-</style></head>
+}</style></head>
 <body data-view="home">
-<div id="stage"><canvas id="scene"></canvas><canvas id="effects"></canvas></div>
+<div id="stage"><canvas id="scene"></canvas><canvas id="effects"></canvas></div><output id="rate" aria-live="off" hidden></output>
 <header><a href="./" class="brand"><img src="logo.svg" alt="">BALL&nbsp;<em>OUT</em></a><nav><a href="#how">How to play</a><a href="#install">Install</a><button id="sound" aria-label="Sound">Sound off</button></nav></header>
 <main id="home">
 <section class="hero"><div class="copy"><div class="tag">DODGEBALL &nbsp; / &nbsp; 1v1 TO 5v5</div><h1>BALL <em>OUT</em></h1>
@@ -63,7 +69,7 @@
 <details id="android"><summary>Android</summary>
 <p>Open the APK on your phone to install the playtest. For a local match, open Friends on both phones on the same Wi-Fi.</p>
 <a class="apk" href="Ball-Out-0.9.41.apk" download>Download Ball Out 0.9.41 for Android</a></details>
-<p class="fine">Open Quick Play and choose Practice to play offline. Sign in to join friends or play ranked. Your online Locker Room carries over to Android.</p>
+<p class="fine">To play offline, open All Modes, tap Against and choose Bots. Sign in to join friends or play ranked. Your online heroes and items carry over to Android.</p>
 <p class="fine"><a href="mailto:omer.siton2@gmail.com?subject=Ball%20Out%20support">Support</a> &nbsp; <a href="policies/privacy.html">Privacy</a> &nbsp; <a href="policies/delete-account.html">Delete account</a> &nbsp; <a href="policies/purchases.html">Purchases</a> &nbsp; <a href="policies/terms.html">Terms</a></p>
 </div></section></main>
 <section id="menu" hidden aria-label="Ball Out home">
@@ -71,39 +77,36 @@
   <button id="menuLogo" aria-label="Ball Out, back to the site" title="Back to the site">
    <img src="logo.svg" alt=""><span>BALL <em>OUT</em></span>
   </button>
-  <button id="homeIdentity" type="button"></button><button id="homeRank" type="button" hidden></button>
+  <strong id="homeIdentity"></strong>
+  <button id="homeProfile" data-go="profile" class="slab"><i></i><span>MY PROFILE</span><small></small><b hidden></b></button>
+  <button id="homeFamily" class="slab" type="button"><span>FAMILY</span></button>
+  <div id="homeWallet" role="group" aria-label="Wallet">
+   <button class="slab money" data-go="leaders" data-currency="trophy"></button>
+   <button class="slab money" data-go="shop/exchange" data-currency="coin"></button>
+   <button class="slab money" data-go="shop/exchange" data-currency="diamond"></button>
+  </div>
   <div class="menuMain" role="group" aria-label="Main menu">
-   <button id="homeCharacters" data-room="kit" class="menuCut"><i class="headshot" aria-hidden="true"></i><span>LOCKER ROOM</span><small hidden></small></button>
-   <button id="homeBag" data-room="bag" title="Sport bag" aria-label="Sport bag">
-    <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 24V17A14 14 0 0 1 46 17V24" fill="none" stroke="#101431" stroke-width="6"/><path fill="#101431" d="M7 19H57L62 58H2Z"/><path fill="var(--fill)" d="M30 25H44L34 36H44L22 54L27 42H17Z"/></svg>
-    <b></b>
-   </button>
-   <button id="homeShop" data-room="store" class="menuCut"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M2 20L9 4H39L46 20Z M6 27H42V45H27V33H15V45H6Z" fill="#ffdb39"/><path stroke="#fffaea" stroke-width="8" stroke-linecap="round" d="M15 20h.1M33 20h.1"/><path stroke="#ffdb39" stroke-width="8" stroke-linecap="round" d="M6 20h.1M24 20h.1M42 20h.1"/></svg><span>SHOP</span><small hidden></small></button>
+   <button id="firstSteps" class="slab" hidden></button>
+   <button id="homeRank" class="slab tile" data-go="leaders" style="--edge:var(--rank)"></button>
+   <button id="homeCharacters" class="slab tile" data-go="heroes/upgrade" style="--edge:#32eff4"><i class="headshot" aria-hidden="true"></i><b></b><div class="meter"><i></i></div></button>
+   <button id="homeMissions" class="slab tile" data-go="rewards/missions" style="--edge:#ce94ff"></button>
+   <div class="pair">
+    <button id="homeShop" class="slab tile" data-go="shop/today" style="--edge:#ff6dbe"></button>
+    <button id="homePass" class="slab tile" data-go="rewards/pass" style="--edge:#ce94ff"></button>
+   </div>
   </div>
   <div class="menuSide" role="group" aria-label="Player menu">
-   <button id="homeModes" data-room="modes" class="menuCut"><span>ALL MODES</span><small>PRACTICE</small></button>
-   <button id="homePlay" data-room="match" class="menuCut"><span>QUICK PLAY</span></button>
-   <button id="homeFriends" data-room="friends"><span>FRIENDS</span></button>
+   <button id="homeLeague" class="slab" data-go="leaders"><span>RANKS</span></button>
+   <button id="homeSettings" class="slab" data-go="settings"><span>SETTINGS</span></button>
+   <button id="homeFriends" class="slab" data-go="friends"><span>FRIENDS</span></button>
    <div id="recentFriends"></div>
   </div>
-  <button id="homeMissions" class="menuCut" data-room="missions"><svg viewBox="0 0 50 50" aria-hidden="true" fill="none" stroke-width="4"><circle cx="23" cy="25" r="19" stroke="currentColor"/><path d="M12 24L22 34L45 10" stroke="#fffaec"/></svg><span>MISSIONS</span><small id="missionCount" hidden></small></button>
-  <button id="homeSettings" title="Settings" aria-label="Settings" data-room="settings">
-   <svg viewBox="0 0 64 64" aria-hidden="true" fill="#fffbed"><path fill-rule="evenodd" d="M25 3H39L41 10L46 12L53 9L61 20L55 26L56 31L62 35L58 49L50 48L46 53L46 60L32 63L28 56L23 54L16 58L6 48L10 41L8 36L1 33L4 19L12 19L17 13L16 7ZM32 20A12 12 0 1 0 32 44A12 12 0 1 0 32 20Z"/></svg>
-  </button>
-  <button id="homeLeague" data-room="leaders" title="Leaderboard" aria-label="Leaderboard">
-   <svg viewBox="0 0 76 58" aria-hidden="true">
-    <path d="M8 33H28L24 53H4Z" fill="#fffaec"/><path d="M55 38H74L71 53H52Z" fill="#38f3ff"/>
-    <path d="M33 21H54L48 53H27ZM33 16L30 5L38 10L44 2L49 10L58 5L53 16Z" fill="#ffdb39"/>
-    <path d="M38 30L43 27H46L42 46H37L40 33L36 35Z M12 38H21L20 41L14 46H19L18 49H9L10 46L16 41H11Z M59 40H68L66 50H57L58 48H63L64 46H60L61 44H65V42H59Z" fill="#101431"/>
-   </svg>
-  </button>
-  <button id="homeFamily" class="menuCut" type="button"><span>FAMILY</span></button>
-  <button id="homeProfile" data-room="profile" class="menuCut"><i></i><span>MY PROFILE</span><small></small><b hidden></b></button>
-  <div id="homeWallet" role="group" aria-label="Wallet">
-   <button data-room="leaders" data-currency="trophy"></button>
-   <button data-room="store" data-currency="coin"></button>
-   <button data-room="store" data-currency="diamond"></button>
+  <div class="menuPlay" role="group" aria-label="Play">
+   <button id="homeTour" class="slab" data-go="play/tour"></button>
+   <button id="homeModes" class="slab aqua" data-go="play/modes"><i></i><span>ALL MODES</span><small>BOTS / ONLINE</small></button>
+   <button id="homePlay" class="slab gold big"><i></i><span>QUICK PLAY</span><small></small></button>
   </div>
+  <button id="saveNote" class="slab red" data-go="settings" hidden></button>
  </div>
  <div id="courtStatus" role="status"></div>
 </section>
@@ -147,21 +150,11 @@
  <button id="lessonNext">RESUME</button><button id="lessonBack">RETRY STEP</button><button id="lessonSkip">EXIT TUTORIAL</button>
 </dialog>
 <section id="setup" hidden aria-label="Game room">
- <div class="gameBar">
-  <button id="back" class="slice">BACK</button>
-  <strong id="screenTitle" hidden></strong><button id="editHero" hidden>EDIT HERO</button>
-  <div class="accountSwitch" role="group" aria-label="Quick Play"><button id="liveMode">ONLINE</button><button id="soloMode" aria-pressed="true">PRACTICE</button></div>
-  <div id="wallet">
-   <button id="trophy" title="Trophies" aria-label="Trophies and leaderboard"></button>
-   <button id="coin" aria-label="Coin shop"></button>
-   <button id="diamond" aria-label="Diamond shop"></button>
-  </div>
-  <button id="prefs" class="slice" aria-label="Settings"></button>
- </div>
+ <nav class="navBar" aria-label="Game sections"></nav>
+ <div class="navTabs"></div>
  <div class="character">
   <div id="lockerPicks" role="group" aria-label="Select your athlete"></div>
   <button id="openEmotes" aria-label="Edit emotes, dances and ball tricks"><canvas width="104" height="104" aria-hidden="true"></canvas><span>EMOTES<br>&amp; DANCES</span></button>
-  <button id="lockerBag" aria-label="Sport bag"><strong></strong></button>
   <div class="heroName"><button class="prev" aria-label="Previous hero">&#8249;</button>
    <button id="characterName" aria-label="Edit character, ability and skin">
      <strong><span class="name">KAI</span><small id="heroLevel"></small></strong>
@@ -170,15 +163,11 @@
    <button id="lockerLevel" class="levelLink" hidden></button>
    <button class="next" aria-label="Next hero">&#8250;</button>
   </div>
+  <div class="heroSpace"></div>
   <button id="editLevel" class="levelLink" hidden></button>
   <div class="tagline"><strong id="passive"></strong><span id="passiveHelp"></span><button id="passiveDemo" class="showMove" aria-label="Watch passive demo">DEMO</button></div>
-  <button id="openKit" class="slice accent">LOADOUT</button>
  </div>
  <section id="book">
-  <div id="sections" role="group" aria-label="Game sections">
-   <button data-page="match">QUICK PLAY</button><button data-page="tour">TOUR</button><button data-page="missions">GOALS</button>
-   <button data-page="store">SHOP</button><button id="miniBag" data-page="bag" aria-label="Sport bag"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 24V17A14 14 0 0 1 46 17V24" fill="none" stroke="currentColor" stroke-width="6"/><path fill="currentColor" d="M7 19H57L62 58H2Z"/><path fill="#101431" d="M30 25H44L34 36H44L22 54L27 42H17Z"/></svg><span></span></button>
-  </div>
   <div id="sheet" tabindex="-1"></div>
  </section>
  <section id="teamCourt" aria-label="Team lobby" hidden></section>
@@ -188,7 +177,12 @@
 <section id="game" hidden aria-label="Court">
  <div id="coachCard" role="status" hidden><div><small id="coachStep"></small><b id="coachName"></b></div><span id="coachCopy"></span></div>
  <div id="coachRing" hidden></div>
- <div id="score"></div><div id="notice"></div>
+ <div id="plate" hidden><div class="blue"><strong></strong><i></i></div><span><b></b><small></small></span><div class="red"><strong></strong><i></i></div></div>
+ <div id="score"></div><div id="objective" hidden></div><div id="notice"></div>
+ <div id="breakCard" role="status" hidden></div><div id="draft" role="group" hidden></div>
+ <div id="helpCard" role="status" hidden></div>
+ <div id="linkState" role="img" hidden><i></i><i></i><i></i><b></b></div>
+ <section id="brief" hidden></section>
  <button id="watchBar" hidden aria-label="Exit spectator view">WATCHING&nbsp; <span></span><b>EXIT</b></button>
  <button id="pause" data-key="Esc" aria-label="Pause">II</button>
  <button id="emote" data-key="F" aria-label="Emotes and dances. Tap, or drag and release. Hold F and press 1 to 5."></button>
@@ -208,12 +202,14 @@
   <button id="momentResume">RESUME</button><button id="momentAgain">TRY AGAIN</button>
   <button id="momentExit">BACK TO HISTORY</button><small>Practice only / No rewards</small>
  </dialog>
+ <section id="pausePanel" role="dialog" aria-modal="true" hidden></section>
  <div id="tuneTools" hidden><button id="resetPads">RESET</button><button id="swapPads">MIRROR</button><label>SIZE <input id="sizePad" type="range" min="70" max="140" step="5"></label><button id="cancelPads">CANCEL</button><button id="savePads">SAVE</button></div>
 </section>
 <section id="end" hidden>
  <div id="outcome" aria-hidden="true"><div class="medal"><img src="logo.svg" alt=""></div><strong></strong><small></small></div>
- <div id="results"><div id="resultWallet" aria-label="Balances"></div><button id="bestMoment" hidden>BEST PLAY</button><h2 id="result"></h2><div id="roundInfo"></div><div id="stats"></div>
- <div id="payout"></div><div id="endButtons"><button id="exit">RETURN TO MAIN MENU</button><button id="backLobby">RETURN TO LOBBY</button><button id="again" class="cta">PLAY AGAIN</button></div></div>
+ <div id="results"><div class="reportTools"><button id="tableSwitch" class="slab">TEAM STATS</button><button id="bestMoment" class="slab" hidden>BEST PLAY</button></div><div class="reportHead"><h2 id="result" class="title"></h2><div id="roundInfo"></div></div><div id="resultWallet" aria-label="Balances"></div>
+ <div id="payout"></div><div id="stats" hidden></div>
+ <div id="endButtons"><button id="exit" class="slab">HOME</button><button id="backLobby" class="slab">LOBBY</button><button id="openBags" class="slab aqua" hidden></button><button id="replayStage" class="slab" hidden>REPLAY</button><button id="again" class="slab gold big">PLAY AGAIN</button></div></div>
 </section>
 <dialog id="question"><form method="dialog"><h2></h2><p></p><button value="cancel">CANCEL</button><button value="yes">CONFIRM</button></form></dialog>
 <section id="emoteStudio" hidden aria-label="Emotes and dances" role="dialog" aria-modal="true"><canvas aria-hidden="true"></canvas><div class="emoteControls"></div><output aria-live="polite"></output></section>
@@ -224,5 +220,5 @@
  <p id="turnHelp">Rotate your device or widen this window.</p><button type="button">GO BACK</button>
 </dialog>
 <div id="error" hidden></div>
-<script src="language.js?v=0941"></script><script src="math.js"></script><script src="engine.js?v=0941"></script><script src="shaders.js?v=0941"></script><script src="render.js?v=0941"></script>
-<script src="live.js?v=0941"></script><script src="circuit.js?v=0941"></script><script src="prize.js?v=0941"></script><script src="controls.js?v=0941"></script><script src="court.js?v=0941"></script><script src="menu.js?v=0941"></script><script src="family.js?v=0941"></script><script src="social.js?v=0941"></script><script src="teams.js?v=0941"></script><script src="collection.js?v=0941"></script><script src="emotes.js?v=0941"></script><script src="app.js?v=0941"></script></body></html>
+<script src="language.js?v=0946"></script><script src="math.js"></script><script src="engine.js?v=0946"></script><script src="shaders.js?v=0946"></script><script src="render.js?v=0946"></script>
+<script src="live.js?v=0946"></script><script src="circuit.js?v=0946"></script><script src="visuals.js?v=0946"></script><script src="play.js?v=0946"></script><script src="heroes.js?v=0946"></script><script src="shop.js?v=0946"></script><script src="rewards.js?v=0946"></script><script src="prize.js?v=0946"></script><script src="controls.js?v=0946"></script><script src="court.js?v=0946"></script><script src="menu.js?v=0946"></script><script src="family.js?v=0946"></script><script src="social.js?v=0946"></script><script src="teams.js?v=0946"></script><script src="collection.js?v=0946"></script><script src="emotes.js?v=0946"></script><script src="results.js?v=0946"></script><script src="app.js?v=0946"></script></body></html>

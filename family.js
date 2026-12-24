@@ -169,12 +169,12 @@ const families=(()=>{
   session=null;live.familyId=null;live.account=null;live.active=false;live.generation++
   syncPractice();dialog.close();refreshMenu()
  }
- async function update(command='sync',item=0,person=0,receipt=null,device=session){
+ async function update(command='sync',item=0,person=0,receipt=null,device=session,catalog=null){
   const seq=page,first=!session
   if(!device||live.user||first&&view!=='menu'||live.busy)throw Error(error())
   live.busy=true
   try{
-   const r=await rpc('play',{...device,command,item,hero:person,revision:live.account?.revision||0,nonce:receipt||randomKey()})
+   const r=await rpc('play',{...device,command,item,hero:person,revision:live.account?.revision||0,nonce:receipt||randomKey(),...catalog&&{catalog}})
    if(live.user||first&&(!dialog.open||page!==seq||view!=='menu')||!first&&device!==session)return false
    if(!r.inventory||r.revision<(live.account?.revision||0)||!first&&!safeUpdate(r.inventory)||!restore(r.inventory,0,true))throw Error(error())
    session=device;live.familyId=device.id

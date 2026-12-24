@@ -1,0 +1,136 @@
+// REWARDS: bags, missions, ball pass, prestige.
+let selectedSeason=-1,passPage=-1,seasonTrack=-1,prestigeHero=-1
+iconPaths.lock??='<path d="M10 22h28v20H10ZM16 22v-7a8 8 0 0 1 16 0v7"/>'
+const bagIcon=(tier,extra='')=>'<i class="bagMark '+extra+'" style="color:'+tones[tier]+'">'+symbol('bag')+'</i>'
+// What a level of the pass gives: icon and amount. The words come from BallPass.reward.
+function passTile(label,n,level,open,fresh){
+ const got=n<=level&&open,money=label.match(/^(\d+) (Gold|diamonds?)$/),tier=['Court bag','All-Star bag','Legend bag'].indexOf(label)
+ const thing=!money&&tier<0
+ return '<span class="passTile'+(thing?' thing':'')+(got?' earned':n===level+1&&open?' next':'')+(got&&n>fresh?' flip" style="--i:'+(n-fresh):'')+'">'+
+  (tier>=0||/\bbag\b/.test(label)?bagIcon(Math.max(tier,0)):money?symbol(money[2]==='Gold'?'coin':'diamond'):symbol('star'))+
+  '<b>'+safe(money?money[1]:tier>=0?bagNames[tier]:label)+'</b>'+(got?'<i class="done" aria-label="'+Words.html('Added')+'"></i>':'')+'</span>'
+}
+function passSheet(){
+ const [[s,name,range,period,active,level,xp,paid,price1,event,goal,venue,look,ball,tail,track,tint],...list]=catalog('pass',hero,selectedSeason)
+ selectedSeason=s;seasonTrack=track
+ if(passPage<0||passPage>9)passPage=Math.min(9,Math.floor(level/10))
+ const page=n=>[0,5].flatMap(k=>catalog('passRewards',hero,s*100+n*10+k)),rows=page(passPage)
+ const next=level<100?page(Math.floor(level/10)).find(r=>r[0]===level+1):null
+ // The bar runs from the level the player saw last.
+ const key='passShown:'+s,total=level*100+(level===100?0:xp),seen=Math.min(total,+(localStorage[key]??total)),from=Math.floor(seen/100)
+ localStorage[key]=total
+ const lane=plus=>'<strong>'+(plus?Words.t('PREMIUM'):Words.t('FREE'))+(plus&&!paid?symbol('lock'):'')+'</strong>'+rows.map(([n,free,bonus])=>passTile(plus?bonus:free,n,level,!plus||paid,from)).join('')
+ const bar=n=>level===100?100:Math.floor(n/100)<level?0:n%100
+ if(seen<total)queueMicrotask(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{const i=$('.passHead .meter i');if(i)i.style.width=bar(total)+'%'})))
+ return '<section class="passPage" style="--tone:'+rgb(tint)+'">'+
+  '<div class="tabRow">'+list.map(([i,title])=>slab('season',i,cap(title),'',false,i===s)).join('')+'</div>'+
+  '<div class="passHead"><b class="level"><small>'+Words.html('LV')+'</small>'+level+'</b><div><h3>'+cap(name)+'<small>'+range+' &nbsp; '+period+'</small></h3>'+tinyBar(bar(seen),100)+
+  '<p class="line">'+(level===100?Words.t('COMPLETE'):xp+Words.t(' / 100 XP'))+(next&&active?' &nbsp; '+Words.html('Next')+': <b>'+safe(next[1])+'</b> '+Words.html('at level')+' '+(level+1):'')+'</p></div>'+
+  (paid?'<span class="premiumOn">'+symbol('star')+Words.html('PREMIUM ON')+'</span>':active?slab('ballPass',s,Words.t('PREMIUM')+' '+price(price1,true),''):'')+'</div>'+
+  '<div class="passLanes"><b></b>'+rows.map(([n])=>'<b class="'+(n===level+1?'here':'')+'">'+n+'</b>').join('')+lane(false)+lane(true)+'</div>'+
+  '<div class="passFoot">'+slab('seasonPage',-1,'&#8249;','square',!passPage)+'<span>'+Words.html('Levels')+' '+(passPage*10+1)+' - '+(passPage*10+10)+'</span>'+slab('seasonPage',1,'&#8250;','square',passPage===9)+slab('seasonPage',0,passPage===Math.min(9,Math.floor(level/10))?Words.t('LEVEL 100'):Words.t('MY LEVEL'))+
+  '<p class="line"><b>'+safe(event)+' +30 XP</b> '+safe(goal)+Words.t(' on ')+safe(venue)+'.<br>'+Words.html('A match gives 25 XP, a win 15 more. Prizes arrive by themselves.')+'</p></div></section>'
+}
+function prestigeSheet(){
+ const rows=catalog('prestige'),[id,name,lv,rank,wins,total]=rows[prestigeHero<0?hero:prestigeHero]
+ return '<section class="prestigePage"><div class="passHead"><b class="level"><small>P</small>'+rank+'</b><div><h3>'+name+' <small>'+Words.t('LV ')+lv+'</small></h3>'+tinyBar(rank===10?20:wins,20,20)+
+  '<p class="line">'+(lv<20?Words.t('Reach hero level 20. Then 20 wins make one prestige rank.'):rank===10?Words.t('Prestige complete'):wins+Words.t(' / 20 wins to Prestige ')+(rank+1))+'</p></div></div>'+
+  '<div class="passSteps">'+[[1,Words.t('Apex kit'),'star'],[3,Words.t('Lucky star'),'star'],[5,Words.t('Gold trim'),'trophy'],[7,Words.t('Wings'),'star'],[10,Words.t('Prism trim'),'trophy']].map(([step,label,icon])=>
+   '<span class="passTile'+(rank>=step?' earned':'')+'"><small>P'+step+'</small>'+symbol(icon)+'<b>'+label+'</b>'+(rank>=step?'<i class="done"></i>':'')+'</span>').join('')+'</div>'+
+  '<p class="line">'+Words.html('Prestige gives looks, never power.')+' '+Words.html('Legendary skins grow at 25 and 100 wins with a hero.')+' '+Words.html('Your wins with')+' '+name+': <b>'+total+'</b><br>'+
+  Words.html('Fireball')+' <b>'+Math.min(500,playerBook(id).heroHits)+' / 500</b> '+Words.html('hits. Streak trail: 3 wins in a row. Victory spin: 10,000 games.')+'</p></section>'
+}
+// The bars of a mission row start where the player saw them last.
+function missionRow([i,name,n,total,gift],seen){
+ const old=Math.min(n,seen[i]??n),done=n>=total,tier=Math.max(0,['Court','All-Star','Legend'].indexOf(gift))
+ return '<div class="mission'+(done?' done':'')+(done&&old<total?' fresh':'')+'" style="--i:'+i%4+'"><strong>'+safe(name)+'</strong><b>'+(done?Words.html('DONE'):n+' / '+total)+'</b>'+
+  '<div class="meter" style="--fill:'+(done?'#46e07a':i<4?'var(--gold)':'var(--tint)')+'"><i data-to="'+100*Math.min(1,n/total)+'" style="width:'+100*Math.min(1,old/total)+'%"></i></div>'+'<span class="gift" style="color:'+tones[tier]+'">'+bagIcon(tier,done?'got':'')+'<small>'+[Words.html('COURT'),Words.html('ALL-STAR'),Words.html('LEGEND')][tier]+'</small></span></div>'
+}
+function goalsSheet(b){
+ if(goalsMode==='pass')return passSheet()
+ const rows=catalog('goals'),shown=localStorage.goalShown?.split(',').map(Number)||[],linked=!live.active&&practiceOwner
+ // A new day or week starts at zero again.
+ const seen=shown.map((n,i)=>n>rows[i]?.[2]?0:n)
+ localStorage.goalShown=rows.map(r=>r[2]).join()
+ setTimeout(()=>document.querySelectorAll('.mission .meter i').forEach(i=>i.style.width=i.dataset.to+'%'),160)
+ const now=Date.now()+(live.active?live.delta||0:0),d=new Date(now),hours=Math.max(1,Math.ceil(((live.active?Math.ceil(now/864e5)*864e5:new Date(d.getFullYear(),d.getMonth(),d.getDate()+1).getTime())-now)/36e5))
+ const part=(from,title,note)=>{
+  const list=rows.slice(from,from+4),left=list.filter(r=>r[2]<r[3]).length
+  return '<section class="missionPart rise" style="--i:'+from/4+'"><header><h3 class="title">'+title+'</h3><span>'+(4-left)+' / 4</span><small>'+note+'</small></header>'+list.map(r=>missionRow(r,seen)).join('')+'</section>'
+ }
+ const bags=b.bags+Number(b.pending),[cost,left]=catalog('extras')[0]
+ return '<div class="missionPage">'+part(0,Words.t('TODAY'),Words.t('New in')+' '+hours+' h')+part(4,Words.t('THIS WEEK'),Words.t('New on Monday'))+'</div>'+
+  '<div class="missionFoot"><p class="line">'+(linked?Words.html('Missions and bags count online.'):Words.html('Every match counts. A finished mission gives you its bag.'))+'</p>'+
+  slab('visit','profile',Words.t('MEDALS'))+(!bags&&left&&!linked?slab('odds',0,Words.t('DROP RATES'))+slab('extraBag',0,'<span>'+Words.t('EXTRA BAG')+'<small>'+left+' '+Words.t('left today')+'</small></span>'+price(cost,true),'aqua'):'')+(bags?slab('visit','rewards/bags',(bags===1?Words.t('OPEN BAG'):Words.t('OPEN BAGS'))+' ('+bags+')','gold'):slab('visit','play/modes',Words.t('PLAY'),'gold'))+'</div>'
+}
+async function buyExtra(){
+ if(working||awarding||zipBusy)return
+ const [cost,left,order]=catalog('extras')[0],account=live.active
+ if(!left||playerBook().bags)return
+ if(playerBook().gems<cost)return tip(Words.t('Need ')+(cost-playerBook().gems)+Words.t(' more diamonds.'))
+ if(!await spend(Words.t('EXTRA COURT BAG'),left+Words.t(' left today. Same drop rates as an earned Court bag.'),Words.t('OPEN'),cost,true))return
+ if(account!==live.active||playerBook().bags||catalog('extras')[0][2]!==order)return
+ holdWallet()
+ if(await changeBook('open',order,()=>{})){
+  document.body.classList.remove('fitting');posePreview=null
+  // The price is paid at once, the prize lands later.
+  const prize=catalog('award')[0]||[]
+  for(const [key,n,type] of [['coin',playerBook().coins,1],['diamond',playerBook().gems,2]]){
+   const el=$('#heldWallet [data-money='+key+'] span');if(el)el.textContent=(n-(prize[1]===type?prize[8]:0)).toLocaleString('en-US')
+  }
+  showAward()
+ }else dropWallet()
+}
+function bagSheet(b){
+ if(bag?.sent)return bag.hold
+ const [cost,left]=catalog('extras')[0]
+ const all=catalog('chest'),tier=all.find(a=>a[12])?.[0]??(all[2][1]?2:all[1][1]?1:0),ready=b.bags&&!b.pending
+ const reset=b.reset>Date.now()?new Date(b.reset).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):''
+ return '<div class="bagTab" style="--tier:'+tones[tier]+'">'+heading(b.pending?Words.t('YOUR'):b.bags?bagNames[tier]:Words.t('SPORT'),b.pending?Words.t('REWARD'):Words.t('BAG'))+
+  (ready?'<p class="bagChance">'+all[tier][10]+' '+walletArt('coin')+' &nbsp; / &nbsp; '+all[tier][11]+Words.t(' skins')+'</p>':b.pending?'':'<p class="bagChance">'+(!live.active&&practiceOwner?Words.html('Bags count online.'):Words.html('No bag right now. Three ways to get one'))+'</p>')+
+  (b.bags||b.pending?'<div class="bagStack">'+all.map(([i,n])=>'<span class="'+(n?'':'none')+'" style="color:'+tones[i]+'">'+cap(bagNames[i])+' &nbsp; '+n+'</span>').join('')+'</div>':
+   '<div class="tabRow bagWays">'+[['play/modes',Words.t('WIN A MATCH'),b.wonBags<3?'gold':''],['rewards/missions',Words.t('FINISH A MISSION'),b.wonBags<3?'':'gold'],['profile',Words.t('EARN A MEDAL'),'']].map(([to,name,look])=>slab('visit',to,name,look)).join('')+'</div>')+
+  ('<button id="zipper" data-tier="'+tier+'" aria-label="'+Words.html('Slide the zipper to the right or press Enter to open')+'" ')+(ready?'':'disabled')+'>'+bagSVG(tier)+'</button>'+(ready?'<div id="pullHint"><b>'+Words.html('SLIDE THE ZIPPER TO OPEN')+'</b></div>':'')+
+  '<div class="bagLine"><span><i class="pips">'+[0,1,2].map(i=>'<u class="'+(i<b.wonBags?'on':'')+'"></u>').join('')+'</i>'+Words.html('WIN BAGS')+' '+b.wonBags+' / 3<small>'+(reset?Words.t('New ones at')+' '+reset:Words.t('Every 5 hours'))+'</small></span>'+
+  (b.pending?primary('open',0,Words.t('VIEW REWARD')):b.bags?b.bags>1?slab('openAll',0,Words.t('OPEN ALL')+' ('+b.bags+')','aqua'):'':
+   left?slab('extraBag',0,'<span>'+Words.t('EXTRA BAG')+'<small>'+left+' '+Words.t('left today')+'</small></span>'+price(cost,true),'aqua'):'')+
+  slab('odds',0,Words.t('DROP RATES'))+'</div></div>'
+}
+function showOdds(){
+ const d=$('#question')
+ const all=catalog('chest')
+ d.querySelector('h2').textContent=Words.t('BAG ODDS')
+ d.querySelector('p').innerHTML=('<span>'+Words.html('Final tier after the zipper opens')+'</span><table><tr><th>'+Words.html('Prize')+'</th>'+[0,1,2].map(i=>'<th style="color:'+tones[i]+'">'+bagNames[i]+'</th>').join('')+'</tr>')+
+  [walletArt('coin'),walletArt('diamond'),Words.t('Skins incl. outfits'),Words.t('Frame, gear or trail'),Words.t('Ability'),Words.t('Stat boost')].map((v,i)=>'<tr><td>'+v+'</td>'+all.map(a=>'<td>'+a[i+4]+'</td>').join('')+'</tr>').join('')+
+  ('</table><span>'+Words.html('One reward. Each of three pulls can raise Court to All-Star (24%) or All-Star to Legend (12%). Full categories pay')+' ')+walletArt('coin')+'. '+Words.html('No duplicates.')+'</span>'
+ d.classList.add('odds')
+ d.querySelector('[value=cancel]').hidden=true;d.querySelector('[value=yes]').textContent=Words.t('DONE')
+ d.addEventListener('close',()=>{d.querySelector('[value=cancel]').hidden=false;d.classList.remove('odds')},{once:true})
+ d.showModal()
+}
+actions.season=id=>{selectedSeason=id;passPage=-1;return true}
+actions.seasonPage=id=>{
+ const mine=Math.min(9,Math.floor(catalog('pass',hero,selectedSeason)[0][5]/10))
+ passPage=id===0?(passPage===mine?9:mine):clamp(passPage+id,0,9);return true
+}
+actions.prestigeHero=id=>{prestigeHero=id;return true}
+actions.ballPass=async id=>{
+ const [[s,name,,,active,level,,paid,cost]]=catalog('pass',hero,id),account=live.active
+ if(!active||paid||s!==id)return openSheet()
+ if(bookData.gems<cost)return tip(Words.t('Need ')+(cost-bookData.gems)+Words.t(' more diamonds.'))
+ if(!await spend(name+Words.t(' / Premium'),Words.t('Unlock the second track for this season only, including all rewards through level ')+level+'?',Words.t('UNLOCK'),cost,true))return
+ if(account!==live.active||tab!=='missions'||id!==selectedSeason||goalsMode!=='pass')return
+ const before=playerBook(),old=new Map(catalog('contents')),bags=catalog('chest').map(r=>r[1])
+ return changeBook('ballPass',s,()=>{
+  openSheet();fx(15)
+  // What the second track adds at once, on one page.
+  const now=playerBook(),coins=now.coins-before.coins,gems=now.gems-before.gems+cost
+  showGains(Words.t('PREMIUM ON'),[...coins>0?[['coin',coins]]:[],...gems>0?[['diamond',gems]]:[],
+   ...catalog('chest').map(([i,n])=>['bag',n-bags[i],cap(bagNames[i])+' '+Words.t('BAG'),tones[i]]).filter(r=>r[1]>0),
+   ...catalog('contents').map(([k,n])=>[gainIcon(k),n-(old.get(k)||0),k]).filter(r=>r[1]>0)])
+ })
+}
+actions.openAll=()=>{openBatch()}
+actions.extraBag=()=>{buyExtra()}
+actions.open=()=>unzip()
+actions.odds=()=>showOdds()

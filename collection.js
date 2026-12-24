@@ -111,11 +111,12 @@ function hideGallery(){
  showcase=null;gallery.hidden=true;gallery.replaceChildren()
  $('#setup').inert=false;document.body.classList.remove('runway')
 }
-function openGallery(draft=false){
+function openGallery(draft=false,show=-1){
  if(live.active&&!live.account?.inventory)return tip(Words.t('Wait for your online locker to sync.'))
  const h=draft?fit.id:hero,looks=catalog('look',h).filter(r=>r[0]==='skin'),data=playerBook(h)
  const selected=draft?fit.skin:data.skin,on=looks.some(r=>r[1]===selected&&r[3])?selected:0
- showcase={draft,h,looks,on,index:on,gear:data.gear,back:false,showAll:false,shift:0,entered:0}
+ const index=looks.some(r=>r[1]===show)?show:on
+ showcase={draft,h,looks,on,index,gear:data.gear,back:false,showAll:!draft,shift:0,entered:0}
  $('#setup').inert=true;document.body.classList.add('runway')
  gallery.hidden=false;refreshGallery()
  $('#gallery [data-ui=close]').focus({preventScroll:true})
@@ -147,7 +148,7 @@ function refreshGallery(){
    '<div class="rail">'+neighbour(s.slots[0],'prev')+'<h2 aria-live="polite">'+cap(name)+'</h2>'+neighbour(s.slots[2],'next')+'</div>'+
    ('<button class="turner" aria-label="'+Words.html('Previous skin')+'" data-ui="prev">‹</button><button class="turner" aria-label="'+Words.html('Next skin')+'" data-ui="next">›</button></div>')+
    '<div class="samples">'+s.options.map(r=>'<button data-ui="pick" data-index="'+r[1]+'" aria-label="'+safe(r[2])+'" aria-pressed="'+(r[1]===id)+'"></button>').join('')+'</div>'+
-   '<div class="skinOffer"><div><strong>'+perk+'</strong><span>'+(id>=27?ball+' / '+s.slots[1][11]:ball?ball+(id>=10?Words.t(' / Casual perk'):''):id===9?Words.t('Mastery ball'):name+Words.t(' ball'))+'</span></div>'+
+   '<div class="skinOffer"><div><strong>'+perk+'</strong><span>'+(id>26&&id<32?ball+' / '+s.slots[1][11]:ball?ball+(id>=10?Words.t(' / Casual perk'):''):id===9?Words.t('Mastery ball'):name+Words.t(' ball'))+'</span></div>'+
    (has?'<button class="wearNow" data-ui="equip">'+(s.draft?Words.t('SELECT'):id===s.on?Words.t('EQUIPPED'):Words.t('EQUIP'))+'</button>':
    price?'<button class="wearNow" data-ui="buy">'+(confirm?Words.t('CONFIRM'):Words.t('BUY'))+' '+priceTag(price,true)+'</button>':
    ('<p class="lockedLook"><b>'+Words.html('LOCKED')+'</b>')+reason+'</p>')+
@@ -207,7 +208,7 @@ gallery.onclick=async e=>{
    fit.skin=s.index;hideGallery();openSheet('fit');return
   }
   el.disabled=true;el.textContent=Words.t('SAVING')
-  const ok=await changeBook('skin',s.index,()=>{},s.h)
+  const ok=await changeBook('skin',wearCode('skin',s.index),()=>{},s.h)
   if(showcase!==s)return
   if(ok){fx(15);hideGallery();openSheet('kit')}
   else{refreshGallery();$('#gallery output').textContent=Words.t('Could not save. Reconnect and try again.')}
@@ -240,41 +241,79 @@ gallery.addEventListener('keydown',e=>{
  const side=e.target.dataset.ui
  if(side==='prev'||side==='next'){e.preventDefault();turnGallery(side==='next'?1:-1)}
 })
-function showroomLights(tint,pattern){
+function showroomLights(tint,pattern,spot=[0,-.39,1]){
  gl.disable(gl.DEPTH_TEST);gl.useProgram(frameProgram);gl.bindVertexArray(null)
  gl.uniform1f(framed.clock,reduced.matches?1:time*.43)
- gl.uniform1i(framed.pattern,pattern)
+ gl.uniform1i(framed.pattern,pattern);gl.uniform3f(framed.spot,...spot)
  gl.uniform3f(framed.edge,((tint>>16)&255)/515,((tint>>8)&255)/515,(tint&255)/515)
  gl.drawArrays(gl.TRIANGLES,0,3)
 }
+// Pictures of a look on its hero, drawn once with the real models, two in a frame.
+const lookArt=new Map(),lookWait=[]
+function mountThumbs(){
+ lookWait.length=0
+ for(const c of document.querySelectorAll('#sheet .trailThumb'))drawTrail(c,.8)
+ for(const el of document.querySelectorAll('#sheet [data-look]')){
+  const art=lookArt.get(el.dataset.look)
+  if(art)el.replaceChildren(art);else lookWait.push(el)
+ }
+}
+function paintThumbs(){
+ for(let n=0;n<2&&lookWait.length;){
+  const el=lookWait.shift(),key=el.dataset.look
+  if(!el.isConnected)continue
+  n++
+  const [h,skin,gear]=key.split('/').map(Number),art=document.createElement('canvas')
+  art.width=art.height=144
+  gl.viewport(0,0,144,144);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+  vp=M.ortho(M.create(),-1.32,1.32,-1.32,1.32,.1,60)
+  M.multiply(vp,vp,M.lookAt(M.create(),[0,-18,1.93],[0,0,1.93],[0,0,1]));projection([0,-18,1.93])
+  athlete({h,skin,gear,x:0,y:0,z:0,yaw:.3,stride:0,f:98,g:98,w:0,intro:true},true)
+  art.getContext('2d').drawImage(canvas,0,canvas.height-144,144,144,0,0,144,144)
+  lookArt.set(key,art);el.replaceChildren(art)
+ }
+ gl.viewport(0,0,drawnWidth,drawnHeight);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+}
+// The hero is happy: 1 a hop with raised arms, 2 also turns around once, less is a small hop.
+let glad={at:-9,much:0}
+const cheer=much=>{glad={at:time,much}}
 // Android Stage.fitting uses an orthographic lens so the preview stays the same
 // size while switching heroes. The locker uses the normal court camera instead.
 function collectionActor(ratio,shop){
- const data=gearPreview,h=data.h,t=frontTime*(h===3?14:h===4?22:18)%48,f=Math.floor(t)
- let x
+ if(lookWait.length)paintThumbs()
+ const data=tryOn?{...gearPreview,...tryOn}:gearPreview,h=data.h,since=reduced.matches?9:time-glad.at,happy=since<1.25&&glad.much>=1
+ const cycle=happy?32:48,base=happy?315:98,t=happy?since*24%32:frontTime*(h===3?14:h===4?22:18)%48,f=Math.floor(t)
+ const hop=since<.42?.28*glad.much**.5*Math.sin(Math.PI*since/.42):0,spin=glad.much>1?2*Math.PI*smooth(since/.8):0
+ const room=heroRoom()||{x:-.558,top:.5,low:-.6,wide:.8}
+ let x,y=-4.65,k=1
+ const figures=()=>athlete({...data,x,y,z:.016+hop,runwayScale:k,yaw:.23+.16*Math.sin(time*.86)+heroTurn+spin,stride:0,
+   f:base+f,g:base+(f+1)%cycle,w:t-f,displayBall:!happy},true)
  if(shop){
-  showroomLights(data.tint,1)
-  const half=Math.max(720,1190/ratio)/(data.showTrail?134:164),center=data.showTrail?.85:1.45
+  const half=Math.max((figure.high+.5)*2/(room.top-room.low),figure.wide*2/(room.wide*ratio))/2,center=-room.low*half-.5
+  showroomLights(data.tint,13,[room.x,-center/half,3.43/half])
   vp=M.ortho(M.create(),-half*ratio,half*ratio,-half,half,.1,60)
   const eye=[0,-18,center]
   M.multiply(vp,vp,M.lookAt(M.create(),eye,[0,0,center],[0,0,1]))
-  projection(eye);x=-half*ratio*.558
+  projection(eye);x=half*ratio*room.x
  }else{
   const eye=[0,-11.34,2.6],lens=49.5*deg
   vp=M.perspective(M.create(),lens,ratio,.13,300)
   M.multiply(vp,vp,M.lookAt(M.create(),eye,[0,-4.2,1.51],[0,0,1]))
   backdrop(ratio,1.09/(7.14*Math.tan(lens/2)));projection(eye)
-  x=-6.69*Math.tan(lens/2)*ratio*.424
-  feet.fill(0);feet.set([x,-4.65,1,1])
+  // The court stays. The hero steps to the spot of the floor under his room and grows until the hat reaches its top.
+  const tan=Math.tan(lens/2),tilt=Math.atan(1.09/7.14),away=clamp(eye[2]/Math.tan(tilt-Math.atan((room.low+.05)*tan)),3,9)
+  const deep=away*Math.cos(tilt)+1.3*Math.sin(tilt)
+  k=Math.min((eye[2]+away*Math.tan(Math.atan(room.top*tan)-tilt))/figure.high,room.wide*ratio*tan*deep/figure.wide)
+  y=eye[1]+away;x=deep*tan*ratio*room.x
+  feet.fill(0);feet.set([x,y,1,1])
   gl.uniform2f(uniform.limits,court===5?16:12,12)
-  drawArena(0,true)
+  drawArena(0,true,figures)
  }
- athlete({...data,x,y:-4.65,z:.016,yaw:.23+.16*Math.sin(time*.86),stride:0,
-   f:98+f,g:98+(f+1)%48,w:t-f,displayBall:true},true)
+ figures()
 }
 function renderGallery(ratio){
  const s=showcase
- showroomLights(s.slots[1][7],s.index>=10?s.index-2:1)
+ showroomLights(s.slots[1][7],s.grid?1:13)
  const half=Math.max(720,1190/ratio)/210
  vp=M.ortho(M.create(),-half*ratio,half*ratio,-half,half,.1,60)
  const eye=[0,-18,1.34]
@@ -284,7 +323,7 @@ function renderGallery(ratio){
  if(s.grid){
   for(const row of s.looks){
    const i=row[1]
-   athlete({h:s.h,skin:i,grade:[Words.t('Chrome'),Words.t('Gold'),Words.t('Prism')].indexOf(row[11]),gear:s.gear,x:(i%8-3.5)*132/105,y:-4.65,z:1.34+(360-195-Math.floor(i/8)*149)/105,yaw:0,runwayScale:.265,
+   athlete({h:s.h,skin:i,grade:[Words.t('Chrome'),Words.t('Gold'),Words.t('Prism')].indexOf(row[11]),gear:s.gear,x:(i%12-5.5)*98/105,y:-4.65,z:1.34+(360-195-Math.floor(i/12)*149)/105,yaw:0,runwayScale:.265,
     stride:0,f:98+f,g:98+(f+1)%48,w:t-f,displayBall:true},true)
   }
   return
@@ -348,9 +387,9 @@ function medalPins(packed,medals,selected=-1){
   const pick=selected===slot
   const label=pick?(packed&&id>=0?Words.t('CLEAR'):Words.t('PICK MEDAL')):id<0?Words.t('+ PIN ')+(slot+1):
    '<span class="topMedal" style="--ribbon:'+medalColors[id%8]+'">'+medalMark(true,id)+safe(medals[id][1])+'</span>'
-  return button('pinSlot',slot,label,pick)
+  return slab('pinSlot',slot,label,'',false,pick)
  }).join('')
- return (selected<0?('<strong>'+Words.html('SHOWCASE')+'</strong>'):button('pinSlot',-1,Words.t('CANCEL')))+controls
+ return (selected<0?('<strong>'+Words.html('SHOWCASE')+'</strong>'):slab('pinSlot',-1,Words.t('CANCEL')))+controls
 }
 function pinNote(packed){
  return (!packed&&catalog('rarest').length?Words.t('Showing rarest. '):'')+Words.t('Tap a showcase slot to pin a medal.')
@@ -376,14 +415,14 @@ function saveMedalPin(slot,id){
   note.textContent=Words.t('Already pinned. Pick a different medal.')
   return
  }
- const top=$('.profileScroll').scrollTop
- return changeBook('showcase',slot*32+id+1,()=>{
-  openSheet()
-  const panel=$('.profileScroll')
-  if(panel)panel.scrollTop=top
-  $('.rareShowcase [data-id="'+slot+'"]')?.focus({preventScroll:true})
- })
+ return changeBook('showcase',slot*32+id+1,sameSpot(()=>$('.rareShowcase [data-id="'+slot+'"]')?.focus({preventScroll:true})))
 }
+// Draws the page again and leaves the list where it was.
+function sameSpot(then){
+ const top=$('.profileScroll').scrollTop
+ return ()=>{openSheet();$('.profileScroll').scrollTop=top;then?.()}
+}
+actions.useTitle=id=>{changeBook('title',id+1,sameSpot())}
 function trophyCase(b){
  const [[packed,mask]]=catalog('showcase')
  const medals=catalog('achievements'),total=medals.filter(([id])=>mask&(1<<id)).length
@@ -393,8 +432,8 @@ function trophyCase(b){
   ('<div class="caseTitle">'+Words.html('TROPHY CASE')+' <button type="button" class="jumpLegends">'+Words.html('LEGENDS')+'</button><strong>')+total+' / '+medals.length+(' '+Words.html('EARNED')+'</strong></div>')+
   '<div class="medals">'+ordered.map(([id,name,n,max])=>{
   const earned=!!(mask&(1<<id)),pin=[0,1,2].find(s=>showcaseSlot(packed,s)===id)
-  return button('medal',id,'<span style="--ribbon:'+medalColors[id%8]+'">'+medalMark(earned,id)+'<b>'+safe(name)+'</b>'+
-    '<small>'+(pin!=null?Words.t('PIN ')+(pin+1):earned?b.title===name?Words.t('Current title'):Words.t('Earned'):n+' / '+max)+'</small>'+tinyBar(n,max)+'</span>',earned)
+  return slab('medal',id,'<span style="--ribbon:'+medalColors[id%8]+'">'+medalMark(earned,id)+'<b>'+safe(name)+'</b>'+
+    '<small>'+(pin!=null?Words.t('PIN ')+(pin+1):earned?b.title===name?Words.t('Current title'):Words.t('Earned'):n+' / '+max)+'</small>'+tinyBar(n,max)+'</span>','',false,earned)
  }).join('')+'</div></section>'+
   ('<div class="rareShowcase" role="group" aria-label="'+Words.html('Showcase')+'">')+medalPins(packed,medals)+'</div>'+
   '<p id="medalNote" role="status">'+pinNote(packed)+'</p>'
@@ -435,11 +474,15 @@ function standingSheet(b){
   helper(games?(b.hits/games).toFixed(1)+Words.t(' hits per match \u00a0 / \u00a0 ')+(b.catches/games).toFixed(1)+Words.t(' catches per match'):Words.t('Play your first match to start your record.'))+heroRecord(roster)+heroProgress(roster)+'</section>'
 }
 function frameSheet(b,id){
+ queueMicrotask(()=>document.querySelectorAll('#sheet .frames canvas').forEach((c,n)=>{
+  const pen=c.getContext('2d');pen.strokeStyle=frameTints[n];pen.lineWidth=2.4;pen.strokeRect(7.5,14,109,122)
+  drawTrim(n,62,136,.58,pen)
+ }))
  const frames=catalog('look').filter(r=>r[0]==='frame')
  const [,,,has,worn,cost,goal]=frames[id],missing=cost-b.coins
  return '<div class="frames">'+frames.map(([,n,label,own,on,price,task])=>
-  button('previewFrame',n,'<span style="--frame:'+frameTints[n]+'">'+cap(label)+'<small>'+(on?Words.t('Equipped'):own?Words.t('Owned'):price?priceTag(price):safe(task))+'</small></span>',id===n)).join('')+'</div>'+
-  button('frame',id,worn?Words.t('EQUIPPED'):has?Words.t('EQUIP'):!cost?safe(goal):missing>0?Words.t('PRICE ')+priceTag(cost):Words.t('BUY AND EQUIP ')+priceTag(cost),false,worn||!has&&(!cost||missing>0),'primary')+
+  slab('previewFrame',n,'<canvas width="124" height="144"></canvas><span style="--frame:'+frameTints[n]+'">'+cap(label)+'<small>'+(on?Words.t('Equipped'):own?Words.t('Owned'):price?priceTag(price):safe(task))+'</small></span>','',false,id===n)).join('')+'</div>'+
+  slab('frame',id,worn?Words.t('EQUIPPED'):has?Words.t('EQUIP'):!cost?safe(goal):missing>0?Words.t('NEED')+' '+priceTag(missing)+' '+Words.t('MORE'):Words.t('BUY AND EQUIP ')+priceTag(cost),'gold big wide',worn||!has&&(!cost||missing>0))+
   helper(Words.t('Choose a frame to preview it on your player card.'))
 }
 const faceGoals=[-1,13,16,18,17,19,21],lobbyGoals=[-1,14,20]
@@ -515,110 +558,13 @@ function profileSheet(b){
  const peak=rankFor(b.best)
  $('#stage').style.setProperty('--cardEdge',peak.tint)
  const left='<canvas id="identityTrim" aria-hidden="true" width="456" height="470"></canvas><div class="identity" style="--frame:'+frameTints[id]+';--banner:'+(p?'#101835':frameTints[banner])+'"><strong>'+heroes[hero]+Words.t(' \u00a0 / \u00a0 LV ')+b.level+'</strong>'+
-  '<span class="bestTrim" style="--best:'+peak.tint+('">'+Words.html('BEST /')+' ')+cap(peak.name)+'</span><div class="namePlate">'+(live.familyId?'<b>'+safe(p?.name||playerName())+'</b>':button('editName',0,'<b>'+safe(p?.name||playerName())+('</b><span>'+Words.html('EDIT')+'</span>')))+'</div>'+
-  '<b>'+safe(b.title)+'</b><strong>'+(p?.wins??b.wins)+Words.t(' WINS \u00a0 / \u00a0 BEST STREAK ')+b.record+'</strong>'+
-  '<div class="identityButtons">'+button('lastMatch',0,Words.t('HISTORY'))+button('personalize',0,Words.t('PERSONALIZE'))+(!p?button('banner',0,Words.t('BANNER')):'')+(live.user?button('logout',0,Words.t('SWITCH ACCOUNT')):accountAllowed()?button('entry',0,Words.t('SIGN IN')):'')+'</div><div class="myFace">'+personalCrest(b)+'</div>'+'</div>'
- const row='<div class="playerTabs">'+tabs.map(([key,label])=>button('profileTab',key,label,key===profileTab)).join('')+'</div>'
+  '<span class="bestTrim" style="--best:'+peak.tint+('">'+Words.html('BEST /')+' ')+cap(peak.name)+'</span><div class="namePlate">'+(live.familyId?'<b>'+safe(p?.name||playerName())+'</b>':slab('editName',0,'<b>'+safe(p?.name||playerName())+('</b><span>'+Words.html('EDIT')+'</span>')))+'</div>'+
+  '<b>'+safe(b.title)+'</b><strong>'+(p?.wins??b.wins)+((p?.wins??b.wins)===1?Words.t(' WIN \u00a0 / \u00a0 BEST STREAK '):Words.t(' WINS \u00a0 / \u00a0 BEST STREAK '))+b.record+'</strong>'+
+  '<div class="identityButtons">'+slab('lastMatch',0,Words.t('HISTORY'))+slab('personalize',0,Words.t('PERSONALIZE'))+(!p?slab('banner',0,Words.t('BANNER')):'')+(live.user?slab('logout',0,Words.t('SWITCH ACCOUNT')):accountAllowed()?slab('entry',0,Words.t('SIGN IN'),'gold'):'')+'</div><div class="myFace">'+personalCrest(b)+'</div>'+'</div>'
+ const row='<div class="playerTabs tabRow">'+tabs.map(([key,label])=>slab('profileTab',key,label,'',false,key===profileTab)).join('')+'</div>'
  const body=profileTab==='overview'?standingSheet(b):profileTab==='achievements'?trophyCase(b):profileTab==='frame'?frameSheet(b,id):
   profileTab==='title'?clothesList('title',catalog('look')):
   heading(Words.t('World'),'rivals')+helper(Words.t('Favorite  ')+safe(favorite)+Words.t(' \u00a0 / \u00a0 Archenemy  ')+safe(rival)+Words.t(' \u00a0 / \u00a0 Best teammate  ')+safe(mate))+
-  '<div class="rivals">'+catalog('courses').map(([n,,,,boss,,own])=>button('rival',n,boss,n===b.boss,false,own?'known':'')).join('')+'</div>'+helper(Words.t('Beat a world boss to unlock that rival.'))
+  '<div class="rivals">'+catalog('courses').map(([n,,,,boss,,own])=>slab('rival',n,boss,own?'known':'',false,n===b.boss)).join('')+'</div>'+helper(Words.t('Beat a world boss to unlock that rival.'))
  return left+row+body
-}
-
-
-// Keep preview state separate from the party roster and the equipped match hero.
-let marketHero=0,marketIndex=3,shopToken=''
-const departments=[['shelf',Words.t('DAILY DROPS')],['shop',Words.t('ESSENTIALS')],['ability',Words.t('ABILITIES')]]
-function resetMarket(){browseMarket('shelf',hero)}
-function browseMarket(key,h){
- shopMode=key;marketHero=h;marketIndex=key==='shelf'?3:key==='shop'?0:playerBook(h).move
- shopToken=''
-}
-function offerings(){
- return catalog('storeFront',marketHero,departments.findIndex(([k])=>k===shopMode)).map(
-  ([idx,name,type,id,cost,gems,owned,equipped,tint,detail,equip,free,caption,cmd,delay])=>({
-   idx,name,type,id,cost,gems,owned,equipped,tint:rgb(tint),detail,equip,free,caption,cmd,delay,
-   token:[marketHero,cmd,idx,cost,+owned,+free].join('-')
-  }))
-}
-// The shelf really rotates every day. A changed quote always needs a new tap.
-let marketMinute=0,marketLastSync=-1
-function rotationClock(){
- const online=live.active,now=Date.now()+(online?live.delta||0:0)
- const date=new Date(now),offset=online?0:-date.getTimezoneOffset()
- const today=Math.floor((now+offset*60000)/86400000)
- const next=online?(today+1)*86400000:new Date(date.getFullYear(),date.getMonth(),date.getDate()+1).getTime()
- const seconds=Math.max(1,Math.ceil((next-now)/1000))
- return {today,label:Words.t('FREE RESET   ')+[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(v=>String(v).padStart(2,'0')).join(':')}
-}
-function tickShelf(t){
- if(t<marketMinute||working||awardActive||rise||showcase||$('#question').open)return
- marketMinute=t+1000
- const clock=$('#refreshShelf')
- if(!clock)return
- const {today,label}=rotationClock()
- if(clock.dataset.day===String(today)){
-  if(clock.textContent!==label)clock.textContent=label
-  return
- }
- if(!live.active){shopToken='';openSheet();return}
- if(marketLastSync!==today&&!live.busy&&fresh()){
-  marketLastSync=today;shopToken=''
-  liveAction('sync',0).then(()=>{if(view==='setup'&&tab==='store')openSheet()}).catch(()=>tip(Words.t('Reopen the shop to refresh.')))
- }
-}
-function storeSheet(){
- const h=marketHero,b=playerBook(h),items=offerings(),q=items[marketIndex]
- const selecting=shopToken===q.token
- const money=q.gems?b.gems:b.coins,exchange=q.type<=2,ability=q.type===6
- const shortage=!q.owned&&!q.free&&q.cost>money
- const heroName=heroes[h]
- Object.assign(gearPreview,{h,skin:q.type===3||q.type===5?q.id:b.skin,gear:q.type===9?q.id:b.gear,trail:q.type===8?q.id:b.trail})
- gearPreview.showTrail=q.type===8
- gearPreview.tint=catalog('look',h).find(r=>r[0]==='skin'&&r[1]===gearPreview.skin)?.[7]??0x92cdff
- const left='<div class="fittingRoom" style="--swatch:'+q.tint+';--player:'+colors[h]+'"><div>'+heroName+('<small>'+Words.html('LV')+' ')+b.level+'</small></div>'+
-  (q.type===8?trailPreview(q.id):'')+'<strong>'+cap(q.name)+'</strong><div class="audition">'+heroes.map((name,n)=>
-  button('shopHero',n,'<span class="headshot" style="--tint:'+colors[n]+'" data-portrait="'+n+'"></span><span class="heroHandle">'+name+'</span>',h===n)).join('')+'</div></div>'
- const tabs=selectors(departments,shopMode)
- let summary
- if(ability){
-  const drills=catalog('training',h),ult=drills[7]
-  summary='<div class="moveRow">'+items.map(({id,equipped,name,tint})=>button('shopCard',id,'<i style="--ink:'+tint+'">'+symbol(name)+'</i>'+name,id===marketIndex,false,equipped?'wearing':'')).join('')+'</div>'+
-   '<div class="activeInfo" style="--swatch:'+q.tint+'"><strong>'+q.name+'</strong><div>'+safe(q.detail)+'</div><small>'+q.caption+' &nbsp; / &nbsp; '+q.delay+'</small></div>'+
-   '<div class="ultDrill"><span>'+ult[1]+' &nbsp; / &nbsp; '+ult[5]+'</span>'+drillButton(h,7)+'</div>'
- }else{
-  summary='<div class="offerings">'+items.map((p,i)=>button('shopCard',i,
-    '<span style="--swatch:'+p.tint+'">'+inventoryArt(p.type<=2?0:p.type,p.id,p.gems)+'<b'+(p.type<=2?' class="gainAmount" aria-label="'+safe(p.name)+'"':'')+'>'+safe(p.type<=2?p.name.split(' ')[0]:p.name)+'</b>'+
-    '<small>'+(p.type<=2?Words.t('EXCHANGE'):shopMode==='shelf'&&i===3&&!p.owned?Words.t('SAVE 5 diamonds'):cap(p.caption))+'</small>'+(p.owned?'<strong>'+(p.equipped?Words.t('EQUIPPED'):Words.t('OWNED'))+'</strong>':priceTag(p.cost,p.gems))+'</span>',marketIndex===i)).join('')+'</div>'+
-    '<p class="listingCopy">'+safe(q.detail)+'</p>'
- }
- const action=q.equipped?Words.t('EQUIPPED'):q.owned?Words.t('EQUIP FOR ')+heroName:q.free?selecting?Words.t('CONFIRM FREE PICK'):Words.t('USE FREE PICK'):
-    (shortage?Words.t('PRICE'):selecting?exchange?Words.t('CONFIRM EXCHANGE'):Words.t('CONFIRM FOR ')+heroName:
-    exchange?Words.t('EXCHANGE'):ability?Words.t('UNLOCK AND EQUIP'):Words.t('BUY FOR ')+heroName)+' '+priceTag(q.cost,q.gems)
- const note=selecting?(exchange?q.detail:q.name+Words.t(' for ')+heroName+'.')+Words.t(' Tap confirm to finish.'):shortage?
-   q.gems?Words.t('Earn diamonds in bags and achievements.'):Words.t('Earn Gold in matches and bags.'):ability?
-   Words.t('Abilities unlock separately for each hero.'):shopMode==='shelf'?marketIndex===3&&!q.owned?Words.t('Save 5 diamonds today'):Words.t('Tap an item to try it on'):Words.t('Outfits and gear belong to the selected hero.')
- const refresh=shopMode==='shelf'?'<time id="refreshShelf" data-day="'+catalog('shelfDay',h)[0][0]+'">'+rotationClock().label+'</time> &nbsp; / &nbsp; ':''
- const buy=button('buyItem',q.token,action,false,shortage||q.equipped,'primary')
- if(ability&&q.owned)return left+tabs+summary+strip(buy+drillButton(h,q.id))+helper(catalog('training',h)[q.id][5])
- if(refresh){
-  const [,quote,cost,taken,amount,slot]=catalog('shelfDay',h)[0]
-  const reset=button('refreshShop',quote,(shopToken==='refresh-'+quote?Words.t('CONFIRM'):Words.t('REFRESH'))+' '+priceTag(cost,true),false,b.gems<cost)
-  const gift=button('dailyGift',slot,taken?Words.t('DAILY REWARD COLLECTED'):symbol('gift')+('<strong>'+Words.html('CLAIM DAILY GIFT')+'</strong>')+rewardTag(amount),false,!!taken)
-  return left+tabs+summary+strip(buy+reset)+gift+helper(refresh+(shopToken==='refresh-'+quote?Words.t('Replace daily offers for all heroes?'):safe(note)))
- }
- return left+tabs+summary+buy+helper(safe(note))
-}
-async function buyListing(token){
- const q=offerings()[marketIndex],who=marketHero
- if(!q||token!==q.token){shopToken='';openSheet();tip(Words.t('Selection changed. Check the current price.'));return}
- if(q.equipped)return
- if(!q.owned&&shopToken!==token){shopToken=token;return openSheet()}
- shopToken=''
- const ok=await changeBook(q.owned?q.equip:q.cmd,q.owned?q.id:q.idx,()=>{},who)
- if(!ok||view!=='setup'||tab!=='store')return
- openSheet()
- if(!q.owned&&q.type>2){fx(15);showPurchased(q.type,q.id,q.name,q.equip,who)}
- else {fx(14);tip(q.name+(q.type<=2?Words.t(' added.'):Words.t(' equipped on ')+heroes[who]+'.'))}
 }

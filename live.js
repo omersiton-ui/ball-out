@@ -3,7 +3,7 @@
 const live={
  app:null,auth:null,db:null,user:null,account:null,referee:null,leaders:[],active:false,
  delta:0,ready:false,loading:false,busy:false,inflight:false,queue:null,slot:null,
- watching:[],playing:[],kind:'casual',group:'',error:'',generation:0,attempt:0,lastCommand:0
+ watching:[],playing:[],rematch:null,kind:'casual',group:'',error:'',generation:0,attempt:0,lastCommand:0
 }
 const fresh=()=>!!live.familyId||!!live.user&&live.ready&&live.referee?.version===4&&Math.abs(Date.now()+live.delta-live.referee.stamp)<35000
 const stamp=()=>firebase.database.ServerValue.TIMESTAMP
@@ -13,7 +13,7 @@ const giveTime=ms=>new Promise(ok=>setTimeout(ok,ms))
 function loadSDK(part){
  return new Promise((resolve,reject)=>{
   const script=document.createElement('script')
-  script.src='firebase-'+part+'-compat.js?v=0941'
+  script.src='firebase-'+part+'-compat.js?v=0946'
   script.onload=resolve;script.onerror=reject
   document.head.append(script)
  })
@@ -55,7 +55,7 @@ async function initLive(){
  if(live.app||live.loading)return
  live.loading=true;live.error=''
  try{
-  const config=await fetch('court-config.json?v=0941',{cache:'no-store'}).then(r=>r.json())
+  const config=await fetch('court-config.json?v=0946',{cache:'no-store'}).then(r=>r.json())
   if(!config.databaseURL)throw Error('Online is unavailable in this build.')
   if(!globalThis.firebase)await loadSDK('app')
   await Promise.all(['auth','database'].map(part=>firebase[part]?null:loadSDK(part)))
@@ -91,9 +91,12 @@ async function initLive(){
      if(!x||generation!==live.generation||(x.revision||0)<(live.account?.revision||0))return
      if(x.inventory97||x.inventory95||x.inventory94)x.inventory=x.inventory97||x.inventory95||x.inventory94
      if((live.account?.inventory&&(!x.inventory||!safeUpdate(x.inventory)))||(x.inventory&&!restore(x.inventory,0,true))){live.error=Words.t('Update the game to sync this locker.');liveChanged();return}
-     const first=!live.account?.inventory,rev=live.account?.revision
+     const first=!live.account?.inventory,rev=live.account?.revision,was=live.account?.match
      if(live.pending?.preview&&x.revision>live.pending.revision)clearUpgrade()
      live.account=x
+     // Settled while this page was away from the court. The final frame will not come any more.
+     if(x.match&&x.match===live.slot)setTimeout(()=>{if(live.slot===x.match&&!status.over)onlineLost(Words.t('MATCH OVER. Your rewards are saved.'))},2000)
+     if(hall.seated&&!first&&was!==x.match){hall.seated=null;if(!courtBanner.hidden)courtNotice(Words.t('MATCH OVER. Your rewards are saved.'),'lost')}
      if(first&&view==='setup'&&live.active&&tab==='match'&&entryPage!=='match'&&!live.queue){
       if(entryPage==='bag'&&!playerBook().bags&&!playerBook().pending)entryPage='missions'
       openSheet(entryPage)
@@ -144,8 +147,8 @@ async function signOut(){
  live.user=live.account=live.referee=live.pending=null;live.leaders=[];live.ready=false
  tab='match';liveChanged(true)
 }
-async function liveAction(command,item,person=hero,paint=null,receipt=null){
- if(live.familyId)return families.update(command,item,person,receipt)
+async function liveAction(command,item,person=hero,paint=null,receipt=null,catalog=null){
+ if(live.familyId)return families.update(command,item,person,receipt,undefined,catalog)
  if(live.queue||live.busy||!fresh()||!live.user)throw Error('Wait for the locker to connect.')
  const uid=live.user.uid,nonce=receipt||randomKey(),generation=live.generation,revision=live.account?.revision||0
  const job=live.pending={nonce};live.busy=true;live.error=''
@@ -163,7 +166,7 @@ async function liveAction(command,item,person=hero,paint=null,receipt=null){
   if(job.preview&&live.account?.revision!==revision)throw Error("Locker changed. Check your upgrade.")
   // Firebase can leave set() pending indefinitely if the socket drops.
   // Wait for the nonce-matched referee response and inventory revision.
-  path.set({nonce,nick:playerName(),command,hero:person,item,revision,stamp:stamp()})
+  path.set({nonce,nick:playerName(),command,hero:person,item,revision,stamp:stamp(),...catalog&&{catalog}})
    .catch(()=>{job.failed=true})
   while(generation===live.generation&&Date.now()<until){
    if(job.failed)throw Error('Could not submit. Please try again.')
@@ -196,7 +199,7 @@ function findGuest(){
  let ws
  try{ws=search.guestSocket=new WebSocket(lobbyURL)}catch{return fail(Words.t('Cannot connect. Try again.'))}
  ws.onopen=()=>{
-  if(current())ws.send(JSON.stringify({type:'quick',v:version,team,hero:search.hero,...(version===4?{preset:catalog('runner',search.hero,0,false)[0][0]}:{})}))
+  if(current())ws.send(JSON.stringify({type:'quick',v:version,team,hero:search.hero,...(version>=4?{preset:catalog('runner',search.hero,0,false)[0][0]}:{})}))
  }
  ws.onmessage=async event=>{
   if(!current()||search.done)return
@@ -229,10 +232,10 @@ function findGuest(){
   fail(Words.t('Match disconnected. Try again.'))
  }
  }
- connectGuest(4)
+ connectGuest(6)
 }
 function leaveQueue(forfeit=false){
- const prev=live.queue,session=live.slot
+ const prev=live.queue,session=live.slot,over=!!session&&status.over
  live.attempt++;live.queue=live.slot=null
  detach(live.playing)
  if(prev?.guest){
@@ -247,7 +250,9 @@ function leaveQueue(forfeit=false){
    // sleep or transport failure must never write this marker.
    if(!sendLobby('forfeit',{session,nonce:prev.nonce}))prev.feed.set({session,data:'TEVBVkUh'}).catch(()=>{})
   }
-  if(prev.socket)sendLobby("cancel")
+  // After the whistle the referee keeps this team together for a rematch. A cancel would take the player out of it.
+  if(over&&prev.socket&&!prev.ranked&&!prev.party&&prev.group==='PUBLIC')live.rematch={session,nonce:prev.nonce,team:actors.length/2,event:round.kind,players:0,of:actors.length,asked:false,note:'',until:Date.now()+18000}
+  else if(prev.socket)sendLobby('cancel')
   clearInterval(prev.watchdog);clearInterval(prev.inputTimer)
   for(const ref of [prev.wait,prev.feed]){
    if(!forfeit||!session||ref!==prev.feed)ref.remove().catch(()=>{})
@@ -256,9 +261,37 @@ function leaveQueue(forfeit=false){
  }
 }
 function onlineLost(message){
- if(!live.queue)return
+ const q=live.queue
+ if(!q)return
+ const cut=!!live.slot&&!q.guest&&q.lost
+ if(cut)hall.seated={team:actors.length/2||q.team,event:round.kind||0,ranked:q.ranked}
  leaveQueue();live.error=message
  running=paused=false;stopInputs();viewAs('setup');openSheet('match')
+ if(cut)return showSeated()
+ courtNotice(message,'lost',q.party?'':/PLAY AGAIN/.test(message)?Words.t('PLAY AGAIN'):Words.t('TRY AGAIN'),()=>q.guest?findGuest():findMatch(null,{any:q.any}))
+}
+// One message above every menu page. It stays until the player answers it.
+const courtBanner=document.createElement('aside')
+courtBanner.id='courtBanner';courtBanner.hidden=true;courtBanner.setAttribute('role','alert')
+courtBanner.innerHTML='<div><strong></strong><span></span></div><button class="go"></button><button class="no"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 7l18 18M7 25L25 7"/></svg></button>'
+document.body.append(courtBanner)
+function courtNotice(text,key,label='',go=null){
+ const [title,...rest]=text.split(/(?<=\.) /),[main,close]=courtBanner.querySelectorAll('button')
+ courtBanner.dataset.key=key
+ courtBanner.querySelector('strong').textContent=title.replace(/\.$/,'').toUpperCase()
+ courtBanner.querySelector('span').textContent=rest.join(' ')
+ main.hidden=!label;main.textContent=label
+ main.onclick=()=>{courtBanner.hidden=true;go()}
+ close.setAttribute('aria-label',Words.t('Close'))
+ close.onclick=()=>{courtBanner.hidden=true;if(key==='seated')hall.seated=null}
+ courtBanner.hidden=false
+}
+function closeNotice(key){if(!key||courtBanner.dataset.key===key)courtBanner.hidden=true}
+/** The referee still holds a seat for this account: offer the way back on every menu page. */
+function showSeated(){
+ const m=hall.seated
+ if(!m||live.queue||view!=='menu'&&view!=='setup')return
+ courtNotice(Words.t('YOUR MATCH IS STILL ON.')+' '+m.team+'v'+m.team+'  '+modes[m.event||0][1]+(m.ranked?'  /  '+Words.t('Ranked'):''),'seated',Words.t('RETURN TO MATCH'),()=>findMatch(null,{back:m}))
 }
 function rankedSeats(q){
  const count=clamp(q.found||1,1,q.team*2)
@@ -266,6 +299,7 @@ function rankedSeats(q){
 }
 function liveQueueNote(text){
  const label=document.querySelector('#searchLabel')
+ if(live.rematch){live.rematch.note=text;globalThis.rematchChanged?.()}
  if(live.queue?.ranked){
   live.queue.label=text
   const seats=$('#foundPlayers')
@@ -273,91 +307,146 @@ function liveQueueNote(text){
  }
  if(label)label.textContent=text
 }
-async function findMatch(party=null){
- if(live.familyId)return
- if(!loaded||awardActive||live.queue||!fresh()||live.busy||!live.account?.inventory)return
- unlock()
- const ranked=!party&&live.kind==='ranked',automatic=ranked&&hall.ready&&hall.autoRanked
- if(ranked&&!automatic)return tip(Words.t('Reconnect to the live lobby for Ranked.'))
- const team=ranked?rankedTeam():Number(localStorage.size||3)
- const group=party?.group||(live.kind==='private'?live.group:'PUBLIC')
- if(live.kind==='private'&&!/^[A-HJ-NP-Z2-9]{6}$/.test(group))return tip(Words.t('Enter the six-character code from a friend.'))
- const person=hero,book=playerBook(),uid=live.user.uid
- const event=party?party.event:live.kind==='casual'?casualEvent:0
- const offered=picks()
- if(event&&!party&&(!offersEvents()||event!==offered.rotation&&event!==offered.favorite&&event!==playground&&event!==deathmatch&&event!==lastChance||team===1&&needsTeam(event))){
-  return tip(Words.t('Select an available event or Classic.'))
- }
- const nonce=randomKey(),wait=live.db.ref('queue/'+uid),feed=live.db.ref('feed/'+uid)
- live.previousParty=party?.squad||''
- const search=live.queue={party,nonce,wait,feed,group,at:Date.now(),team,event,ranked,automatic,last:Date.now(),pending:0}
- live.error='';live.lastMatch=null;openSheet('match');music()
+// Everything that belongs to one search and, once a seat arrives, to one match.
+function openSearch(fields){
+ const uid=live.user.uid,{nonce,ranked,automatic,party,team}=fields
+ const search=live.queue={wait:live.db.ref('queue/'+uid),feed:live.db.ref('feed/'+uid),at:Date.now(),last:Date.now(),beat:Date.now(),asked:0,pending:0,scene:[],...fields}
+ live.error='';live.lastMatch=null
  const current=()=>live.queue===search
  const error=msg=>{if(current())onlineLost(msg)}
  search.watchdog=setInterval(()=>{
   if(!current())return
-  if(search.stream&&Date.now()-search.last>(search.heard?1300:5400))search.relay()
-  if(live.slot&&Date.now()-search.last>16000)error(Words.t('Match interrupted. Rejoin from Live.'))
-  if(!live.slot&&Date.now()-search.at>190000)error(ranked?Words.t('No ranked opponents found. Try again soon.'):Words.t('No match found. Try a different team size.'))
+  const now=Date.now(),quiet=now-search.last
+  // The phone was asleep. Count the silence from now, the seat is still ours.
+  if(now-search.beat>5000)search.last=now
+  search.beat=now
+  if(live.slot){
+   if(search.stream&&quiet>(search.heard?1300:5400))search.relay()
+   if(!search.stream&&now-search.asked>=2900)search.resume()
+   // Nobody answers though the socket says it is open: a dead line after a change of network. Take a new one.
+   if(search.tries>2&&hall.ready&&hall.resumes){search.tries=0;hall.socket.close()}
+   if(quiet>25000){search.lost=true;error(Words.t('Match interrupted. Return to it from here.'))}
+  }else if(now-search.at>190000)error(ranked?Words.t('No ranked opponents found. Try again soon.'):Words.t('No match found. Try a different team size.'))
  },1500)
+ search.note=q=>{
+  if(!current()||q?.nonce!==nonce)return
+  if(q.exit){error(q.note);return}
+  if(automatic&&q.target&&q.target!==team)return
+  if(q.team){search.team=q.team;search.event=q.event||0} // quick play: the referee picks size and mode
+  search.found=Math.min(2*search.team,Math.max(1,q.count||1))
+  if(live.slot)return
+  liveQueueNote(party?q.note:q.note==='ALL COURTS ARE BUSY'?Words.t('ALL COURTS ARE BUSY. YOU ARE NEXT IN LINE'):
+   (search.any&&q.team?q.team+'v'+q.team+'  '+cap(modes[search.event][1]):q.note)+'   /   '+search.found+Words.t(' OF ')+search.team*2)
+ }
+ search.seat=async q=>{
+  if(!current()||live.slot||q?.nonce!==nonce||!q.session)return
+  live.slot=q.session;live.lastMatch=q.session;search.last=Date.now()
+  liveQueueNote(Words.t('OPENING COURT'))
+  try{
+   const setup=receive(atob(q.hello),aimGain(),q.ranked)
+   if(setup<0)throw Error('version')
+   const venue=setup%100,chosen=Math.floor(setup/100)%10
+   if(!q.ranked&&!party&&search.group==='PUBLIC'&&modes[search.event])rememberMode(search.event)
+   const loading=loadCourt(venue)
+   let buffered=false
+   search.ranked=!!q.ranked
+   search.stream=!!(search.socket&&q.stream===1&&hall.ready)
+   search.frame=(frame,direct)=>{
+    if(!current()||typeof frame!=='string')return
+    search.last=Date.now();search.heard=true;if(direct)search.tries=0
+    if(direct&&!search.stream){search.stream=true;detach(search.scene)} // the live socket answers again
+    receive(atob(frame),aimGain(),q.ranked)
+    buffered=true
+   }
+   // Without the live socket the scene comes through the database, slower. Every 3 s the page asks for the socket again.
+   search.relay=()=>{
+    if(!current()||search.scene.length)return
+    search.stream=false;search.asked=Date.now()
+    if(search.socket&&q.stream===1)sendLobby('relay',{session:q.session,nonce})
+    watch('games/'+q.session,search.frame,search.scene,()=>detach(search.scene))
+   }
+   search.resume=()=>{
+    if(!current()||search.stream||!search.socket||q.stream!==1)return
+    search.asked=Date.now();search.tries=(search.tries||0)+1
+    // An input right behind the request, and the next ones too: a database input would close the stream again.
+    if(sendLobby('relay',{session:q.session,nonce,stream:1})&&hall.resumes&&search.packet){
+     search.moving=search.asked+1200;sendLobby('input',{nonce,session:q.session,data:search.packet})
+    }
+   }
+   if(!search.stream)search.relay()
+   await loading
+   if(!current())return
+   live.returnTo||={court,hero}
+   court=venue;hero=chosen;hall.seated=null
+   if(buffered)search.last=Date.now()
+   closeNotice();if($('#question').open)$('#question').close('cancel')
+   enterGame()
+  }catch{error(Words.t('Could not load this match. Retry to rejoin.'))}
+ }
+ return search
+}
+/** any: QUICK PLAY from Home, the referee picks size and mode. back: a match that still has our seat. */
+async function findMatch(party=null,{any=0,back=null}={}){
+ if(live.familyId)return
+ if(!loaded||awardActive||live.queue||!fresh()||live.busy||!live.account?.inventory)return
+ unlock()
+ if(back)live.kind=back.ranked?'ranked':'casual'
+ else if(any)live.kind='casual'
+ const ranked=!party&&!back&&live.kind==='ranked',automatic=ranked&&hall.ready&&hall.autoRanked
+ if(ranked&&!automatic)return tip(Words.t('Reconnect to the live lobby for Ranked.'))
+ if(!hall.ready||hall.edition<94)any=0
+ const team=back?.team||(ranked?rankedTeam():Number(localStorage.size||3))
+ const group=party?.group||(live.kind==='private'?live.group:'PUBLIC')
+ if(live.kind==='private'&&!/^[A-HJ-NP-Z2-9]{6}$/.test(group))return tip(Words.t('Enter the six-character code from a friend.'))
+ const person=hero,book=playerBook(),uid=live.user.uid
+ const event=party?party.event:live.kind==='casual'&&!any&&!back?casualEvent:0
+ const offered=picks()
+ if(event&&!party&&(!offersEvents()||event!==offered.rotation&&event!==offered.favorite&&event!==playground&&event!==deathmatch&&event!==lastChance||team===1&&needsTeam(event))){
+  return tip(Words.t('Select an available event or Classic.'))
+ }
+ const nonce=randomKey()
+ live.previousParty=party?.squad||'';live.any=any
+ closeNotice()
+ const search=openSearch({party,nonce,group,team,event,ranked,automatic,any})
+ const current=()=>live.queue===search
+ openSheet('match');music()
  try{
-  search.note=q=>{
-   if(!current()||q?.nonce!==nonce)return
-   if(q.exit){error(q.note);return}
-   if(automatic&&q.target&&q.target!==team)return
-   search.found=Math.min(2*team,Math.max(1,q.count||1))
-   if(!live.slot)liveQueueNote(party?q.note:q.note+'   /   '+search.found+Words.t(' OF ')+search.team*2)
-  }
-  search.seat=async q=>{
-   if(!current()||live.slot||q?.nonce!==nonce||!q.session)return
-   live.slot=q.session;live.lastMatch=q.session;search.last=Date.now()
-   liveQueueNote(Words.t('OPENING COURT'))
-   try{
-    const setup=receive(atob(q.hello),aimGain(),q.ranked)
-    if(setup<0)throw Error('version')
-    const venue=setup%100,chosen=Math.floor(setup/100)%10
-    const loading=loadCourt(venue)
-    let buffered=false
-    search.stream=!!(search.socket&&q.stream===1&&hall.ready)
-    search.frame=frame=>{
-     if(!current()||typeof frame!=='string')return
-     search.last=Date.now();search.heard=true
-     receive(atob(frame),aimGain(),q.ranked)
-     buffered=true
-    }
-    search.relay=()=>{
-     if(!current()||search.listening)return
-     search.stream=false;search.listening=true
-     if(search.socket&&q.stream===1)sendLobby('relay',{session:q.session,nonce})
-     watch('games/'+q.session,search.frame,live.playing,()=>error(Words.t('Match closed. Return to Live to reconnect.')))
-    }
-    if(!search.stream)search.relay()
-    await loading
-    if(!current())return
-    if(ranked)live.returnTo={court,hero}
-    court=venue;hero=chosen
-    if(buffered)search.last=Date.now()
-    enterGame()
-   }catch{error(Words.t('Could not load this match. Retry to rejoin.'))}
-  }
-  await feed.onDisconnect().remove()
+  await search.feed.onDisconnect().remove()
   if(!current())return
-  const entry={nonce,nick:live.account?.name||playerName(),hero:person,move:book.move,style:ranked?rankStyle:book.style,team,arena:ranked?0:court,ranked,group,version:4}
+  const entry={nonce,nick:live.account?.name||playerName(),hero:person,move:book.move,style:ranked?rankStyle:book.style,team,arena:ranked||back||any&&court===5?0:court,ranked,group,version:4}
   if(hall.ready){
    search.socket=true
    if(automatic)entry.autoRanked=1
    if(event)entry.event=event
+   if(any)entry.any=1
    if(party)entry.squad=party.squad
    if(!ranked&&group!=='PUBLIC'&&!party?.versus&&ultLab.active)entry.testCosts=ultLab.code
    if(!sendLobby('queue',{...entry,stream:1,preset:catalog('runner',person,0,false)[0][0]}))throw Error('Lobby unavailable')
   }else{
-   if(automatic||event||party||group!=='PUBLIC'&&ultLab.active)throw Error('Lobby unavailable')
+   if(automatic||event||party||back||group!=='PUBLIC'&&ultLab.active)throw Error('Lobby unavailable')
    watch('messages/'+uid,search.note,live.playing)
    watch('seats/'+uid,search.seat,live.playing)
-   await wait.onDisconnect().remove()
-   if(current())await wait.set({...entry,stamp:stamp()})
+   await search.wait.onDisconnect().remove()
+   if(current())await search.wait.set({...entry,stamp:stamp()})
   }
- }catch{error(Words.t('Matchmaking unavailable. Try again.'))}
+ }catch{if(current())onlineLost(Words.t('Matchmaking unavailable. Try again.'))}
+}
+// Rematch after a casual match: whoever asks within 18 s plays the next one together.
+function canRematch(){const r=live.rematch;return !!r&&!r.asked&&r.of!==0&&hall.ready&&Date.now()<r.until}
+function askRematch(){
+ const r=live.rematch
+ if(!canRematch()||live.queue)return false
+ openSearch({nonce:r.nonce,team:r.team,event:r.event,group:'PUBLIC',ranked:false,socket:true,rematch:true})
+ if(!sendLobby('rematch',{session:r.session})){leaveQueue();return false}
+ r.asked=true
+ return true
+}
+function rematchNews(m){
+ const r=live.rematch
+ if(!r||r.session!==m.session)return
+ r.players=m.players;r.of=m.of
+ if(!m.of&&live.queue?.rematch)leaveQueue()
+ globalThis.rematchChanged?.()
 }
 // When many writes are in flight use the next movement sample. Keep capacity for
 // input edges such as Catch and Release. v4 carries a 4-byte header and 9-byte frames.
@@ -373,11 +462,12 @@ window.courtPacket=text=>{
   if(ws.readyState===1&&ws.bufferedAmount<8192)ws.send(JSON.stringify({type:'input',data:btoa(text)}))
   return
  }
- if(q.stream){
-  if(hall.socket?.bufferedAmount<8192&&sendLobby('input',{nonce:q.nonce,session:live.slot,data:btoa(text)}))return
-  q.relay()
+ q.packet=btoa(text)
+ if(q.stream||Date.now()<q.moving){
+  if(hall.socket?.bufferedAmount<8192&&sendLobby('input',{nonce:q.nonce,session:live.slot,data:q.packet}))return
+  if(q.stream)q.relay()
  }
  if(!live.ready||q.pending>=16||q.pending>=6&&!actionFrame(text))return
  q.pending++
- q.feed.set({session:live.slot,data:btoa(text)}).catch(()=>{}).finally(()=>{q.pending--})
+ q.feed.set({session:live.slot,data:q.packet}).catch(()=>{}).finally(()=>{q.pending--})
 }

@@ -1,14 +1,11 @@
 // Court feedback is projected from the same coordinates used by collision detection.
 const effects=$('#effects'),pen=effects.getContext('2d')
-const traces=['','#7effcd','#ffa245','#ed66ff','#a5dcff','#ffff47','#5cffff','#ffb05c']
+const traces=['','#7effcd','#ffa245','#ed66ff','#a5dcff','#ffff47','#5cffff','#ffb05c','#8fe9ff','#6a78ff','#ffa6cf','#ffee58','#74ff8a','#e6f8ff','#ff7a3d','#ff6fd8']
 const azure='#39edf6',red='#ff626b',gold='#ffda37',ink='#101633'
 const crests=['','#e19c6b','#e6edff',gold,'#5effe4','#50bdff','#bf85ff','#ff7bde','#ff8962','#ffed9d']
 const sideColor=s=>s===1?azure:s===-1?red:gold
 const rgb=n=>'#'+(n&0xffffff).toString(16).padStart(6,'0')
-function scoreText(label){
- $('#score').classList.remove('teams','overtime','urgent')
- textOf('#score',label)
-}
+const scoreText=label=>textOf('#score',label) // training and replays; a match has the plate
 const textOf=(id,t)=>{const el=$(id);if(el.textContent!==t)el.textContent=t}
 const point=(a,z=0)=>project([a.x,a.y,a.z+z])
 const playLog=[]
@@ -19,7 +16,7 @@ window.playEvent=(row,kind,hero,name,label,ally,age)=>{
 function drawFeed(w,h){
  const base=Math.min(h/720,w/1000),sum=playLog.reduce((n,e)=>n+(e.kind===4?75:55),0)
  const scale=base*Math.min(1,315/Math.max(1,sum))
- pen.save();pen.translate(w-272*scale,94*base);pen.scale(scale,scale)
+ pen.save();pen.translate(w-272*scale,112*base);pen.scale(scale,scale)
  for(const e of playLog){
   const out=e.kind===4,height=out?71:51,cy=height/2,r=out?29:22,tint=e.ally?azure:'#ff9799'
   const incoming=reduced.matches?1:unit(e.age*7)
@@ -105,22 +102,176 @@ function drawTrim(id,x,y,scale,pen){
  }
  pen.restore()
 }
-function deluxeTrail(id,from,to,t,r,index){
- if(!from||!to||r<.7)return
- const dx=to[0]-from[0],dy=to[1]-from[1],len=Math.hypot(dx,dy)
- if(len<.01)return
- const nx=-dy/len,ny=dx/len
- pen.globalAlpha=t
- if(id===6){
-  const phase=round.now*10+index*.71,amp=Math.min(34,3+r),a=amp*Math.sin(phase+.71),b=amp*Math.sin(phase)
-  for(const sign of [-1,1])pathLine([[from[0]+sign*nx*a,from[1]+sign*ny*a],[to[0]+sign*nx*b,to[1]+sign*ny*b]],sign>0?'#66ffff':'#c69cff',Math.max(.8,r*.22))
- }else if(id===7&&index%3===0){
-  const dist=Math.min(44,7+1.1*r)*(index%2?-1:1),u=to[0]+nx*dist,v=to[1]+ny*dist,d=Math.min(36,6+2*r)
-  pathLine([[u-dx/len*d,v-dy/len*d],[u,v]],'#ff812d',Math.max(1,r*.19))
-  pen.save();pen.translate(u,v);pen.beginPath()
-  for(let i=0;i<8;i++){const R=Math.min(11,1.5+r*.39)*(i%2?.32:1);pen.lineTo(R*Math.cos(i*Math.PI/4),R*Math.sin(i*Math.PI/4))}
-  pen.fillStyle=index%2?gold:'#fff1c5';pen.fill();pen.restore()
+// Rules as numbers and words, sent by Bridge.scoreRules once per change.
+let rules={goal:1,round:1,target:0,hearts:0,worth:[],perks:[],rivals:[],ring:0,line:'',back:'',choices:[]},newPerks=[]
+const splitPerks=s=>s?s.split('|').map(x=>x.split('/')):[]
+window.scoreRules=next=>{
+ const old=rules
+ rules={...next,worth:next.worth?next.worth.split(',').map(Number):[],perks:splitPerks(next.perks),rivals:splitPerks(next.rivals),choices:splitPerks(next.choices)}
+ const added=side=>rules[side].filter(([id])=>!old[side].some(p=>p[0]===id)).at(-1)
+ if(rules.perks.length>old.perks.length||rules.rivals.length>old.rivals.length)newPerks=[added('perks'),added('rivals')]
+}
+const perkIcons=['parry','boost','dash','star','wings','catch']
+const twistHelp=[Words.t('Dashes make you fly.'),Words.t('You slide after every step.'),Words.t('Two more balls are on court.'),Words.t('The sides close in.'),Words.t('You can dash twice.'),Words.t('A missed throw bounces once.')]
+/** Name, goal, steps, tip, end and duel line of a mode, in the words of Circuit.GUIDE. stage -1: no World Tour stage. */
+function modeGuide(kind,size,stage=-1){
+ const [name,goal,a,b,c,tip,end,duel]=globalThis.guide(kind,size,stage).split('\t')
+ return {name,goal,steps:[a,b,c],tip,end,duel}
+}
+function guideCard(kind,size,stage){
+ const g=modeGuide(kind,size,stage),solo=soloMode(kind)
+ return '<header>'+modeMark(kind)+'<div><h2>'+safe(cap(g.name))+'</h2><small>'+(live.queue?.ranked?'<b>'+Words.html('RANKED')+'</b> ':'')+
+  (solo?size*2+' '+Words.html('PLAYERS'):kind===7?'':size+'v'+size)+' &nbsp;/&nbsp; '+safe(cap(venues[court]))+'</small></div></header><p class="goal">'+safe(g.goal)+'</p><ol>'+
+  g.steps.slice(0,size===1&&!kind?2:3).map(s=>'<li>'+safe(s)+'</li>').join('')+'</ol>'+(g.end||g.duel?'<p class="end">'+(g.end?'<b>'+safe(g.end)+'.</b> ':'')+safe(g.duel)+'</p>':'')
+}
+
+// The page is written only when a value changes, and an element is looked up once.
+const nodes={},node=id=>nodes[id]??=document.getElementById(id)
+const show=(id,on)=>{const e=node(id);if(e.hidden===on)e.hidden=!on}
+const say=(e,t)=>{if(e.textContent!==t)e.textContent=t}
+const attr=(e,k,v)=>{if(e.getAttribute(k)!==v)v===null?e.removeAttribute(k):e.setAttribute(k,v)}
+const vary=(e,k,v)=>{const c=e.varied??={};if(c[k]!==v){c[k]=v;e.style.setProperty(k,v)}}
+const once=(e,key,html)=>{if(e.painted===key)return false;e.painted=key;e.innerHTML=html();return true}
+let hudWidth=innerWidth,hudHeight=innerHeight,hudEdge=null // reading them from the window can force a layout
+addEventListener('resize',()=>{hudWidth=innerWidth;hudHeight=innerHeight;hudEdge=null})
+// Same unit as --h in court.css: 720 high, and narrow enough for ten faces beside the plate.
+const hudScale=()=>Math.min(hudHeight/720,hudWidth/1280)
+const heart=full=>'<svg class="heart" data-full="'+full+'" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 43C5 29 3 21 4 15 6 4 19 3 24 13 29 3 42 4 44 15c1 6-1 14-20 28z"/></svg>'
+const pips=(n,goal)=>Array.from({length:goal},(_,i)=>'<u'+(i<n?' class="on"':'')+'></u>').join('')
+
+/** Faces beside the score: your team left, rivals right. Your own face stands next to the plate. */
+function portraitSpot(id,k=hudScale()){
+ const n=actors.length/2
+ return {x:hudWidth/2+(id<n?-1:1)*(228+id%n*48)*k,y:46*k,r:20*k}
+}
+const greyFace=[]
+function drawPortraits(k){
+ const solo=soloMode(k.kind),u=hudScale(),size=Math.max(11,19*u)
+ for(const a of actors){
+  const {x,y,r}=portraitSpot(a.id,u),mine=a.id===0
+  const tint=k.kind===18&&a.orb?'#8dff5a':solo?mine?azure:red:sideColor(a.side)
+  ring([x,y],r+(mine?3.5:2)*u,mine?'#fff':tint,true);ring([x,y],r,ink,true)
+  let face=avatars[a.h]
+  if(face&&a.out){
+   if(!greyFace[a.h]){
+    const c=greyFace[a.h]=document.createElement('canvas'),p=c.getContext('2d')
+    c.width=c.height=96;p.filter='grayscale(1) brightness(.6)';p.drawImage(face,0,0)
+   }
+   face=greyFace[a.h]
+  }
+  if(face)pen.drawImage(face,x-r,y-r,r*2,r*2)
+  if(a.out)pathLine([[x-r*.72,y+r*.72],[x+r*.72,y-r*.72]],'#e1e1e3',3.4*u)
+  else if(a.orb&&!solo){
+   ring([x,y],r,'#08112577',true)
+   const chip=[x+r*.65,y+r*.65]
+   ring(chip,r*.48,ink,true);ring(chip,r*.32,sideColor(a.side),true)
+  }
+  if(rules.worth.length){
+   pen.font=size+'px Sport';pen.textAlign='center';pen.textBaseline='middle'
+   const text=String(rules.worth[a.id]),w=Math.max(size*1.25,pen.measureText(text).width+size*.6),cy=y+r+size*.42
+   pen.beginPath();pen.moveTo(x-w/2+3*u,cy-size*.62);pen.lineTo(x+w/2+2*u,cy-size*.62);pen.lineTo(x+w/2-3*u,cy+size*.62);pen.lineTo(x-w/2-2*u,cy+size*.62);pen.closePath()
+   pen.fillStyle=k.kind===15&&!a.captain?'#33477f':tint;pen.fill();pen.fillStyle=k.kind===15&&!a.captain?'#fff':ink;pen.fillText(text,x,cy+size*.05)
+  }
+  if(a.captain){
+   pen.save();pen.translate(x,y-r*1.12);pen.scale(r*.82,r*.82)
+   pen.beginPath();pen.moveTo(-.75,0);pen.lineTo(-1,-1);pen.lineTo(-.32,-.6);pen.lineTo(0,-1.26);pen.lineTo(.38,-.6);pen.lineTo(1,-1);pen.lineTo(.75,0);pen.closePath()
+   pen.lineWidth=.3;pen.strokeStyle=ink;pen.lineJoin='round';pen.stroke();pen.fillStyle=gold;pen.fill();pen.restore()
+  }
  }
+}
+function paintPlate(k,s){
+ const plate=node('plate'),solo=soloMode(k.kind),left=Math.max(0,Math.ceil(s.left)),duel=rules.hearts&4
+ const best=solo?Math.max(...rules.worth.slice(1),0):0,blue=solo?rules.worth[0]??0:s.blue,rival=solo?best:s.red
+ plate.sides??=plate.querySelectorAll('strong,i,b,small')
+ const [n1,p1,clock,small,n2,p2]=plate.sides
+ for(const [e,n,spare] of [[n1,blue,1],[n2,rival,2]]){
+  if(duel)once(e,'h'+n+(rules.hearts&spare),()=>heart(n>0)+heart(n>0&&!!(rules.hearts&spare)))
+  else once(e,n,()=>String(n))
+ }
+ const row=(e,n,won)=>once(e,solo+'/'+rules.goal+'/'+rules.target+'/'+(rules.goal>1?won:n),()=>
+  solo?won===k.blue?Words.html('YOU'):Words.html('BEST RIVAL'):rules.goal>1?pips(won,rules.goal):rules.target?'<em style="width:'+Math.min(100,100*n/rules.target)+'%"></em>':'')
+ row(p1,blue,k.blue);row(p2,rival,solo?-1:k.red)
+ say(clock,Math.floor(left/60)+':'+String(left%60).padStart(2,'0'))
+ say(small,k.overtime?Words.t('OVERTIME'):k.kind===18?Words.t('ROUND ')+rules.round+' / '+rules.goal:k.kind===5?Words.t('LIVES'):rules.goal>1?Words.t('ROUND ')+rules.round:'')
+ plate.classList.toggle('overtime',!!k.overtime);plate.classList.toggle('urgent',left<=10)
+}
+const perkRow=(list,side)=>list.length?'<span class="perks '+side+'">'+list.map(([id,name])=>'<i title="'+safe(name)+'">'+symbol(perkIcons[id])+'</i>').join('')+'</span>':''
+function paintObjective(k){
+ const text=rules.line||(k.stage>=0?cap(k.tag):k.kind===7?'':rules.goal>1?Words.format('BEST OF {0}',2*rules.goal-1):'')
+ once(node('objective'),text+rules.perks+'/'+rules.rivals,()=>perkRow(rules.perks,'blue')+(text?'<b>'+safe(text).split('   /   ').join('<s></s>')+'</b>':'')+perkRow(rules.rivals,'red'))
+ // The clock against stalling takes this line: large for the team that has to act.
+ const line=node('objective'),turn=Math.sign(rules.clock||0)
+ line.classList.toggle('mine',turn>0);line.classList.toggle('theirs',turn<0);line.classList.toggle('hurry',turn>0&&rules.clock<.5)
+ if(turn)vary(line,'--left',Math.abs(rules.clock).toFixed(2))
+}
+
+// Between two rounds: the result, a bar that empties, in Draft three cards. The court stays visible and the stick works.
+let restTotal=0,picked=-1
+const RESET=1.35 // Match.LINEUP: from here on everybody stands at the line again
+function paintBreak(k,s){
+ const on=k.mode===16,over=on&&k.rest>RESET
+ if(!on){restTotal=0;picked=-1}
+ show('breakCard',over);show('draft',over&&picked<0&&rules.choices.length>0)
+ if(!on)return
+ restTotal=Math.max(restTotal,k.rest)
+ if(over){
+  const solo=soloMode(k.kind),card=node('breakCard')
+  once(card,[rules.late,k.kind,k.blue,k.red,s.won,rules.round,rules.goal,solo&&rules.worth].join(),()=>{
+   card.dataset.won=solo?0:s.won
+   return '<h2>'+(solo?Words.html('ROUND ')+rules.round+Words.html(' OVER'):s.won>0?Words.html('ROUND WON'):s.won<0?Words.html('ROUND LOST'):Words.html('DRAW'))+'</h2><p>'+
+    (solo?'<b>'+Words.html('YOU')+' '+rules.worth[0]+'</b><s></s><b>'+Words.html('BEST RIVAL')+' '+Math.max(...rules.worth.slice(1))+'</b>':
+     '<i class="blue">'+pips(k.blue,rules.goal)+'</i><b>'+k.blue+' - '+k.red+'</b><i class="red">'+pips(k.red,rules.goal)+'</i>')+
+    '</p><small>'+(rules.late?Words.html(rules.late):solo?rules.goal-rules.round===1?Words.html('LAST ROUND NEXT'):rules.goal-rules.round+Words.html(' ROUNDS TO GO'):Words.html('BEST OF {0}',2*rules.goal-1))+'</small><u></u>'
+  })
+  card.lastChild.style.transform='scaleX('+unit((k.rest-RESET)/(restTotal-RESET)).toFixed(3)+')'
+  if(rules.choices.length)once(node('draft'),String(rules.choices),()=>'<h3>'+Words.html('CHOOSE A PERK FOR YOUR TEAM')+'</h3>'+rules.choices.map(([id,name,effect],i)=>
+   '<button data-perk="'+i+'" data-key="'+(i+1)+'">'+symbol(perkIcons[id])+'<b>'+safe(cap(name))+'</b><span>'+safe(effect)+'</span></button>').join(''))
+ }
+}
+function pickPerk(i){
+ if(node('draft').hidden||!rules.choices[i])return
+ picked=i;draftPick(i);nextRound();show('draft',false)
+}
+/** The line under the round tile and under the count: what is new in this round, or the goal. */
+function roundNews(k){
+ if(k.kind===4&&k.twist>=0)return twistHelp[k.twist]
+ if(k.mode===8)return modeGuide(k.kind,actors.length/2,k.stage).goal
+ if(k.kind===6)return Words.t('You play ')+heroes[actors[0].h]+Words.t(' now.')
+ if(k.kind===19)return [Words.t('Your team: '),Words.t('Rivals: ')].map((who,i)=>newPerks[i]?who+newPerks[i][1]:'').filter(Boolean).join('   /   ')
+ return ''
+}
+
+// Help for the first time something happens. The account keeps a mask of what it has read.
+const hintKey=()=>'hints/'+(live.user?.uid||live.familyId||'local')
+let hintAt=-9
+window.showHint=(id,text,seen)=>{
+ try{localStorage[hintKey()]=seen}catch{}
+ if(id<0)return void(hintAt=-9)
+ hintAt=round.now;node('helpCard').textContent=text
+ node('helpCard').classList.toggle('beside',soloMode(round.kind)) // the radar has that corner
+}
+let linkAt=0
+function paintLink(){
+ const q=live.queue,on=!!(q&&live.slot)
+ show('linkState',on)
+ if(!on)return false
+ const now=performance.now(),silent=Date.now()-q.last>1600
+ if(now-linkAt>500||silent!==(node('linkState').dataset.level==='0')){
+  linkAt=now
+  const e=node('linkState'),ms=q.guest||q.spectator?0:linkPing(),level=silent?0:!q.guest&&!q.stream||ms>=220?1:ms>=110?2:3
+  attr(e,'data-level',String(level));attr(e,'aria-label',silent?Words.t('Reconnecting'):Words.t('Connection')+(ms?' '+ms+' ms':''))
+  say(e.lastElementChild,silent||!ms?'':String(ms))
+ }
+ return silent
+}
+// The two teams stand left of the page that explains the mode.
+// w in the pixels of the caller: the page or the 3D picture.
+const briefWidth=w=>w*Math.max(.36,Math.min(300/hudWidth,.42))
+function frameLayout(a,w,h){
+ const n=actors.length/2,room=w-briefWidth(w),scale=Math.min(room/(n*215+40),h/720)
+ const x=(a.id%n-(n-1)*.5)*215+(room-w)/2/scale
+ const at=3.4-round.intro-.055*(a.id%n),slide=(1-unit(at/.46))**2*-a.side*324
+ return {x,y:(a.side===1?-105:250)+slide,scale,at,px:w*.5+x*scale}
 }
 function drawLineup(w,h){
  const mid=h/2
@@ -134,22 +285,20 @@ function drawLineup(w,h){
   pen.lineTo(px+94*scale,floor-32*scale);pen.lineTo(px+79*scale,floor);pen.closePath();pen.stroke()
   drawTrim(a.frame,px,floor,scale,pen)
   if(a.frame===7){pen.strokeStyle='#fffff9';pen.lineWidth=1.8*scale;pen.stroke()}
-  ribbon(heroes[a.h],px,floor+17*scale,24*scale,primary?ink:'#fff',primary?gold:ink)
-  pen.font=(17*scale)+'px Body';pen.fillStyle=primary?gold:'#ebf2ff'
-  pen.fillText(a.name,px,floor+44*scale,156*scale)
+  const size=Math.max(11,24*scale),small=Math.max(11,17*scale)
+  ribbon(heroes[a.h],px,floor+size*.7,size,primary?ink:'#fff',primary?gold:ink)
+  pen.font=small+'px Body';pen.fillStyle=primary?gold:'#ebf2ff'
+  pen.fillText(a.name,px,floor+size*1.45+small*.6,200*scale)
   if(a.crest)for(const s of [-1,1]){
    const x=px+s*99*scale
    pathLine([[x,floor-193*scale],[x,floor-11*scale]],crests[a.crest],3*scale)
    for(let j=0;j<Math.ceil(a.crest/3);j++)ring([x,floor-(122+j*11)*scale],4*scale,crests[a.crest],true)
   }
-  if(a.captain||a.title)ribbon(a.captain?Words.t('CAPTAIN'):cap(a.title),px,floor-202*scale,17*scale,a.captain?ink:crests[a.crest]||gold,a.captain?gold:ink)
+  if(a.captain||a.title)ribbon(a.captain?Words.t('CAPTAIN'):cap(a.title),px,floor-202*scale,Math.max(11,17*scale),a.captain?ink:crests[a.crest]||gold,a.captain?gold:ink)
  }
- const unit=frameLayout(actors[0],w,h).scale
- ribbon(soloMode(round.kind)?Words.t('EVERYONE FOR THEMSELVES'):Words.t('YOUR TEAM'),w/2,22*unit,19*unit,azure)
- ribbon(Words.t('RIVALS'),w/2,h-unit*23,19*unit,red)
- const ranked=live.queue?.ranked,duel=actors.length/2+'v'+actors.length/2
- ribbon((ranked?Words.t('RANKED  ')+duel+'   /   ':'')+cap(venues[court]),w/2-230*unit,mid,(ranked?18:24)*unit,ranked?gold:'#fff')
- ribbon(cap(modes[round.kind][1])+(ranked?'':'   '+duel),w/2+230*unit,mid,22*unit,'#fff')
+ const room=w-briefWidth(w),k=hudScale(),solo=soloMode(round.kind)
+ ribbon(solo?Words.t('EVERYONE FOR THEMSELVES'):Words.t('YOUR TEAM'),room/2,30*k,24*k,azure)
+ ribbon(Words.t('RIVALS'),room/2,h-28*k,24*k,red)
 }
 function spark(pos,t,color,scale,n=16){
  if(!pos||t<0||t>=1)return
@@ -184,20 +333,22 @@ function ghostRing(a,h){
 const meterSlots=[]
 function drawStacks(a,scale){
  if(sea.on||!a.cost||a.up>0||a.morph>0||round.mode!==1)return
- const head=point(a,3.10+a.lift)
- if(!head||head[2]<1.2||head[0]<0||head[0]>stage.clientWidth||head[1]<0||head[1]>stage.clientHeight)return
+ const head=point(a,3.10*tall(a)+a.lift)
+ if(!head||head[2]<1.2||head[0]<0||head[0]>stageWide||head[1]<0||head[1]>stageTall)return
  const self=!a.id&&!follow.active,ally=a.side===1&&!soloMode(round.kind)
  const color=self?'#56ff9a':ally?'#4caaff':'#ff526d'
- const hot=a.armed||a.stacks>=a.cost,width=self?82:clamp(1650/head[2],42,66),height=self?14:11
- const offset=a.emote>0?92:a.daze>0?72:a.power>.01||a.armor||a.ward>0?53:14
+ const hot=a.armed||a.stacks>=a.cost,far=!self&&head[2]>40
+ if(far&&!hot&&!a.stacks)return
+ const small=far?.6:1,width=(self?82:clamp(1650/head[2],42,66))*small,height=self?14:11*small
+ const offset=a.emote>0?92:a.daze>0?72:a.power>.01||a.armor||a.ward>0||a.captain?53:far?9:14
  const x=head[0]/scale,initial=Math.max(111,head[1]/scale-offset)
  let y=initial
  for(let i=0;i<meterSlots.length;i++){
   const p=meterSlots[i]
-  if(Math.abs(p.x-x)<(p.width+width)/2+9&&Math.abs(p.y-y)<19){y=p.y-20;i=-1}
+  if(Math.abs(p.x-x)<(p.width+width)/2+9&&Math.abs(p.y-y)<(pic.names?30:19)){y=p.y-(pic.names?31:20);i=-1}
  }
  if(y<95)y=initial+20
- meterSlots.push({x,y,width})
+ meterSlots.push({x,y:!self&&pic.names&&y===initial?y-8:y,width})
  pen.save();pen.translate(x*scale,y*scale);pen.scale(scale,scale);pen.transform(1,0,-.16,1,0,0)
  const left=-width/2,step=width/a.cost
  if(hot){pen.fillStyle=color;pen.globalAlpha=.4;pen.fillRect(left-6,-height/2-5,width+12,height+10);pen.globalAlpha=1}
@@ -208,27 +359,22 @@ function drawStacks(a,scale){
   pen.fillStyle=a.armed||i<a.stacks?color:color+"36";pen.fillRect(left+i*step+1,-height/2+1,step-2,height-2)
  }
  if(hot){pen.fillStyle='white';pen.fillRect(left,-height/2,width,2)}
+ if(!self&&pic.names&&a.name&&y===initial){ // a meter that had to move up stands over somebody else: no name there
+  pen.save();pen.transform(1,0,.16,1,0,0);pen.font='600 '+(far?11:14)+'px Body';pen.textAlign='center';pen.lineJoin='round'
+  pen.lineWidth=4;pen.strokeStyle='#0a1029d9';pen.strokeText(a.name,0,-height/2-12,130);pen.fillStyle='#fffaea';pen.fillText(a.name,0,-height/2-12,130);pen.restore()
+ }
  pen.fillStyle=color;pen.beginPath()
  if(self){pen.moveTo(-5,10);pen.lineTo(5,10);pen.lineTo(0,15)}
  else if(ally)pen.arc(left-5,0,3.5,0,Math.PI*2)
  else{pen.moveTo(left-10,-5);pen.lineTo(left-3,0);pen.lineTo(left-10,5)}
  pen.fill();pen.restore()
 }
+const lens=()=>Math.hypot(vp[1],vp[5],vp[9])
 function personFx(a,h){
  const scale=h/720
- if(a.contact>0){
-  const p=project([a.cx,a.cy,a.cz]),t=unit(1-a.contact/.215)
-  if(p){
-   const r=clamp(vp[5]*h*.228/p[2],10*scale,75*scale)
-   pen.save();pen.globalAlpha=1-t
-   if(quietFlashes())ring(p,r,gold,false,3*scale)
-   else{
-    if(t<.57)ring(p,r*(1-t),gold,true)
-    ring(p,r*(1+1.5*t),ink,false,7*scale);ring(p,r*(1+1.5*t),'white',false,4*scale)
-    spark(p,t,'#fffbcd',r*2.9,7)
-   }
-   pen.restore()
-  }
+ if(a.contact>0&&quietFlashes()){ // otherwise the batch in render.js draws the impact
+  const p=project([a.cx,a.cy,a.cz])
+  if(p){pen.globalAlpha=unit(a.contact/.215);ring(p,clamp(lens()*h*.228/p[2],10*scale,75*scale),gold,false,3*scale);pen.globalAlpha=1}
  }
  if(a.out){
   if(a.shatter>0)spark(project([a.sx,a.sy,a.sz]),1-a.shatter/.72,colors[a.h],112*scale,28)
@@ -245,12 +391,12 @@ function personFx(a,h){
   }
   return
  }
- const pos=point(a,3.31)
+ const pos=point(a,3.31*tall(a))
  if(!pos)return
  const [x,y]=pos,color=soloMode(round.kind)&&a.id?red:sideColor(a.side)
  if(a.up>0)ribbon(a.id===0?Words.t('YOU'):color===red?Words.t('RIVAL'):Words.t('ALLY'),x,y-17*scale,18*scale,ink,color)
  if(a.daze>0)ribbon(Words.t('STUN  ')+a.daze.toFixed(1),x,y-20*scale,18*scale,ink,gold)
- else if(a.shield>0||a.ward>0){
+ else if(a.shield>0&&a.lift>0||a.ward>0){
   ghostRing(a,h)
   if(a.ward>0){
    const center=point(a,1.36+a.lift)
@@ -272,10 +418,10 @@ function personFx(a,h){
   }
  }
  if(a.power>.01){
-  const charged=a.power>.98,sz=clamp(1020*scale/pos[2],16*scale,48*scale)
-  const fill=charged?'#fff25f':a.power>.75?'#ff6e45':gold
+  const boost=a.id===0&&cue.armed&&a.move===3,full=boost?Math.min(1,a.power/.55):a.power,charged=full>.98,sz=clamp(1020*scale/pos[2],16*scale,48*scale)
+  const fill=charged?'#fff25f':boost||a.power>.75?'#ff6e45':gold
   ring(pos,sz*.41+2,'#0b1837df',true)
-  pen.beginPath();pen.arc(x,y,sz*.39,-Math.PI*.5,(2*a.power-.5)*Math.PI);pen.strokeStyle=fill;pen.lineWidth=4*scale;pen.stroke()
+  pen.beginPath();pen.arc(x,y,sz*.39,-Math.PI*.5,(2*full-.5)*Math.PI);pen.strokeStyle=fill;pen.lineWidth=4*scale;pen.stroke()
   if(charged){
    ring(pos,sz*(.57+Math.sin(time*15)*.068),'#ffee83',false,3*scale)
   }
@@ -291,13 +437,12 @@ function personFx(a,h){
   }
   pen.restore()
  }
- if(a.captain)ribbon('C',x+18*scale,y,16*scale,ink,gold)
- if(a.emote>0&&x>0&&x<innerWidth&&y>0){
-  const head=point(a,3.1+a.lift)
+ if(a.emote>0&&x>0&&x<hudWidth&&y>0){
+  const head=point(a,3.1*tall(a)+a.lift)
   if(head)stickerFrame(pen,()=>{
    pen.scale(scale,scale)
    const r=a.id===0&&!follow.active?29:clamp(620/head[2],19,26)
-   paintReaction(a.emoteId,clamp(head[0]/scale,3.2*r,innerWidth/scale-3.2*r),Math.max(158,head[1]/scale-r-6),r,a.emote,a.id===0&&!follow.active||a.side===1&&!soloMode(round.kind))
+   paintReaction(a.emoteId,clamp(head[0]/scale,3.2*r,hudWidth/scale-3.2*r),Math.max(158,head[1]/scale-r-6),r,a.emote,a.id===0&&!follow.active||a.side===1&&!soloMode(round.kind))
   })
  }
  if(a.id===0&&round.mode===1&&!follow.active)dashSignal(a,scale)
@@ -314,18 +459,33 @@ function trackActions(active){
  if(gained&can.dash)dashAt=round.now
  priorActions=active?next:null;previousMoment=round.now
 }
+// A gold arrow on the floor around the player towards each teammate who can take a pass.
+function passArrows(a,scale,mask){
+ for(const mate of actors)if(mask&(1<<mate.id)){
+  let dx=mate.x-a.x,dy=mate.y-a.y;const r=Math.hypot(dx,dy)||1;dx/=r;dy/=r
+  const from=project([a.x+dx*1.75,a.y+dy*1.75,.06]),to=project([a.x+dx*2.65,a.y+dy*2.65,.06])
+  if(!from||!to)continue
+  const [x,y]=to,l=Math.hypot(x-from[0],y-from[1])||1,ex=(x-from[0])/l*17*scale,ey=(y-from[1])/l*17*scale
+  for(const [tint,k,back,wide] of [[ink,1.5,1,1.45],[gold,1,.65,1]]){
+   pen.beginPath();pen.moveTo(x+ex*k,y+ey*k);pen.lineTo(x-ex*back-ey*wide,y-ey*back+ex*wide);pen.lineTo(x-ex*back+ey*wide,y-ey*back-ex*wide);pen.closePath()
+   pen.fillStyle=tint;pen.fill()
+  }
+ }
+}
 function dashSignal(a,scale){
+ const pass=globalThis.ballMove?.pass||0
+ if(pass)passArrows(a,scale,pass)
  const pos=point(a,.08)
  if(!pos)return
- const ready=cue.actions&can.dash,boost=round.extra||a.move===5&&status.cd<=0
+ const ready=pass||cue.actions&can.dash,boost=pass||round.extra||a.move===5&&status.cd<=0
  const wait=cue.dashLeft
  const flash=ready&&!quietFlashes()?unit(1-(round.now-dashAt)/.34):0
  const tint=ready?boost?gold:azure:'#353535',fg=ready?ink:'#f5f5f5'
  let x=pos[0]+116*scale
  const y=clamp(pos[1]-19*scale,155*scale,665*scale)
- if(x>innerWidth-83*scale||x>innerWidth-388*scale&&y>355*scale)x=pos[0]-116*scale
+ if(x>hudWidth-83*scale||x>hudWidth-388*scale&&y>355*scale)x=pos[0]-116*scale
  pen.save()
- pen.translate(clamp(x,85*scale,innerWidth-85*scale),y)
+ pen.translate(clamp(x,85*scale,hudWidth-85*scale),y)
  const k=scale*(1+.105*flash*Math.sin((1-flash)*Math.PI*1.55))
  pen.scale(k,k)
  function patch(w,h,color){
@@ -337,7 +497,7 @@ function dashSignal(a,scale){
  pen.textAlign='center';pen.textBaseline='middle';pen.fillStyle=fg
  if(ready){
   for(const d of [-45,-31])pathLine([[d,-9],[d+7,0],[d-3,9]],ink,6)
-  pen.font='26px Sport';pen.fillText(round.extra?Words.t('DASH +'):Words.t('DASH'),16,1)
+  pen.font='26px Sport';pen.fillText(pass?Words.t('PASS'):round.extra?Words.t('DASH +'):Words.t('DASH'),16,1)
  }else{
   pen.font='22px Sport';pen.fillText(Words.t('DASH'),-21,-1)
   pen.font='25px Sport';pen.fillText(wait>0?seconds(wait):'--',32,-1)
@@ -346,12 +506,11 @@ function dashSignal(a,scale){
  pen.restore()
 }
 function stateOfPad(id,bit,tint,cd=0){
- const el=$('#'+id),ready=(cue.actions&bit)!==0
+ const el=node(id),ready=(cue.actions&bit)!==0
  el.classList.toggle('waiting',!ready)
- el.style.setProperty('--tint',tint)
- el.setAttribute('aria-disabled',String(!ready))
- if(cd>0)el.dataset.wait=seconds(cd)
- else delete el.dataset.wait
+ vary(el,'--tint',tint)
+ attr(el,'aria-disabled',String(!ready))
+ attr(el,'data-wait',cd>0?seconds(cd):null)
  if(!ready)el.classList.remove('relit')
  else if(gained&bit&&!el.hidden&&!quietFlashes()){
   el.classList.remove('relit');void el.offsetWidth;el.classList.add('relit')
@@ -399,7 +558,7 @@ function ballFx(b,h){
   const limit=b.signature?25:19
   if(history.length>limit)history.splice(0,history.length-limit)
   const path=history.map(project)
-  const trace=actors[b.source]?.trail,season=(actors[b.source]?.skin??0)-27
+  const trace=actors[b.source]?.trail,look=actors[b.source]?.skin??0,season=look<32?look-27:-1,mark=i=>i===path.length-1?0:trailSeed(...history[i])
   const streak=b.source===0?earnedEffects?.streak??0:0
   const halo=streak>=10?'#f884ff':streak>=5?'#ff7143':streak>=3?gold:season>=0?['#ffb838','#59ffcd','#ff6d5c','#bc93ff','#9deaff'][season]:traces[trace]
   const size=clamp(.42*h/p[2],2,h*.06)*(1+.35*b.chain||1)
@@ -424,7 +583,10 @@ function ballFx(b,h){
     else if(season===1){pen.moveTo(...path[i].slice(0,2));pen.lineTo(x,y)}
     else{pen.moveTo(x-r,y);pen.lineTo(x+r,y);pen.moveTo(x,y-r);pen.lineTo(x,y+r)}
     pen.stroke()
-   }else if(trace>=6)deluxeTrail(trace,path[i-1],path[i],t,size*t,path.length-1-i)
+   }else if(trace>=6&&path[i-1]&&path[i]){
+    pen.globalAlpha=1
+    stickerFrame(pen,()=>trailPiece(trace,mark(i-1),mark(i),path[i-1][0],path[i-1][1],path[i][0],path[i][1],t,(.36+b.power)*size*t,path.length-1-i,round.now))
+   }
   }
   pen.restore()
   if(b.flash||b.chain)ring(p,size*1.3,tone,false,2)
@@ -436,11 +598,15 @@ function ballFx(b,h){
   }
   if(!actors[0].orb&&cue.threat===b.id&&cue.eta<.65){
    const ready=status.ready&&(cue.actions&can.catch)
-   ring(p,Math.max(9,size)+Math.max(6,28*cue.eta),ready?'#53ff91':'#fff9ed',false,Math.max(2,h*.006))
+   const radius=(b.buddy?.54:.44)*lens()*h/(2*p[2])
+   const r=Math.max(h*.017,radius+h*.014),half=(58+100*(1-unit(cue.eta/.65)))*Math.PI/360
+   pen.save();pen.strokeStyle=ready?'#53ff91':'#fff9ed';pen.lineWidth=Math.max(1.5,h*.0042)
+   for(const a of [Math.PI/2,3*Math.PI/2]){pen.beginPath();pen.arc(p[0],p[1],r,a-half,a+half);pen.stroke()}
+   pen.restore()
   }
- }else if(b.state===0&&!b.fall&&b.id!==2)arrowAt(point(b,.94),b.hot||soloMode(round.kind)&&b.side!==0?red:sideColor(b.side),clamp(160/p[2],5,15))
+ }else if(b.state===0&&!b.fall&&b.id!==2&&!(round.mode===16&&round.rest>RESET))arrowAt(point(b,.94),b.hot||soloMode(round.kind)&&b.side!==0?red:sideColor(b.side),clamp(160/p[2],5,15))
  if(b.state===2||b.state===1&&(b.side||actors[b.owner]?.power)){
-  const k=h/720,r=clamp((b.side?.51:.414)*vp[5]*h/(2*p[2]),9*k,145*k)
+  const k=h/720,r=clamp((b.side?.51:.414)*lens()*h/(2*p[2]),9*k,145*k)
   const superShot=b.flash||b.power>=.99
   if(superShot)ring(p,r+7*k,gold,false,3*k)
   ring(p,r,ink,false,7*k);ring(p,r,tone,false,4*k)
@@ -484,33 +650,38 @@ function aimTrace(h){
  ribbon(Words.t('AIM LAB   ')+Math.round(status.heading/deg)+'°   /   '+r.toFixed(2)+' m',170*scale,131*scale,20*scale,azure)
 }
 function overlay(){
- const w=innerWidth,h=innerHeight,s=status,a=actors[0],k=round
+ const w=hudWidth,h=hudHeight,s=status,a=actors[0],k=round
  const density=Math.max(1,Math.min(2.5,pixelRatio(w,h))),pw=Math.round(w*density),ph=Math.round(h*density)
  if(effects.width!==pw||effects.height!==ph){effects.width=pw;effects.height=ph}
  pen.setTransform(pw/w,0,0,ph/h,0,0)
  pen.clearRect(0,0,w,h)
- const replay=k.mode===17,line=k.mode===8&&s.countdown>2,active=k.mode===1
+ // The two teams and the rules. Online the count is shorter, so the page stays until the last second and a bit.
+ const replay=k.mode===17,line=k.mode===8&&s.countdown>(live.queue?1.2:2),active=k.mode===1,rest=k.mode===16
  const allowed=active&&!a.out&&!follow.active
- syncRiderGrip(allowed,a,s)
- $('#watchBar').hidden=!follow.active
- if(follow.active)textOf('#watchBar span',actors[k.viewer]?.name||follow.name)
+ // In a break only the stick and the emotes work.
+ const strolls=rest&&k.rest>RESET&&!a.out&&!a.orb&&!follow.active&&!live.queue?.spectator
+ syncRiderGrip(allowed||strolls,a,s)
+ const emote=node('emote'),grip=node('throw'),pickup=node('pickup'),skill=node('skill'),notice=node('notice'),count=node('count')
+ show('watchBar',!!follow.active)
+ if(follow.active)say(node('watchBar').querySelector('span'),actors[k.viewer]?.name||follow.name)
  trackActions(allowed)
- $('#transport').hidden=!replay;$('#pause').hidden=follow.active||replay||!active&&!(k.mode===8&&live.queue);$('#emote').hidden=!allowed||k.kind===7||a.orb&&(!s.canMove||balls[2]?.state!==0||balls[2].settle>0)
+ show('transport',replay);show('pause',!follow.active&&!replay&&(active||rest||k.mode===8))
+ show('emote',(allowed||strolls)&&k.kind!==7&&!(a.orb&&(!s.canMove||balls[2]?.state!==0||balls[2].settle>0)))
  const reactionKey=a.orb?'G':'F'
- if($('#emote').dataset.key!==reactionKey){
-  $('#emote').dataset.key=reactionKey
-  $('#emote span').textContent=a.orb?Words.t('TRICKS'):Words.t('EMOTE')
-  $('#emote').setAttribute('aria-label',a.orb?'Ball tricks. Drag or hold G and press 1 to 5.':'Emotes and dances. Drag or hold F and press 1 to 5.')
+ if(emote.dataset.key!==reactionKey){
+  emote.dataset.key=reactionKey
+  emote.querySelector('span').textContent=a.orb?Words.t('TRICKS'):Words.t('EMOTE')
+  emote.setAttribute('aria-label',a.orb?'Ball tricks. Drag or hold G and press 1 to 5.':'Emotes and dances. Drag or hold F and press 1 to 5.')
  }
- if(reactionFan&&($('#emote').hidden||!(cue.actions&can.emote)))closeFan()
- $('#spectator').hidden=!a.out||!active||follow.active
- if(a.out&&active)textOf('#spectator span',Words.t('OUT   /   ')+cap(actors[k.viewer]?.name||Words.t('TEAM')))
- $('#stick').hidden=!allowed||!s.canMove
- $('#throw').hidden=!allowed||(a.orb?!k.canCall:sea.on&&s.held<0)
- $('#pickup').hidden=!allowed||a.orb||s.charging
- const ult=!!(cue.actions&can.ult),integrated=integratedMove(a),skill=$('#skill')
+ if(reactionFan&&(emote.hidden||!(cue.actions&can.emote)))closeFan()
+ show('spectator',a.out&&active&&!follow.active)
+ if(a.out&&active)say(node('spectator').children[1],Words.t('OUT   /   ')+cap(actors[k.viewer]?.name||Words.t('TEAM')))
+ show('stick',(allowed||strolls)&&s.canMove)
+ show('throw',allowed&&(a.orb?k.canCall:!sea.on||s.held>=0))
+ show('pickup',allowed&&!a.orb&&!s.charging)
+ const ult=!!(cue.actions&can.ult),integrated=integratedMove(a)
  const orbPower=a.orb&&globalThis.ballMove?.name
- if(orbPower&&ballMove.r>.1){
+ if(orbPower&&ballMove.r>.1&&allowed){
   const arc=Array.from({length:41},(_,i)=>{
    const theta=ballMove.start+ballMove.span*i/40
    const x=a.x+ballMove.r*Math.cos(theta),y=a.y+ballMove.r*Math.sin(theta)
@@ -519,54 +690,53 @@ function overlay(){
   pathLine(arc,'#45f5ff40',h/80)
   pathLine(arc,ballMove.id===0?'white':'#45f5ff',h/(ballMove.id===0?180:360))
  }
- skill.hidden=!allowed||!orbPower&&(a.orb||sea.on||s.charging||integrated&&!ult)
- skill.classList.toggle('ultReady',ult);skill.dataset.key=ult?(integrated?'R':'Q / R'):'Q'
- skill.setAttribute('aria-label',ult?(integrated?'Ultimate (R)':'Skill (Q). Swipe up for Ultimate (R)'):'Skill (Q)')
- textOf('#count',k.intro>0?'':k.mode===8?String(Math.ceil(s.countdown)):k.go>0?Words.t('GO!'):'')
+ show('skill',allowed&&(!!orbPower||!a.orb&&!sea.on&&!s.charging&&(!integrated||ult)))
+ skill.classList.toggle('ultReady',ult);attr(skill,'data-key',ult?(integrated?'R':'Q / R'):'Q')
+ attr(skill,'aria-label',ult?(integrated?'Ultimate (R)':'Skill (Q). Swipe up for Ultimate (R)'):'Skill (Q)')
+ const lining=rest&&k.rest<=RESET
+ say(count,k.intro>0||line?'':k.mode===8?String(Math.ceil(s.countdown)):lining?Words.t('ROUND ')+rules.round:k.go>0?Words.t('GO!'):'')
+ count.classList.toggle('word',lining)
+ show('brief',line)
+ if(line)once(node('brief'),[k.kind,k.stage,actors.length,court,!!live.queue].join(),()=>
+  guideCard(k.kind,actors.length/2,k.stage)+(live.queue?'':'<button data-skip>'+Words.html('SKIP')+'</button>'))
+ paintBreak(k,s)
+ const silent=paintLink(),scored=(active||lining)&&k.kind!==7
+ show('plate',scored);show('objective',scored||k.mode===8&&!line)
+ show('helpCard',active&&k.now>=hintAt&&k.now<hintAt+4)
  if(line){
-  drawLineup(w,h);scoreText('');textOf('#notice','');return
- }
- if(live.queue?.ranked&&k.mode===8&&k.intro<=0){
-  ribbon(cap(modes[k.kind][1])+'   /   '+cap(venues[court]),w/2,h*.30,h*.036)
-  ribbon(modes[k.kind][2],w/2,h*.354,Math.min(h*.031,w*.021),'#fff')
+  drawLineup(w,h);scoreText('');say(notice,'');return
  }
  if(s.pressure&&!replay){
   const g=pen.createRadialGradient(w/2,h/2,h*.3,w/2,h/2,w*.54)
   g.addColorStop(0,'transparent');g.addColorStop(1,'rgba(255,20,35,'+(.27+(quietFlashes()?0:.11*Math.cos(time*6.28)))+')')
   pen.fillStyle=g;pen.fillRect(0,0,w,h)
  }
- if([14,16,17].includes(k.kind))for(const side of k.kind===16?[1]:[1,-1]){
-  const revive=k.kind===14,x=side*arcade.rx,y=side*arcade.ring,pos=revive?null:project([x,y,.76]),cd=side>0?arcade.cd:arcade.away
-  const tint=k.kind===16?gold:side>0?azure:red,progress=side>0?arcade.a:arcade.b
+ if(k.kind===14)for(const side of [1,-1]){
+  const x=side*arcade.rx,y=side*arcade.ring,cd=side>0?arcade.cd:arcade.away
+  const tint=side>0?azure:red,progress=side>0?arcade.a:arcade.b
   const ring=Array.from({length:65},(_,i)=>{
    const v=y+3.3*Math.sin(i*Math.PI/32)
    return Math.abs(v)<sea.end?project([x+3.3*Math.cos(i*Math.PI/32),v,.07]):null
   })
-  if(revive){
-   const reveal=arcade.reveal
-   pen.save()
-   if(reveal&&!cd&&!quietFlashes())for(let i=0;i<64;i+=4){
-    const a=i*Math.PI/32,k=.76+.24*Math.cos(a*4-time*5),base=ring[i]
-    const top=project([x+3.3*Math.cos(a),y+3.3*Math.sin(a),.07+reveal*k*(i%16===0?1.18:.52)])
-    if(!base||!top)continue
-    pen.globalAlpha=.16*reveal;pathLine([base,top],tint,h/90)
-    pen.globalAlpha=.71*reveal;pathLine([base,top],tint,h/360)
-    if(i%16===0){pen.fillStyle='white';pen.beginPath();pen.arc(...top.slice(0,2),h/288*reveal,0,2*Math.PI);pen.fill()}
-   }
-   const marks=ring.map((point,i)=>!reveal&&i%4===3?null:point)
-   pen.globalAlpha=.16;pathLine(marks,tint,h/120)
-   pen.globalAlpha=cd?.25:side>0?.73:.48;pathLine(marks,tint,h/360)
-   if(progress){
-    const arc=ring.slice(0,1+Math.floor(progress*64/arcade.seconds))
-    pen.globalAlpha=.44;pathLine(arc,tint,h/80)
-    pen.globalAlpha=1;pathLine(arc,'white',h/180)
-   }
-   pen.restore()
-   continue
-  }else{
-   pathLine(ring,'#0a122abb',h/94);pathLine(ring,tint,h/225)
+  const reveal=arcade.reveal
+  pen.save()
+  if(reveal&&!cd&&!quietFlashes())for(let i=0;i<64;i+=4){
+   const a=i*Math.PI/32,k=.76+.24*Math.cos(a*4-time*5),base=ring[i]
+   const top=project([x+3.3*Math.cos(a),y+3.3*Math.sin(a),.07+reveal*k*(i%16===0?1.18:.52)])
+   if(!base||!top)continue
+   pen.globalAlpha=.16*reveal;pathLine([base,top],tint,h/90)
+   pen.globalAlpha=.71*reveal;pathLine([base,top],tint,h/360)
+   if(i%16===0){pen.fillStyle='white';pen.beginPath();pen.arc(...top.slice(0,2),h/288*reveal,0,2*Math.PI);pen.fill()}
   }
-  if(pos&&pos[1]>h*.19&&pos[1]<h*.9)ribbon(k.kind===16?Words.t('HOLD'):Words.t('GATE'),pos[0],pos[1],h*.024,tint)
+  const marks=ring.map((point,i)=>!reveal&&i%4===3?null:point)
+  pen.globalAlpha=.16;pathLine(marks,tint,h/120)
+  pen.globalAlpha=cd?.25:side>0?.73:.48;pathLine(marks,tint,h/360)
+  if(progress){
+   const arc=ring.slice(0,1+Math.floor(progress*64/arcade.seconds))
+   pen.globalAlpha=.44;pathLine(arc,tint,h/80)
+   pen.globalAlpha=1;pathLine(arc,'white',h/180)
+  }
+  pen.restore()
  }
  meterSlots.length=0
  for(const player of actors)personFx(player,h)
@@ -576,7 +746,7 @@ function overlay(){
   const p=project([k%2?sea.px:-sea.px,k<2?-sea.py:sea.py,1.9]),n=sea.counts[k]
   if(p)ribbon(n+'/'+sea.pile,p[0],p[1],h*.034,n>0?'#ffffff':'#ff7344')
  }
- if(k.impact>0)spark(project([cue.x,cue.y,cue.z]),1-k.impact/.34,rgb(cue.color),h*.10*cue.power)
+ if(k.impact>0&&!fxOwns(cue.color))spark(project([cue.x,cue.y,cue.z]),1-k.impact/.34,rgb(cue.color),h*.10*cue.power)
  if(cue.data>0){
   const x=cue.flash>0?w*.83:w*.17
   pathLine([[x-19,h*.18],[x,h*.35],[x+8,h*.57]],'#efffff77',h*.009)
@@ -593,62 +763,33 @@ function overlay(){
   seek.parentElement.style.setProperty('--moment',filmMarker()*100+'%')
   return
  }
- if(!soloMode(k.kind)&&k.kind!==7&&active&&!$('#score').hidden)for(const player of actors){
-  const slot=player.id%(actors.length/2),radius=h/720*18
-  const x=w/2-player.side*(h/720)*(217+slot*42),y=h*.074
-  pen.save()
-  if(globalThis.ballMove?.pass&(1<<player.id)){
-   ring([x,y],radius+5*h/720,gold,true)
-   ribbon(Words.t('PASS'),x,y+radius*2,h*.019,gold)
-  }
-  ring([x,y],radius+2,sideColor(player.side),true)
-  ring([x,y],radius,ink,true)
-  if(player.out)pen.filter='grayscale(1)'
-  if(avatars[player.h])pen.drawImage(avatars[player.h],x-radius,y-radius,radius*2,radius*2)
-  pen.restore()
-  if(player.out)pathLine([[x-radius*.72,y+radius*.72],[x+radius*.72,y-radius*.72]],'#e1e1e3',h*.005)
-  else if(player.orb){
-   ring([x,y],radius,'#08112577',true)
-   const chip=[x+radius*.65,y+radius*.65]
-   ring(chip,radius*.48,ink,true);ring(chip,radius*.32,sideColor(player.side),true)
-  }
-  if(player.captain){
-   pen.save();pen.translate(x,y-radius*1.46);pen.scale(radius,radius)
-   pen.fillStyle=gold;pen.beginPath();pen.moveTo(-.75,0);pen.lineTo(-1,-1);pen.lineTo(-.32,-.6)
-   pen.lineTo(0,-1.26);pen.lineTo(.38,-.6);pen.lineTo(1,-1);pen.lineTo(.75,0);pen.fill();pen.restore()
-  }
- }
+ if(scored)drawPortraits(k)
  if(active)drawFeed(w,h)
  if(!s.charging&&wind){wind.stop();wind=null}
- const secondsLeft=Math.max(0,Math.ceil(s.left))
- if(k.mode===8)scoreText('')
- else if(k.kind===7)scoreText(Words.t('TARGETS   ')+k.hits+' / '+k.tosses+'   '+Math.round(100*k.hits/Math.max(1,k.tosses))+'%')
- else{
-  const score=$('#score'),clock=Math.floor(secondsLeft/60)+':'+String(secondsLeft%60).padStart(2,'0')
-  if(!score.classList.contains('teams')){
-   score.classList.add('teams')
-   score.innerHTML=('<strong></strong><span><small>'+Words.html('OVERTIME')+'</small><b></b></span><strong></strong>')
-  }
-  score.classList.toggle('overtime',k.overtime)
-  score.classList.toggle('urgent',secondsLeft<=10)
-  textOf('#score strong:first-child',String(soloMode(k.kind)?a.hits:s.blue))
-  textOf('#score b',clock)
-  textOf('#score strong:last-child',String(soloMode(k.kind)?s.blue+s.red:s.red))
+ scoreText(k.kind===7&&active?Words.t('TARGETS   ')+k.hits+' / '+k.tosses+'   '+Math.round(100*k.hits/Math.max(1,k.tosses))+'%':'')
+ if(scored)paintPlate(k,s)
+ if(!node('objective').hidden)paintObjective(k)
+ // One line of news below the objective: what the hand does, then calls of the core, then the way back in.
+ const bearing=globalThis.runnerLens?.bearing,back=allowed&&a.orb&&!s.notice&&k.ballHint!=='RUN AWAY!'&&k.kind!==18?rules.back:''
+ const news=k.mode===8||lining?roundNews(k):''
+ const note=silent?Words.t('RECONNECTING'):s.charging?(cancel?Words.t('CANCEL'):Math.round(a.power*100)+'%   '+(a.power>=1?Words.t('SUPER'):s.curve?Words.t('CURVE'):Words.t('POWER'))):
+  news||s.notice||(!active?'':!sea.on&&s.ready&&s.held>=0?Words.t('DROP TO CATCH'):back||Words.t(k.ballHint))
+ say(notice,note)
+ vary(notice,'color',silent?red:!s.charging&&!news&&s.notice?rgb(cue.warnings):k.ballHint==='RUN AWAY!'?red:back?azure:gold)
+ notice.classList.toggle('words',!s.charging&&(!!news||!!back))
+ notice.classList.toggle('under',k.mode===8||lining)
+ const guiding=!!back&&Number.isFinite(bearing)
+ notice.classList.toggle('guiding',guiding)
+ if(guiding)vary(notice,'--bearing',bearing.toFixed(2)+'rad')
+ if(strolls){
+  stateOfPad('emote',can.emote,azure,cue.emote);drawFan(h/720)
  }
- const sub=k.stage>=0?cap(k.tag):k.kind>=14?globalThis.arcade?.text:k.kind===meteorKind?(a.daze>0?Words.t('STUNNED   ')+a.daze.toFixed(1):Words.t('EVERY HIT SCORES A POINT')):k.kind===breachKind?(k.gap>0?Words.t('HOLE OPEN'):Words.t('FULL POWER BREAKS THE WALL')):k.kind===gateKind?Words.t('REVIVE THROUGH THE ENEMY GATE'):k.kind===4?cap(k.tag)+'   '+Math.ceil(20-k.now%20)+'s':k.kind===1&&k.chain?Words.t('OVERDRIVE   ×')+k.chain:k.kind===6?Words.t('SERIES   ')+k.blue+' – '+k.red:''
- const note=s.charging?(cancel?Words.t('CANCEL'):Math.round(a.power*100)+'%   '+(a.power>=1?Words.t('SUPER'):s.curve?Words.t('CURVE'):Words.t('POWER'))):s.notice||(!sea.on&&s.ready&&s.held>=0?Words.t('DROP TO CATCH'):k.kind===14?sub:k.ballHint||sub)
- const notice=$('#notice'),bearing=globalThis.runnerLens?.bearing
- textOf('#notice',k.mode===8?'':note==='RUN AWAY!'?Words.t('RUN AWAY!'):note==='NEAREST ALLY'?Words.t('NEAREST ALLY'):note==='RUN HOME'?Words.t('RUN HOME'):note)
- notice.style.color=!s.charging&&s.notice?rgb(cue.warnings):note==='RUN AWAY!'?red:note==='NEAREST ALLY'?azure:gold
- const guiding=active&&!s.notice&&a.orb&&(k.kind===14||note==='NEAREST ALLY'||note==='RUN HOME')&&Number.isFinite(bearing)
- notice.classList.toggle('guiding',!!guiding)
- if(guiding)notice.style.setProperty('--bearing',bearing+'rad')
  if(!allowed)return
  const self=balls[2],main=a.orb?(self?.state===1?Words.t('THROW'):Words.t('CALL')):s.held<0?Words.t('CATCH'):s.charging?Words.t('AIM'):Words.t('THROW')
  actionLabel('throw',a.orb&&self?.state!==1?'call':!a.orb&&s.held<0?'catch':'throw',main)
  const loaded=a.armed&&s.held>=0&&!a.orb
- $('#throw').classList.toggle('loaded',!!loaded)
- if(loaded)$('#throw').dataset.ultimate=[Words.t('BANK SHOT'),Words.t('TRIPLE PLAY'),Words.t('CATCH TRAP'),Words.t('IRON GUARD')][a.h]
+ grip.classList.toggle('loaded',!!loaded)
+ if(loaded)attr(grip,'data-ultimate',[Words.t('BANK SHOT'),Words.t('TRIPLE PLAY'),Words.t('CATCH TRAP'),Words.t('IRON GUARD')][a.h])
  actionLabel('pickup',s.held>=0?'drop':'pickup',s.held>=0?Words.t('DROP'):Words.t('PICK UP'))
  const fireUlt=ult&&(integrated||abilityTouch?.pull>=1)
  if(ult&&!skill.hidden){
@@ -662,24 +803,23 @@ function overlay(){
  stateOfPad('throw',a.orb?can.call:catching?can.catch:can.throw,catching?green?'#5aff9d':azure:gold,a.orb?cue.call:catching?cue.lock:0)
  stateOfPad('pickup',s.held>=0?can.drop:can.pickup,s.held>=0?azure:sideColor(k.pickSide),0)
  stateOfPad('skill',fireUlt?can.ult:can.skill,fireUlt?gold:'#c8aaff',orbPower?ballMove.cd:fireUlt?0:s.cd)
- if(ult)skill.setAttribute('aria-disabled','false')
+ if(ult)attr(skill,'aria-disabled','false')
  stateOfPad('emote',can.emote,azure,cue.emote)
- if(!$('#emote').hidden)drawFan(h/720)
- $('#skill').classList.toggle('armed',cue.armed)
- $('#throw').classList.toggle('ready',!!green&&catching)
- $('#throw').classList.toggle('held',s.charging)
- const pickup=$('#pickup'),tint=sideColor(k.pickSide)
- pickup.dataset.ball=s.held<0&&s.pick?k.pickHint:''
- pickup.style.setProperty('--pickup',tint)
- $('#throw').dataset.key=a.orb?'F':s.held<0?'C':'Space'
- $('#pickup').dataset.key='E'
+ if(!emote.hidden)drawFan(h/720)
+ skill.classList.toggle('armed',cue.armed)
+ grip.classList.toggle('ready',!!green&&catching)
+ grip.classList.toggle('held',s.charging)
+ attr(pickup,'data-ball',s.held<0&&s.pick?k.pickHint:'')
+ vary(pickup,'--pickup',sideColor(k.pickSide))
+ attr(grip,'data-key',a.orb?'F':s.held<0?'C':'Space')
+ attr(pickup,'data-key','E')
  if(s.charging&&origin?.mouse)ribbon(Words.t('ESC   /   CANCEL'),w*.5,h*.9,h*.027,'#fff',ink)
  else if(s.charging&&origin)ribbon(Words.t('CANCEL'),origin.x,Math.min(h-20,origin.y+h*.19),h*.027,cancel?ink:'#fff',cancel?red:ink)
 }
 
 // Free-for-all radar under the emote button, like the Android HUD: red line from a rival winding up at you.
 function minimap(h){
- const u=h/720,hw=12,he=26,s=u*Math.min(58/(2*hw),128/(2*he)),cx=60*u,cy=170*u,at=a=>[cx+a.x*s,cy-actors[0].side*a.y*s]
+ const u=h/720,hw=sea.half,he=sea.end,s=u*Math.min(58/(2*hw),128/(2*he)),cx=(hudEdge??=hudWidth-node('pause').getBoundingClientRect().right)+hw*s+6*u,cy=(live.queue?194:170)*u,at=a=>[cx+a.x*s,cy-actors[0].side*a.y*s]
  pen.save();pen.fillStyle='#0a102eaa';pen.fillRect(cx-hw*s-6*u,cy-he*s-6*u,2*hw*s+12*u,2*he*s+12*u)
  pen.strokeStyle='#ffffff66';pen.lineWidth=2*u;pen.strokeRect(cx-hw*s,cy-he*s,2*hw*s,2*he*s)
  const me=at(actors[0])

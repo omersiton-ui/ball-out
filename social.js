@@ -1,7 +1,7 @@
 // One lobby for the browser and Android. Only public player names reach this UI.
 const hall={
- socket:null,ready:false,blocked:false,retry:0,expect:false,edition:0,timer:null,squads:false,events:0,version:0,menuOnline:false,practice:false,
- friends:[],requests:[],sent:[],invites:[],room:null,pending:false,friendsFromHome:false,legacy:null,approved:'',starting:'',
+ socket:null,ready:false,blocked:false,retry:0,expect:false,edition:0,timer:null,squads:false,events:0,version:0,menuOnline:false,practice:localStorage.practice==='yes',
+ friends:[],requests:[],sent:[],invites:[],room:null,seated:null,pending:false,friendsFromHome:false,legacy:null,approved:'',starting:'',
  hits:[],query:'',debounce:0,note:'',lookup:false,
  link:location.hash.match(/^#friend=([A-Za-z0-9_-]{1,12})$/)?.[1]||''
 }
@@ -11,11 +11,11 @@ const onlineHome=()=>!families.id&&accountAllowed()&&(hall.menuOnline||!!live.us
 const liveLevel=()=>live.user&&live.account?.inventory
 const countInvites=()=>hall.invites.length+hall.requests.length+(hall.legacy?1:0)
 $('#homeIdentity').onclick=()=>{
- if(live.user&&!live.queue&&!working&&!zipBusy){hall.practice=!hall.practice;refreshMenu()}
+ if(live.user&&!live.queue&&!working&&!zipBusy){preferOpponent(hall.practice);refreshMenu()}
 }
 function refreshMenu(){
  if(view!=='menu')return
- syncPractice();settlePractice()
+ syncPractice();settlePractice();settleTour()
  const net=onlineHome()
  if(net!==live.active){switchAccount(net);paintCharacter(playerBook())}
  $('#menu').classList.toggle('online',net)
@@ -27,14 +27,14 @@ function refreshMenu(){
  $('#homeIdentity').textContent=live.familyId?Words.t('FAMILY LOCKER'):live.user?(net?(liveLevel()?Words.t('ONLINE'):Words.t('SYNCING')):Words.t('PRACTICE'))+Words.t('   /   SWITCH'):net?Words.t('ONLINE')+(live.account?.season?Words.t('  /  SEASON ')+live.account.season:''):hall.menuOnline?Words.t('PRACTICE'):Words.t('ON THIS DEVICE')
  homeWallet();homeFriends(net||!!live.user&&hall.menuOnline)
 }
-// Check public status only while the menu is visible. A manual Practice selection wins for this visit.
+// Check public status only while the menu is visible. A saved Practice selection takes priority.
 let pulseAt=0,checkingPulse=false
 async function checkCourt(force=false){
  if(!accountAllowed())return
  if(view!=='menu'||checkingPulse||!force&&Date.now()-pulseAt<16000)return
  checkingPulse=true;pulseAt=Date.now()
  try{
-  const conf=await fetch('court-config.json?v=0941',{cache:'no-store'}).then(r=>r.json())
+  const conf=await fetch('court-config.json?v=0946',{cache:'no-store'}).then(r=>r.json())
   if(!conf.databaseURL)throw Error()
   const read=k=>fetch(conf.databaseURL.replace(/\/$/,'')+'/referee/'+k+'.json',{cache:'no-store'}).then(r=>r.json())
   const [version,last]=await Promise.all([read('version'),read('stamp')])
@@ -50,7 +50,7 @@ function stopSocial(){
  stopWatching();$('#inviteBanner').hidden=true
  const ws=hall.socket
  Object.assign(hall,{socket:null,ready:false,blocked:false,retry:0,squads:false,autoRanked:false,events:0,version:0,friends:[],requests:[],sent:[],invites:[],
-  room:null,legacy:null,approved:'',starting:'',hits:[],query:'',note:''})
+  room:null,seated:null,legacy:null,approved:'',starting:'',hits:[],query:'',note:''})
  ws?.close()
 }
 function sendLobby(type,data={}){
@@ -64,7 +64,7 @@ function connectLobby(){
  ws.onopen=async()=>{
   try{
    const token=await user.getIdToken()
-   if(hall.socket===ws&&user===live.user)ws.send(JSON.stringify({type:'hello',token,squads:1,edition:94,growth:1,scaled:1,race:1,split:1,deep:1,runners:1}))
+   if(hall.socket===ws&&user===live.user)ws.send(JSON.stringify({type:'hello',token,squads:1,edition:94,growth:1,scaled:1,race:1,split:1,deep:1,runners:1,rounds:1,clock:1}))
   }catch{ws.close()}
  }
  ws.onmessage=event=>{
@@ -82,7 +82,7 @@ function connectLobby(){
   if(live.queue?.stream)live.queue.relay()
   if(live.queue?.socket&&!live.slot)onlineLost(Words.t('Lobby disconnected. Rejoin the queue.'))
   renderFriends();refreshMenu();liveChanged(true)
-  if(!hall.blocked)hall.timer=setTimeout(connectLobby,Math.min(30000,1500*2**hall.retry++))
+  if(!hall.blocked)hall.timer=setTimeout(connectLobby,live.slot?1200:Math.min(30000,1500*2**hall.retry++))
  }
 }
 document.addEventListener('visibilitychange',()=>{
@@ -94,8 +94,10 @@ function onLobby(msg){
  case 'welcome':
   if(msg.version!==4){hall.blocked=true;hall.socket?.close();return}
   hall.autoRanked=msg.autoRanked===1
-  hall.edition=msg.edition||0;hall.squads=msg.squads===1;hall.ready=true;hall.version=msg.social||1;hall.events=msg.events||0;hall.retry=0
+  hall.resumes=msg.rounds===1;hall.edition=msg.edition||0;hall.squads=msg.squads===1;hall.ready=true;hall.version=msg.social||1;hall.events=msg.events||0;hall.retry=0
   if(!hall.events)casualEvent=0
+  hall.seated=null;closeNotice('seated') // the referee names the seat again right after this, if there still is one
+  live.queue?.resume?.()
   liveChanged(true)
   sendLobby('friends')
   if(hall.query)searchNames()
@@ -114,8 +116,12 @@ function onLobby(msg){
  case 'nameResult':return nameResult(msg)
  case 'message':live.queue?.note?.(msg);return
  case 'seat':live.queue?.seat?.(msg);return
+ case 'rematch':return rematchNews(msg)
+ case 'seated':
+  if(!live.slot){hall.seated=msg;showSeated()}
+  return
  case 'frame':
-  if(live.queue?.stream&&msg.session===live.slot&&msg.nonce===live.queue.nonce)live.queue.frame(msg.data)
+  if(live.slot&&msg.session===live.slot&&msg.nonce===live.queue?.nonce)live.queue.frame?.(msg.data,true)
   return
  case 'error':
   if(live.queue?.socket)onlineLost(msg.note)
@@ -202,7 +208,7 @@ function homeFriends(online){
   list.innerHTML='<button data-room="friends"><span>'+(hall.ready?Words.t('ADD FRIENDS'):Words.t('CONNECTING'))+'</span></button>';return
  }
  list.innerHTML=('<button class="findFriend" data-room="friends"><span>'+Words.html('SEARCH / ADD FRIENDS')+'</span></button>')
- for(const f of hall.friends){
+ for(const f of nearFirst(hall.friends)){
   const el=document.createElement('div')
   el.className='recent'
   el.innerHTML='<i class="headshot" style="--tint:'+(frameTints[f.frame]||frameTints[0])+'" data-portrait="'+(+f.avatar||0)+'"></i><button class="viewName"><strong>'+safe(f.name)+'</strong><small>'+(hall.ready&&f.online?Words.t('ONLINE'):Words.t('OFFLINE'))+' &nbsp; '+(+f.together||0)+(f.together===1?Words.t(' GAME'):Words.t(' GAMES'))+'</small></button>'
@@ -221,10 +227,12 @@ function homeFriends(online){
  }
  mountPortraits(list);list.scrollTop=prior
 }
+// Friends you can play with now come first.
+const nearFirst=list=>[...list].sort((a,b)=>!!b.online-!!a.online||!!a.playing-!!b.playing)
 function renderFriends(){
  if(!panel.open)return
  $('#friendNote').textContent=!hall.ready?(hall.blocked?Words.t('Lobby update pending. Try your email sign-in.'):Words.t('Connecting to the lobby…')):
-  hall.note||(Words.t('Playing as ')+live.account.name)
+  hall.note||(hall.room?.modern?Words.t('Tap INVITE to add a friend to your lobby.'):Words.t('Playing as ')+live.account.name)
  const list=$('#friendList')
  list.replaceChildren()
  function label(text){const h=document.createElement('p');h.textContent=text;list.append(h)}
@@ -232,18 +240,17 @@ function renderFriends(){
   const el=document.createElement('div'),t=document.createElement('strong')
   t.textContent=name;el.append(t)
   for(const [title,handler] of actions){
-   const b=document.createElement('button');b.type='button';b.textContent=title
-   b.onclick=()=>{fx(14);handler()};el.append(b)
+   const b=document.createElement('button');b.type='button';b.className='slab';b.textContent=title
+   b.onclick=()=>{clickSound();handler()};el.append(b)
   }
   list.append(el);return el
  }
  if(!hall.ready){row(Words.t('Connect to Ball Out'),[Words.t('RETRY'),()=>{hall.blocked=false;connectLobby()}]);return}
- if(!hall.query&&accountAllowed())row(Words.t('CLUBS   /   30 PLAYERS'),[Words.t('OPEN'),clubSheet.open])
  const p=hall.room
+ if(!hall.query&&accountAllowed())row('',...hall.squads&&!p?[[Words.t('OPEN A LOBBY'),()=>draft.invite('')]]:[],
+  ...hall.edition>=94?[[Words.t('JOIN BY CODE'),()=>playerEntry(true)]]:[],[Words.t('CLUBS'),clubSheet.open]).className='friendTools'
  const title=room=>room.team+'v'+room.team+'  /  '+venues[room.arena]
- if(p?.modern){
-  label(Words.t('Tap + to add a friend to the lobby.'))
- }else if(p){
+ if(p&&!p.modern){
   label((p.owner?Words.t('YOUR LOBBY'):p.host+Words.t('’s lobby'))+'   /   '+title(p))
   for(const x of p.members)if(!x.self)row(x.name+(x.ready?Words.t('   READY'):Words.t('   INVITED')),
    ...p.owner?[[Words.t('REVOKE'),()=>sendLobby('revoke',{id:p.id,name:x.name})]]:[])
@@ -253,13 +260,10 @@ function renderFriends(){
     hall.starting=p.id;sendLobby('startParty',{id:p.id})
   }],leave)
   else row(Words.t('Waiting for ')+p.host,leave)
- }else if(!hall.query&&hall.squads){
-  row(hall.friends.length?hall.friends.filter(f=>f.online).length+' / '+hall.friends.length+Words.t(' ONLINE'):Words.t('PLAY WITH FRIENDS'),
-   [Words.t('CREATE A LOBBY'),()=>draft.invite('')]).className='friendSummary'
- }else if(!hall.query){
-  const n=+localStorage.size||3
-  row(Words.t('PRIVATE MATCH'),[n+'v'+n,()=>{localStorage.size=n%5+1;renderFriends()}],
-   [venues[court],()=>{court=(court+1)%9;;choose(0);renderFriends()}])
+ }else if(!hall.query&&!hall.squads){
+  const n=myTeam()
+  row(Words.t('PRIVATE MATCH'),[n+'v'+n,()=>{localStorage.myTeam=localStorage.size=n%5+1;renderFriends()}],
+   [venues[court],()=>{court=(court+1)%9;if(court===5)court=6;localStorage.myCourt=court;choose(0);renderFriends()}])
  }
  function action(type,name){
   $('#nameSearch').blur();$('#nameSearch').value='';searchNames();sendLobby(type,{name})
@@ -274,18 +278,20 @@ function renderFriends(){
    }
    const el=row(f.name)
    nameButton(el,f.name)
+   el.classList.toggle('away',!f.online)
+   el.insertAdjacentHTML('afterbegin','<i class="headshot" style="--tint:'+(frameTints[f.frame]||frameTints[0])+'" data-portrait="'+(+f.avatar||0)+'"></i>')
    el.insertAdjacentHTML('beforeend',rankFor(f.trophies??100).art)
    const status=document.createElement('small')
-   status.textContent=hall.ready&&f.online?Words.t('ONLINE'):Words.t('OFFLINE')
+   status.textContent=!hall.ready||!f.online?Words.t('OFFLINE'):f.playing?Words.t('IN A MATCH'):Words.t('ONLINE')
    status.className='presence '+(hall.ready&&f.online?'here':'away')
    el.append(status)
    const invite=document.createElement('button')
-   invite.type='button';invite.className='plusInvite';invite.setAttribute('aria-label','Invite '+f.name);invite.innerHTML=addMark
+   invite.type='button';invite.className='slab aqua plusInvite';invite.textContent=Words.t('INVITE');invite.setAttribute('aria-label','Invite '+f.name)
    if(f.playing){
-    invite.textContent=Words.t('WATCH');invite.className='watchNow';invite.setAttribute('aria-label','Watch '+f.name)
+    invite.textContent=Words.t('WATCH');invite.className='slab watchNow';invite.setAttribute('aria-label','Watch '+f.name)
    }
    if(!hall.ready||!f.online){invite.disabled=true;invite.setAttribute('aria-label',f.name+' is offline')}
-   invite.onclick=()=>{fx(14);if(f.playing)watchFriend(f.name);else inviteFriend(f)}
+   invite.onclick=()=>{clickSound();if(f.playing)watchFriend(f.name);else inviteFriend(f)}
    el.append(invite)
    return
   }
@@ -309,14 +315,15 @@ function renderFriends(){
    hall.approved=invite.id;sendLobby('ready',{id:invite.id})
   }],[Words.t('DECLINE'),()=>sendLobby('leaveParty',{id:invite.id})])
  }
- const friendNames=hall.friends.map(x=>x.name)
- for(const [group,names] of [[Words.t('FRIEND REQUESTS'),hall.requests],[Words.t('MY FRIENDS'),friendNames],[Words.t('REQUESTS SENT'),hall.sent]]){
+ const friendNames=nearFirst(hall.friends).map(x=>x.name)
+ for(const [group,names] of [[Words.t('FRIEND REQUESTS'),hall.requests],[Words.t('MY FRIENDS')+'   '+hall.friends.filter(f=>f.online).length+' / '+hall.friends.length+' '+Words.t('ONLINE'),friendNames],[Words.t('REQUESTS SENT'),hall.sent]]){
   if(names.length){
-   if(names!==friendNames||p||!hall.squads||hall.requests.length||hall.invites.length)label(group)
+   label(group)
    names.forEach(showName)
   }
  }
- if(!hall.friends.length&&!hall.requests.length&&!hall.sent.length)label(Words.t('Find your teammates by username or invite them with a link.'))
+ if(!hall.friends.length&&!hall.requests.length&&!hall.sent.length)label(Words.t('Find friends by their name above, or tap SHARE LINK.'))
+ mountPortraits(list)
 }
 function startFriends(m){
  if(!panel.open||view!=='setup'||document.hidden||live.queue||!fresh()||!liveLevel()||live.busy)return
@@ -394,7 +401,7 @@ const clubSheet=(()=>{
    button('play',Words.t('QUICK PLAY \u00a0 / \u00a0 ')+cap(venues[mine.arena])+' +'+(mine.bonus||1),'cyan')+
    '<p>Play +1 XP &nbsp; / &nbsp; Win +3 XP &nbsp; / &nbsp; Boost at LV 2 &amp; 4</p>'+
    (mine.canKit?button('uniform',Words.t('UNLOCK TEAM UNIFORM \u00a0 / \u00a0 ')+safe(mine.kit),'primary'):
-    '<p>'+safe(mine.kit||Words.t('Team kit'))+' &nbsp; / &nbsp; '+(mine.gotKit?Words.t('Equip in Locker Room'):Words.t('Level 2 uniform • contribute this week'))+'</p>')+'</section></div>')
+    '<p>'+safe(mine.kit||Words.t('Team kit'))+' &nbsp; / &nbsp; '+(mine.gotKit?Words.t('Equip in HEROES, LOOK'):Words.t('Level 2 uniform • contribute this week'))+'</p>')+'</section></div>')
  }
  function roster(){
   render(tabs()+'<h3>WEEKLY CONTRIBUTIONS &nbsp; / &nbsp; '+mine.size+(' '+Words.html('OF 30')+'</h3>')+mine.members.map((s,i)=>
@@ -415,7 +422,9 @@ const clubSheet=(()=>{
  }
  function play(){
   if(hall.room||!fresh()||!hall.ready||working||live.queue)return note(Words.t('Leave any team lobby and wait for Live to sync.'))
-  court=mine.arena;live.kind='casual';casualEvent=court===5?playground:0
+  // The page of modes opens with the last choice: make it the club's.
+  live.kind='casual';rememberMode(mine.arena===5?playground:0)
+  if(mine.arena!==5)localStorage.myCourt=mine.arena
   hall.friendsFromHome=false;sheet.close();panel.close()
   switchAccount(true);choose(0);openSheet('match')
  }
@@ -592,13 +601,13 @@ function playerEntry(join=false){
  const name=live.active?live.account?.name:playerName()
  showCard(join?Words.t('JOIN A LOBBY'):Words.t('CHANGE NAME'),
   '<form><label>'+(join?Words.t('LOBBY CODE'):Words.t('PLAYER NAME'))+
-  '<input required maxlength="'+(join?6:12)+'" autocapitalize="'+(join?'characters':'none')+'" autocomplete="off" spellcheck="false" autocorrect="off" placeholder="'+(join?Words.t('Six characters'):Words.t('Player name'))+'" value="'+(join?'':safe(name||''))+'"></label>'+
+  '<input required maxlength="'+(join?6:12)+'" autocapitalize="'+(join?'characters':'none')+'" autocomplete="off" spellcheck="false" autocorrect="off" placeholder="'+(join?'ABC234':Words.t('Player name'))+'" value="'+(join?'':safe(name||''))+'"></label>'+
   '<p role="status">'+(join?Words.t('Enter the code from your friend’s lobby.'):live.active?Words.t('Friends can find you by this name.'):Words.t('Used in Practice on this device.'))+'</p>'+
   '<button type="submit">'+(join?Words.t('JOIN LOBBY'):Words.t('SAVE NAME'))+'</button></form>')
  const input=playerDialog.querySelector('input')
  input.focus();input.select()
  const form=input.form
- form.onsubmit=e=>{
+ form.onsubmit=async e=>{
   e.preventDefault()
   const value=input.value.trim(),code=value.toUpperCase()
   if(join?(!/^[A-HJ-NP-Z2-9]{6}$/.test(code)||code==='PUBLIC'):!/^[a-zA-Z0-9_-]{1,12}$/.test(value))
@@ -606,7 +615,12 @@ function playerEntry(join=false){
   if(!live.active&&!join){localStorage.nick=value;playerDialog.close();openSheet('profile');return}
   if(hall.edition<94||!hall.ready)return playerNote(Words.t('Reconnect to the live lobby first.'))
   const submit=form.querySelector('button');submit.disabled=true
-  if(join)hall.expect=sendLobby('joinCode',{code,hero})
+  if(join){
+   // The referee takes nobody who still sits in another lobby.
+   if(hall.room&&!await leaveLobby()){submit.disabled=false;return}
+   if(panel.open)panel.close()
+   hall.expect=sendLobby('joinCode',{code,hero})
+  }
   else sendLobby('rename',{name:value})
   setTimeout(()=>{if(form.isConnected&&submit.disabled)playerNote(Words.t('No reply. Check your connection.'))},8000)
  }
@@ -709,7 +723,7 @@ async function teach(step=0){
 function paintDrill(){
  if(!drill)return
  const kb=matchMedia('(pointer:fine)').matches
- const [roundNo,index,count,name,copy,id,result]=drillHint(kb,pads[0][0]>.5).split('|')
+ const [roundNo,index,count,name,copy,id,result,turn]=drillHint(kb,pads[0][0]>.5).split('|')
  if(drill.round!==roundNo){
   if(drill.round)stopInputs()
   drill.round=roundNo
@@ -731,12 +745,11 @@ function paintDrill(){
  const k=innerHeight/720,area=$('#game').getBoundingClientRect()
  let spot=padGeometry()[n]
  if(n===4)spot={x:innerWidth/2+(pads[0][0]<.5?250:-250)*k,y:310*k,r:30*k}
- if(n===5)spot={x:area.left+area.width/2-259*k,y:area.top+54*k,r:24*k}
  if(n===6){const el=$('#emote').getBoundingClientRect();spot={x:el.left+el.width/2,y:el.top+el.height/2,r:el.height/2}}
  if(!spot)return
  const size=2*spot.r+16*k
  coachRing.className=n===4?'swipeCue':n===6?'faceCue':''
- coachRing.style.cssText='left:'+px(spot.x)+';top:'+px(spot.y)+';width:'+px(n===6?$('#emote').offsetWidth+8:size)+';height:'+px(size)+';color:'+color
+ coachRing.style.cssText='left:'+px(spot.x)+';top:'+px(spot.y)+';width:'+px(n===6?$('#emote').offsetWidth+8:size)+';height:'+(n===4?'.8dvh':px(size))+';color:'+color+(n===4?';rotate:'+turn+'deg':'')
 }
 function pauseDrill(done=false){
  if(course.open)return

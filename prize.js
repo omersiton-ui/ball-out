@@ -3,7 +3,9 @@ let zipSound=null,zipTimer,zipBusy=false,awardActive=null,awarding=false
 // The shared match book draws the same ticket as Android, including the
 // measured before/after units. This layer never runs an inventory command.
 let rise=null,matchRise=null
-const ticket=$('#levelShow'),levelCanvas=ticket.querySelector('canvas')
+const ticket=$('#levelShow')
+ticket.insertAdjacentHTML('beforeend','<button id="levelStats" class="slab">'+Words.html('UPGRADE STATS')+badge(true)+'</button>')
+const levelCanvas=ticket.querySelector('canvas')
 let levelInk=levelCanvas.getContext('2d')
 function levelColor(argb){
  return 'rgba('+(argb>>>16&255)+','+(argb>>>8&255)+','+(argb&255)+','+(argb>>>24)/255+')'
@@ -33,6 +35,10 @@ window.scoreCanvas={
   const cut=Math.min(w*.25,h*.21)
   levelInk.fillStyle=levelColor(ink);levelInk.beginPath()
   levelInk.moveTo(x+cut,y);levelInk.lineTo(x+w,y);levelInk.lineTo(x+w-cut,y+h);levelInk.lineTo(x,y+h);levelInk.fill()
+ },
+ facet(x,y,a,b,c,d,ink){
+  levelInk.fillStyle=levelColor(ink);levelInk.beginPath();levelInk.moveTo(x,y);levelInk.lineTo(a,b);levelInk.lineTo(c,d);levelInk.closePath();levelInk.fill()
+  if(ink>>>24===255){levelInk.lineWidth=.6;levelInk.strokeStyle=levelInk.fillStyle;levelInk.stroke()} // closes the seam to the next one
  },
  line(x,y,x2,y2,w,ink){
   levelInk.lineWidth=w;levelInk.lineCap='round';levelInk.strokeStyle=levelColor(ink)
@@ -77,7 +83,7 @@ function walletBitmap(id){
  }
  return walletImages[id]
 }
-function celebrateHero(h,points=0){
+function celebrateHero(h,points=0,offer=true){
  if(rise||emoteStudio||awardActive||showcase||heroLesson||!['setup','end'].includes(view))return false
  const b=playerBook(h),label=openPromotion(h,points,live.active)
  if(!label)return false
@@ -86,6 +92,7 @@ function celebrateHero(h,points=0){
  posePreview=actor;ticket.setAttribute('aria-label',label);ticket.hidden=false
  $('#'+view).inert=true;document.body.classList.add('showingLevel')
  ticket.querySelector('button').focus({preventScroll:true})
+ ticket.querySelector('#levelStats').hidden=!(offer&&b.upgrades&254)
  if(reduced.matches)fx(24)
  if(typeof showInvitation==='function')showInvitation()
  paintTicket(rise.start);render(0)
@@ -120,23 +127,91 @@ function dismissLevel(){
 }
 ticket.addEventListener('click',e=>{
  if(!rise||performance.now()-rise.start<235)return
- if(e.target.closest('button')){dismissLevel();fx(14)}
+ const go=e.target.closest('button')
+ if(go){dismissLevel();if(go.id==='levelStats')view==='end'?leaveReport('heroes/upgrade'):visit('heroes/upgrade');else fx(14)}
  else rise.skip=true
 })
+// One moment on the screen: a list of [seconds, what happens]. A tap runs what is left at once and without sound.
+const reel={list:[],at:0,timer:0,quiet:false,busy:false,cut:0}
+function playCues(list){
+ reel.list=list.sort((a,b)=>a[0]-b[0]);reel.at=performance.now()
+ if(reduced.matches)skipSteps();else runSteps(0)
+}
+function runSteps(to){
+ clearTimeout(reel.timer);reel.busy=true
+ while(reel.list.length&&reel.list[0][0]<=to+.004)reel.list.shift()[1]()
+ reel.busy=false
+ if(reel.list.length)reel.timer=setTimeout(()=>runSteps((performance.now()-reel.at)/1000),Math.max(0,reel.at+1000*reel.list[0][0]-performance.now()))
+}
+function skipSteps(to=1e4){
+ reel.quiet=true;reel.cut=performance.now();reel.at=reel.cut-1000*to
+ runSteps(to);reel.quiet=false
+}
+// More of the same moment, counted from now.
+function moreSteps(list){
+ if(reel.quiet||reduced.matches){const q=reel.quiet;reel.quiet=true;for(const [,f] of list)f();reel.quiet=q;return}
+ if(!reel.list.length&&!reel.busy)reel.at=performance.now()
+ const now=(performance.now()-reel.at)/1000
+ reel.list=reel.list.concat(list.map(([t,f])=>[t+now,f])).sort((a,b)=>a[0]-b[0])
+ if(!reel.busy)runSteps(now)
+}
+const ding=(id,pitch=1)=>{if(!reel.quiet)fx(id,pitch)}
+// A number that counts. Skipping the moment sets the last value.
+function roll(node,from,to,ms,text=n=>n.toLocaleString('en-US')){
+ clearInterval(node.roll)
+ const born=performance.now(),step=()=>{
+  const now=performance.now(),q=reel.quiet||reel.cut>born||reduced.matches?1:unit((now-born)/ms)
+  node.textContent=text(Math.round(mix(from,to,q*(2-q))))
+  if(q===1)clearInterval(node.roll)
+ }
+ node.roll=setInterval(step,16);step()
+}
+// Shards of light in the slanted shape of the game, on one canvas over the page.
+const sparkle={list:[],on:false}
+function sparks(x,y,n,color,force=1,up=.55){
+ if(reduced.matches||reel.quiet||x!==x)return
+ for(let i=0;i<n;i++){
+  const a=2*Math.PI*Math.random(),v=(.25+.75*Math.random())*force*innerHeight*1.15
+  sparkle.list.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-up*force*innerHeight,life:0,end:.45+.5*Math.random(),size:innerHeight*(.008+.014*Math.random()),turn:6*Math.random(),color:i%4?color:'#fffaea'})
+ }
+ if(sparkle.on)return
+ let sheet=$('#sparkSheet')
+ if(!sheet){sheet=document.createElement('canvas');sheet.id='sparkSheet';sheet.setAttribute('aria-hidden','true');document.body.append(sheet)}
+ const k=Math.min(devicePixelRatio||1,1.5);sheet.width=innerWidth*k;sheet.height=innerHeight*k
+ const ink=sheet.getContext('2d');let last=performance.now()
+ sparkle.on=true
+ const step=()=>{
+  const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now
+  ink.setTransform(k,0,0,k,0,0);ink.clearRect(0,0,innerWidth,innerHeight)
+  sparkle.list=sparkle.list.filter(p=>(p.life+=dt)<p.end)
+  for(const p of sparkle.list){
+   p.vx*=1-2.6*dt;p.vy+=(2.3*innerHeight-2.6*p.vy)*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.turn+=7*dt
+   const s=p.size*(1-.6*p.life/p.end),w=s*(.35+Math.abs(Math.cos(p.turn)))
+   ink.globalAlpha=Math.min(1,3*(1-p.life/p.end));ink.fillStyle=p.color
+   ink.beginPath();ink.moveTo(p.x-w+s*.3,p.y-s*.5);ink.lineTo(p.x+w+s*.3,p.y-s*.5);ink.lineTo(p.x+w-s*.3,p.y+s*.5);ink.lineTo(p.x-w-s*.3,p.y+s*.5);ink.fill()
+  }
+  if(sparkle.list.length)nextFrame(step);else{sparkle.on=false;sheet.remove()}
+ }
+ nextFrame(step)
+}
+// The browser checks stop requestAnimationFrame and it returns nothing. Moments go on by timer then.
+const nextFrame=f=>requestAnimationFrame(f)||setTimeout(f,16)
+const middle=node=>{const r=node.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]}
+
 function checkMatchLevel(t){
- if(!matchRise||view!=='end'||t-playedAt<matchRise.delay)return
+ if(!matchRise||view!=='end'||t<matchRise.at)return
  const a=live.active?live.account:playerBook(matchRise.h)
  if(!a||live.active&&(!matchRise.id||a.match!==matchRise.id))return
  const h=matchRise.h
- if(!a.xpEarned||!a.levelFrom||playerBook(h).level!==a.levelFrom+1)return
- if(celebrateHero(h,a.xpEarned))matchRise=null
+ if(!a.xpEarned||!a.levelFrom||playerBook(h).level<=a.levelFrom)return
+ if(celebrateHero(h,a.xpEarned,!matchRise.lost))matchRise=null
 }
 
 function bagSVG(tier){
  const color=tones[tier]
  return '<svg class="duffel" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 430" fill="none" aria-hidden="true">'+
   '<defs><pattern id="rib" width="24" height="20" patternUnits="userSpaceOnUse" patternTransform="skewX(-10)"><rect width="8" height="20" fill="#39598b"/></pattern></defs>'+
-  '<ellipse cx="380" cy="405" rx="318" ry="17" fill="#070e2b"/>'+
+  '<ellipse id="bagShade" cx="380" cy="405" rx="318" ry="17" fill="#070e2b"/><g id="bagBody">'+
   '<path d="M209 164Q255 -49 393 54Q489 -30 553 162" stroke="#070e2b" stroke-width="39"/>'+
   '<path d="M209 164Q255 -49 393 54Q489 -30 553 162" stroke="'+color+'" stroke-width="17"/>'+
   '<rect x="10" y="173" width="740" height="207" rx="51" fill="#293e70" stroke="#080e28" stroke-width="14"/>'+
@@ -149,67 +224,79 @@ function bagSVG(tier){
   '<rect x="245" y="225" width="270" height="120" rx="20" fill="#172751" stroke="#101a35" stroke-width="12"/>'+
   '<path d="M267 248h226" stroke="'+color+'" stroke-width="5"/><image href="logo.svg" x="257" y="260" width="72" height="72"/>'+
   ('<text x="332" y="309" fill="#fffaec" style="font:42px Sport">'+Words.html('BALL')+' <tspan fill="#ffdb39">'+Words.html('OUT')+'</tspan></text>')+
-  '<path id="pocket" fill="#050b21"/><path id="teeth" stroke="#dceaff" stroke-width="5"/><path id="zipLine" stroke="'+color+'" stroke-width="3"/>'+
+  '<path id="pocket" fill="#050b21"/><path id="inside" fill="'+color+'"/><path id="teeth" stroke="#dceaff" stroke-width="5"/><path id="zipLine" stroke="'+color+'" stroke-width="3"/>'+
   '<g id="pull"><rect x="-22" y="-20" width="44" height="44" rx="8" fill="#ffdb39" stroke="#080e28" stroke-width="7"/>'+
-  '<rect x="-15" y="3" width="30" height="78" rx="9" fill="#ffdb39" stroke="#080e28" stroke-width="6"/><rect x="-6" y="42" width="12" height="27" rx="6" fill="#101431"/></g></svg>'
+  '<rect x="-15" y="3" width="30" height="78" rx="9" fill="#ffdb39" stroke="#080e28" stroke-width="6"/><rect x="-6" y="42" width="12" height="27" rx="6" fill="#101431"/></g></g></svg>'
 }
-async function buyExtra(){
- if(working||awarding||zipBusy)return
- const [cost,left,order]=catalog('extras')[0],account=live.active
- if(!left||playerBook().bags)return
- if(playerBook().gems<cost)return tip(Words.t('Need ')+(cost-playerBook().gems)+Words.t(' more diamonds.'))
- if(!await spend(Words.t('EXTRA COURT BAG'),left+Words.t(' left today. Same drop rates as an earned Court bag.'),Words.t('OPEN'),cost,true))return
- if(account!==live.active||playerBook().bags||catalog('extras')[0][2]!==order)return
- if(await changeBook('open',order,()=>{})){
-  document.body.classList.remove('fitting');posePreview=null
-  showAward()
- }
+// The Vault says "hero / type / thing".
+const gainIcon=key=>({[Words.t('Outfit')]:'shirt',[Words.t('Skin')]:'shirt',[Words.t('Frame')]:'frame',[Words.t('Stat boost')]:'boost',[Words.t('Accessory')]:'visor',[Words.t('Trail')]:'sling'})[key.split(/\s+\/\s+/).at(-2)]||'star'
+// The next bag, or the missions that bring more. An empty bag is never shown on the way.
+function nextBag(){
+ const b=playerBook()
+ if(b.bags||b.pending)openSheet('bag')
+ else{goalsMode='goals';openSheet('missions')}
 }
 async function openBatch(){
- if(working||awarding||zipBusy)return
+ if(working||awarding||zipBusy||rise)return
  const before=playerBook(),old=new Map(catalog('contents'))
  if(before.bags<(before.pending?1:2))return
- if(!await changeBook('open',1,()=>{}))return
- const after=playerBook(),gains=catalog('contents').map(([key,count])=>[key,count-(old.get(key)||0)]).filter(([,n])=>n>0)
+ holdWallet()
+ const own=!awardActive&&tab==='bag'
+ if(!await changeBook('open',1,()=>{}))return dropWallet()
+ const after=playerBook(),coins=after.coins-before.coins,gems=after.gems-before.gems
+ const gains=catalog('contents').map(([key,count])=>[gainIcon(key),count-(old.get(key)||0),key]).filter(r=>r[1]>0)
+ if(!own)closeAward()
+ else if(bag&&!reduced.matches)await rushBag() // the bag on the page opens first, as one bag would
+ showGains(before.bags+Words.t(' BAGS OPENED'),[...coins>0?[['coin',coins]]:[],...gems>0?[['diamond',gems]]:[],...gains])
+}
+// "KAI / Stat boost / Footwork": the thing is large, whose it is stands below.
+function gainText(n,name){
+ if(!name)return '<b>+'+n.toLocaleString('en-US')+'</b>'
+ const part=name.split(/\s+\/\s+/),thing=part.pop()
+ return '<b>'+safe(thing)+'</b><small>'+(part.length?safe(part.join(' ')):n>1?'':Words.html('NEW'))+(n>1?' x'+n:'')+'</small>'
+}
+// Many prizes at once: one grid. A row: [icon, number, name, colour].
+function showGains(title,rows){
  const wrap=$('#reward')
  posePreview=null;awardActive=null;document.body.classList.remove('fitting')
- wrap.hidden=false;$('#setup').inert=true
- wrap.innerHTML='<div class="batchPrize"><h2>'+before.bags+(' '+Words.html('BAGS OPENED')+'</h2><div>')+(after.coins>before.coins?rewardTag(after.coins-before.coins):'')+' '+(after.gems>before.gems?rewardTag(after.gems-before.gems,true):'')+'</div><section>'+
-  (gains.map(([name,n])=>'<p>'+safe(name)+' &nbsp; +'+n+'</p>').join('')||Words.t('Added to your wallet'))+('</section><button class="primary">'+Words.html('DONE')+'</button></div>')
- fx(57);buzz(54)
- wrap.querySelector('button').onclick=()=>{wrap.hidden=true;wrap.replaceChildren();$('#setup').inert=false;openSheet('bag')}
- wrap.querySelector('button').focus()
+ fillReward(tones[2],'<div class="batchPrize"><h2 class="title">'+title+'</h2><section>'+
+  (rows.map(([icon,n,name,color])=>'<p class="'+(name?'':'money')+'"'+(color?' style="color:'+color+'"':'')+'>'+symbol(icon)+gainText(n,name)+'</p>').join('')||'<p class="in"><b>'+Words.html('Added to your wallet')+'</b></p>')+
+  '</section><button class="slab gold big primary">'+Words.html('DONE')+'</button></div>')
+ const list=[...wrap.querySelectorAll('p:not(.in)')],done=wrap.querySelector('button'),gap=Math.min(.09,.9/Math.max(1,list.length))
+ done.disabled=true
+ playCues([[.02,()=>{sparks(innerWidth/2,innerHeight*.42,46,tones[2],1.1);fx(57);buzz(54)}],
+  ...list.map((p,i)=>[.14+gap*i,()=>{p.classList.add('in');ding(49,1+.05*Math.min(i,12))}]),
+  [.3+gap*list.length,()=>{done.disabled=false;done.classList.add('in');done.focus({preventScroll:true})}]])
+ wrap.onclick=e=>{if(!e.target.closest('button')&&reel.list.length){wrap.classList.add('still');skipSteps()}}
+ done.onclick=async()=>{
+  done.disabled=true
+  const money=rows.filter(r=>!r[2]&&$('#heldWallet'))
+  for(const r of money)flyMoney(r[0],r[1],list[rows.indexOf(r)])
+  if(!reduced.matches&&money.length){wrap.querySelector('.batchPrize').classList.add('out');await giveTime(680)}
+  closeAward();tab==='bag'?nextBag():openSheet(tab)
+ }
 }
-function bagSheet(b){
- const [price,left]=catalog('extras')[0]
- const all=catalog('chest'),tier=all.find(a=>a[12])?.[0]??(all[2][1]?2:all[1][1]?1:0)
- const reset=Math.max(0,Math.ceil((b.reset-Date.now())/60000))
- return '<div class="bagTab" style="--tier:'+tones[tier]+'">'+heading(b.pending?Words.t('YOUR'):b.bags?bagNames[tier]:Words.t('SPORT'),b.pending?Words.t('REWARD'):Words.t('BAG'))+
-  (b.bags&&!b.pending?'<p class="bagChance">'+all[tier][10]+' '+walletArt('coin')+' &nbsp; / &nbsp; '+all[tier][11]+' skins</p>':'')+
-  '<div class="bagStack">'+all.map(([i,n])=>'<span style="color:'+tones[i]+'">'+cap(bagNames[i])+' &nbsp; '+n+'</span>').join('')+'</div>'+
-  ('<button id="zipper" aria-label="'+Words.html('Slide the zipper to the right or press Enter to open')+'" ')+(b.bags&&!b.pending?'':'disabled')+'>'+bagSVG(tier)+'</button>'+
-  (b.pending?primary('open',0,Words.t('VIEW REWARD')):b.bags?('<div id="pullHint">'+Words.html('SLIDE THE ZIPPER TO OPEN')+' ')+(b.bags>1?button('openAll',0,Words.t('OPEN ALL (')+b.bags+')'):'')+'</div>':left?primary('extraBag',0,Words.t('EXTRA BAG ')+priceTag(price,true)+' &nbsp; / &nbsp; '+left+Words.t(' LEFT TODAY')):('<p id="pullHint">'+Words.html('WIN MATCHES OR COMPLETE GOALS')+'</p>'))+
-  '<div class="passLine"><span>WIN BAGS &nbsp; '+b.wonBags+' / 3'+(reset?' &nbsp; '+Math.floor(reset/60)+'h '+reset%60+'m':Words.t(' \u00a0 / \u00a0 5 HOURS'))+('</span><button data-do="odds">'+Words.html('DROP RATES')+'</button></div></div>')
-}
+const zipY=184 // below the handles, on the front of the bag
 function zipPosition(q){
  const x=115+530*q
  const gap=86*q
- $('#pocket').setAttribute('d','M115 157Q'+(115+265*q)+' '+(157-gap*1.7)+' '+x+' 157Q'+(115+265*q)+' '+(157+gap)+' 115 157L645 146v22H115Z')
+ const hole='M115 '+zipY+'Q'+(115+265*q)+' '+(zipY-gap*1.7)+' '+x+' '+zipY+'Q'+(115+265*q)+' '+(zipY+gap)+' 115 '+zipY
+ $('#pocket').setAttribute('d',hole+'L645 '+(zipY-11)+'v22H115Z');$('#inside').setAttribute('d',hole+'Z')
  let top='',bottom='',metal=''
  for(let i=0;i<=53;i++){
   const u=q?unit(i/(53*q)):1,d=gap*u*(1-u),ax=115+i*10
-  const y=157-d*3.4,z=157+d*2
+  const y=zipY-d*3.4,z=zipY+d*2
   top+=(i?'L':'M')+ax+' '+(y-12);bottom+=(i?'L':'M')+ax+' '+(z+12)
   metal+='M'+ax+' '+(y-9)+'v8M'+(ax+5)+' '+(z+9)+'v-8'
  }
  $('#teeth').setAttribute('d',metal);$('#zipLine').setAttribute('d',top+bottom)
- $('#pull').setAttribute('transform','translate('+x+' 157) rotate('+(-q*31)+')')
+ $('#pull').setAttribute('transform','translate('+x+' '+zipY+') rotate('+(-q*31)+')')
 }
 function unZipAudio(){
  if(!ctx||!enabled||!samples[55])return
  if(!zipSound){
   const player=ctx.createBufferSource(),amp=ctx.createGain()
-  player.buffer=samples[55];player.loop=true;player.connect(amp).connect(ctx.destination);amp.gain.value=0
+  player.buffer=samples[55];player.loop=true;player.connect(amp).connect(volumes.effects);amp.gain.value=0
   player.start();zipSound={player,amp}
  }
  zipSound.amp.gain.setTargetAtTime(.39,ctx.currentTime,.009)
@@ -220,66 +307,160 @@ function silenceZip(){
  zipSound.amp.gain.setTargetAtTime(0,ctx.currentTime,.019)
  zipSound.player.stop(ctx.currentTime+.12);zipSound=null
 }
+// The bag on the page. want: where the finger pulls the zipper, q: where it is. One pull: the thirds only decide the tier, nothing halts there.
+// Past the first third the bag is opened in the book (the prize is fixed from then on). Let go after that and the zipper glides on to the end.
+let bag=null
+const bagStill=b=>b.want===b.q&&performance.now()-b.hop>900
 function bindZip(){
  const el=$('#zipper')
- zipPosition(0)
- let pointer=null,progress=0,offset=0
- const animate=e=>{
-  if(pointer!==e.pointerId||zipBusy)return
-  const rect=el.querySelector('svg').getBoundingClientRect()
-  const next=unit(((e.clientX-rect.left)*760/rect.width-115-offset)/530)
-  if(next<=progress)return
-  unZipAudio()
-  if(Math.floor(next*3)>Math.floor(progress*3)&&next<1)fx(53,1+next*.12)
-  progress=next;zipPosition(progress)
-  if(progress>.96){pointer=null;unzip()}
+ if(bag?.sent){bag.el=el;el.innerHTML=bagSVG(bag.tier)} // the page was drawn again while the bag opens
+ else bag={el,q:0,want:0,tier:+el.dataset.tier,stop:0,rises:0,tooth:0,hop:-9999,last:performance.now(),pointer:null}
+ const b=bag
+ zipPosition(b.q);if(b.sent)paintBag(b,performance.now())
+ let offset=0
+ const at=e=>{const r=$('#bagShade').getBoundingClientRect(),k=r.width/636;return [(e.clientX-r.left)/k+62,(e.clientY-r.top)/k+388]}
+ const move=e=>{
+  if(b.pointer!==e.pointerId)return
+  b.want=unit((at(e)[0]-115-offset)/530);wakeBag(b)
  }
  el.onpointerdown=e=>{
-  if(pointer!==null||zipBusy||bookData.pending)return
-  const box=el.querySelector('svg').getBoundingClientRect(),x=(e.clientX-box.left)*760/box.width,y=(e.clientY-box.top)*430/box.height
-  const grab=x-115-progress*530
-  if(Math.abs(grab)>91||y<74||y>296){$('#pullHint').textContent=Words.t('START AT THE GOLD ZIPPER');return}
-  pointer=e.pointerId;offset=grab;el.setPointerCapture(pointer);fx(52);e.preventDefault()
+  if(b.pointer!==null||bookData.pending||el.disabled)return
+  const [x,y]=at(e),grab=x-115-b.q*530
+  e.preventDefault()
+  if(Math.abs(grab)>91||y<zipY-83||y>zipY+139){ // a tap on the bag: it hops, so the player knows that it is alive
+   b.hop=performance.now();fx(50,1.25);buzz(10);wakeBag(b)
+   $('#pullHint b').textContent=Words.t('START AT THE GOLD ZIPPER');$('#pullHint').classList.add('call');return
+  }
+  b.pointer=e.pointerId;offset=grab;el.setPointerCapture(e.pointerId);$('#pullHint b').textContent=Words.t('SLIDE THE ZIPPER TO OPEN');fx(52);buzz(10);el.closest('.bagTab').classList.add('pulling')
  }
- el.onpointermove=animate
+ el.onpointermove=move
  el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{
-  if(pointer!==e.pointerId)return
-  if(e.type==='pointerup')animate(e)
-  pointer=null;silenceZip()
+  if(b.pointer!==e.pointerId)return
+  if(e.type==='pointerup')move(e)
+  b.pointer=null
  }
- el.onclick=async e=>{
-  if(e.detail!==0||zipBusy)return
-  zipBusy=true;fx(52)
-  for(let i=1;i<=14&&el.isConnected;i++){zipPosition(i/14);unZipAudio();await giveTime(24)}
-  zipBusy=false;if(el.isConnected)unzip()
- }
+ el.onclick=e=>{if(e.detail===0&&!b.sent&&!bookData.pending){fx(52);commitBag(b);wakeBag(b)}}
 }
-async function unzip(){
- if(zipBusy||working)return
- if(bookData.pending){showAward();return}
- zipBusy=true;silenceZip();zipPosition(1)
- $('#zipper').classList.add('unzipped');$('#pullHint').textContent=Words.t('OPENING…')
+function wakeBag(b){
+ if(b.awake)return
+ b.awake=true;b.last=performance.now()
+ const step=()=>{
+  if(bag!==b||!b.el.isConnected&&!b.sent){b.awake=false;return}
+  bagStep(b,performance.now())
+  if(bag===b&&(b.sent||b.pointer!==null||!bagStill(b)))nextFrame(step);else b.awake=false
+ }
+ step()
+}
+function bagStep(b,now){
+ const dt=Math.min(.05,(now-b.last)/1000);b.last=now
+ if(!b.sent&&b.want>=1/3&&!working)commitBag(b)
+ if(b.sent&&b.pointer===null)b.want=Math.min(1,b.want+2.6*dt)
+ const was=b.q;b.q=b.want // stays under the finger
+ if(b.q!==was){
+  unZipAudio()
+  const tooth=Math.floor(b.q*24)
+  if(tooth!==b.tooth){b.tooth=tooth;fx(49,.8+.55*b.q);if(tooth%3===0)buzz(10)}
+ }
+ while(b.sent&&b.stop<3&&b.q>=(b.stop+1)/3-.003&&(b.stop<2||b.reply))bagStop(b,now)
+ if(b.stop===3){paintBag(b,now);finishBag(b);return}
+ paintBag(b,now)
+}
+function bagStop(b,now){
+ b.stop++
+ const rises=b.reply&&(b.stop===3?b.rises:b.stop===2&&(b.rises>1||b.rises&&Math.random()<.5)?1:0)
+ if(rises){
+  b.rises-=rises;b.tier+=rises;b.flash=now
+  const tab=b.el.closest('.bagTab'),title=tab.querySelector('h2')
+  b.el.innerHTML=bagSVG(b.tier);b.el.dataset.tier=b.tier;zipPosition(b.q)
+  tab.style.setProperty('--tier',tones[b.tier]);if(title)title.outerHTML=heading(bagNames[b.tier],Words.t('BAG'))
+  $('#pullHint b').textContent=cap(bagNames[b.tier])+'!'
+  const [cx,cy]=middle($('#bagBody'));sparks(cx,cy,34,tones[b.tier],1)
+  fx(53,1.35+.15*b.tier);fx(24,1.2);buzz(56)
+ }
+ if(b.stop===3)silenceZip()
+}
+function paintBag(b,now){
+ const body=$('#bagBody');if(!body)return
+ zipPosition(b.q)
+ const u=(now-b.hop)/360,lift=u>0&&u<1?62*Math.sin(Math.PI*u):0,s=u>=1&&u<2.6?.75*Math.exp(-3.2*(u-1))*Math.sin(9*(u-1)):0
+ const sx=1+.075*s-lift*.0007,sy=1-.105*s+lift*.0011
+ body.setAttribute('transform','translate(380 '+(394-lift)+') scale('+sx.toFixed(4)+' '+sy.toFixed(4)+') translate(-380 -394)')
+ $('#bagShade').setAttribute('rx',318*(1-lift/210)*(1+.05*s))
+ $('#inside').style.opacity=Math.min(.95,.25+.55*b.q+.4*unit(1-(now-(b.flash||-9999))/300))
+ b.el.style.setProperty('--glow',(.10+.55*b.q+.7*unit(1-(now-(b.flash||-9999))/420)).toFixed(3))
+}
+async function commitBag(b){
+ b.sent=zipBusy=true;b.hold=b.el.closest('#sheet').innerHTML;holdWallet()
+ $('#pullHint b').textContent=Words.t('OPENING…');$('#pullHint').classList.remove('call')
  const ok=await changeBook('open',0,()=>{})
- if(ok){await giveTime(235);showAward()}
- zipBusy=false
+ if(bag!==b)return
+ if(!ok){bag=null;zipBusy=false;dropWallet();if(view==='setup'&&tab==='bag')openSheet('bag');return}
+ b.reply=catalog('award')[0]||[]
+ b.rises=clamp((b.reply[9]??b.tier)-b.tier,0,2)
 }
-function showPurchased(type,idx,name,cmd,who=hero){
- showAward([cmd,type,who,idx,name,groups[type],type!==6,1,0,1,type===6?Words.t('Equipped on ')+heroes[who]+'.':Words.t('Added to your locker.')])
+// Everything is ready: the bag bursts and the card comes out of it.
+function finishBag(b){
+ const [x,y]=middle($('#bagBody'))
+ sparks(x,y,44,tones[b.tier],1.15);buzz(2);fx(50,.8)
+ $('#reward').style.cssText+=';--bx:'+(x-innerWidth/2)+'px;--by:'+(y-innerHeight/2)+'px' // the card flies out of the bag
+ b.el.classList.add('burst');bag=null
+ setTimeout(()=>{zipBusy=false;if(b.done)return b.done();showAward();if(!awardActive)dropWallet()},110)
 }
+// OPEN ALL: the same bag, pulled open in half a second.
+function rushBag(){
+ const b=bag;b.sent=zipBusy=true;b.reply=[];b.hold=b.el.closest('#sheet').innerHTML
+ return new Promise(ok=>{b.done=ok;wakeBag(b)})
+}
+function unzip(){
+ if(!zipBusy&&!working&&bookData.pending)showAward()
+}
+// The old balance stays in the bar until the coins have landed.
+function holdWallet(){
+ if($('#heldWallet')||view!=='setup')return
+ const box=document.createElement('div');box.id='heldWallet';box.className='navBar'
+ for(const id of ['coin','diamond']){
+  const el=$('#'+id);if(!el)continue
+  const r=el.getBoundingClientRect(),copy=el.cloneNode(true)
+  copy.removeAttribute('id');copy.dataset.money=id;copy.tabIndex=-1
+  copy.style.cssText='position:absolute;left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px'
+  box.append(copy)
+ }
+ document.body.append(box);document.body.classList.add('holding')
+}
+function dropWallet(){$('#heldWallet')?.remove();document.body.classList.remove('holding')}
+addEventListener('resize',dropWallet)
+// The trail of the match itself, behind a ball: moving on the stage, still on a tile.
+function drawTrail(c,clock){
+ const g=c.getContext('2d'),k=c.width/320
+ g.clearRect(0,0,c.width,c.height);g.save();g.translate(c.width/2,c.height/2);g.scale(k,k)
+ stickerFrame(g,()=>paintTrail(+c.dataset.trail,clock));g.restore()
+}
+let trailTick=0
 function trailPreview(id){
- return '<div class="trailSample strand'+id+'" style="--trail:'+(traces[id]||'#49e9ff')+'"><i></i>'+(id===7?'<b>✦</b><b>✦</b><b>✦</b>':'')+'</div>'
+ trailTick||=nextFrame(moveTrails)
+ return '<canvas class="trailSample" width="640" height="240" data-trail="'+id+'"></canvas>'
 }
+function moveTrails(now=performance.now()){
+ const all=document.querySelectorAll('.trailSample')
+ trailTick=all.length&&nextFrame(moveTrails)
+ for(const c of all)drawTrail(c,reduced.matches?.8:now*.001%12.566)
+}
+const trailThumb=id=>id?'<canvas class="trailThumb" width="240" height="110" data-trail="'+id+'"></canvas>':inventoryArt(8,id)
 function statReceipt(h,id){
  const [,,count,limit]=catalog('stats',h)[id]
  const steps=Array.from({length:limit},(_,i)=>'<i class="'+(i<count-1?'past':i===count-1?'new':'')+'"></i>')
  return '<div class="statReceipt"><div aria-hidden="true">'+steps.join('')+'</div>'+count+' / '+limit+(count===limit?limit===10?Words.t(' \u00a0 MAX'):Words.t(' \u00a0 LV CAP'):'')+'</div>'
 }
-let awardOwner=''
+let awardOwner='',homeAfter=false
 const awardAccount=()=>live.active?'live:'+live.user?.uid:'practice:'+practiceOwner
+// Where the player finds the thing later.
+const prizePlace=type=>({3:Words.t('It is in HEROES, LOOK.'),4:Words.t('It is in MY PROFILE.'),5:Words.t('It is in HEROES, LOOK.'),6:Words.t('It is in HEROES, LOADOUT.'),
+ 8:Words.t('It is in HEROES, LOOK.'),9:Words.t('It is in HEROES, LOOK.'),12:Words.t('It is in MY PROFILE.')})[type]||''
 function showAward(info=catalog('award')[0]){
- if(!info||view!=='setup')return
+ if(view!=='setup')return
+ if(!info)return showNews()
  const [cmd,type,h,id,name,family,equip,rarity,value,tier,caption,queued]=info
- const wrap=$('#reward'),b=playerBook(h)
+ const wrap=$('#reward'),b=playerBook(h),money=type<3
  const dress=[3,5,9,12].includes(type),power=[6,7,8,11,13].includes(type)
  awardActive=info;awardOwner=awardAccount();$('#inviteBanner').hidden=true
  document.body.classList.toggle('fitting',dress||power)
@@ -287,59 +468,98 @@ function showAward(info=catalog('award')[0]){
  const remaining=cmd==='take'?b.bags:0
  const [price,left]=catalog('extras')[0],extra=cmd==='take'&&!remaining&&left
  const label=cmd==='take'?cap(bagNames[tier])+Words.t(' SPORT BAG'):cmd==='receipt'?Words.t('UNLOCKED'):Words.t('PURCHASED')
- const badge=type===6?skillIcons[id]:type===10?'trophy':skinIcon(type)
+ const icon=type===6?skillIcons[id]:type===10?'trophy':skinIcon(type)
  const focus=(type===4?'<div class="previewBadge" style="border-color:'+frameTints[id]+'"><img src="logo.svg" alt=""></div>':
-  type===7?statReceipt(h,id):type===8?trailPreview(id):symbol(badge))
- wrap.hidden=false;wrap.style.setProperty('--tier',tones[rarity])
+  type===7?statReceipt(h,id):type===8?trailPreview(id):symbol(icon))
  const wearer=power?'<div class="rewardHero">'+heroes[h]+(' <span>'+Words.html('LV')+' ')+b.level+'</span></div>':''
- wrap.innerHTML=wearer+'<div class="revealPanel'+(power?' power':'')+'"><h2>'+label+'</h2><div class="revealCard"><b>'+(type<3?Words.t('REWARD'):cap(family))+'</b>'+
-  (dress?'':focus)+'<strong>'+safe(cap(name))+'</strong><span>'+(type===7?Words.t('+0.4% PERMANENT'):!power&&type>2&&type!==4&&type<10?heroes[h]:'')+'</span>'+
-  '<small>'+safe(type===5?catalog('look',h)[id][6]:caption)+'</small></div><div class="strip'+(remaining||extra?' multi':'')+'"><button id="collect">'+(type<3?Words.t('TAP TO COLLECT'):Words.t('CONTINUE'))+'</button>'+
-  (equip?('<button id="wear" class="primary">'+Words.html('EQUIP')+'</button>'):'')+
-  (remaining||extra?'<button id="another"><strong>'+(extra?priceTag(price,true):remaining)+('</strong>'+Words.html('OPEN AGAIN')+'</button>'):'')+'</div></div>'+
-  (remaining>1?('<button class="batchNext">'+Words.html('OPEN ALL ('))+remaining+')</button>':'')+
-  (cmd==='receipt'&&queued>2?('<button id="skipAwards" class="batchNext" style="left:auto;right:4vw">'+Words.html('SKIP ALL ('))+queued+')</button>':'')
- $('#setup').inert=true
+ const text=safe(type===5?catalog('look',h)[id][6]:caption),about=/\b(coins?|gold|diamonds?)$/i.test(text)?text:text.replace(/([^.!?])$/,'$1.')
+ fillReward(tones[rarity],wearer+'<div class="revealPanel'+(power?' power':'')+(money?' coins':'')+'"><h2>'+label+'</h2><div class="revealCard"><b>'+(money?Words.t('REWARD'):cap(family))+'</b>'+
+  (dress?'':focus)+(money?'<strong class="amount" aria-label="'+safe(name)+'">+0</strong>':'<strong>'+safe(cap(name))+'</strong>')+'<span>'+(type===7?Words.t('+0.4% PERMANENT'):!power&&type>2&&type!==4&&type<10?heroes[h]:'')+'</span>'+
+  '<small>'+about+(cmd==='receipt'||cmd==='take'?' '+prizePlace(type):'')+'</small></div><div class="strip'+(remaining||extra?' multi':'')+'"><button id="collect" class="slab'+(equip||remaining?'':' gold')+'">'+(money?Words.t('COLLECT'):Words.t('CONTINUE'))+'</button>'+
+  (equip?('<button id="wear" class="slab gold primary">'+Words.html('EQUIP')+'</button>'):'')+
+  (remaining||extra?'<button id="another" class="slab aqua">'+Words.html('OPEN AGAIN')+(extra?' '+priceTag(price,true):'<i class="badge">'+remaining+'</i>')+'</button>':'')+'</div>'+
+  (cmd==='receipt'&&queued>1?'<p class="more">'+(queued-1)+' '+Words.html('MORE')+'</p>':'')+'</div>'+
+  (remaining>1?('<button class="batchNext slab aqua">'+Words.html('OPEN ALL ('))+remaining+')</button>':'')+
+  (cmd==='receipt'&&queued>2?('<button id="skipAwards" class="batchNext slab">'+Words.html('SKIP ALL ('))+queued+')</button>':''))
  $('#collect').onclick=()=>collectAward(false)
  if(equip)$('#wear').onclick=()=>collectAward(true)
  if(remaining||extra)$('#another').onclick=extra?buyExtra:()=>collectAward(false,true)
  if(remaining>1)wrap.querySelector('.batchNext').onclick=openBatch
  if($('#skipAwards'))$('#skipAwards').onclick=()=>collectAward(false,false,true)
- const buttons=wrap.querySelectorAll('button')
- buttons.forEach(x=>x.disabled=true)
- setTimeout(()=>{
-  if(awardActive!==info)return
-  buttons.forEach(x=>x.disabled=false);$('#collect').focus({preventScroll:true})
-  fx(rarity===0?54:56,1+rarity*.036);buzz(rarity===0?54:56)
- },reduced.matches?0:605)
+ revealCard(rarity,()=>{if(money)roll(wrap.querySelector('.amount'),0,value,420,n=>'+'+n.toLocaleString('en-US'))},()=>awardActive===info)
 }
-function animateWallet(type,amount){
- const wallet=type===1?$('#coin'):$('#diamond'),start=$('.revealCard').getBoundingClientRect(),end=wallet.getBoundingClientRect()
- const label=wallet.querySelector('span'),after=type===1?bookData.coins:bookData.gems
- const birth=performance.now()
- if(!reduced.matches){
-  for(let n=0;n<9;n++){
-   const chip=document.createElement('span')
-   chip.className='chip';chip.innerHTML=symbol(type===1?'coin':'diamond');document.body.append(chip)
-   const x=start.left+start.width/2,y=start.top+start.height/2
-   const tx=end.left+end.width*.22,ty=end.top+end.height/2
-   chip.animate([{transform:'translate('+x+'px,'+y+'px) scale(.1)'},{transform:'translate('+(x+Math.cos(n*2.4)*55)+'px,'+(y+Math.sin(n*2.4)*55)+'px) scale(1.2)',offset:.28},
-     {transform:'translate('+tx+'px,'+ty+'px) scale(.5)'}],{duration:520,delay:32*n,fill:'both',easing:'ease-in-out'}).finished.then(()=>chip.remove())
-  }
+function fillReward(tint,html){
+ const wrap=$('#reward')
+ wrap.hidden=false;wrap.classList.remove('still');wrap.style.setProperty('--tier',tint);wrap.innerHTML=html
+ for(const node of wrap.querySelectorAll('small,.newsLine'))moneyWords(node)
+ $('#setup').inert=true
+}
+// Every card: dark .18 s, card pops and lands at .45 with its burst and sound, buttons at .60, they work at .72.
+function revealCard(rarity,land,current){
+ const wrap=$('#reward'),buttons=[...wrap.querySelectorAll('button')]
+ buttons.forEach(x=>x.disabled=true)
+ playCues([[.42,()=>{
+   if(!current())return
+   const [x,y]=middle(wrap.querySelector('.revealCard'))
+   wrap.classList.add('landed');sparks(x,y,14+14*rarity,getComputedStyle(wrap).getPropertyValue('--tier').trim(),.8+.15*rarity,.4)
+   fx(rarity===0?54:56,1+rarity*.036);buzz(rarity===0?54:56);land?.()
+  }],
+  [.6,()=>{if(current())wrap.classList.add('ready')}],
+  [.72,()=>{if(current()){buttons.forEach(x=>x.disabled=false);wrap.querySelector('#collect')?.focus({preventScroll:true})}}]])
+ wrap.onclick=e=>{if(!e.target.closest('button')&&reel.list.length){wrap.classList.add('still');skipSteps()}}
+}
+// News without an item: a new rank or a new season. One card each, after the prizes.
+const news=[]
+function seasonNews(){
+ const a=live.account
+ if(!live.active||!a?.season||!live.user)return
+ const key='season:'+live.user.uid,seen=+localStorage[key]||0
+ localStorage[key]=a.season
+ if(seen&&seen<a.season&&a.reward)news.push({head:Words.t('SEASON ')+(a.season-1)+' '+Words.t('IS OVER'),art:rankFor(a.trophies).art,name:a.reward.replace(/^S\d+ /,''),
+  line:Words.t('Your best rank. The reward is in your wallet.'),where:Words.t('SEASON ')+a.season+' '+Words.t('starts at')+' '+a.trophies})
+}
+function showNews(){
+ seasonNews()
+ const n=news.shift()
+ if(!n)return leaveCards()
+ awardActive=n;awardOwner=awardAccount();$('#inviteBanner').hidden=true
+ fillReward(n.tint||'#ff9a3d','<div class="revealPanel news"><h2>'+n.head+'</h2><div class="revealCard">'+(n.old?'<i class="oldCrest">'+n.old+'</i>':'')+n.art+'<strong>'+safe(cap(n.name))+'</strong><span class="newsLine">'+safe(n.line)+'</span><small>'+safe(n.where)+'</small></div>'+
+  '<div class="strip"><button id="collect" class="slab gold">'+Words.html('CONTINUE')+'</button></div></div>')
+ $('#collect').onclick=()=>{fx(14);closeAward();showNews()}
+ revealCard(1,null,()=>awardActive===n)
+}
+// The cards after a match are over: go where the player wanted to go.
+function leaveCards(){
+ if(!homeAfter)return
+ homeAfter=false;backToMenu()
+}
+// Coins or diamonds jump out of the card and land in the bar. The number there counts with them.
+function flyMoney(key,amount,from){
+ holdWallet()
+ const wallet=$('#heldWallet [data-money='+key+']');if(!wallet)return
+ const label=wallet.querySelector('span'),after=key==='coin'?playerBook().coins:playerBook().gems
+ if(reduced.matches){label.textContent=after.toLocaleString('en-US');return}
+ const [x,y]=middle(from),r=wallet.getBoundingClientRect(),tx=r.left+r.width*.24,ty=r.top+r.height/2,n=Math.min(12,4+Math.ceil(amount/8)),reach=innerHeight*.17
+ for(let i=0;i<n;i++){
+  const chip=document.createElement('span'),a=i*2.4,mx=x+Math.cos(a)*reach*(.6+.4*(i%3)/2),my=y+Math.sin(a)*reach*.8
+  chip.className='chip';chip.innerHTML=symbol(key);document.body.append(chip)
+  const at=(px,py,s)=>'translate('+px+'px,'+py+'px) scale('+s+')'
+  chip.animate([{transform:at(x,y,.2),easing:'cubic-bezier(.1,.8,.4,1)'},{transform:at(mx,my,1.15),offset:.34,easing:'cubic-bezier(.6,0,.9,.6)'},
+   {transform:at(mix(mx,tx,.6),Math.min(my,ty)+(my-ty)*.32,.9),offset:.76,easing:'linear'},{transform:at(tx,ty,.55)}],{duration:430,delay:22*i,fill:'both'}).finished.then(()=>{
+   chip.remove()
+   if(!wallet.isConnected)return
+   if(i%2===0){fx(49,1.1+.05*i);buzz(10)}
+   wallet.animate([{scale:1.14},{scale:1}],{duration:120})
+  }).catch(()=>chip.remove())
  }
- const roll=now=>{
-  const q=reduced.matches?1:unit((now-birth-350)/440)
-  label.textContent=(after-Math.round(amount*(1-q))).toLocaleString('en-US')
-  if(q<1)requestAnimationFrame(roll)
-  else wallet.animate([{scale:1.18},{scale:1}],{duration:180})
- }
- requestAnimationFrame(roll)
+ setTimeout(()=>{if(wallet.isConnected)roll(label,after-amount,after,22*n+60)},390)
 }
 function closeAward(){
  awardActive=null;awardOwner='';posePreview=null
+ clearTimeout(reel.timer);reel.list=[]
  const popup=$('#reward')
- popup.hidden=true;popup.replaceChildren()
- document.body.classList.remove('fitting');$('#setup').inert=false
+ popup.hidden=true;popup.replaceChildren();popup.removeAttribute('style');popup.classList.remove('landed','ready','still');popup.onclick=null
+ document.body.classList.remove('fitting');$('#setup').inert=false;dropWallet()
 }
 async function collectAward(equip,again=false,skip=false){
  if(awarding||!awardActive)return
@@ -364,39 +584,30 @@ async function collectAward(equip,again=false,skip=false){
     if(message)message.textContent=Words.t('Check your connection and try again.')
     if(!popup.querySelector('#later')){
      const later=document.createElement('button')
-     later.id='later';later.className='batchNext';later.textContent=Words.t('LATER')
+     later.id='later';later.className='batchNext slab';later.textContent=Words.t('LATER')
      later.onclick=()=>{if(!awarding){closeAward();openSheet();socialReady()}}
      popup.append(later)
     }
     return
    }
   }
-  if(type<3){fx(57);animateWallet(type,value)}
+  const money=type<3&&cmd==='take'
+  if(cmd==='take'&&tab==='bag')nextBag() // the next bag stands ready below while the coins fly
+  if(money){fx(57);flyMoney(type===1?'coin':'diamond',value,popup.querySelector('.revealCard'))}
   else fx(equip?15:14)
-  if(!reduced.matches&&$('.rewardHero'))$('.rewardHero').animate([{opacity:1},{transform:'translateX(-22vw)',opacity:0}],{duration:330,fill:'both'})
+  if(!reduced.matches&&$('.rewardHero'))$('.rewardHero').animate([{opacity:1},{transform:'translateX(-22vw)',opacity:0}],{duration:220,fill:'both'})
   if(!reduced.matches){
-   const exit=popup.querySelector('.revealPanel').animate([{opacity:1},{transform:'translateY(4vh) scale(1.05)',offset:.18},
-    {opacity:0,transform:'translateY(-58vh) scale(.23)'}],{duration:440,easing:'ease-in',fill:'both'})
-   await Promise.race([exit.finished.catch(()=>{}),giveTime(650)])
+   popup.animate([{},{background:'#070c2400'}],{duration:money?620:240,fill:'forwards'})
+   const exit=popup.querySelector('.revealPanel').animate([{opacity:1},{transform:'scale(1.05)',offset:.25},{opacity:0,transform:'translateY(-6vh) scale(.6)'}],{duration:230,easing:'ease-in',fill:'both'})
+   await Promise.race([exit.finished.catch(()=>{}),giveTime(400)])
+   if(money&&!again)await giveTime(420)
   }
-  if(!reduced.matches&&type<3&&!again)await giveTime(397)
+  popup.getAnimations().forEach(a=>a.cancel())
   if(awardActive!==shown)return
   closeAward()
   if(type===12&&equip){hero=h}
   if(type===13){hero=h;tab='kit';subtab='ability';chosenSkill=-1}
   if(cmd==='take'&&again&&playerBook().bags>0)openSheet('bag')
-  else if(cmd==='take'&&tab==='bag'&&entryPage==='bag')backToMenu()
   else{openSheet(tab);if(cmd==='receipt'||cmd==='take')showAward();if(!awardActive)socialReady()}
  }finally{awarding=false;queueMicrotask(showInvitation)}
-}
-function showOdds(){
- const d=$('#question')
- const all=catalog('chest')
- d.querySelector('h2').textContent=Words.t('BAG ODDS')
- d.querySelector('p').innerHTML=('<span>'+Words.html('Final tier after the zipper opens')+'</span><table><tr><th>'+Words.html('Prize')+'</th><th>'+Words.html('Court')+'</th><th>'+Words.html('All-Star')+'</th><th>'+Words.html('Legend')+'</th></tr>')+
-  [walletArt('coin'),walletArt('diamond'),Words.t('Skins incl. outfits'),Words.t('Frame, gear or trail'),Words.t('Ability'),Words.t('Stat boost')].map((v,i)=>'<tr><td>'+v+'</td>'+all.map(a=>'<td>'+a[i+4]+'</td>').join('')+'</tr>').join('')+
-  ('</table><span>'+Words.html('One reward. Each of three pulls can raise Court to All-Star (24%) or All-Star to Legend (12%). Full categories pay')+' ')+walletArt('coin')+'. No duplicates.</span>'
- d.querySelector('[value=cancel]').hidden=true;d.querySelector('[value=yes]').textContent=Words.t('DONE')
- d.addEventListener('close',()=>d.querySelector('[value=cancel]').hidden=false,{once:true})
- d.showModal()
 }

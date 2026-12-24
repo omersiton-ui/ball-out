@@ -47,25 +47,23 @@ function actionLabel(id,icon,label){
  const el=$('#'+id),key=icon+label
  if(el.dataset.action!==key){el.dataset.action=key;el.innerHTML=symbol(icon)+'<span>'+safe(label)+'</span>'}
 }
-function editPads(){
- editing=true;activePad=0;running=false;paused=false
- viewAs('game')
+let padsFromPause=false
+function editPads(fromPause=false){
+ editing=true;activePad=0;running=false;paused=false;padsFromPause=fromPause===true
+ viewAs('game');$('#pausePanel').hidden=true;pen.clearRect(0,0,effects.width,effects.height)
  $('#game').classList.add('tuning')
  $('#tuneTools').hidden=false
- for(const el of all('#game>button,#game>#stick'))el.hidden=!padIds.includes(el.id)
+ for(const el of all('#game>:not(#tuneTools,dialog)'))el.hidden=!padIds.includes(el.id)
  for(const id of padIds){
   const pad=$('#'+id)
   pad.classList.remove('ready','held','relit','waiting','armed','spin','cancel')
-  pad.style.removeProperty('--tint');pad.removeAttribute('aria-disabled')
+  pad.style.removeProperty('--tint');pad.varied=null;pad.removeAttribute('aria-disabled')
   delete pad.dataset.wait;delete pad.dataset.spin
   pad.style.opacity='';pad.style.borderColor=''
   delete pad.dataset.key;pad.classList.remove("ultReady")
  }
  delete $('#pickup').dataset.ball
- $('#pickup').style.removeProperty('--pickup')
  actionLabel('throw','throw',Words.t('THROW'));actionLabel('pickup','pickup',Words.t('PICK UP'));actionLabel('skill','parry',Words.t('SKILL'))
- for(const id of ['score','count','notice'])$('#'+id).textContent=''
- $('#transport').hidden=$('#spectator').hidden=true
  placePads()
 }
 function leavePads(apply){
@@ -73,6 +71,8 @@ function leavePads(apply){
  if(apply)localStorage.controls9=JSON.stringify(pads)
  editing=false;editingPointer=null
  $('#game').classList.remove('tuning');$('#tuneTools').hidden=true
+ for(const id of ['score','count','notice'])$('#'+id).hidden=false
+ if(padsFromPause){placePads();frame(0);render(0);overlay();openPause();return}
  viewAs('setup');openSheet('settings');placePads()
 }
 function bindEditing(){
@@ -90,7 +90,7 @@ function stickMove(e){
  const s=stickTouch
  s.lastX=e.clientX;s.lastY=e.clientY
  if(origin?.winding||keys.has('Space')&&status.held>=0){
-  cmd(12,(s.lastX-(s.spinX??s.x))*scale720()/pads[0][2])
+  cmd(12,(s.lastX-s.x)*scale720()/pads[0][2])
   return
  }
  driveStick(s)
@@ -104,7 +104,6 @@ function driveStick(s){
 function resumeStick(){
  const s=stickTouch
  if(!s)return
- delete s.spinX
  thumbPosition(s.x,s.y)
  driveStick(s)
 }
@@ -125,12 +124,9 @@ function indicateAim(){
 }
 function lockThrow(){
  if(!cmd(1))return false
- if(stickTouch&&localStorage.stick!=='fixed'){
-  // Keep the run origin, even when the curve starts at a different spot.
-  const s=stickTouch;s.spinX=s.lastX;thumbPosition(s.spinX,s.lastY)
-  $('#stick i').style.transform=''
- }
  cmd(0)
+ // The left thumb bends the shot around the centre it ran from.
+ if(stickTouch)cmd(12,(stickTouch.lastX-stickTouch.x)*scale720()/pads[0][2])
  return true
 }
 function endGrip(abort){
@@ -150,7 +146,7 @@ function closeFan(send=false){
  fanEdge(send?4:0)
 }
 function openFan(id,x,y,keys=false){
- if(reactionFan||view!=='game'||editing||paused||!running||round.mode!==1||$('#emote').hidden||!(cue.actions&can.emote))return false
+ if(reactionFan||view!=='game'||editing||paused||!running||$('#emote').hidden||!(cue.actions&can.emote))return false
  const scale=innerHeight/720
  reactionFan={id,scale,keys}
  fanEdge(keys?2:1,x/scale,y/scale)
@@ -190,8 +186,12 @@ function bindFan(){
  // Keyboard and screen reader activation. A pointer release already sent it.
  el.addEventListener('click',e=>{if(e.detail===0&&!e.pointerType)cmd(16)})
 }
-let wasRider=false
+let wasRider=false,wasLive=false
 function syncRiderGrip(allowed,a,s){
+ if(wasLive!==(round.mode===1)){ // the core drops all input at a whistle, a thumb on the stick is still there
+  wasLive=!wasLive
+  origin=abilityTouch=swipeTouch=null;cancel=false;keys.delete('Space');indicateAim();resumeStick()
+ }
  const rider=allowed&&a.orb
  if(wasRider!==rider){
   wasRider=rider
@@ -209,7 +209,8 @@ function stopInputs(){
  cmd(4);thumbUp()
  wind?.stop();wind=null
 }
-function cmd(n,x=0,y=0){if(view==='game'&&!paused&&!editing&&running&&round.mode===1)return input(n,x,y)}
+// 1 is a live round. In the break between rounds the stick and the emotes work.
+function cmd(n,x=0,y=0){if(view==='game'&&!paused&&!editing&&running&&(round.mode===1||round.mode===16&&(n===0||n===16)))return input(n,x,y)}
 function touchStart(e){
  const id=e.pointerId,el=e.target.closest('#game>button,#stick')
  const pad=el?padIds.indexOf(el.id):-1
@@ -222,12 +223,9 @@ function touchStart(e){
   editingPointer={id,dx:x-e.clientX,dy:y-e.clientY};$('#game').setPointerCapture(id)
   return
  }
- if(view!=='game'||!running||paused||round.mode!==1||actors[0].out)return
- if(el&&pad<0||e.target.closest('#spectator,#transport,#tuneTools'))return
- if(pad<0&&globalThis.ballMove?.pass){
-  const area=$('#game').getBoundingClientRect(),k=area.height/720
-  for(let i=1;i<actors.length/2;i++)if((ballMove.pass&(1<<i))&&Math.abs(e.clientX-area.left-area.width/2+(217+i*42)*k)<=21*k&&Math.abs(e.clientY-area.top-54*k)<36*k){cmd(17,i);return}
- }
+ if(view!=='game'||!running||paused||round.mode!==1&&round.mode!==16||actors[0].out)return
+ if(el&&pad<0||e.target.closest('#spectator,#transport,#tuneTools,#brief,#draft,#pausePanel'))return
+ if(round.mode===16&&pad!==0&&(mouse||pad>0||(e.clientX<innerWidth*.5)!==(pads[0][0]<.5)))return
  if(mouse&&pad<0&&!e.target.closest('button,input,select,dialog,a')){
   if(e.button===2){e.preventDefault();cmd(8);return}
   if(e.button===1){e.preventDefault();cmd(status.held<0?14:15);return}
@@ -356,7 +354,12 @@ function keyStart(e){
  }
  if(view==='menu'&&k==='Escape'&&!e.repeat){leaveMenu();return}
  if(view==='setup'&&k==='Escape'&&!e.repeat&&$('#reward').hidden){$('#back').click();return}
- if(view==='end'&&paused&&['Escape','KeyP'].includes(k)&&!e.repeat){e.preventDefault();$('#again').click();return}
+ if(view==='game'&&!$('#pausePanel').hidden){
+  if(['Escape','KeyP'].includes(k)&&!e.repeat){e.preventDefault();resumeGame()}
+  return
+ }
+ if(view==='game'&&/^Digit[1-3]$/.test(k)&&!$('#draft').hidden){pickPerk(k.at(-1)-1);return}
+ if(view==='game'&&k==='Enter'&&!$('#brief').hidden){skipIntro();return}
  if(view==='game'&&reactionFan?.keys&&/^Digit[1-5]$/.test(k)){
   e.preventDefault()
   if(!e.repeat)fanEdge(4+Number(k.at(-1)))
@@ -406,7 +409,16 @@ function bindControls(){
  window.addEventListener('keydown',keyStart)
  window.addEventListener('keyup',keyEnd)
  window.addEventListener('blur',()=>{if(view==='game'&&!editing)stopInputs()})
- window.addEventListener('resize',()=>{if(!editing&&view==='game')stopInputs();placePads()})
+ let shape=innerWidth/innerHeight
+ window.addEventListener('resize',()=>{
+  // The address bar of a phone changes the height a little. Only a real turn or a new window drops the fingers.
+  const next=innerWidth/innerHeight
+  if(!editing&&view==='game'&&Math.abs(next/shape-1)>.12){stopInputs();shape=next}
+  placePads()
+  if(view==='game'&&paused&&!editing&&loaded){render(0);overlay()}
+ })
+ $('#brief').onclick=e=>{if(e.target.closest('[data-skip]'))skipIntro()}
+ $('#draft').onclick=e=>{const b=e.target.closest('[data-perk]');if(b)pickPerk(+b.dataset.perk)}
  $('#lastWatch').onclick=()=>cmd(11,-1);$('#nextWatch').onclick=()=>cmd(11,1)
  bindFan()
  $('#pause').onclick=pauseGame

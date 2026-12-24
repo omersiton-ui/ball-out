@@ -5,18 +5,21 @@ const studioInk=studioCanvas.getContext('2d'),studioButtons=studioPanel.querySel
 let emoteStudio=null
 function syncEmoteButton(empty){
  const button=$('#openEmotes')
- button.disabled=empty||!!live.queue
+ button.disabled=empty||!!live.queue;button.classList.add('slab')
+ button.querySelector('span').textContent=Words.t('EMOTES')
  const code=catalog('emotes',hero)[0][3]
  const ctx=button.querySelector('canvas').getContext('2d')
  ctx.clearRect(0,0,104,104);stickerFrame(ctx,()=>paintSticker(code,52,54,46,0))
 }
-$('#openEmotes').onclick=()=>{
- if(view!=='setup'||tab!=='kit'||working||rise||showcase||heroLesson||awardActive||emoteStudio)return
- openEmotes(hero,live.active)
+$('#openEmotes').onclick=()=>openStudio(hero)
+// The locker opens it on the emotes, the shop on the victory dances.
+function openStudio(h,key=0){
+ if(view!=='setup'||tab!==(key?'store':'kit')||working||rise||showcase||heroLesson||awardActive||emoteStudio)return
+ openEmotes(h,live.active)
  emoteStudio={focus:document.activeElement,previous:posePreview,start:performance.now(),rev:-1,width:0,busy:false}
  $('#setup').inert=true
  document.body.classList.add('editingEmotes');studioPanel.hidden=false
- chooseEmote(0);fx(14);showInvitation()
+ chooseEmote(key);fx(14);showInvitation()
 }
 function exitEmotes(){
  const s=emoteStudio
@@ -27,6 +30,7 @@ function exitEmotes(){
  $('#setup').inert=false
  if(s.focus?.isConnected)s.focus.focus({preventScroll:true})
  if(view==='setup'&&tab==='kit')syncEmoteButton(false)
+ if(view==='setup'&&tab==='store')openSheet()
  queueMicrotask(showInvitation)
 }
 function emoteFocus(previous){
@@ -55,9 +59,9 @@ async function chooseEmote(key){
  const info=emoteIntent(key)
  if(!info){exitEmotes();fx(14);return}
  const [id,n,rev,cmd,arg,skin,gear,feedback]=info.split('|')
- const previewTrick=key>0&&+n>=17&&s.rev!==rev
+ const previewTrick=key>0&&+n>=17&&+n<22&&s.rev!==rev
  if(s.rev!==rev){s.rev=rev;s.start=performance.now()}
- posePreview={h:+id,skin:+skin,gear:+gear,studio:true,dancing:+n>=12,f:0,g:0,w:0}
+ posePreview={h:+id,skin:+skin,gear:+gear,studio:true,rig:+n<0||+n>=25,dancing:+n>=12&&+n<17||+n>=25,f:0,g:0,w:0}
  studioPanel.querySelector('output').textContent=feedback||''
  s.busy=!!cmd;s.dirty=true
  drawEmotes(performance.now());render(0)
@@ -69,7 +73,7 @@ async function chooseEmote(key){
  const ok=await changeBook(cmd,+arg,()=>{},+id)
  if(emoteStudio!==s)return
  s.busy=false
- if(ok)fx(cmd==='emoteBuy'?24:14)
+ if(ok)fx(cmd.endsWith('Buy')||cmd==='shop'?24:14)
  chooseEmote(ok?-2:-3)
 }
 function drawEmotes(now){
