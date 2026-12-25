@@ -16,7 +16,6 @@ const sections={
  shop:{name:Words.t('SHOP'),tint:'#ff6dbe',icon:'M2 20 9 4H39L46 20ZM6 24H42V45H28V32H17V45H6Z',tabs:[
   ['today',Words.t('TODAY'),'store',()=>shopMode==='shelf',()=>browseMarket('shelf',hero)],
   ['looks',Words.t('LOOKS'),'store',()=>shopMode==='shop',()=>browseMarket('shop',hero)],
-  ['abilities',Words.t('ABILITIES'),'store',()=>shopMode==='ability',()=>browseMarket('ability',hero)],
   ['exchange',Words.t('EXCHANGE'),'store',()=>true,()=>browseMarket('exchange',hero)]]},
  rewards:{name:Words.t('REWARDS'),tint:'#ce94ff',icon:'M15 17V13a9 9 0 0 1 18 0V17H44L46 44H2L4 17ZM20 17H28V13a4 4 0 0 0-8 0Z',tabs:[
   ['missions',Words.t('MISSIONS'),'missions',()=>goalsMode==='goals',()=>{goalsMode='goals'}],
@@ -90,7 +89,6 @@ function visit(where,remember=true){
   if(page==='tour')useAccount(false)
   else if(page!=='settings'&&page!=='guide')useAccount(page==='team'||name==='ranked'||onlineHome()||key!=='play'&&!!practiceOwner&&practiceOwner===linkedPlayer())
   row?.[4]?.()
-  chosenSkill=-1
   if(page==='profile')profileTab='achievements'
   entryPage=page;roomTrail.length=0
   const state={ballOut:'room',page:where}

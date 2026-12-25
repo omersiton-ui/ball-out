@@ -13,7 +13,7 @@ const giveTime=ms=>new Promise(ok=>setTimeout(ok,ms))
 function loadSDK(part){
  return new Promise((resolve,reject)=>{
   const script=document.createElement('script')
-  script.src='firebase-'+part+'-compat.js?v=0947'
+  script.src='firebase-'+part+'-compat.js?v=0948'
   script.onload=resolve;script.onerror=reject
   document.head.append(script)
  })
@@ -55,7 +55,7 @@ async function initLive(){
  if(live.app||live.loading)return
  live.loading=true;live.error=''
  try{
-  const config=await fetch('court-config.json?v=0947',{cache:'no-store'}).then(r=>r.json())
+  const config=await fetch('court-config.json?v=0948',{cache:'no-store'}).then(r=>r.json())
   if(!config.databaseURL)throw Error('Online is unavailable in this build.')
   if(!globalThis.firebase)await loadSDK('app')
   await Promise.all(['auth','database'].map(part=>firebase[part]?null:loadSDK(part)))
@@ -417,7 +417,7 @@ async function findMatch(party=null,{any=0,back=null}={}){
  try{
   await search.feed.onDisconnect().remove()
   if(!current())return
-  const entry={nonce,nick:live.account?.name||playerName(),hero:person,move:book.move,style:ranked?rankStyle:book.style,team,arena:ranked||back||any&&court===5?0:court,ranked,group,version:4}
+  const entry={nonce,nick:live.account?.name||playerName(),hero:person,move:person,style:ranked?rankStyle:book.style,team,arena:ranked||back||any&&court===5?0:court,ranked,group,version:4}
   if(hall.ready){
    search.socket=true
    if(automatic)entry.autoRanked=1

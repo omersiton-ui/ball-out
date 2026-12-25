@@ -24,20 +24,18 @@ function pickFit(id){
  if(fit.back==='tour'&&id!==tourRoute()[0][2])return
  previewLevel=0
  const b=playerBook(id)
- Object.assign(fit,{id,inspect:b.move,move:b.move,skin:b.boss>=0&&courses[b.boss][5]===id?-1:b.skin})
+ Object.assign(fit,{id,skin:b.boss>=0&&courses[b.boss][5]===id?-1:b.skin})
  frontTime=0;openSheet('fit')
 }
 async function saveFit(){
- const {id,skin,move,back}=fit
- if(!catalog('ability',id).some(([i,,,owned])=>i===move&&owned))return
+ const {id,skin,back}=fit
  if(skin>=0&&!catalog('look',id).some(([cmd,i,,owned])=>cmd==='skin'&&i===skin&&owned))return
  const b=playerBook(id),quiet=()=>{}
  if(skin>=0&&b.skin!==skin&&!await changeBook('skin',wearCode('skin',skin),quiet,id))return
  if(skin>=0&&!live.active&&b.boss>=0&&courses[b.boss][5]===id&&!await changeBook('boss',-1,quiet,id))return
- if(b.move!==move&&!await changeBook('ability',move,quiet,id))return
  if(back==='tour')return openSheet(back)
  if(id!==hero)rankStyle=playerBook(id).style
- hero=id;chosenSkill=-1
+ hero=id
  localStorage.hero=hero;localStorage.court=court
  fx(15)
  if(back==='team'&&hall.room?.modern)sendLobby('setHero',{id:hall.room.id,hero:id})
@@ -52,7 +50,7 @@ function choose(delta){
  if(live.queue||working||zipBusy)return
  hero=(hero+delta+7)%7
  const next=playerBook()
- if(delta){frontTime=0;chosenSkill=-1;rankStyle=next.style;fx(14)}
+ if(delta){frontTime=0;rankStyle=next.style;fx(14)}
  localStorage.hero=hero;localStorage.court=court
  paintCharacter(next)
  if(view==='setup')openSheet(tab)
@@ -257,16 +255,14 @@ actions.fastLevel=buyLevel('fastLevel')
 let loadPart='ability',stylePick=-1,talents=false
 const chips=(cmd,list,on)=>'<div class="tabRow chips">'+list.map(([k,t])=>button(cmd,k,t,k===on,false,'slab')).join('')+'</div>'
 const picks7=(cmd,items,on)=>'<div class="picks7">'+items.map(([icon,name,note,extra],i)=>button(cmd,i,icon+'<b>'+name+'</b><small>'+note+'</small>',i===on,false,'slab pickTile '+(extra||''))).join('')+'</div>'
-function abilityPart(b,who,cmd,n,on){
- const rows=catalog('ability',who),[,label,,owned,,cost,,what,when,,seconds]=rows[n]
- return picks7(cmd,rows.map(([i,name,,has,,price1])=>[symbol(skillIcons[i]),name,i===on?Words.t('ON'):has?Words.t('OWNED'):b.picks?Words.t('FREE'):price(price1,true),i===on?'worn':has?'':'shut']),n)+
-  '<div class="about"><h3>'+label+' <em>'+(seconds?symbol('clock')+Words.t('every ')+seconds+' s':Words.t('every throw'))+'</em></h3><p>'+safe(what)+'</p><p class="when">'+safe(when)+'</p></div>'
+function signature(who,withCounter=false){
+ const [[id,name,what,when,counter,input,,delay]]=catalog('ability',who)
+ return '<div class="about signature"><h3><strong>'+symbol(skillIcons[id])+safe(name)+'</strong><em>'+(id?symbol('clock'):'')+safe(delay)+'</em></h3>'+
+  '<p>'+safe(what)+'</p><p class="when">'+safe(when)+'</p><b>'+safe(input)+'</b></div>'+
+  (withCounter?helper(Words.format('Facing {0}? {1}',heroes[id],counter)):'')
 }
 function abilitySheet(b){
- const n=chosenSkill>=0?chosenSkill:b.move,[,label,,owned,on,cost]=catalog('ability')[n],key=sureKey('ability',hero,n,cost)
- return abilityPart(b,hero,'pickMove',n,b.move)+'<div class="acts">'+demo('watchStat',2)+
-  (on?slab('toTrain',6,trainIcon(6,b)+Words.t('TRAIN'))+slab('none',0,Words.t('EQUIPPED'),'big',true):owned?slab('ability',n,Words.t('EQUIP')+' '+label,'gold big'):
-   b.picks?slab('ability',n,sure===key?Words.t('CONFIRM'):Words.t('USE FREE PICK'),'gold big'):payButton('ability',n,sure===key?Words.t('CONFIRM'):Words.t('UNLOCK'),cost,true,b))+'</div>'
+ return signature(hero,true)+'<div class="acts">'+demo('watchStat',2)+slab('toTrain',6,trainIcon(6,b)+Words.t('TRAIN'),'big')+'</div>'
 }
 const chargeNeed=who=>{const [,normal]=catalog('attributes',who)[0];return lessonRules()?(ultLab.code>>(who*2))&3:normal}
 function ultimateSheet(b){
@@ -296,7 +292,7 @@ actions.pickTrait=id=>saveBuild(buildHero(),({slot,codes})=>{
  codes[slot]+=(id%10-Math.floor(codes[slot]/stride)%(r?3:7))*stride
 })
 function styleSheet(b){
- const styles=catalog('style'),paths=catalog('paths'),third=catalog('ability')[b.move]
+ const styles=catalog('style'),paths=catalog('paths'),third=catalog('ability')[0]
  const items=[...styles.map(([i,name,help,can,on,need])=>({cmd:'style',id:i,icon:['shirt','boost','parry','star'][i],name,text:i?help:Words.t('The plain hero. Nothing is stronger, nothing is weaker.'),on,has:can,need,group:Words.t('STYLE')})),
   ...paths.map(([side,name,rank,on,limit,action,cost,first,second])=>({cmd:'path',id:rank?on?1:side+1:action,icon:side===1?'boost':'dash',name:cap(name),text:rank===2?second:rank===1?first+(limit===2?'':' '+Words.t('Rank 2 opens at level 7.')):first,on,has:rank>0,need:limit?0:3,cost:!rank&&limit?cost:0,up:rank===1&&limit===2?[action,cost,second]:null,group:Words.t('PATH')})),
   {cmd:'variant',id:1-b.variant,icon:skillIcons[b.move],name:cap(third[6]),text:Words.t('Another version of ')+third[1]+'.',on:b.variant===1,has:b.level>=12,need:12,group:third[1]}]
@@ -310,12 +306,6 @@ function styleSheet(b){
 }
 actions.loadPart=(id,key)=>{loadPart=key;talents=false;sure='';return true}
 actions.pickStyle=id=>{stylePick=id;return true}
-actions.pickMove=id=>{chosenSkill=id;sure='';return true}
-actions.ability=async id=>{
- const who=hero,[,name,,own,,cost]=catalog('ability',who)[id]
- if(!own&&!confirmed(sureKey('ability',who,id,cost)))return
- return changeBook('ability',id,()=>{fx(own?15:24);cheer(own?1:2);openSheet();tip(name+Words.t(' equipped on ')+heroes[who]+'.')},who)
-}
 actions.path=async id=>{
  const who=hero
  let purchase='path'
@@ -413,7 +403,7 @@ function gearSheet(b){
 }
 
 function fitSheet(){
- const {id,move,skin,inspect,back}=fit,b=playerBook(id)
+ const {id,skin}=fit,b=playerBook(id)
  paintCharacter(b,id);heroColumn(id)
  const looks=catalog('look',id).filter(r=>r[0]==='skin'),worn=looks.find(r=>r[1]===skin)
  if(worn)Object.assign(gearPreview,{skin,gear:b.gear})
@@ -422,19 +412,13 @@ function fitSheet(){
  if(fit.build)return ballSheet(b,id)+'<div class="acts">'+slab('fitCancel',0,Words.t('DONE'),'gold big')+'</div>'
  const builds=catalog('builds',id),orb=builds[0][1+builds[0][0]]%7,[ult]=catalog('attributes',id)[0],need=chargeNeed(id)
  const chip=(cmd,key,icon,small,big)=>slab(cmd,key,symbol(icon)+'<b>'+big+'</b><small>'+small+'</small>','tile')
- return abilityPart(b,id,'fitMove',inspect,move)+
+ return signature(id)+
   '<div class="fitChips">'+chip('showBuild',0,'orb'+orbIcons[orb],Words.t('Ball move'),builds[1+orb][0])+chip('gallery',0,'shirt',Words.t('Skin'),safe(cap(worn?.[2]||Words.t('Boss'))))+
-   chip('fitLesson',1,'play',Words.t('Ultimate')+' '+need+'x',cap(ult))+chip('fitLesson',0,'play',Words.t('Demo'),techniques[id][inspect])+'</div>'+
-  '<div class="acts">'+slab('fitCancel',0,Words.t('CANCEL'))+(inspect!==move?slab('none',0,Words.t('UNLOCK IT IN LOADOUT'),'big',true):slab('fitDone',0,Words.t('EQUIP')+' '+name,'gold big'))+'</div>'
+   chip('fitLesson',1,'play',Words.t('Ultimate')+' '+need+'x',cap(ult))+chip('fitLesson',0,'play',Words.t('Demo'),techniques[id][id])+'</div>'+
+  '<div class="acts">'+slab('fitCancel',0,Words.t('CANCEL'))+slab('fitDone',0,Words.t('EQUIP')+' '+name,'gold big')+'</div>'
 }
 actions.quickFit=()=>startFit()
 actions.showBuild=()=>{fit.build=true;talents=false;return true}
-actions.fitMove=id=>{
- if(fit.inspect===id)return fitLesson(0)
- fit.inspect=id
- if(catalog('ability',fit.id)[id][3])fit.move=id
- return true
-}
 actions.fitLesson=id=>fitLesson(id)
 actions.gallery=id=>openGallery(tab==='fit',tab==='fit'?-1:id)
 actions.fitCancel=()=>cancelFit()
@@ -444,6 +428,5 @@ actions.looks=(id,key)=>{
  lookMode=key;subtab='look';return openSheet('kit')
 }
 actions.watchStat=id=>{
- const ability=id===2&&chosenSkill>=0?chosenSkill:bookData.move
- return playLesson(id===2?0:id,hero,ability,gearPreview.skin,gearPreview.gear,bookData.level,!catalog('ability')[ability][3])
+ return playLesson(id===2?0:id,hero,gearPreview.skin,gearPreview.gear,bookData.level)
 }

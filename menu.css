@@ -2,7 +2,7 @@
 #stage{overflow:hidden}
 #scene{top:auto;bottom:0;right:auto;left:0}
 body[data-view=menu] #stage{position:fixed;inset:0;width:100%;height:100dvh;background:#162747}
-body[data-view=menu] #stage:not(.live){background:#182341 url(rally.webp?v=0947) center/cover no-repeat}
+body[data-view=menu] #stage:not(.live){background:#182341 url(rally.webp?v=0948) center/cover no-repeat}
 body[data-view=menu] #stage.live{background:none}
 #menu{
  --top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px);
@@ -604,11 +604,10 @@ body[data-view=setup].studying #stage{position:fixed;inset:0;width:100vw;height:
 body.studying #setup,body.studying:before,body.studying:after,body.studying #effects{visibility:hidden}
 #heroLab{--g:min(.1388889dvh,.084034vw);position:fixed;inset:0;z-index:5;touch-action:none;color:#fffaf0;font:calc(20 * var(--g))/1 Sport,sans-serif}
 #heroLab canvas{position:absolute;width:100%;height:100%;inset:0}
-#heroLab button,#heroLab .labName,#heroLab .labFooter,#heroLab .labLock{color:inherit;background:#0b1433;clip-path:var(--cut);font:inherit}
+#heroLab button,#heroLab .labName,#heroLab .labFooter{color:inherit;background:#0b1433;clip-path:var(--cut);font:inherit}
 #heroLab button{min-height:3em;min-width:5em;padding:.6em .8em}
-#heroLab [data-lab=back],.labLock{position:absolute;top:max(env(safe-area-inset-top),1.1em)}
+#heroLab [data-lab=back]{position:absolute;top:max(env(safe-area-inset-top),1.1em)}
 #heroLab [data-lab=back]{left:max(env(safe-area-inset-left),2em);font-size:1.08em;min-height:2.65em;min-width:6em}
-#heroLab .labLock{right:2em;color:var(--gold);padding:.83em}
 #heroLab .labName{position:absolute;left:50%;top:1em;transform:translateX(-50%);width:29em;height:3.72em;display:flex;align-items:center;text-transform:uppercase}
 #heroLab .labName b{align-self:flex-start;display:grid;place-content:center;width:8.25em;height:2.4em;color:#091535;background:var(--tint);font:1.12em Sport;clip-path:var(--cut)}
 .labName strong{flex:1;text-align:center;font:1.85em Sport;padding-right:.36em}

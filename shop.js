@@ -20,19 +20,19 @@ function inventoryArt(type,idx,gems){
 }
 // Keep preview state separate from the party roster and the equipped match hero.
 let marketHero=0,marketIndex=0,shopToken=''
-const departments=['shelf','shop','ability','exchange']
+const departments=['shelf','shop','exchange']
 function browseMarket(key,h){
- shopMode=key;marketHero=h;marketIndex=key==='ability'?playerBook(h).move:0
+ shopMode=departments.includes(key)?key:'shelf';marketHero=h;marketIndex=0
  shopToken='';sure='';frontTime=0
 }
 function offerings(){
  // The basics and the money exchange come from the same shelf of the catalog.
  const rows=catalog('storeFront',marketHero,shopMode==='exchange'?1:departments.indexOf(shopMode))
  const list=(shopMode==='shop'?rows.filter(r=>r[2]>2):shopMode==='exchange'?rows.filter(r=>r[2]<=2):rows).map(
-  ([idx,name,type,id,cost,gems,owned,equipped,tint,detail,equip,free,caption,cmd,delay])=>({idx,name,type,id,cost,gems,owned,equipped,tint:rgb(tint),detail,equip,free,caption,cmd,delay}))
+  ([idx,name,type,id,cost,gems,owned,equipped,tint,detail,equip,caption,cmd])=>({idx,name,type,id,cost,gems,owned,equipped,tint:rgb(tint),detail,equip,caption,cmd}))
  if(shopMode==='shop')for(const [cmd,id,name,owned,on,cost,detail,tone,quote] of catalog('look',marketHero))
-  if(cmd==='skin'&&cost&&!list.some(q=>q.id===id&&q.type!==9))list.push({idx:quote,name,type:5,id,cost,gems:true,owned,equipped:on,tint:rgb(tone),detail,equip:'skin',free:false,cmd:'skin'})
- for(const q of list)q.token=[marketHero,q.cmd,q.idx,q.cost,+q.owned,+q.free].join('-')
+  if(cmd==='skin'&&cost&&!list.some(q=>q.id===id&&q.type!==9))list.push({idx:quote,name,type:5,id,cost,gems:true,owned,equipped:on,tint:rgb(tone),detail,equip:'skin',cmd:'skin'})
+ for(const q of list)q.token=[marketHero,q.cmd,q.idx,q.cost,+q.owned].join('-')
  // The newest and dearest first. What the player already has goes to the end.
  return shopMode==='shop'?list.sort((a,b)=>a.owned-b.owned||b.id-a.id):list
 }
@@ -73,8 +73,7 @@ function buyButton(q,b){
  if(q.equipped)return slab('none',0,Words.t('EQUIPPED'),'big',true)
  if(q.owned)return slab('buyItem',q.token,Words.t('EQUIP'),'gold big')
  const again=shopToken===q.token
- if(q.free)return slab('buyItem',q.token,again?Words.t('CONFIRM'):Words.t('USE FREE PICK'),'gold big')
- return payButton('buyItem',q.token,again?Words.t('CONFIRM'):q.type===6?Words.t('UNLOCK'):Words.t('BUY'),q.cost,q.gems,b)
+ return payButton('buyItem',q.token,again?Words.t('CONFIRM'):Words.t('BUY'),q.cost,q.gems,b)
 }
 function storeSheet(){
  const h=marketHero,b=playerBook(h),items=offerings()
@@ -83,18 +82,12 @@ function storeSheet(){
  $('#sheet').dataset.part=shopMode;heroColumn(h)
  const dress=q.type===3||q.type===5?{skin:q.id}:q.type===9?{gear:q.id}:q.type===8?{trail:q.id}:{}
  const worn=dress.skin??b.skin
- tryOn={h,skin:b.skin,gear:b.gear,trail:b.trail,...dress,tint:q.type===6||q.type===8?parseInt(q.tint.slice(1),16):catalog('look',h).find(r=>r[0]==='skin'&&r[1]===worn)?.[7]??0x92cdff}
+ tryOn={h,skin:b.skin,gear:b.gear,trail:b.trail,...dress,tint:q.type===8?parseInt(q.tint.slice(1),16):catalog('look',h).find(r=>r[0]==='skin'&&r[1]===worn)?.[7]??0x92cdff}
  const money=q.type<=2
  $('#passive').dataset.shop=money?Words.t('ONE WALLET'):cap(q.name)
  $('#passiveHelp').dataset.shop=money?Words.t('All heroes share it.'):Words.t('for ')+name+(q.equipped?'  /  '+Words.t('equipped'):q.owned?'  /  '+Words.t('owned'):'')
  if(q.type===8)$('.character .heroSpace').innerHTML=trailPreview(q.id)
  if(shopMode==='exchange')return exchangeSheet(items,b)
- if(shopMode==='ability'){
-  const more=catalog('ability',h)[q.id]
-  return picks7('shopCard',items.map(p=>[symbol(skillIcons[p.id]),p.name,p.equipped?Words.t('ON'):p.owned?Words.t('OWNED'):p.free?Words.t('FREE'):price(p.cost,true),p.equipped?'worn':p.owned?'':'shut']),marketIndex)+
-   '<div class="about"><h3>'+q.name+' <em>'+(more[10]?symbol('clock')+Words.t('every ')+more[10]+' s':Words.t('every throw'))+'</em></h3><p>'+safe(more[7])+'</p><p class="when">'+safe(more[8])+'</p></div>'+
-   '<div class="acts">'+demo('shopDemo',q.id)+buyButton(q,b)+'</div>'+helper(Words.t('An ability belongs to the hero you buy it for.'))
- }
  const cards=items.map((p,i)=>button('shopCard',i,offerArt(p,b)+'<b>'+safe(cap(p.name))+'</b><small>'+(p.equipped?Words.t('ON'):p.owned?Words.t('OWNED'):kindName(p)+' '+price(p.cost,p.gems))+'</small>',marketIndex===i,false,'slab offer'+(p.owned?' has':''))).join('')
  const act=foot('<span class="swatch" style="--dye:'+q.tint+'"></span>',safe(cap(q.name)),'',safe(q.detail),buyButton(q,b))
  if(shopMode==='shop'){keepScroll('.lookGrid');return '<div class="lookGrid shopGrid">'+cards+'</div>'+act}
@@ -117,16 +110,14 @@ async function buyListing(token){
  if(q.equipped)return
  if(!q.owned&&shopToken!==token){shopToken=token;return openSheet()}
  shopToken=''
- const was=playerBook(who),plain=q.type!==6&&!was[q.type===9?'gear':q.type===8?'trail':'skin']
+ const was=playerBook(who),plain=!was[q.type===9?'gear':q.type===8?'trail':'skin']
  return changeBook(q.owned?q.equip:q.cmd,q.owned?wearCode(q.equip,q.id):q.idx,()=>{
-  if(!q.owned&&q.type!==6)return boughtLook(q.equip,q.id,cap(q.name),who,plain,was)
-  fx(q.owned?15:24);cheer(q.owned?1:2);openSheet()
-  if(!q.owned)payChips('#diamond',$('#sheet .acts'),was.gems,playerBook(who).gems)
+  if(!q.owned)return boughtLook(q.equip,q.id,cap(q.name),who,plain,was)
+  fx(15);cheer(1);openSheet()
   tip(q.name+Words.t(' equipped on ')+heroes[who]+'.')
  },who)
 }
 actions.shopCard=id=>{marketIndex=id;shopToken='';cheer(.5);return true}
-actions.shopDemo=id=>{const h=marketHero,b=playerBook(h);playLesson(0,h,id,b.skin,b.gear,b.level,!catalog('ability',h)[id][3])}
 actions.exchange=id=>{
  const q=offerings().find(p=>p.idx===id),who=marketHero
  if(!q)return true

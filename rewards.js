@@ -101,7 +101,7 @@ function showOdds(){
  const all=catalog('chest')
  d.querySelector('h2').textContent=Words.t('BAG ODDS')
  d.querySelector('p').innerHTML=('<span>'+Words.html('Final tier after the zipper opens')+'</span><table><tr><th>'+Words.html('Prize')+'</th>'+[0,1,2].map(i=>'<th style="color:'+tones[i]+'">'+bagNames[i]+'</th>').join('')+'</tr>')+
-  [walletArt('coin'),walletArt('diamond'),Words.t('Skins incl. outfits'),Words.t('Frame, gear or trail'),Words.t('Ability'),Words.t('Stat boost')].map((v,i)=>'<tr><td>'+v+'</td>'+all.map(a=>'<td>'+a[i+4]+'</td>').join('')+'</tr>').join('')+
+  [walletArt('coin'),walletArt('diamond'),Words.t('Skins incl. outfits'),Words.t('Frame, gear or trail'),Words.t('Stat boost')].map((v,i)=>'<tr><td>'+v+'</td>'+all.map(a=>'<td>'+a[i===4?9:i+4]+'</td>').join('')+'</tr>').join('')+
   ('</table><span>'+Words.html('One reward. Each of three pulls can raise Court to All-Star (24%) or All-Star to Legend (12%). Full categories pay')+' ')+walletArt('coin')+'. '+Words.html('No duplicates.')+'</span>'
  d.classList.add('odds')
  d.querySelector('[value=cancel]').hidden=true;d.querySelector('[value=yes]').textContent=Words.t('DONE')

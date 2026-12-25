@@ -112,7 +112,7 @@ const cap=x=>String(x).toUpperCase()
 const playerName=()=>localStorage.nick||'Player'
 const aimGain=()=>clamp(+localStorage.aim||70,50,150)
 const skinIcon=kind=>kind===1?'coin':kind===2?'diamond':kind===6?'boost':'bag'
-let tab='match',subtab='ability',kind=clamp(+localStorage.mode||0,0,modes.length-1),tourStage=0,rankStyle=0,chosenSkill=-1,shopMode='shelf',goalsMode='goals',lookMode='skin',profileTab='achievements',hintHandle
+let tab='match',subtab='ability',kind=clamp(+localStorage.mode||0,0,modes.length-1),tourStage=0,rankStyle=0,shopMode='shelf',goalsMode='goals',lookMode='skin',profileTab='achievements',hintHandle
 let saving=true,saveProblem='',working=false,bookData,cachedOffline
 function playerBook(h=hero){
  const [coins,gems,cups,tier,bags,pending,level,move,style,passive,rule,styleName,help,skin,gear,trail,frame,
@@ -339,7 +339,7 @@ function useAccount(use){
  if(live.active===use||use&&(!accountAllowed()||live.familyId))return
  if(!use)kind=casualEvent
  else{const p=picks();casualEvent=[p.rotation,p.favorite,playground,deathmatch,lastChance].includes(kind)?kind:0;live.kind='casual'}
- live.active=use;chosenSkill=-1;rankStyle=0;live.error=''
+ live.active=use;rankStyle=0;live.error=''
  if(use){initLive();ensureLocker()}
 }
 function switchAccount(use){

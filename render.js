@@ -40,7 +40,7 @@ function mesh(points,idx){
  return {vao,n:idx.length,type:idx instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT}
 }
 async function read(file,rig=false){
- const r=await fetch(file+'?v=0947');if(!r.ok)throw Error(file)
+ const r=await fetch(file+'?v=0948');if(!r.ok)throw Error(file)
  const b=await r.arrayBuffer(),v=new DataView(b);let offset=0
  function int(){let n=v.getUint32(offset,true);offset+=4;return n}
  function bytes(n){let p=offset;offset+=n;return b.slice(p,offset)}

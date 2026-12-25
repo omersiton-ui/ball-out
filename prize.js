@@ -606,7 +606,6 @@ async function collectAward(equip,again=false,skip=false){
   if(awardActive!==shown)return
   closeAward()
   if(type===12&&equip){hero=h}
-  if(type===13){hero=h;tab='kit';subtab='ability';chosenSkill=-1}
   if(cmd==='take'&&again&&playerBook().bags>0)openSheet('bag')
   else{openSheet(tab);if(cmd==='receipt'||cmd==='take')showAward();if(!awardActive)socialReady()}
  }finally{awarding=false}

@@ -7,21 +7,20 @@ theater.id='heroLab'
 theater.hidden=true
 theater.setAttribute('aria-label',Words.t('Hero demonstration'))
 theater.innerHTML=('<canvas aria-hidden="true"></canvas><button type="button" data-lab="back">'+Words.html('BACK')+'</button>')+
- ('<div class="labName"><b></b><strong></strong></div><span class="labLock">'+Words.html('LOCKED PREVIEW')+'</span>')+
+ ('<div class="labName"><b></b><strong></strong></div>')+
  ('<div class="labFooter"><i></i><button data-lab="play">'+Words.html('PAUSE')+'</button><button data-lab="again">'+Words.html('REPLAY')+'</button>')+
  '<div><b></b><span aria-live="polite"></span></div></div>'
 document.body.append(theater)
 const labCanvas=theater.querySelector('canvas'),brush=labCanvas.getContext('2d')
 const labControl=cmd=>theater.querySelector('[data-lab='+cmd+']')
-function playLesson(kind,id,ability,skin,gear,level,locked=false){
+function playLesson(kind,id,skin,gear,level){
  if(live.queue||working||view!=='setup'||!loaded)return
  const focus=document.activeElement
- heroLesson={args:[kind,id,ability,skin,gear,level,lessonRules()],paused:reduced.matches,t:0,focus}
+ heroLesson={args:[kind,id,id,skin,gear,level,lessonRules()],paused:reduced.matches,t:0,focus}
  Promise.resolve(loadCourt(0)).catch(()=>{})
  startExample(...heroLesson.args)
  theater.style.setProperty('--tint',kind===1?'var(--gold)':'var(--aqua)')
  theater.querySelector('.labName b').textContent=[Words.t('ABILITY'),Words.t('ULTIMATE'),Words.t('PASSIVE')][kind]
- theater.querySelector('.labLock').hidden=!locked
  theater.querySelector('.labFooter span').textContent=''
  labControl('play').textContent=heroLesson.paused?Words.t('PLAY'):Words.t('PAUSE')
  document.body.classList.add('studying')
@@ -29,9 +28,8 @@ function playLesson(kind,id,ability,skin,gear,level,locked=false){
  pen.clearRect(0,0,effects.width,effects.height)
 }
 function fitLesson(kind){
- const {id,skin,move,inspect}=fit,b=playerBook(id)
- const item=kind===0?inspect:move
- playLesson(kind,id,item,skin<0?6+b.boss%3:skin,skin<0?5+b.boss:b.gear,b.level,kind===0&&!catalog('ability',id)[item][3])
+ const {id,skin}=fit,b=playerBook(id)
+ playLesson(kind,id,skin<0?6+b.boss%3:skin,skin<0?5+b.boss:b.gear,b.level)
 }
 function closeLesson(){
  if(!heroLesson)return

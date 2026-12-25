@@ -1,10 +1,10 @@
-const version='ballout-0947-aim1'
+const version='ballout-0948-signature1'
 const revised=['app.js', 'controls.js', 'ui.css', 'court.js', 'render.js', 'visuals.js', 'play.css', 'language.js', 'engine.js', 'shaders.js', 'heroes.js', 'circuit.js']
 const files=['policies/family.html','policies/privacy.html','policies/delete-account.html','policies/purchases.html','policies/terms.html','policies/policy.css','./','index.html','math.js','logo.svg','icon192.png','icon512.png','barlow.woff2','barlow-condensed.woff2','manifest.webmanifest','kai.webp',
- ...['language.js','family.js','app.js','results.js','site.css','court.css','circuit.js','play.js','heroes.js','shop.js','rewards.js','ui.css','play.css','heroes.css','moments.css','controls.js','court.js','prize.js','live.js','social.js','engine.js','visuals.js','render.js','shaders.js','menu.css','menu.js','collection.js','emotes.js','teams.css','teams.js'].map(file=>file+'?v=0947'+(['court.css','menu.css'].includes(file)?'-2':revised.includes(file)?'-heroes1':'')),'rally.webp?v=0947',
- ...'dodge throw curve catch super parry ultimate push rescue out extra boost roll dance tricks skip decoy dash phase'.split(' ').map(name=>'lessons/'+name+'.webp?v=0947'),
- ...['players.bin','runners.bin','fans.bin','gear.bin','meteor.bin'].map(file=>file+'?v=0947'),
- ...['court0.bin?v=0947'],...Array.from({length:69},(_,i)=>'fx'+i+'.wav?v=0947')]
+ ...['language.js','family.js','app.js','results.js','site.css','court.css','circuit.js','play.js','heroes.js','shop.js','rewards.js','ui.css','play.css','heroes.css','moments.css','controls.js','court.js','prize.js','live.js','social.js','engine.js','visuals.js','render.js','shaders.js','menu.css','menu.js','collection.js','emotes.js','teams.css','teams.js'].map(file=>file+'?v=0948'+(['court.css','menu.css'].includes(file)?'-2':revised.includes(file)?'-heroes1':'')),'rally.webp?v=0948',
+ ...'dodge throw curve catch super parry ultimate push rescue out extra boost roll dance tricks skip decoy dash phase'.split(' ').map(name=>'lessons/'+name+'.webp?v=0948'),
+ ...['players.bin','runners.bin','fans.bin','gear.bin','meteor.bin'].map(file=>file+'?v=0948'),
+ ...['court0.bin?v=0948'],...Array.from({length:69},(_,i)=>'fx'+i+'.wav?v=0948')]
 self.oninstall=e=>e.waitUntil(caches.open(version).then(c=>c.addAll(files.map(url=>new Request(url,{cache:"no-cache"})))).then(()=>self.skipWaiting()))
 self.onactivate=e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('ballout-')&&k!==version).map(k=>caches.delete(k)))).then(()=>clients.claim()))
 self.onfetch=e=>{

@@ -147,6 +147,13 @@ body[data-view=setup]:has(#setup:is(.marketPage,.lockerPage,.fitPage)):not(.fitt
 .about h3 em{display:flex;align-items:center;gap:.35em;font:600 var(--t1)/1 Body,sans-serif;font-style:normal;color:var(--pale)}
 .about h3 em svg{width:1.3em;height:1.3em}
 .about .when{color:var(--pale)}
+.signature h3 strong{display:flex;align-items:center;gap:.5em;font:400 var(--t4)/1 Sport,sans-serif}
+.signature h3 strong svg{width:1.34em;height:1.34em}
+.signature>b{margin-top:calc(12*var(--px));font:600 var(--t2)/1.15 Body,sans-serif;color:var(--gold);text-align:left}
+@media (max-height:420px){
+ .signature>b{margin-top:calc(5*var(--px));font-size:var(--t1)}
+ .signature h3 strong{font-size:var(--t3)}
+}
 .about.ultimate{padding-left:calc(130*var(--px))}
 .about.ultimate>.footArt{position:absolute;left:calc(30*var(--px));width:calc(76*var(--px));color:var(--gold)}
 .about.ultimate h3{color:var(--gold);font-size:var(--t4)}
