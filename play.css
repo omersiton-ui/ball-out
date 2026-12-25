@@ -88,7 +88,20 @@
 #picker .against{grid-template-columns:repeat(4,minmax(0,1fr))}
 #picker .against .slab[data-pick="5"]{grid-column:span 4}
 #picker .against:has([data-pick="6"]) .slab:is([data-pick="5"],[data-pick="6"]){grid-column:span 2}
-#picker .against .slab[data-pick="4"]{grid-column:span 4}
+/* The bots: how hard they play, their places, the heroes to put on them. */
+#picker:has(.cast){width:min(94vw,calc(1240*var(--px)))}
+#picker .cast{gap:calc(12*var(--px))}
+#picker .cast :is(.levels,.faces,section){display:flex;gap:calc(8*var(--px))}
+#picker .cast .slab{flex:1 1 0;min-width:0;padding:.45em .2em;font-size:var(--t2)}
+#picker .cast .headshot{width:calc(62*var(--px));height:calc(62*var(--px));border-width:max(2px,calc(4*var(--px)))}
+#picker .cast .levels .slab{padding-inline:1.1em;text-wrap:balance}
+#picker .cast .seats{display:flex;gap:calc(28*var(--px))}
+#picker .cast section{position:relative;flex:var(--n) 1 0;min-width:0;max-width:calc(var(--n)*158*var(--px));padding-top:1.35em}
+#picker .cast h3{position:absolute;top:0;left:.3em;margin:0;font:400 var(--t1)/1 Sport,sans-serif;color:#ff8590}
+#picker .cast .blue h3{color:var(--aqua)}
+#picker .cast .line{margin:0}
+.headshot.any{--tint:var(--pale);display:grid;place-items:center;font:400 var(--t3)/1 Sport,sans-serif;color:var(--pale)}
+.chip small .headshot{display:inline-block;width:1.8em;height:1.8em;margin:-.5em 0 -.5em .3em;vertical-align:middle;border-width:max(1px,calc(3*var(--px)))}
 
 /* Searching. */
 .searchPage{grid-template:minmax(0,1fr)/minmax(0,1fr) minmax(0,1.1fr);padding-block:0 calc(8*var(--px))}
@@ -176,7 +189,8 @@
  .playPage:not(.searchPage) .explain header{grid-template-columns:1fr}
  .playPage:not(.searchPage) .explain header>.modePic{aspect-ratio:auto;height:14.5dvh}
  .explain header>.modePic .modeMark{width:auto;height:34%}
- .tourPage>footer>.slab.chip>.headshot{display:none}
+ .tourPage>footer>.slab.chip>.headshot{display:none}.tourPage>footer>.slab.chip{grid-template-columns:minmax(0,1fr)}
+ .slab.node.boss{font-size:var(--t2)}
 }
 
 /* Friends: one window, online friends first. */
@@ -269,7 +283,7 @@ div.seat>.slab{width:86%;min-width:0;flex:0 1 auto;font-size:var(--t1);padding:0
 }
 /* The lowest screens: four rows of 44 px do not fit, so the wall and the rules move. */
 @media(max-height:370px){.modeWall,.explain{min-height:0;overflow:hidden auto;scrollbar-width:thin}}
-@media(max-height:340px){.slab.seat{padding:2px;gap:2px}.slab.member .headshot{width:24px;height:24px}.side h3{font-size:11px}}
+@media(max-height:340px){.stageCard .hint,.tourPage>footer>.slab.chip>.headshot{display:none}.slab.seat{padding:2px;gap:2px}.slab.member .headshot{width:24px;height:24px}.side h3{font-size:11px}}
 
 /* Keep every group reachable when the browser bars shorten the screen. */
 @media (orientation:landscape) and (max-height:560px){

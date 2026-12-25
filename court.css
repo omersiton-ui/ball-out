@@ -300,19 +300,19 @@ body[data-view=end] #stage{inset:8dvh auto auto 0;width:31%;height:80dvh;z-index
  body[data-view=home] header{height:13.5dvh;padding-inline:4vw}
  body[data-view=home] .brand{font-size:6.1dvh}
  body[data-view=home] .brand img{width:10.2dvh}
- body[data-view=home] nav{font-size:3.6dvh}
- body[data-view=home] nav button{font-size:3.4dvh}
+ body[data-view=home] nav{font-size:max(11px,3.6dvh)}
+ body[data-view=home] nav button{font-size:max(11px,3.4dvh)}
  body[data-view=home] .hero{min-height:86.5dvh}
  body[data-view=home] .copy{margin-left:4%;width:49%}
- body[data-view=home] .tag{font-size:3.35dvh;padding:1.7dvh 4dvh;margin-left:0}
+ body[data-view=home] .tag{font-size:max(11px,3.35dvh);padding:1.7dvh 4dvh;margin-left:0}
  body[data-view=home] h1{font-size:min(19.3dvh,10vw);line-height:1.03}
  body[data-view=home] .copy p{font-size:4dvh;margin:3dvh 0;max-width:88%}
- body[data-view=home] .actions .cta{font-size:min(2.05vw,4.2dvh);min-height:11dvh}
+ body[data-view=home] .actions .cta{font-size:min(2.05vw,4.2dvh);min-height:max(42px,11dvh)}
  body[data-view=home] #stage{top:13.5dvh;height:77dvh;width:46%}
  body[data-view=home] .select{left:77%;bottom:4%;font-size:6dvh}
  body[data-view=home] .select div{width:25dvh}
  body[data-view=home] .select button{font-size:8dvh}
- body[data-view=home] .select small{font-size:3.55dvh}
+ body[data-view=home] .select small{font-size:max(11px,3.55dvh)}
 }
 
 /* The strength of the touch buttons is a setting of the player. */

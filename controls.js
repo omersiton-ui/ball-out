@@ -112,11 +112,11 @@ function resumeStick(){
  thumbPosition(s.x,s.y)
  driveStick(s)
 }
-function thumbUp(){
+function thumbUp(ms=0){
  stickTouch=null;$('#stick i').style.transform=''
  $('#stick').classList.remove('active')
  if(!editing)placePads()
- cmd(0);keyboard()
+ cmd(0,0,0,ms);keyboard()
 }
 function indicateAim(){
  const el=$('#throw')
@@ -127,16 +127,16 @@ function indicateAim(){
   el.style.setProperty('--aimX',px(aimX/k/scale720()));el.style.setProperty('--aimY',px(-aimY/k/scale720()))
  }
 }
-function lockThrow(){
- if(!cmd(1))return false
+function lockThrow(ms=0){
+ if(!cmd(1,0,0,ms))return false
  cmd(0)
  // The left thumb bends the shot around the centre it ran from.
  if(stickTouch)cmd(12,(stickTouch.lastX-stickTouch.x)*scale720()/pads[0][2])
  return true
 }
-function endGrip(abort){
+function endGrip(abort,ms=0){
  const shot=origin?.winding
- if(shot)cmd(abort||cancel?4:3)
+ if(shot)cmd(abort||cancel?4:3,0,0,origin.mouse?0:ms)
  origin=null;cancel=false;indicateAim()
  if(shot)resumeStick()
 }
@@ -215,7 +215,8 @@ function stopInputs(){
  wind?.stop();wind=null
 }
 // 1 is a live round. In the break between rounds the stick and the emotes work.
-function cmd(n,x=0,y=0){if(view==='game'&&!paused&&!editing&&running&&(round.mode===1||round.mode===16&&(n===0||n===16)))return input(n,x,y)}
+// ms: when a thumb was there. The simulation uses it to ignore the roll of a thumb that lifts.
+function cmd(n,x=0,y=0,ms=0){if(view==='game'&&!paused&&!editing&&running&&(round.mode===1||round.mode===16&&(n===0||n===16)))return input(n,x,y,ms)}
 function touchStart(e){
  const id=e.pointerId,el=e.target.closest('#game>button,#stick')
  const pad=el?padIds.indexOf(el.id):-1
@@ -253,11 +254,11 @@ function touchStart(e){
  }
  // Bind a touch to its displayed action so double-tapping PICK UP cannot
  // immediately drop the ball while the old frame is still on screen.
- if(pad===2){cmd(status.held<0?14:15);return}
+ if(pad===2){cmd(actors[0].orb?18:status.held<0?14:15);return}
  const x=e.clientX,y=e.clientY
  if(pad===1){
   if(origin||keys.has('Space'))return
-  if(!lockThrow()){e.preventDefault();return}
+  if(!lockThrow(e.timeStamp)){e.preventDefault();return}
   origin={id,x,y,winding:true};cancel=false;aimX=aimY=0;indicateAim()
  }else if(pad===0||localStorage.stick!=='fixed'&&((x<hudWidth*.5)===(pads[0][0]<.5))){
   if(stickTouch||!status.canMove)return
@@ -292,7 +293,7 @@ function touchMove(e){
     (y>=ay+r+25/scale720()&&Math.abs(x-ax)*scale720()<135&&aimY< -25)||(aimY< -108&&Math.abs(aimX)<130)
   // Once the grip crosses the cancel zone, moving back up must not throw.
   if(cancel){endGrip(true);return}
-  cmd(2,aimX,aimY)
+  cmd(2,aimX,aimY,e.timeStamp)
   indicateAim();return
  }
  if(id===swipeTouch?.id){
@@ -313,8 +314,8 @@ function touchEnd(e){
   }
  }
  if(editingPointer?.id===id)editingPointer=null
- if(origin?.id===id)endGrip(e.type!=='pointerup')
- if(stickTouch?.id===id)thumbUp()
+ if(origin?.id===id)endGrip(e.type!=='pointerup',e.timeStamp)
+ if(stickTouch?.id===id)thumbUp(e.timeStamp)
  if(swipeTouch?.id===id)swipeTouch=null
 }
 function keyboard(dt=0){
@@ -331,7 +332,7 @@ function keyboard(dt=0){
   cmd(2,aimX,aimY)
  }
 }
-const gameKeys=new Set(['KeyW','KeyA','KeyS','KeyD','Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','ShiftLeft','ShiftRight','KeyC','KeyQ','KeyR','KeyT','KeyF','KeyG','KeyX','KeyE','Escape','KeyP','Tab'])
+const gameKeys=new Set(['KeyW','KeyA','KeyS','KeyD','Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','ShiftLeft','ShiftRight','KeyC','KeyQ','KeyR','KeyT','KeyF','KeyG','KeyV','KeyX','KeyE','Escape','KeyP','Tab'])
 function keyStart(e){
  const k=e.code
  if($('#momentMenu').open)return
@@ -396,6 +397,7 @@ function keyStart(e){
  if(k==='KeyE')cmd(6)
  if(k==='KeyQ')cmd(7)
  if(k==='KeyT')cmd(17,-1)
+ if(k==='KeyV')cmd(18)
  if(k==='KeyR')cmd(13)
  keyboard(.025)
 }

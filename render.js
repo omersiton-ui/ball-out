@@ -12,6 +12,7 @@ let status={},court=0,hero=1,view='home',time=0,cam,vp,fan,ground,gatePost,gateK
 window.actor=(id,h,x,y,z,yaw,f,g,w,side,shield,power,orb,morph,up,hits,falls,vx,vy,gone,aim)=>actors[id]={id,h,x,y,z,yaw,f,g,w,side,shield,power,orb,morph,up,hits,falls,vx,vy,gone,aim}
 window.ball=(id,h,x,y,z,spin,state,power,side,owner)=>balls[id]={id,h,x,y,z,spin,state,power,side,owner}
 let cue={}
+window.onLine=0 // one bit for each rival the aim touches
 window.aim=(i,x,y,z,ox,oy)=>guide[i]={pt:[x,y,z],ox,oy}
 window.courtFx=(x,y,z,color,power,threat,eta,lock,hint,data,warnings,flash,ballColor,actions,call,emote,dashTime,armed,dashLeft)=>cue={x,y,z,color,power,threat,eta,lock,hint,data,warnings,flash,ballColor,actions,call,emote,dashTime,armed,dashLeft}
 window.hud=(blue,red,left,won,over,held,ready,charging,pick,pressure,notice,cd,dash,curve,heading,canMove,countdown)=>status={blue,red,left,won,over,held,ready,charging,pick,pressure,notice,cd,dash,curve,heading,canMove,countdown}
@@ -39,7 +40,7 @@ function mesh(points,idx){
  return {vao,n:idx.length,type:idx instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT}
 }
 async function read(file,rig=false){
- const r=await fetch(file+'?v=0946');if(!r.ok)throw Error(file)
+ const r=await fetch(file+'?v=0947');if(!r.ok)throw Error(file)
  const b=await r.arrayBuffer(),v=new DataView(b);let offset=0
  function int(){let n=v.getUint32(offset,true);offset+=4;return n}
  function bytes(n){let p=offset;offset+=n;return b.slice(p,offset)}

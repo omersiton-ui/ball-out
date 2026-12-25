@@ -190,11 +190,12 @@ function pressEvents(){
   if(e.clientX<r.left-8||e.clientX>r.right+8||e.clientY<r.top-8||e.clientY>r.bottom+8)up()
  },{passive:true})
  for(const type of ['pointerup','pointercancel','blur'])addEventListener(type,up,true)
- // A second tap on the same spot right after a page change belongs to the page before.
+ // A second tap on the same spot right after a page change belongs to the page before. The time of the tap itself counts: a slow
+ // phone delivers it late.
  let spotX=-99,spotY=-99
  document.addEventListener('click',e=>{
   if(!e.isTrusted||!e.detail){pressTone=false;return}
-  const again=performance.now()-screenAt<300&&Math.hypot(e.clientX-spotX,e.clientY-spotY)<40
+  const again=e.timeStamp-screenAt<300&&Math.hypot(e.clientX-spotX,e.clientY-spotY)<40
   spotX=e.clientX;spotY=e.clientY
   if(again){e.stopImmediatePropagation();e.preventDefault()}
  },true)

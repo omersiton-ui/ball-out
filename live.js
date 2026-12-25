@@ -13,7 +13,7 @@ const giveTime=ms=>new Promise(ok=>setTimeout(ok,ms))
 function loadSDK(part){
  return new Promise((resolve,reject)=>{
   const script=document.createElement('script')
-  script.src='firebase-'+part+'-compat.js?v=0946'
+  script.src='firebase-'+part+'-compat.js?v=0947'
   script.onload=resolve;script.onerror=reject
   document.head.append(script)
  })
@@ -55,7 +55,7 @@ async function initLive(){
  if(live.app||live.loading)return
  live.loading=true;live.error=''
  try{
-  const config=await fetch('court-config.json?v=0946',{cache:'no-store'}).then(r=>r.json())
+  const config=await fetch('court-config.json?v=0947',{cache:'no-store'}).then(r=>r.json())
   if(!config.databaseURL)throw Error('Online is unavailable in this build.')
   if(!globalThis.firebase)await loadSDK('app')
   await Promise.all(['auth','database'].map(part=>firebase[part]?null:loadSDK(part)))
@@ -201,7 +201,8 @@ function findGuest(){
  ws.onopen=()=>{
   if(current())ws.send(JSON.stringify({type:'quick',v:version,team,hero:search.hero,...(version>=4?{preset:catalog('runner',search.hero,0,false)[0][0]}:{})}))
  }
- ws.onmessage=async event=>{
+ let key=''
+ const take=ws.onmessage=async event=>{
   if(!current()||search.done)return
   try{
    const p=JSON.parse(event.data)
@@ -211,13 +212,14 @@ function findGuest(){
    if(p.type==='seat'&&!live.slot){
     const setup=receive(atob(p.hello),aimGain(),false)
     if(setup<0)throw Error('version')
-    live.slot='guest'
+    live.slot='guest';key=p.line
     liveQueueNote(Words.t('OPENING COURT'))
     await loadCourt(setup%100)
     if(!current())return
     court=setup%100;hero=Math.floor(setup/100)%10
     enterGame()
    }else if(p.type==='frame'&&live.slot){
+    secondLine(ws,key,take)
     receive(atob(p.data),aimGain(),false)
     search.done=!!p.final
    }
@@ -225,6 +227,7 @@ function findGuest(){
  }
  ws.onerror=()=>fail(Words.t('Match disconnected. Try again.'))
  ws.onclose=e=>{
+  ws.second?.close()
   if(current()&&!search.done&&version>=3&&e.code===4000&&e.reason==='invalid quick play request'){
    if(version===3&&search.hero===6)return fail(Words.t('Server update needed for Flux.'))
    return connectGuest(version-1)
@@ -236,6 +239,7 @@ function findGuest(){
 }
 function leaveQueue(forfeit=false){
  const prev=live.queue,session=live.slot,over=!!session&&status.over
+ hall.socket?.second?.close()
  live.attempt++;live.queue=live.slot=null
  detach(live.playing)
  if(prev?.guest){
@@ -458,13 +462,14 @@ window.courtPacket=text=>{
  const q=live.queue
  if(!live.slot||!q)return
  if(q.guest){
-  const ws=q.guestSocket
+  const ws=nextLine(q.guestSocket)
   if(ws.readyState===1&&ws.bufferedAmount<8192)ws.send(JSON.stringify({type:'input',data:btoa(text)}))
   return
  }
  q.packet=btoa(text)
  if(q.stream||Date.now()<q.moving){
-  if(hall.socket?.bufferedAmount<8192&&sendLobby('input',{nonce:q.nonce,session:live.slot,data:q.packet}))return
+  const ws=nextLine(hall.socket)
+  if(ws?.bufferedAmount<8192&&sendLobby('input',{nonce:q.nonce,session:live.slot,data:q.packet},ws))return
   if(q.stream)q.relay()
  }
  if(!live.ready||q.pending>=16||q.pending>=6&&!actionFrame(text))return

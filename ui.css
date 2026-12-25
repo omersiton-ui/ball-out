@@ -260,7 +260,7 @@ body[data-view=setup]:not(.fitting,.studying,.runway,.editingEmotes,.showingLeve
 /* Five switches in one row: the name over its switch. */
 #sheet[data-page=settings] .settingGrid[style*="5"] .slab{grid-template:auto auto/auto 1fr;padding:0 calc(12*var(--px));gap:calc(6*var(--px)) calc(10*var(--px));align-content:center}
 #sheet[data-page=settings] .settingGrid[style*="5"] .slab>svg{grid-row:1/3;width:calc(38*var(--px));height:calc(38*var(--px))}
-#sheet[data-page=settings] .settingGrid[style*="5"] .slab>span{font-size:var(--t1);white-space:nowrap}
+#sheet[data-page=settings] .settingGrid[style*="5"] .slab>span{grid-area:1/2;font-size:var(--t1);white-space:nowrap}
 #sheet[data-page=settings] .settingGrid[style*="5"] .slab small{display:none}
 #sheet[data-page=settings] .settingGrid[style*="5"] .slab::after{grid-area:2/2;width:calc(50*var(--px));height:calc(20*var(--px))}
 @media(min-height:561px){#sheet[data-page=settings]{gap:calc(9*var(--px))}#sheet[data-page=settings] .settingGrid .slab{min-height:max(var(--tap),calc(80*var(--px)))}}
@@ -462,6 +462,9 @@ dialog.courtWindow,#identityPicker{border:0;border-left:calc(6*var(--px)) solid 
  #sheet .settingGrid .slab>span{grid-area:2/1/3/4;font-size:var(--t1)}
  #sheet .settingGrid .slab small{display:none}
  #sheet .settingGrid .slab::after{grid-area:1/3;width:calc(54*var(--px));height:calc(24*var(--px))}
+ #sheet[data-page=settings] .optionPair .slab{font-size:var(--t1)}
+ #sheet[data-page=settings] .settingGrid[style*="5"] .slab>span{grid-area:1/1/2/3}
+ #sheet[data-page=settings] .settingGrid[style*="5"] .slab>svg{grid-row:2;width:calc(28*var(--px));height:calc(28*var(--px))}
  .playerTabs>.slab{flex:1 1 auto;font-size:var(--t1)}
  .menuMain .pair .tile{padding-inline:calc(9*var(--px)) calc(4*var(--px))}
  .menuMain .pair .tile>svg{width:calc(46*var(--px));padding-inline:calc(5*var(--px))}
@@ -473,6 +476,8 @@ dialog.courtWindow,#identityPicker{border:0;border-left:calc(6*var(--px)) solid 
 /* The smallest phones: words before pictures. */
 @media(max-width:740px){
  #sheet .settingGrid .slab>svg{display:none}
+ #sheet[data-page=settings] .settingGrid[style*="5"] .slab{column-gap:0}
+ #setup:has(#sheet[data-page=settings]):not(.ultPage) #book{left:30vw}
  #setup .playerTabs .slab{font-size:var(--t1);letter-spacing:-.01em}
  #setup.playerPage .identity{gap:calc(3*var(--px))}#setup .identity>b{margin-top:calc(4*var(--px))}
  #setup.leaderboard .ladder li{gap:0 calc(7*var(--px));padding:0 calc(16*var(--px))}#setup.leaderboard .ladder span{font-size:var(--t1)}

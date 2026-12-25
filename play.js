@@ -55,7 +55,7 @@ function modeMark(id){
 }
 // The small drawing beside one step of an explanation (ModeArt.ICON).
 const pict=(n,tint)=>'<i class="pict" style="--c:'+tint+'" aria-hidden="true"><svg viewBox="-3 -3 54 54" stroke="#10132e" stroke-linejoin="round" stroke-linecap="round"><path stroke-width="3" fill="#fffaea" d="'+(icons[n]?.[0]||'')+'"/><path stroke-width="3.4" fill="none" d="'+(icons[n]?.[1]||'')+'"/></svg></i>'
-const modePic=id=>'<i class="modePic" style="--mode:'+modes[id][4]+';background-image:url(modes/'+id+'.webp?v=0946)">'+modeMark(id)+'</i>'
+const modePic=id=>'<i class="modePic" style="--mode:'+modes[id][4]+';background-image:url(modes/'+id+'.webp?v=0947)">'+modeMark(id)+'</i>'
 const lockMark='<svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" d="M7 11V8a5 5 0 0 1 10 0v3"/><path fill="currentColor" d="M4 11H20V22H4Z"/></svg>'
 const steps=(list,ids,tint)=>'<ol class="steps">'+list.map((text,i)=>'<li>'+pict(ids[i],tint)+'<span>'+safe(text)+'</span></li>').join('')+'</ol>'
 // Picture, goal, three steps, tip and how it ends: the same panel on the page and in a search.
@@ -71,22 +71,59 @@ const botHelp=[Words.t('Slow and friendly.'),Words.t('A fair match.'),Words.t('T
 const offlineDifficulty=()=>['0','1','2','3'].includes(localStorage.botDifficulty)?+localStorage.botDifficulty:4
 // One window for every list of choices. rows: [value,label,small line,reason it is off,style]. Resolves to the value, or null after Back.
 // How a court looks.
-const courtPic=c=>'<i class="modePic" style="--mode:#24326b;background-image:url(modes/court'+c+'.webp?v=0946)"></i>'
-function pickOne(title,note,rows,now,look=''){
+const courtPic=c=>'<i class="modePic" style="--mode:#24326b;background-image:url(modes/court'+c+'.webp?v=0947)"></i>'
+function pickWindow(title,content,tap){
  let w=$('#picker')
  if(!w){document.body.insertAdjacentHTML('beforeend','<dialog id="picker" class="dialog"></dialog>');w=$('#picker');w.autofocus=true}
  w.setAttribute('aria-label',title)
- w.innerHTML='<header><h2 class="title">'+title+'</h2><button class="slab" data-pick="">'+Words.html('BACK')+'</button></header>'+(note?'<p class="line">'+note+'</p>':'')+
-  '<div class="'+look+'">'+rows.map(([v,label,small='',off='',style=''])=>'<button class="slab'+(look==='pics'?' modeTile':'')+'" data-pick="'+v+'" style="'+style+'" aria-pressed="'+(v===now)+'"'+(off?' disabled':'')+'><b>'+(off?lockMark:'')+label+'</b>'+(off||small?'<small>'+safe(off||small)+'</small>':'')+'</button>').join('')+'</div>'
+ w.innerHTML='<header><h2 class="title">'+title+'</h2><button class="slab" data-pick="">'+Words.html('BACK')+'</button></header>'+content
  w.returnValue='';w.showModal()
  return new Promise(done=>{
   w.onclick=e=>{
    const b=e.target.closest('button'),r=w.getBoundingClientRect()
-   if(b){clickSound();w.close(b.dataset.pick)}
+   if(b){clickSound();if('pick' in b.dataset)w.close(b.dataset.pick);else tap(b.dataset)}
    else if(e.target===w&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))w.close('')
   }
   w.onclose=()=>done(w.returnValue===''?null:+w.returnValue)
  })
+}
+function pickOne(title,note,rows,now,look=''){
+ return pickWindow(title,(note?'<p class="line">'+note+'</p>':'')+
+  '<div class="'+look+'">'+rows.map(([v,label,small='',off='',style=''])=>'<button class="slab'+(look==='pics'?' modeTile':'')+'" data-pick="'+v+'" style="'+style+'" aria-pressed="'+(v===now)+'"'+(off?' disabled':'')+'><b>'+(off?lockMark:'')+label+'</b>'+(off||small?'<small>'+safe(off||small)+'</small>':'')+'</button>').join('')+'</div>')
+}
+// The heroes of the bots, as Match.cast keeps them: five of the own team, five rivals. '-' is somebody else every time.
+const botCast=()=>/^[0-6-]{10}$/.test(localStorage.botCast||'')?[...localStorage.botCast]:[...'----------']
+// Where everyone plays alone the others are rivals too.
+function botSeats(id){
+ const n=teamFor(id),rivals=[],mates=[]
+ for(let i=0;i<n;i++)rivals.push(5+i)
+ for(let i=1;i<n;i++)(soloMode(id)?rivals:mates).push(i)
+ return [rivals,mates]
+}
+const mug=h=>h==='-'?'<i class="headshot any">?</i>':'<i class="headshot" data-portrait="'+h+'" style="--tint:'+colors[h]+'"></i>'
+/** How hard the bots play and who they are. The marked place gets the next hero that is tapped. */
+function botRoom(id){
+ const [rivals,mates]=botSeats(id),seats=[...rivals,...mates]
+ let seat=seats[0]
+ const key=(what,v,on,label)=>'<button class="slab" data-'+what+'="'+v+'" aria-pressed="'+on+'">'+label+'</button>'
+ const hero=h=>mug(h)+'<b>'+(h==='-'?Words.html('RANDOM'):heroes[h])+'</b>'
+ const side=(title,list,look,cast)=>list.length?'<section class="'+look+'" style="--n:'+list.length+'"><h3>'+title+'</h3>'+list.map(i=>key('seat',i,i===seat,hero(cast[i]))).join('')+'</section>':''
+ const page=()=>{
+  const cast=botCast(),level=offlineDifficulty()
+  return '<div class="levels">'+[4,0,1,2,3].map(i=>key('level',i,i===level,'<b>'+botLevels[i]+'</b><small>'+botHelp[i]+'</small>')).join('')+'</div>'+
+   '<div class="seats">'+side(Words.html('RIVALS'),rivals,'red',cast)+side(Words.html('TEAMMATES'),mates,'blue',cast)+'</div>'+
+   '<p class="line">'+Words.html('Tap a place, then a hero.')+'</p><div class="faces">'+[...'-0123456'].map(h=>key('hero',h,cast[seat]===h,hero(h))).join('')+'</div>'
+ }
+ const done=pickWindow(Words.t('BOTS'),'<div class="cast">'+page()+'</div>',tap=>{
+  const [what,v]=Object.entries(tap)[0]
+  if(what==='level')localStorage.botDifficulty=v
+  else if(what==='seat')seat=+v
+  else{const cast=botCast();cast[seat]=v;localStorage.botCast=cast.join('');seat=seats[(seats.indexOf(seat)+1)%seats.length]}
+  const room=$('#picker .cast');room.innerHTML=page();mountPortraits(room)
+  room.querySelector('[data-'+what+'="'+v+'"]').focus({preventScroll:true})
+ })
+ mountPortraits($('#picker'))
+ return done
 }
 const teamName=(id,n)=>soloMode(id)?n*2+' '+Words.t('PLAYERS'):n+'v'+n
 const courtName=c=>c===5?Words.t('SLIDE PARK'):cap(courses[c][1])
@@ -113,7 +150,7 @@ function modeSheet(b){
   [Words.t('ONLINE'),Words.t('PRACTICE')].map((label,i)=>'<button class="slab" data-do="opponent" data-id="'+i+'" aria-pressed="'+(online===(i===0))+'">'+safe(label)+'</button>').join('')+'</div>'+
   '<footer>'+chip('team',Words.t('TEAMS'),id===7?Words.t('ALONE'):teamName(id,team),id===7||team!==myTeam())+
   chip('court',Words.t('COURT'),courtPic(court)+courtName(court),forcedCourt(id)>=0)+
-  chip('against',online?Words.t('MATCH'):id===7?Words.t('TRAINING'):Words.t('BOTS'),online?Words.t('ONLINE'):id===7?Words.t('TARGETS'):botLevels[offlineDifficulty()],id===7)+
+  chip('against',online?Words.t('MATCH'):id===7?Words.t('TRAINING'):Words.t('BOTS')+botSeats(id)[0].map(i=>botCast()[i]).filter(h=>h!=='-').slice(0,4).map(mug).join(''),online?Words.t('ONLINE'):id===7?Words.t('TARGETS'):botLevels[offlineDifficulty()],id===7)+
   heroChip(b)+startButton(id)+'</footer></div>'
 }
 // The same place for every search: what you wait for on the left, how that mode works on the right.
@@ -184,8 +221,7 @@ const chooser={
    return
   }
   if(playMode()===7)return
-  const n=await pickOne(Words.t('BOT DIFFICULTY'),'',[4,0,1,2,3].map(i=>[i,botLevels[i]+' '+Words.t('BOTS'),botHelp[i]]),offlineDifficulty(),'against')
-  if(n!=null)localStorage.botDifficulty=n
+  await botRoom(playMode())
  },
  async rankTeam(){const n=await pickOne(Words.t('TEAMS'),'',[1,2,3,4,5].map(n=>[n,n+'v'+n,n===1?Words.t('Duel'):n*2+' '+Words.t('players')]),rankedTeam(),'five');if(n)localStorage.rankedTeam=n},
  async rankStyle(){const n=await pickOne(Words.t('STYLE'),Words.t('Your play style in Ranked.'),catalog('style').map(([id,name])=>[id,cap(name)]),rankStyle,'courts');if(n!=null)rankStyle=n}
@@ -247,7 +283,7 @@ function tourSheet(){
  }
  const end=modeGuide(0,n,id).end
  $('#setup').classList.add('quick');queueMicrotask(()=>mountPortraits())
- return '<div class="playPage tourPage" style="--world:'+rgb(courses[w][8])+'"><i class="scenery" style="background-image:url(modes/court'+w+'.webp?v=0946)"></i><div class="worlds" role="group" aria-label="'+Words.html('World')+'">'+worlds.map(([start,name,total,crest],i)=>
+ return '<div class="playPage tourPage" style="--world:'+rgb(courses[w][8])+'"><i class="scenery" style="background-image:url(modes/court'+w+'.webp?v=0947)"></i><div class="worlds" role="group" aria-label="'+Words.html('World')+'">'+worlds.map(([start,name,total,crest],i)=>
    '<span style="--tint:'+rgb(courses[i][8])+'">'+slab('world',i,face(courses[i][5],rgb(courses[i][8]))+'<b>'+(i+1)+'</b><small>'+total+' \u2605</small>'+(crest?'<i class="badge" role="img" aria-label="'+Words.html('Nightmare crest')+'">\u2605</i>':''),'world',false,i===w)+'</span>').join('')+'</div>'+
   '<div class="routeTop"><h2 class="title"><em>'+(w+1)+'</em> '+cap(worlds[w][1])+' <small>'+worlds[w][2]+' / 45 \u2605</small></h2>'+
   (id===current?'':slab('stage',current,Words.t('NEXT STAGE')))+slab('stage',alternate,night?Words.t('NORMAL'):Words.t('NIGHTMARE'),night?'red':'',unlocked?'':Words.t('Win 9-15 first'),night)+'</div>'+

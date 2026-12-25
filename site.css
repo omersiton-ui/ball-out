@@ -18,7 +18,7 @@ body:is([data-view=game],[data-view=end]) #stage{position:fixed;inset:0;width:10
 @media(min-width:761px) and (max-width:990px){.copy{margin-left:5%;width:47%}.copy p{max-width:18em}.cta{padding:.8em 1.12em}}
 #stage:not(.live){background:url(kai.webp) center center/100% 100% no-repeat}
 nav button{background:transparent;border-radius:0;border-bottom:2px solid var(--aqua);padding:8px 1px;font:16px Body;min-height:44px}
-header :is(nav a,.brand),.fine a{display:inline-flex;align-items:center;min-height:44px}h1{letter-spacing:-.015em}.copy p{max-width:20em}.tag{font-size:clamp(17px,1.4vw,24px)}
+header :is(nav a,.brand),.fine a{display:inline-flex;align-items:center;min-height:44px}header nav a{min-width:44px;justify-content:center}h1{letter-spacing:-.015em}.copy p{max-width:20em}.tag{font-size:clamp(17px,1.4vw,24px)}
 .select{bottom:5%}.select button,.picker button{min-width:54px;min-height:48px}
 #how,#install{display:flex;align-items:center;gap:6vw;padding:7vw}
 #how{background:#182044}#how h2,#install h2{letter-spacing:-.01em;font-size:clamp(46px,5vw,84px);margin:0 0 28px}

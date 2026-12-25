@@ -42,6 +42,7 @@ const iconPaths={
  catch:'<circle cx="24" cy="16" r="9" fill="currentColor"/><path d="m6 17 5 11 8 6v7m23-24-5 11-8 6v7"/>',
  throw:'<circle cx="31" cy="16" r="11" fill="currentColor"/><path d="m5 30 9-9m-1 17 7-8m3 12 5-6"/>',
  drop:'<circle cx="24" cy="11" r="7" fill="currentColor"/><path d="M24 22v12m-8-7 8 8 8-8M9 42h30"/>',
+ flip:'<path d="M4 17q20-21 40 0-20 21-40 0ZM8 34q14 14 27 5M37 31v10H27"/><circle cx="24" cy="17" r="5" fill="currentColor"/>',
  pickup:'<circle cx="24" cy="14" r="9" fill="currentColor"/><path d="M6 22q18 28 36 0M24 34v8"/>',
  call:'<path d="M8 20h7l18-9v26l-18-9H8zM39 16q6 8 0 16M14 29l3 10"/>',
  motion:'<circle cx="30" cy="9" r="5" fill="currentColor"/><path d="M14 20l11-5 7 9 8 1M25 15l-5 13 9 6-3 11M20 28l-5 9H6"/>',

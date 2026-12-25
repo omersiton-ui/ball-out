@@ -555,7 +555,7 @@ function flyMoney(key,amount,from){
  setTimeout(()=>{if(wallet.isConnected)roll(label,after-amount,after,22*n+60)},390)
 }
 function closeAward(){
- awardActive=null;awardOwner='';posePreview=null
+ awardActive=null;awardOwner='';posePreview=null;queueMicrotask(showInvitation)
  clearTimeout(reel.timer);reel.list=[]
  const popup=$('#reward')
  popup.hidden=true;popup.replaceChildren();popup.removeAttribute('style');popup.classList.remove('landed','ready','still');popup.onclick=null
@@ -609,5 +609,5 @@ async function collectAward(equip,again=false,skip=false){
   if(type===13){hero=h;tab='kit';subtab='ability';chosenSkill=-1}
   if(cmd==='take'&&again&&playerBook().bags>0)openSheet('bag')
   else{openSheet(tab);if(cmd==='receipt'||cmd==='take')showAward();if(!awardActive)socialReady()}
- }finally{awarding=false;queueMicrotask(showInvitation)}
+ }finally{awarding=false}
 }

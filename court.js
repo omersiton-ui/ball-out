@@ -457,7 +457,7 @@ function personFx(a,h){
  drawStacks(a,scale)
 }
 // The primary pad throws or catches. The auxiliary pad drops or picks up.
-const can={throw:1,catch:2,pickup:4,skill:8,dash:16,call:32,emote:64,drop:128,ult:256}
+const can={throw:1,catch:2,pickup:4,skill:8,dash:16,call:32,emote:64,drop:128,ult:256,flip:512,back:1024}
 const seconds=t=>(Math.ceil(t*10)/10).toFixed(1)
 let priorActions=null,gained=0,dashAt=-1,previousMoment=-1
 function trackActions(active){
@@ -640,11 +640,29 @@ function ballFx(b,h){
  }
  if(b.hot&&round.mode!==17)ribbon(round.fuse.toFixed(1),p[0],p[1]-32,h*.031,ink,round.fuse<3?red:gold)
 }
+let lineOn=0,lineAt=0
+function corners([x,y],r,arm,color,width){
+ for(const [c,w] of [['#0a1e37b0',width+3*hudHeight/720],[color,width]])
+  for(const [i,j] of [[-1,-1],[1,-1],[1,1],[-1,1]])pathLine([[x+i*r,y+j*(r-arm)],[x+i*r,y+j*r],[x+i*(r-arm),y+j*r]],c,w)
+}
 function aimTrace(h){
- if(!guide.length)return
+ if(!guide.length){lineOn=0;return}
  const nodes=guide.map(t=>project(t.pt)),col=status.curve?'#d5a2ff':'#87fbff',scale=h/720
  pathLine(nodes,ink+'97',6*scale);pathLine(nodes,col,4*scale);pathLine(nodes,'#ffffff',1.65*scale)
- ring(nodes.at(-1),8*scale,col,false,3*scale)
+ // The corners close on a rival the moment the line reaches them.
+ if(onLine&~lineOn)lineAt=round.now
+ lineOn=onLine
+ for(const a of actors){
+  const p=onLine&1<<a.id&&point(a,1.45)
+  if(!p)continue
+  const r=clamp(lens()*h*.675/p[2],17*scale,210*scale)*(quietFlashes()?1:1+.45*unit(1-(round.now-lineAt)/.13))
+  corners(p,r,Math.min(26*scale,r*.42),'#fff',3.4*scale)
+ }
+ const end=nodes.at(-1),power=actors[0].power,k=scale*(1+.45*(1-power))
+ if(end){
+  pen.strokeStyle=col;pen.lineWidth=2.5*k;pen.beginPath();pen.arc(end[0],end[1],22*k,-Math.PI/2,-Math.PI/2+2*Math.PI*power);pen.stroke()
+  corners(end,15*k,7*k,col,2*k);ring(end,2.2*k,'#fff',true)
+ }
  const mid=nodes[32]
  if(mid&&status.curve)ring(mid,6*scale,col,true)
  if(!round.lab)return
@@ -686,7 +704,7 @@ function overlay(){
  if(a.out&&active)say(node('spectator').children[1],Words.t('OUT   /   ')+cap(actors[k.viewer]?.name||Words.t('TEAM')))
  show('stick',(allowed||strolls)&&s.canMove)
  show('throw',allowed&&(a.orb?k.canCall:!sea.on||s.held>=0))
- show('pickup',allowed&&!a.orb&&!s.charging)
+ show('pickup',allowed&&!s.charging&&(!a.orb||!!(cue.actions&can.flip)))
  const ult=!!(cue.actions&can.ult),integrated=integratedMove(a)
  const orbPower=a.orb&&globalThis.ballMove?.name
  if(orbPower&&ballMove.r>.1&&allowed){
@@ -798,7 +816,8 @@ function overlay(){
  const loaded=a.armed&&s.held>=0&&!a.orb
  grip.classList.toggle('loaded',!!loaded)
  if(loaded)attr(grip,'data-ultimate',[Words.t('BANK SHOT'),Words.t('TRIPLE PLAY'),Words.t('CATCH TRAP'),Words.t('IRON GUARD')][a.h])
- actionLabel('pickup',s.held>=0?'drop':'pickup',s.held>=0?Words.t('DROP'):Words.t('PICK UP'))
+ if(a.orb)actionLabel('pickup','flip',Words.t('FLIP VIEW'))
+ else actionLabel('pickup',s.held>=0?'drop':'pickup',s.held>=0?Words.t('DROP'):Words.t('PICK UP'))
  const fireUlt=ult&&(integrated||abilityTouch?.pull>=1)
  if(ult&&!skill.hidden){
   const {x,y,r}=padGeometry()[3],f=h/720,top=y-r-(14+9*(abilityTouch?.pull||0))*f
@@ -809,7 +828,7 @@ function overlay(){
  spinGauge(s)
  const catching=s.held<0&&!a.orb,green=s.ready&&(cue.actions&can.catch)
  stateOfPad('throw',a.orb?can.call:catching?can.catch:can.throw,catching?green?'#5aff9d':azure:gold,a.orb?cue.call:catching?cue.lock:0)
- stateOfPad('pickup',s.held>=0?can.drop:can.pickup,s.held>=0?azure:sideColor(k.pickSide),0)
+ stateOfPad('pickup',a.orb?can.flip:s.held>=0?can.drop:can.pickup,cue.actions&can.back?red:a.orb||s.held>=0?azure:sideColor(k.pickSide),0)
  stateOfPad('skill',fireUlt?can.ult:can.skill,fireUlt?gold:'#c8aaff',orbPower?ballMove.cd:fireUlt?0:s.cd)
  if(ult)attr(skill,'aria-disabled','false')
  stateOfPad('emote',can.emote,azure,cue.emote)
@@ -817,10 +836,10 @@ function overlay(){
  skill.classList.toggle('armed',cue.armed)
  grip.classList.toggle('ready',!!green&&catching)
  grip.classList.toggle('held',s.charging)
- attr(pickup,'data-ball',s.held<0&&s.pick?k.pickHint:'')
+ attr(pickup,'data-ball',!a.orb&&s.held<0&&s.pick?k.pickHint:'')
  vary(pickup,'--pickup',sideColor(k.pickSide))
  attr(grip,'data-key',a.orb?'F':s.held<0?'C':'Space')
- attr(pickup,'data-key','E')
+ attr(pickup,'data-key',a.orb?'V':'E')
  if(s.charging&&origin?.mouse)ribbon(Words.t('ESC   /   CANCEL'),w*.5,h*.9,h*.027,'#fff',ink)
  else if(s.charging&&origin)ribbon(Words.t('CANCEL'),origin.x,Math.min(h-20,origin.y+h*.19),h*.027,cancel?ink:'#fff',cancel?red:ink)
 }

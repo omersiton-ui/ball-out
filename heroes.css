@@ -172,7 +172,7 @@ body[data-view=setup]:has(#setup:is(.marketPage,.lockerPage,.fitPage)):not(.fitt
 .slab:is(.lookTile,.offer){--a:#24346b;--b:#131c40;--lip:#0a1029;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;justify-items:center;align-items:end;gap:calc(4*var(--px));padding:calc(6*var(--px)) calc(4*var(--px)) calc(9*var(--px));min-width:0;width:100%;height:100%;font-size:var(--t1)}
 .slab:is(.lookTile,.offer)[aria-pressed=true]{--a:#3a55ad;--b:#28408c;--lip:var(--tint);--text:var(--white)}
 :is(.lookTile,.offer)[aria-pressed=true]::before{outline:calc(4*var(--px)) solid var(--tint)}
-:is(.lookTile,.offer)>b{grid-row:2;font:400 var(--t1)/1 Sport,sans-serif;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+:is(.lookTile,.offer)>b{grid-row:2;font:400 var(--t1)/1 Sport,sans-serif;max-width:100%;overflow:hidden;white-space:normal;text-align:center;text-wrap:balance}
 :is(.lookTile,.offer)>small{grid-row:3;display:flex;align-items:center;gap:.35em;font:400 var(--t1)/1 Sport,sans-serif;color:var(--white)}
 :is(.lookTile,.offer)>small>svg{width:1.05em;height:1.05em}
 :is(.lookTile,.offer)>small.on{color:var(--gold)}
@@ -221,7 +221,7 @@ body[data-view=setup]:has(#setup:is(.marketPage,.lockerPage,.fitPage)):not(.fitt
 .shelf{flex:1 1 0!important;min-height:calc(2.75*var(--tap));display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:calc(16*var(--px)) calc(10*var(--px));padding-bottom:calc(8*var(--px))}
 .shelf .slab.offer{grid-template-columns:42% minmax(0,1fr);grid-template-rows:1fr 1fr;justify-items:start;align-items:end;text-align:left;gap:calc(8*var(--px)) calc(8*var(--px));padding:calc(4*var(--px)) calc(8*var(--px)) calc(4*var(--px)) calc(12*var(--px))}
 .shelf .offer>:is(.thumb,.trailThumb,svg){grid-row:1/3;grid-column:1;align-self:stretch}
-.shelf .offer>b{grid-row:1;grid-column:2;font-size:var(--t2);white-space:normal;line-height:1}
+.shelf .offer>b{grid-row:1;grid-column:2;font-size:var(--t2);text-align:left}
 .shelf .offer>small{grid-row:2;grid-column:2;align-self:start;flex-wrap:wrap}
 .exchange{flex:1 1 auto!important;display:grid;grid-template-columns:1fr 1fr;gap:calc(20*var(--px))}
 .exchange .panel{display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;gap:calc(12*var(--px))}
@@ -299,7 +299,7 @@ body[data-view=setup]:has(#setup:is(.marketPage,.lockerPage,.fitPage)):not(.fitt
 /* The lowest screens: the page moves, its button stays in sight. */
 @media(max-height:340px){#setup:is(.lockerPage,.fitPage) #sheet>.foot{position:sticky;bottom:0;z-index:1}}
 /* Wide but square screens (1366 x 768) and small ones: words before pictures, big numbers stay inside their half. */
-@media(max-aspect-ratio:2){
+@media(max-aspect-ratio:2),(max-width:740px){
  .deal>.price:last-child{font-size:calc(56*var(--px))}
  .deal{font-size:calc(34*var(--px));gap:.25em}
  .styleGrid .slab.trainCell{padding-inline:calc(14*var(--px)) calc(6*var(--px))}

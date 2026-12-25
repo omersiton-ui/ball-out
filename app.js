@@ -19,7 +19,7 @@ function unlock(){
    buf.forEach((b,i)=>{const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=true;s.connect(g).connect(volumes.music);g.gain.value=0;levels[i+1]=g.gain;s.start(when)})
    levels.forEach((g,i)=>g.setTargetAtTime(i===track?.32:0,ctx.currentTime,.08))
   }).catch(console.warn)
-  for(let i=0;i<69;i++)decode('fx'+i+'.wav?v=0946').then(b=>samples[i]=b).catch(console.warn)
+  for(let i=0;i<69;i++)decode('fx'+i+'.wav?v=0947').then(b=>samples[i]=b).catch(console.warn)
  }
  ctx.resume()
 }
@@ -157,6 +157,7 @@ async function begin(tour=false){
   lastPlayed=choice
   botLevel(clamp(+(localStorage.botDifficulty??4),0,4)) // 4 is AUTO, the level follows the results
   autoLevel(+(localStorage.autoLevel??-1))
+  seatBots(localStorage.botCast||'')
   if(!startEvent(hero,choice.team,court,aimGain(),kind,choice.level,localStorage.lab==='yes',playerName()))throw Error('Finish the previous stage first.')
   enterGame()
  }catch(e){
@@ -169,14 +170,15 @@ async function begin(tour=false){
 }
 // Use one timeline for browser paint callbacks and the live seat timer. Long
 // frames no longer postpone every input until the next requestAnimationFrame.
-// A background tab resumes from current time without replaying held movement.
+// A slow frame is made up for step by step, or the match would run slower than the referee's and jump.
+// Half a second is a phone that slept: it resumes from current time without replaying held movement.
 function seatTick(q){
  if(q!==live.queue||!live.slot)return
  const now=performance.now()
  if(document.hidden||view!=='game'||!running||editing){q.stepAt=now;return}
  const due=Math.floor((now-q.stepAt)*.12)
  if(due<1)return
- const steps=Math.min(due,4)
+ const steps=due>60?4:due
  q.stepAt+=due*(1000/120)
  if(keys.size)keyboard(steps/120)
  advanceSeat(steps)
@@ -523,7 +525,7 @@ const drills={
  ['phase',Words.t('Flux / Switch'),Words.t('Tap Switch (Q) for an S-curve with 8% less charge time. Use the left stick to reverse its first bend. Cover still blocks the ball.')],
  ['ultimate',Words.t('Charge an ultimate'),Words.t('Take down an opponent with a throw or catch a ball to fill one slot. At full charge swipe up from your ability or press R. With Curve or Dash, tap ULT. Luna reflects one shot per ally for 15 seconds. Hit Luna to break all shields.')]],
  'Play as the ball':[
- ['roll',Words.t('Run home'),Words.t('Use the left stick (WASD). On enemy ground your first view faces home. The view stays fixed even after you stop. A new landing sets the next view. Tap your ball move (Q) to help the team. Change it in Edit Hero under Ball.')],
+ ['roll',Words.t('Run home'),Words.t('Use the left stick (WASD). On enemy ground your first view faces home. Tap Flip View (V) to see what is behind you, and again to look back. It turns red when a rival closes in from behind. You keep running the same way while your thumb is down. Tap your ball move (Q) to help the team. Change it in Edit Hero under Ball.')],
  ['push',Words.t('Push another player'),Words.t('Run into the back or side of a player in ball form. Keep pressing forward to move them away from a pickup. If they push against you, the two pushes can cancel out.')],
  ['out',Words.t('Escape a pickup'),Words.t('An opponent who picks you up or catches you in flight takes you out permanently. Keep moving. If you are out, tap the sides of the spectator bar or press Tab.')],
  ['rescue',Words.t('Get back in play'),Words.t('When a teammate carries you, tap Throw (F) to request a launch. On a normal allied throw, steer with the left stick or A and D. Center to stop steering. Hit a rival to turn back into a player.')],
@@ -538,8 +540,8 @@ function lesson(group,index){
  $('#lesson').textContent=copy
  all('.chapters button').forEach((el,i)=>el.setAttribute('aria-pressed',i===index))
  clip.setAttribute('aria-label',label)
- clip.src='lessons/'+file+'.mp4?v=0946'
- clip.poster='lessons/'+file+'.webp?v=0946'
+ clip.src='lessons/'+file+'.mp4?v=0947'
+ clip.poster='lessons/'+file+'.webp?v=0947'
  if(!reduced.matches&&view==='home'&&clip.getBoundingClientRect().top<innerHeight)clip.play().catch(()=>{})
 }
 function category(group){

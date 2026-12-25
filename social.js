@@ -34,7 +34,7 @@ async function checkCourt(force=false){
  if(view!=='menu'||checkingPulse||!force&&Date.now()-pulseAt<16000)return
  checkingPulse=true;pulseAt=Date.now()
  try{
-  const conf=await fetch('court-config.json?v=0946',{cache:'no-store'}).then(r=>r.json())
+  const conf=await fetch('court-config.json?v=0947',{cache:'no-store'}).then(r=>r.json())
   if(!conf.databaseURL)throw Error()
   const read=k=>fetch(conf.databaseURL.replace(/\/$/,'')+'/referee/'+k+'.json',{cache:'no-store'}).then(r=>r.json())
   const [version,last]=await Promise.all([read('version'),read('stamp')])
@@ -53,10 +53,27 @@ function stopSocial(){
   room:null,seated:null,legacy:null,approved:'',starting:'',hits:[],query:'',note:''})
  ws?.close()
 }
-function sendLobby(type,data={}){
- if(!hall.ready||hall.socket?.readyState!==WebSocket.OPEN)return false
- hall.socket.send(JSON.stringify({...data,type}))
+function sendLobby(type,data={},ws=hall.socket){
+ if(!hall.ready||ws?.readyState!==WebSocket.OPEN)return false
+ ws.send(JSON.stringify({...data,type}))
  return true
+}
+/** A lost packet holds back everything behind it on its connection. While frames arrive, a second connection takes every other
+ * frame and input, so the match goes on. The key comes over the first one and opens nothing else. take: handles a frame. */
+function secondLine(ws,key,take){
+ if(!key||ws.second)return
+ const two=ws.second=new WebSocket(lobbyURL)
+ two.onopen=()=>two.send(JSON.stringify({type:'line',key}))
+ two.onmessage=e=>{if(two.paired)take(e);two.paired=true} // the first word is the answer to the key
+ two.onclose=()=>setTimeout(()=>{if(ws.second===two)ws.second=null},5000)
+}
+// The connection for the next input: in turn, but never the one that is more congested.
+function nextLine(ws){
+ const two=ws?.second
+ if(!two?.paired||two.readyState!==WebSocket.OPEN)return ws
+ ws.turn=!ws.turn
+ const [a,b]=ws.turn?[ws,two]:[two,ws]
+ return a.bufferedAmount>b.bufferedAmount?b:a
 }
 function connectLobby(){
  if(!live.user||hall.socket||hall.blocked||document.hidden||!live.user.getIdToken)return
@@ -67,13 +84,18 @@ function connectLobby(){
    if(hall.socket===ws&&user===live.user)ws.send(JSON.stringify({type:'hello',token,squads:1,edition:94,growth:1,scaled:1,race:1,split:1,deep:1,runners:1,rounds:1,clock:1}))
   }catch{ws.close()}
  }
- ws.onmessage=event=>{
+ let key=''
+ const take=event=>{
   if(ws!==hall.socket||user!==live.user)return
   let msg
   try{msg=JSON.parse(event.data)}catch{return}
+  if(msg.type==='welcome')key=msg.line
+  else if(msg.type==='frame'&&live.slot)secondLine(ws,key,take)
   onLobby(msg)
  }
+ ws.onmessage=take
  ws.onclose=e=>{
+  ws.second?.close()
   if(ws!==hall.socket)return
   hall.expect=false;$('#inviteBanner').hidden=true
   if(follow.active)endViewing(false,Words.t('Viewing interrupted.'))
