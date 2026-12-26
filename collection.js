@@ -91,7 +91,7 @@ function renderLesson(dt,w,h,ratio,pixelsX,pixelsY){
  try{
   court=0
   backdrop(ratio,clamp(look[10],0,1));projection(eye)
-  gl.uniform2f(uniform.limits,12,12)
+  tell('limits',12,12)
   drawAthletes(Math.hypot(...eye.map((v,i)=>v-target[i]))-3.5,true)
  }finally{court=arena}
  if(labCanvas.width!==pixelsX||labCanvas.height!==pixelsY){
@@ -304,7 +304,7 @@ function collectionActor(ratio,shop){
   k=Math.min((eye[2]+away*Math.tan(Math.atan(room.top*tan)-tilt))/figure.high,room.wide*ratio*tan*deep/figure.wide)
   y=eye[1]+away;x=deep*tan*ratio*room.x
   feet.fill(0);feet.set([x,y,1,1])
-  gl.uniform2f(uniform.limits,court===5?16:12,12)
+  tell('limits',court===5?16:12,12)
   drawArena(0,true,figures)
  }
  figures()
@@ -338,7 +338,8 @@ function renderGallery(ratio){
 // Same 188:207 animated window and player intro rig used for the lineup.
 let trialFrame=-1
 function identityActor(w,h){
- const n=trialFrame>=0?trialFrame:bookData.frame,color=parseInt(frameTints[n].slice(1),16)
+ if(guest&&!guest.data)return
+ const n=guest?guest.frame:trialFrame>=0?trialFrame:bookData.frame,color=parseInt(frameTints[n].slice(1),16)
  gl.disable(gl.DEPTH_TEST);gl.useProgram(frameProgram);gl.bindVertexArray(null)
  gl.uniform1f(framed.clock,time);gl.uniform1i(framed.pattern,n)
  gl.uniform3f(framed.edge,(color>>16)/255,((color>>8)&255)/255,(color&255)/255)
@@ -353,7 +354,7 @@ function identityActor(w,h){
  M.multiply(vp,vp,M.lookAt(M.create(),eye,[0,0,0],[0,0,1]))
  projection(eye)
  const t=57+40*(.5-.5*Math.cos(frontTime*1.7)),f=Math.floor(t)
- athlete({...gearPreview,h:hero,x:0,y:0,z:.05-k,side:1,f,g:Math.min(f+1,97),w:t-f,stride:0,yaw:.12,intro:true},true)
+ athlete({...gearPreview,...(guest?{skin:guest.skin,gear:guest.gear}:{}),h:guest?guest.hero:hero,x:0,y:0,z:.05-k,side:1,f,g:Math.min(f+1,97),w:t-f,stride:0,yaw:.12,intro:true},true)
 }
 const medalColors=['#71e8ff','#ff96ce','#ffcb4b','#77e9b9','#ff9062','#adacff','#ffe7ac','#ff75bd']
 function medalMark(won,id=0){
@@ -362,14 +363,13 @@ function medalMark(won,id=0){
   '<g transform="translate(17 14) scale(1.16)" fill="currentColor" style="color:'+(won?'#ffdb39':'inherit')+'">'+careerIcons[id%6]+'</g>'+
   (won?'<path fill="#fff" d="m54 0 2 5 6 2-6 2-2 5-2-5-5-2 5-2Z"/>':'')+'</svg>'
 }
-function profileSummary(b){
- const account=live.active?live.account:null,cups=account?.trophies??b.cups
+const ownRecord=(b,p=live.active?live.account:null)=>({cups:p?.trophies??b.cups,games:p?.matches??b.games,wins:p?.wins??b.wins,streak:b.streak,season:p?.season})
+function profileSummary({cups,games,wins,streak}){
  const rank=rankFor(cups),[label,min,next]=catalog('climb',0,cups,false)[0]
- const games=account?.matches??b.games,wins=account?.wins??b.wins
  const rate=games?Math.round(100*wins/games)+'%':'--'
  return '<div class="profileSummary" style="--rank:'+rank.tint+'">'+rank.art+
   '<div><strong>'+safe(label)+'</strong><span>'+cups+' / '+next+'</span>'+tinyBar(cups-min,Math.max(1,next-min))+'</div>'+
-  [[games,Words.t('GAMES')],[rate,Words.t('WIN RATE')],[b.streak,Words.t('STREAK')]].map(([n,stat])=>'<div><b>'+n+'</b>'+stat+'</div>').join('')+'</div>'
+  [[games,Words.t('GAMES')],[rate,Words.t('WIN RATE')],[streak,Words.t('STREAK')]].map(([n,stat])=>'<div><b>'+n+'</b>'+stat+'</div>').join('')+'</div>'
 }
 function showcaseSlot(packed,slot){
  const id=((packed>>>(slot*5))&31)-1
@@ -378,13 +378,14 @@ function showcaseSlot(packed,slot){
 function showcaseIds(packed){
  return [0,1,2].map(slot=>showcaseSlot(packed,slot)).filter(id=>id>=0)
 }
+const pinned=(id,medals)=>'<span class="topMedal" style="--ribbon:'+medalColors[id%8]+'">'+medalMark(true,id)+safe(medals[id][1])+'</span>'
 function medalPins(packed,medals,selected=-1){
  const rare=packed?[]:catalog('rarest')
  const controls=[0,1,2].map(slot=>{
   const id=packed?showcaseSlot(packed,slot):rare[slot]?.[0]??-1
   const pick=selected===slot
   const label=pick?(packed&&id>=0?Words.t('CLEAR'):Words.t('PICK MEDAL')):id<0?Words.t('+ PIN ')+(slot+1):
-   '<span class="topMedal" style="--ribbon:'+medalColors[id%8]+'">'+medalMark(true,id)+safe(medals[id][1])+'</span>'
+   pinned(id,medals)
   return slab('pinSlot',slot,label,'',false,pick)
  }).join('')
  return (selected<0?('<strong>'+Words.html('SHOWCASE')+'</strong>'):slab('pinSlot',-1,Words.t('CANCEL')))+controls
@@ -421,18 +422,24 @@ function sameSpot(then){
  return ()=>{openSheet();$('.profileScroll').scrollTop=top;then?.()}
 }
 actions.useTitle=id=>{changeBook('title',id+1,sameSpot())}
-function trophyCase(b){
- const [[packed,mask]]=catalog('showcase')
- const medals=catalog('achievements'),total=medals.filter(([id])=>mask&(1<<id)).length
+function medalCase(medals,mask,state,bar=()=>''){
+ const total=medals.filter(([id])=>mask&(1<<id)).length
  // Show the first-match milestones before the long-term Legends.
  const ordered=medals.slice(12).concat(medals.slice(0,12))
- return ('<section class="profileScroll" aria-label="'+Words.html('Career and medals')+'" tabindex="0">')+profileSummary(b)+
-  ('<div class="caseTitle">'+Words.html('TROPHY CASE')+' <button type="button" class="jumpLegends">'+Words.html('LEGENDS')+'</button><strong>')+total+' / '+medals.length+(' '+Words.html('EARNED')+'</strong></div>')+
-  '<div class="medals">'+ordered.map(([id,name,n,max])=>{
-  const earned=!!(mask&(1<<id)),pin=[0,1,2].find(s=>showcaseSlot(packed,s)===id)
+ return ('<div class="caseTitle">'+Words.html('TROPHY CASE')+' <button type="button" class="jumpLegends">'+Words.html('LEGENDS')+'</button><strong>')+total+' / '+medals.length+(' '+Words.html('EARNED')+'</strong></div>')+
+  '<div class="medals">'+ordered.map(row=>{
+  const [id,name]=row,earned=!!(mask&(1<<id))
   return slab('medal',id,'<span style="--ribbon:'+medalColors[id%8]+'">'+medalMark(earned,id)+'<b>'+safe(name)+'</b>'+
-    '<small>'+(pin!=null?Words.t('PIN ')+(pin+1):earned?b.title===name?Words.t('Current title'):Words.t('Earned'):n+' / '+max)+'</small>'+tinyBar(n,max)+'</span>','',false,earned)
- }).join('')+'</div></section>'+
+    '<small>'+state(row,earned)+'</small>'+bar(row)+'</span>','',false,earned)
+ }).join('')+'</div>'
+}
+function trophyCase(b){
+ const [[packed,mask]]=catalog('showcase'),medals=catalog('achievements')
+ return '<section class="profileScroll" aria-label="'+Words.html('Career and medals')+'" tabindex="0">'+profileSummary(ownRecord(b))+
+  medalCase(medals,mask,([id,name,n,max],earned)=>{
+   const pin=[0,1,2].find(s=>showcaseSlot(packed,s)===id)
+   return pin!=null?Words.t('PIN ')+(pin+1):earned?b.title===name?Words.t('Current title'):Words.t('Earned'):n+' / '+max
+  },r=>tinyBar(r[2],r[3]))+'</section>'+
   ('<div class="rareShowcase" role="group" aria-label="'+Words.html('Showcase')+'">')+medalPins(packed,medals)+'</div>'+
   '<p id="medalNote" role="status">'+pinNote(packed)+'</p>'
 }
@@ -449,8 +456,8 @@ function recordBoard(wins,games,rows){
  return '<div class="recordBoard"><div><b style="--win:'+rate+'%"><strong>'+(games?rate+'%':'--')+('</strong>'+Words.html('WIN RATE')+'</b>')+Number(games)+(' '+Words.html('GAMES')+'</div>')+
  rows.map(([key,n],i)=>'<div><svg viewBox="0 0 24 24" aria-hidden="true">'+careerIcons[i]+'</svg><strong>'+Number(n||0)+'</strong>'+key+'</div>').join('')+'</div>'
 }
-function heroRecord(roster){
- const counts=roster.map(b=>b.winsAs),most=Math.max(1,...counts)
+function heroRecord(counts){
+ const most=Math.max(1,...counts)
  return ('<div class="heroRecord"><strong>'+Words.html('WINS BY HERO')+'</strong>')+counts.map((n,i)=>
   '<div style="--tint:'+medalColors[i]+';--wins:'+100*n/most+'%" aria-label="'+heroes[i]+' '+n+' wins"><i class="headshot" data-portrait="'+i+'"></i>'+n+(n>=1000?'+':'')+'</div>').join('')+'</div>'
 }
@@ -460,16 +467,18 @@ function heroProgress(roster){
   ('<span>'+Words.html('LV')+' ')+level+' &nbsp; '+(xpTarget?xp+' / '+xpTarget+Words.t(' XP'):'MAX')+'</span>'+
   (xpTarget?tinyBar(xp,xpTarget):tinyBar(1,1))+'</div>').join('')+'</div>'
 }
-function standingSheet(b){
- const roster=heroes.map((_,i)=>playerBook(i))
- const p=live.active?live.account:null,cups=p?.trophies??b.cups
+function careerPage({cups,wins,games,season},rows,note,counts,more=''){
  const rank=rankFor(cups),[label,min,next,promotion]=catalog('climb',0,cups,false)[0]
- const wins=p?.wins??b.wins,games=p?.matches??b.games
  return ('<section class="profileScroll careerStats" aria-label="'+Words.html('Career and hero progress')+'" tabindex="0">')+
-  '<div class="rankStats" style="--rank:'+rank.tint+'">'+rank.art+'<div><b>'+safe(label)+'</b>'+(p?Words.t('Season ')+p.season:Words.t('Practice standings'))+' &nbsp; / &nbsp; '+cups+' trophies</div></div>'+
+  '<div class="rankStats" style="--rank:'+rank.tint+'">'+rank.art+'<div><b>'+safe(label)+'</b>'+(season?Words.t('Season ')+season:Words.t('Practice standings'))+' &nbsp; / &nbsp; '+cups+' trophies</div></div>'+
   '<div class="promotion">'+tinyBar(cups-min,next-min)+(next-cups)+Words.t(' trophies to ')+safe(promotion)+'</div>'+
-  recordBoard(wins,games,[[Words.t('WINS'),wins],[Words.t('BEST'),p?.peak??b.best],[Words.t('STREAK'),b.streak],[Words.t('HITS'),b.hits],[Words.t('CATCHES'),b.catches],[Words.t('FALLS'),b.falls]])+
-  helper(games?(b.hits/games).toFixed(1)+Words.t(' hits per match \u00a0 / \u00a0 ')+(b.catches/games).toFixed(1)+Words.t(' catches per match'):Words.t('Play your first match to start your record.'))+heroRecord(roster)+heroProgress(roster)+'</section>'
+  recordBoard(wins,games,rows)+helper(note)+heroRecord(counts)+more+'</section>'
+}
+function standingSheet(b){
+ const roster=heroes.map((_,i)=>playerBook(i)),r=ownRecord(b),{wins,games}=r
+ return careerPage(r,[[Words.t('WINS'),wins],[Words.t('BEST'),(live.active?live.account?.peak:null)??b.best],[Words.t('STREAK'),b.streak],[Words.t('HITS'),b.hits],[Words.t('CATCHES'),b.catches],[Words.t('FALLS'),b.falls]],
+  games?(b.hits/games).toFixed(1)+Words.t(' hits per match \u00a0 / \u00a0 ')+(b.catches/games).toFixed(1)+Words.t(' catches per match'):Words.t('Play your first match to start your record.'),
+  roster.map(b=>b.winsAs),heroProgress(roster))
 }
 function frameSheet(b,id){
  queueMicrotask(()=>document.querySelectorAll('#sheet .frames canvas').forEach((c,n)=>{
@@ -546,6 +555,7 @@ $('#sheet').addEventListener('click',e=>{
  first?.focus({preventScroll:true})
 })
 function profileSheet(b){
+ if(guest)return guestSheet()
  const p=live.active?live.account:null
  const tabs=[['achievements',Words.t('ACHIEVEMENTS')],['overview',Words.t('STATS')],['frame',Words.t('FRAMES')],['title',Words.t('TITLES')]]
  if(!p)tabs.push(['rivals',Words.t('RIVALS')])

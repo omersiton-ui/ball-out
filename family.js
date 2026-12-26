@@ -174,7 +174,7 @@ const families=(()=>{
   if(!device||live.user||first&&view!=='menu'||live.busy)throw Error(error())
   live.busy=true
   try{
-   const r=await rpc('play',{...device,command,item,hero:person,revision:live.account?.revision||0,nonce:receipt||randomKey(),...catalog&&{catalog}})
+   const r=await rpc('play',{...device,command,item,hero:person,revision:live.account?.revision||0,nonce:receipt||randomKey(),prices:2,...catalog&&{catalog}})
    if(live.user||first&&(!dialog.open||page!==seq||view!=='menu')||!first&&device!==session)return false
    if(!r.inventory||r.revision<(live.account?.revision||0)||!first&&!safeUpdate(r.inventory)||!restore(r.inventory,0,true))throw Error(error())
    session=device;live.familyId=device.id

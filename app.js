@@ -19,7 +19,7 @@ function unlock(){
    buf.forEach((b,i)=>{const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=true;s.connect(g).connect(volumes.music);g.gain.value=0;levels[i+1]=g.gain;s.start(when)})
    levels.forEach((g,i)=>g.setTargetAtTime(i===track?.32:0,ctx.currentTime,.08))
   }).catch(console.warn)
-  for(let i=0;i<69;i++)decode('fx'+i+'.wav?v=0948').then(b=>samples[i]=b).catch(console.warn)
+  for(let i=0;i<69;i++)decode('fx'+i+'.wav?v=0949').then(b=>samples[i]=b).catch(console.warn)
  }
  ctx.resume()
 }
@@ -106,12 +106,18 @@ function viewAs(next){
  if(emoteStudio&&next!==view)exitEmotes()
  if(rise&&next!==view)dismissLevel()
  if(next!=='end')matchRise=null
+ if(next!=='setup')guest=null
  if(next!=='game')$('#pausePanel').hidden=true
  else closeNotice()
  // Whoever leaves the results does not play the rematch.
  if(view==='end'&&next!=='end'&&live.rematch){
   if(next!=='game'&&!live.queue)sendLobby('cancel')
   live.rematch=null
+ }
+ // Nobody in the lobby waits for whoever does something else after the match.
+ if(view==='end'&&live.votes&&(next==='menu'||next==='setup')){
+  if(!hall.room&&!hall.expect)sendLobby('homeParty')
+  live.votes=null
  }
  if(heroLesson&&next!=='setup')closeLesson()
  if(showcase&&next!=='setup')hideGallery()
@@ -121,7 +127,7 @@ function viewAs(next){
  if(view==='game'&&next!=='game'&&phoneScreen()&&loaded)allocateStage()
  view=next;document.body.dataset.view=next
  if(view==='game')syncCourtSize()
- queueMicrotask(()=>{showInvitation();showSeated()})
+ queueMicrotask(()=>{showInvitation();showSeated();draft.see()})
  for(const id of ['menu','setup','game','end'])$('#'+id).hidden=id!==next
  orientationGate()
  if(next!=='home')clip.pause()
@@ -440,9 +446,9 @@ async function openArchive(selected=null){
   const state=!stamp?Words.t('PLAY'):result>0?Words.t('WIN'):result<0?Words.t('LOSS'):Words.t('DRAW')
   button.innerHTML='<span class="recordMark" data-state="'+state+'">'+modeMark(mode)+state+'</span>'+
    '<span class="recordHero"><span class="headshot" data-portrait="'+hero+'"></span>'+heroes[hero]+'</span>'+
-   '<span>'+cap(modes[mode][1])+' &nbsp; '+team+'v'+team+'<small>'+cap(venues[venue])+'</small><small></small></span>'
+   '<span>'+cap(modes[mode][1])+'<small>'+cap(venues[venue])+' &nbsp; '+team+'v'+team+'</small><small></small></span>'
   const time=button.querySelector('small:last-child')
-  time.textContent=(stamp?new Date(stamp).toLocaleString(undefined,{dateStyle:'short',timeStyle:'short'})+'   /   ':'')+duration
+  time.textContent=(stamp?new Date(stamp).toLocaleString(undefined,{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})+' \u00a0 ':'')+duration
   button.onclick=()=>{
    selected=i
    for(const b of list.children)b.setAttribute('aria-pressed',String(button===b))
@@ -540,8 +546,8 @@ function lesson(group,index){
  $('#lesson').textContent=copy
  all('.chapters button').forEach((el,i)=>el.setAttribute('aria-pressed',i===index))
  clip.setAttribute('aria-label',label)
- clip.src='lessons/'+file+'.mp4?v=0948'
- clip.poster='lessons/'+file+'.webp?v=0948'
+ clip.src='lessons/'+file+'.mp4?v=0949'
+ clip.poster='lessons/'+file+'.webp?v=0949'
  if(!reduced.matches&&view==='home'&&clip.getBoundingClientRect().top<innerHeight)clip.play().catch(()=>{})
 }
 function category(group){

@@ -36,6 +36,8 @@ window.scoreCanvas={
   levelInk.fillStyle=levelColor(ink);levelInk.beginPath()
   levelInk.moveTo(x+cut,y);levelInk.lineTo(x+w,y);levelInk.lineTo(x+w-cut,y+h);levelInk.lineTo(x,y+h);levelInk.fill()
  },
+ clip(x,y,w,h){levelInk.save();levelInk.beginPath();levelInk.rect(x,y,w,h);levelInk.clip()},
+ unclip(){levelInk.restore()},
  facet(x,y,a,b,c,d,ink){
   levelInk.fillStyle=levelColor(ink);levelInk.beginPath();levelInk.moveTo(x,y);levelInk.lineTo(a,b);levelInk.lineTo(c,d);levelInk.closePath();levelInk.fill()
   if(ink>>>24===255){levelInk.lineWidth=.6;levelInk.strokeStyle=levelInk.fillStyle;levelInk.stroke()} // closes the seam to the next one
@@ -78,6 +80,7 @@ const walletImages={}
 function walletBitmap(id){
  if(!walletImages[id]){
   const image=new Image()
+  image.onload=()=>{if(emoteStudio)emoteStudio.dirty=true} // with less motion that page is painted once
   image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(symbol(id).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" '))
   walletImages[id]=image
  }
@@ -243,7 +246,8 @@ async function openBatch(){
  holdWallet()
  const own=!awardActive&&tab==='bag'
  if(!await changeBook('open',1,()=>{}))return dropWallet()
- const after=playerBook(),coins=after.coins-before.coins,gems=after.gems-before.gems
+ // The wallet of a playtest account never changes, so the receipt says what the bags gave.
+ const after=playerBook(),[gold,stones]=catalog('batch')[0],coins=Math.max(gold,after.coins-before.coins),gems=Math.max(stones,after.gems-before.gems)
  const gains=catalog('contents').map(([key,count])=>[gainIcon(key),count-(old.get(key)||0),key]).filter(r=>r[1]>0)
  if(!own)closeAward()
  else if(bag&&!reduced.matches)await rushBag() // the bag on the page opens first, as one bag would
@@ -324,7 +328,7 @@ function bindZip(){
   b.want=unit((at(e)[0]-115-offset)/530);wakeBag(b)
  }
  el.onpointerdown=e=>{
-  if(b.pointer!==null||bookData.pending||el.disabled)return
+  if(b.pointer!==null||bookData.pending&&!parcel||el.disabled)return
   const [x,y]=at(e),grab=x-115-b.q*530
   e.preventDefault()
   if(Math.abs(grab)>91||y<zipY-83||y>zipY+139){ // a tap on the bag: it hops, so the player knows that it is alive
@@ -339,7 +343,7 @@ function bindZip(){
   if(e.type==='pointerup')move(e)
   b.pointer=null
  }
- el.onclick=e=>{if(e.detail===0&&!b.sent&&!bookData.pending){fx(52);commitBag(b);wakeBag(b)}}
+ el.onclick=e=>{if(e.detail===0&&!b.sent&&(!bookData.pending||parcel)){fx(52);commitBag(b);wakeBag(b)}}
 }
 function wakeBag(b){
  if(b.awake)return
@@ -392,7 +396,7 @@ function paintBag(b,now){
 async function commitBag(b){
  b.sent=zipBusy=true;b.hold=b.el.closest('#sheet').innerHTML;holdWallet()
  $('#pullHint b').textContent=Words.t('OPENING…');$('#pullHint').classList.remove('call')
- const ok=await changeBook('open',0,()=>{})
+ const ok=parcel?!!parcel:await changeBook('open',0,()=>{})
  if(bag!==b)return
  if(!ok){bag=null;zipBusy=false;dropWallet();if(view==='setup'&&tab==='bag')openSheet('bag');return}
  b.reply=catalog('award')[0]||[]
@@ -404,7 +408,7 @@ function finishBag(b){
  sparks(x,y,44,tones[b.tier],1.15);buzz(2);fx(50,.8)
  $('#reward').style.cssText+=';--bx:'+(x-innerWidth/2)+'px;--by:'+(y-innerHeight/2)+'px' // the card flies out of the bag
  b.el.classList.add('burst');bag=null
- setTimeout(()=>{zipBusy=false;if(b.done)return b.done();showAward();if(!awardActive)dropWallet()},110)
+ setTimeout(()=>{zipBusy=false;if(b.done)return b.done();showAward();if(!(awardActive?.[1]<3))dropWallet()},110)
 }
 // OPEN ALL: the same bag, pulled open in half a second.
 function rushBag(){
@@ -454,7 +458,7 @@ function statReceipt(h,id){
 let awardOwner='',homeAfter=false
 const awardAccount=()=>live.active?'live:'+live.user?.uid:'practice:'+practiceOwner
 // Where the player finds the thing later.
-const prizePlace=type=>({3:Words.t('It is in HEROES, LOOK.'),4:Words.t('It is in MY PROFILE.'),5:Words.t('It is in HEROES, LOOK.'),6:Words.t('It is in HEROES, LOADOUT.'),
+const prizePlace=type=>({3:Words.t('It is in HEROES, LOOK.'),4:Words.t('It is in MY PROFILE.'),5:Words.t('It is in HEROES, LOOK.'),6:Words.t('It is in HEROES, PLAYSTYLE.'),
  8:Words.t('It is in HEROES, LOOK.'),9:Words.t('It is in HEROES, LOOK.'),12:Words.t('It is in MY PROFILE.')})[type]||''
 function showAward(info=catalog('award')[0]){
  if(view!=='setup')return
@@ -467,13 +471,14 @@ function showAward(info=catalog('award')[0]){
  if(dress||power)posePreview={h,skin:type===11&&id===6?9:power||type===9?b.skin:type===12?6+id%3:id,gear:type===9?id:type===12?5+id:b.gear}
  const remaining=cmd==='take'?b.bags:0
  const [price,left]=catalog('extras')[0],extra=cmd==='take'&&!remaining&&left
- const label=cmd==='take'?cap(bagNames[tier])+Words.t(' SPORT BAG'):cmd==='receipt'?Words.t('UNLOCKED'):Words.t('PURCHASED')
- const icon=type===6?skillIcons[id]:type===10?'trophy':skinIcon(type)
+ const label=cmd==='take'&&parcel?cap(parcel.name):cmd==='take'?cap(bagNames[tier])+Words.t(' SPORT BAG'):cmd==='receipt'?Words.t('UNLOCKED'):Words.t('PURCHASED')
+ const tech=type===6?catalog('techs',h)[id-7]:null,tierName=tech?catalog('tiers')[tech[2]][1]+' ':''
+ const icon=type===10?'trophy':skinIcon(type)
  const focus=(type===4?'<div class="previewBadge" style="border-color:'+frameTints[id]+'"><img src="logo.svg" alt=""></div>':
-  type===7?statReceipt(h,id):type===8?trailPreview(id):symbol(icon))
+  type===7?statReceipt(h,id):type===8?trailPreview(id):tech?techArt(tech[4],rgb(catalog('tiers')[tech[2]][2])):symbol(icon))
  const wearer=power?'<div class="rewardHero">'+heroes[h]+(' <span>'+Words.html('LV')+' ')+b.level+'</span></div>':''
  const text=safe(type===5?catalog('look',h)[id][6]:caption),about=/\b(coins?|gold|diamonds?)$/i.test(text)?text:text.replace(/([^.!?])$/,'$1.')
- fillReward(tones[rarity],wearer+'<div class="revealPanel'+(power?' power':'')+(money?' coins':'')+'"><h2>'+label+'</h2><div class="revealCard"><b>'+(money?Words.t('REWARD'):cap(family))+'</b>'+
+ fillReward(tones[rarity],wearer+'<div class="revealPanel'+(power?' power':'')+(money?' coins':'')+'"><h2>'+label+'</h2><div class="revealCard"><b>'+(money?Words.t('REWARD'):cap(tierName+family))+'</b>'+
   (dress?'':focus)+(money?'<strong class="amount" aria-label="'+safe(name)+'">+0</strong>':'<strong>'+safe(cap(name))+'</strong>')+'<span>'+(type===7?Words.t('+0.4% PERMANENT'):!power&&type>2&&type!==4&&type<10?heroes[h]:'')+'</span>'+
   '<small>'+about+(cmd==='receipt'||cmd==='take'?' '+prizePlace(type):'')+'</small></div><div class="strip'+(remaining||extra?' multi':'')+'"><button id="collect" class="slab'+(equip||remaining?'':' gold')+'">'+(money?Words.t('COLLECT'):Words.t('CONTINUE'))+'</button>'+
   (equip?('<button id="wear" class="slab gold primary">'+Words.html('EQUIP')+'</button>'):'')+
@@ -555,7 +560,7 @@ function flyMoney(key,amount,from){
  setTimeout(()=>{if(wallet.isConnected)roll(label,after-amount,after,22*n+60)},390)
 }
 function closeAward(){
- awardActive=null;awardOwner='';posePreview=null;queueMicrotask(showInvitation)
+ awardActive=parcel=null;awardOwner='';posePreview=null;queueMicrotask(showInvitation)
  clearTimeout(reel.timer);reel.list=[]
  const popup=$('#reward')
  popup.hidden=true;popup.replaceChildren();popup.removeAttribute('style');popup.classList.remove('landed','ready','still');popup.onclick=null

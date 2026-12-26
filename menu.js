@@ -8,9 +8,11 @@ const sections={
   ['tour',Words.t('WORLD TOUR'),'tour',null,()=>{tourStage=playerBook().stage},'#9d7bff'],
   ['lobby',Words.t('LOBBY'),'team'],
   ['history',Words.t('HISTORY'),'']]},
- heroes:{name:Words.t('HEROES'),tint:'#32eff4',icon:'M24 4a10 10 0 1 0 .1 0ZM6 44q0-18 18-18t18 18Z',tabs:[
-  ['upgrade',Words.t('UPGRADE'),'kit',()=>['attributes','level'].includes(subtab),()=>{subtab='attributes'}],
-  ['loadout',Words.t('LOADOUT'),'kit',()=>['ability','paths','style'].includes(subtab),()=>{subtab='ability'}],
+ // One list that scrolls, without tabs: the rows are the places in it and the quick menus that a link can open.
+ heroes:{single:true,name:Words.t('HEROES'),tint:'#32eff4',icon:'M24 4a10 10 0 1 0 .1 0ZM6 44q0-18 18-18t18 18Z',tabs:[
+  ['upgrade',Words.t('UPGRADE'),'kit',()=>['attributes','level'].includes(subtab),()=>{subtab='attributes';heroPart='top'}],
+  ['playstyle',Words.t('PLAYSTYLE'),'kit',()=>subtab==='ability'&&loadPart==='tech',()=>{subtab='ability';loadPart='tech'}],
+  ['loadout',Words.t('LOADOUT'),'kit',()=>subtab==='ability',()=>{subtab='ability';if(!['ability','ultimate','ball'].includes(loadPart))loadPart='ability'}],
   ['look',Words.t('LOOK'),'kit',()=>subtab==='look',()=>{subtab='look';lookMode='skin'}],
   ['mastery',Words.t('MASTERY'),'kit',()=>true,()=>{subtab='mastery'}]]},
  shop:{name:Words.t('SHOP'),tint:'#ff6dbe',icon:'M2 20 9 4H39L46 20ZM6 24H42V45H28V32H17V45H6Z',tabs:[
@@ -19,9 +21,9 @@ const sections={
   ['exchange',Words.t('EXCHANGE'),'store',()=>true,()=>browseMarket('exchange',hero)]]},
  rewards:{name:Words.t('REWARDS'),tint:'#ce94ff',icon:'M15 17V13a9 9 0 0 1 18 0V17H44L46 44H2L4 17ZM20 17H28V13a4 4 0 0 0-8 0Z',tabs:[
   ['missions',Words.t('MISSIONS'),'missions',()=>goalsMode==='goals',()=>{goalsMode='goals'}],
-  ['pass',Words.t('BALL PASS'),'missions',()=>true,()=>{goalsMode='pass';selectedSeason=passPage=-1}]]},
- settings:{name:Words.t('SETTINGS'),tint:'#32eff4',tabs:[['visuals',Words.t('VISUALS')],['controls',Words.t('CONTROLS')],['sound',Words.t('SOUND')],['game',Words.t('GAME')]].map(([k,name])=>
-  [k,name,'settings',()=>settingsTab===k&&!ultLab.open,()=>{settingsTab=k;ultLab.open=false}])},
+  ['pass',Words.t('BALL PASS'),'missions',()=>true,()=>{goalsMode='pass';selectedSeason=passLeft=-1}]]},
+ settings:{single:true,name:Words.t('SETTINGS'),tint:'#32eff4',tabs:[['visuals',Words.t('VISUALS')],['controls',Words.t('CONTROLS')],['sound',Words.t('SOUND')],['game',Words.t('GAME')]].map(([k,name])=>
+  [k,name,'settings',()=>!ultLab.open,()=>{ultLab.open=false}])},
  friends:{name:Words.t('FRIENDS'),tint:'#42ffbd',icon:'M16 8a8 8 0 1 0 .1 0ZM34 12a6 6 0 1 0 .1 0ZM2 42q0-14 14-14t14 14ZM33 42q0-9-5-14 18-4 18 14Z',tabs:[]}
 }
 const pageTitles={fit:Words.t('EDIT HERO'),settings:Words.t('SETTINGS'),profile:Words.t('MY PROFILE'),leaders:Words.t('RANKS'),guide:Words.t('HOW TO PLAY')}
@@ -31,6 +33,7 @@ const sectionIcon=k=>'<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="cu
 function spot(page=tab){
  if(page==='bag')return ['rewards','missions']
  if(page==='fit')return ['heroes','']
+ if(page==='profile'&&guest)return ['friends','']
  if(page==='match'&&entryPage==='team')return ['play','lobby'] // sign in first
  if(page==='match'&&hall.pending&&!live.user)return ['friends','']
  for(const k in sections){const row=sections[k].tabs.find(t=>t[2]===page&&(!t[3]||t[3]()));if(row)return [k,row[0]]}
@@ -42,11 +45,13 @@ function readMarks(b=playerBook()){
  if(live.active&&!live.account?.inventory)return marks={}
  const day=catalog('goals').slice(0,4),done=day.filter(r=>r[2]>=r[3]).length,pass=catalog('pass',hero,-1)[0],level=pass[0]+':'+pass[5]
  const today=new Date().toDateString()
- return marks={bags:b.bags+Number(b.pending),upgrade:!!b.upgrades,gift:!catalog('shelfDay',hero)[0][3],done,goals:day.length,level:pass[5],xp:pass[6],
+ return marks={bags:b.bags+Number(b.pending),upgrade:!!b.upgrades,gift:!catalog('shelfDay',hero)[0][1],done,goals:day.length,level:pass[5],xp:pass[6],
   missions:done&&localStorage.seenGoals!==today+done?'new':0,pass:pass[5]&&localStorage.seenPass!==level?'new':0,seen:[today+done,level]}
 }
-const tabMark={heroes:{upgrade:()=>marks.upgrade},shop:{today:()=>marks.gift?'new':0},rewards:{missions:()=>marks.bags||marks.missions,pass:()=>marks.pass}}
-const sectionMark=k=>k==='heroes'?marks.upgrade:k==='shop'?marks.gift&&'new':k==='rewards'?marks.bags||marks.missions||marks.pass:k==='friends'?countInvites():0
+// The lobby goes on while its player looks at another page.
+const lobbyWaits=page=>!!hall.room?.modern&&page!=='team'
+const tabMark={play:{lobby:()=>lobbyWaits(tab)&&'new'},shop:{today:()=>marks.gift?'new':0},rewards:{missions:()=>marks.bags||marks.missions,pass:()=>marks.pass}}
+const sectionMark=k=>k==='play'?lobbyWaits(tab)&&'new':k==='heroes'?marks.upgrade:k==='shop'?marks.gift&&'new':k==='rewards'?marks.bags||marks.missions||marks.pass:k==='friends'?countInvites():0
 let navKey='',tabKey=''
 function paintNav(page){
  const [sec,name]=spot(page),row=sections[sec]?.tabs.find(t=>t[0]===name),bar=$('.navBar'),tabs=$('.navTabs'),setup=$('#setup')
@@ -55,23 +60,27 @@ function paintNav(page){
  readMarks()
  if(page==='missions'&&marks.seen)goalsMode==='pass'?localStorage.seenPass=marks.seen[1]:localStorage.seenGoals=marks.seen[0]
  const social=accountAllowed(),off=!!live.queue,here=k=>k===sec?' aria-current="page"':''
- let key=[sec,page==='settings',off,social,...Object.keys(sections).map(sectionMark)].join()
+ // While a lobby waits, the first button of every other page is the way back to it.
+ const lobby=lobbyWaits(page)&&sec!=='play'&&hall.room.members.filter(m=>m.joined).length
+ let key=[sec,page==='settings',off,social,lobby,...Object.keys(sections).map(sectionMark)].join()
  if(key!==navKey){
   navKey=key
   bar.innerHTML='<button id="back" class="slab square" aria-label="'+Words.html('Home')+'">'+symbol('home')+'</button>'+
-   Object.keys(sections).filter(k=>k!=='settings'&&(social||k!=='friends')).map(k=>'<button class="slab section" data-go="'+k+'" style="--hue:'+sections[k].tint+'"'+here(k)+(off?' disabled':'')+'>'+sectionIcon(k)+'<span>'+sections[k].name+'</span>'+badge(sectionMark(k))+'</button>').join('')+
+   Object.keys(sections).filter(k=>k!=='settings'&&(social||k!=='friends')).map(k=>lobby&&k==='play'?'<button class="slab section aqua" data-go="play/lobby">'+sectionIcon('friends')+'<span>'+Words.t('LOBBY')+' '+lobby+'</span></button>':
+    '<button class="slab section" data-go="'+k+'" style="--hue:'+sections[k].tint+'"'+here(k)+(off?' disabled':'')+'>'+sectionIcon(k)+'<span>'+sections[k].name+'</span>'+badge(sectionMark(k))+'</button>').join('')+
    '<button id="coin" class="slab money" data-go="shop/exchange" aria-label="'+Words.html('Coins')+'"></button><button id="diamond" class="slab money" data-go="shop/exchange" aria-label="'+Words.html('Diamonds')+'"></button>'+
    '<button id="prefs" class="slab square" data-go="settings" aria-label="'+Words.html('Settings')+'"'+(page==='settings'?' aria-current="page"':'')+(off?' disabled':'')+'>'+symbol('gear')+'</button>'
+  paintMoney()
  }
- const list=row?sections[sec].tabs.filter(t=>social||!['ranked','lobby'].includes(t[0])):[]
- const note=page==='profile'?live.active?Words.t('ONLINE'):Words.t('PRACTICE'):page==='leaders'?live.active?Words.t('TOP 15')+'  /  '+Words.t('SEASON ')+(live.account?.season||''):Words.t('PRACTICE LEADERS'):''
- key=[page,name,note,list.length,live.active,guestMode(),page==='settings'&&ultLab.open,...list.map(t=>tabMark[sec]?.[t[0]]?.()||0)].join()
+ const list=row&&!sections[sec].single?sections[sec].tabs.filter(t=>social||!['ranked','lobby'].includes(t[0])):[]
+ const note=page==='profile'?guest?guest.data?guest.data.online?Words.t('ONLINE'):Words.t('OFFLINE'):'':live.active?Words.t('ONLINE'):Words.t('PRACTICE'):page==='leaders'?live.active?Words.t('TOP 15')+'  /  '+Words.t('SEASON ')+(live.account?.season||''):Words.t('PRACTICE LEADERS'):''
+ key=[page,name,sec==='heroes'&&hero,guest?.name,note,list.length,live.active,guestMode(),page==='settings'&&ultLab.open,...list.map(t=>tabMark[sec]?.[t[0]]?.()||0)].join()
  if(key===tabKey)return
  tabKey=key
  const back='<button id="stepBack" class="slab square" aria-label="'+Words.html('Back')+'"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="7" d="M31 7 14 24 31 41"/></svg></button>'
- tabs.innerHTML=row?(sec==='settings'?back+'<strong id="screenTitle" class="title">'+Words.t('SETTINGS')+'</strong>':'')+list.map(t=>'<button class="slab" data-go="'+sec+'/'+t[0]+'"'+(t[0]===name?' aria-current="page"':'')+'>'+t[1]+badge(tabMark[sec]?.[t[0]]?.())+'</button>').join(''):
+ tabs.innerHTML=sections[sec]?.single&&page==='kit'?'<strong id="screenTitle" class="title heroTitle">'+heroes[hero]+'</strong>':row?(sec==='settings'?back+'<strong id="screenTitle" class="title">'+Words.t('SETTINGS')+'</strong>':'')+list.map(t=>'<button class="slab" data-go="'+sec+'/'+t[0]+'"'+(t[0]===name?' aria-current="page"':'')+'>'+t[1]+badge(tabMark[sec]?.[t[0]]?.())+'</button>').join(''):
   back+'<strong id="screenTitle" class="title">'+
-   (page==='settings'&&ultLab.open?Words.t('ULT LAB'):pageTitles[page]||sections[sec]?.name||'')+(note?'<small>'+note+'</small>':'')+'</strong>'
+   (page==='settings'&&ultLab.open?Words.t('ULT LAB'):page==='profile'&&guest?Words.t('PLAYER PROFILE'):pageTitles[page]||sections[sec]?.name||'')+(note?'<small>'+note+'</small>':'')+'</strong>'
 }
 // Opens any page from anywhere: visit('heroes/look'), visit('shop'), visit('settings').
 function visit(where,remember=true){
@@ -82,7 +91,6 @@ function visit(where,remember=true){
  if(key==='friends')return friendsPage(remember)
  const page=where==='rewards/bags'?'bag':row?row[2]||'match':where
  if((page==='team'||name==='ranked')&&!accountAllowed())return
- if(!fromMenu&&tab==='team'&&page!=='team')return leaveLobby().then(ok=>ok&&open())
  open()
  function open(){
   if(page==='team'||name==='ranked')hall.practice=false
@@ -90,17 +98,20 @@ function visit(where,remember=true){
   else if(page!=='settings'&&page!=='guide')useAccount(page==='team'||name==='ranked'||onlineHome()||key!=='play'&&!!practiceOwner&&practiceOwner===linkedPlayer())
   row?.[4]?.()
   if(page==='profile')profileTab='achievements'
+  guest=null
   entryPage=page;roomTrail.length=0
   const state={ballOut:'room',page:where}
   if(!fromMenu)history.replaceState(state,'','#court')
   else if(remember)history.pushState(state,'','#court')
   if(fromMenu)showRoom(page);else openSheet(page)
-  $('#sheet').scrollTop=0
+  const parts=page==='settings'?all('#sheet>[data-part]'):[],part=[...parts].find(n=>n.dataset.part===name)
+  $('#sheet').scrollTop=part?part.offsetTop-parts[0].offsetTop:0
   if(fromMenu&&keyboardMenu&&!awardActive)$('#back').focus({preventScroll:true})
  }
 }
 function friendsPage(remember=true){
  if(!accountAllowed())return
+ if(guest)return closeGuest()
  if(view==='setup'&&liveLevel())return openFriends()
  if(view==='setup'&&tab==='team')return
  hall.practice=false;hall.pending=true
@@ -115,7 +126,7 @@ async function leaveLobby(){
  const room=hall.room
  if(room?.members.length>1&&!await ask(Words.t('LEAVE LOBBY'),Words.t('Your friends stay in the lobby.'),Words.t('LEAVE')))return false
  if(room)sendLobby('leaveParty',{id:room.id})
- hall.approved=hall.starting='';draft.reset()
+ hall.approved=hall.starting='';hall.room=null;draft.reset()
  return true
 }
 const topWindow=()=>[...document.querySelectorAll('dialog[open]:not(#turn,#entry,#agePrompt)')].pop()
@@ -127,13 +138,14 @@ function closeTop(){
  else if(heroLesson)closeLesson()
  else if(rise)dismissLevel()
  else if(showcase)hideGallery()
+ else if(guest)closeGuest()
  else if(awardActive||working||zipBusy)return true
  else if(view!=='setup')return false
  else if(live.queue){leaveQueue();openSheet();music()}
  else if(ultLab.open){ultLab.open=false;openSheet()}
- else if(tab==='team')draft.back()
+ else if(tab==='team'&&draft.covered())draft.back()
  else if(tab==='fit')cancelFit()
- else if(tab==='kit'&&subtab==='level')toggleGrowth()
+ else if(tab==='kit'&&quickOpen())actions.quickClose()
  else if(roomTrail.length)openSheet(roomTrail.pop())
  else return false
  return true
@@ -173,14 +185,22 @@ async function resetSave(){
 }
 // Press feedback for every slab: down at once with its sound, the action on release, nothing when the finger leaves.
 let pressed=null,pressTone=false
+const pressKeys=['do','id','go','pick','index','ui']
+// The key comes back up after the action, also when the action has drawn the page again: then its twin on the new page does.
+function comeUp(el){
+ if(reduced.matches)return
+ const twin=el.isConnected?el:el.dataset.do||el.dataset.go||el.dataset.pick||el.dataset.ui?$(el.tagName+pressKeys.filter(k=>el.dataset[k]!==undefined).map(k=>'[data-'+k+'="'+CSS.escape(el.dataset[k])+'"]').join('')):null
+ twin?.animate?.([{translate:'0 3px',scale:.97},{translate:'0 0',scale:1}],{duration:190,easing:'cubic-bezier(.2,.9,.3,1)'})
+}
 const clickSound=()=>{if(!pressTone)fx(14)}
 function pressEvents(){
  const up=()=>{pressed?.classList.remove('down');pressed=null}
  document.addEventListener('pointerdown',e=>{
   up();pressTone=false
-  const el=e.target.closest?.('.slab')
-  if(!el||el.disabled||!e.isPrimary||e.button)return
-  pressed=el;el.classList.add('down');pressTone=true;fx(14)
+  const el=e.target.closest?.('.slab,button,summary')
+  if(!el||el.disabled||!e.isPrimary||e.button||el.closest('#game')||el.id==='zipper')return
+  pressed=el;el.classList.add('down')
+  if(el.classList.contains('slab')){pressTone=true;fx(14)}
  },true)
  document.addEventListener('pointermove',e=>{
   if(!pressed)return
@@ -195,7 +215,9 @@ function pressEvents(){
   if(!e.isTrusted||!e.detail){pressTone=false;return}
   const again=e.timeStamp-screenAt<300&&Math.hypot(e.clientX-spotX,e.clientY-spotY)<40
   spotX=e.clientX;spotY=e.clientY
-  if(again){e.stopImmediatePropagation();e.preventDefault()}
+  if(again){e.stopImmediatePropagation();e.preventDefault();return}
+  const el=e.target.closest?.('.slab,button,summary')
+  if(el&&!el.closest('#game')&&el.id!=='zipper')setTimeout(comeUp,0,el)
  },true)
  document.addEventListener('click',()=>pressTone=false)
  new MutationObserver(()=>screenAt=performance.now()).observe(document.body,{attributeFilter:['data-view']})
@@ -334,12 +356,11 @@ function backToMenu(){
  if(history.state?.ballOut==='room')history.back()
  else showMenu()
 }
-// The house in the bar. A search stops first, a lobby with friends asks first.
+// The house in the bar. A search stops first.
 function goHome(){
  if(working||zipBusy||awardActive)return
  if(showcase)hideGallery()
  if(live.queue){leaveQueue();openSheet();music();return}
- if(tab==='team')return draft.back()
  backToMenu()
 }
 function roomBack(){if(!closeTop())goHome()}
@@ -360,7 +381,7 @@ function historyChanged(){
   else pauseGame()
   return
  }
- if((view==='menu'||view==='setup')&&(topWindow()||emoteStudio||heroLesson||rise||showcase||awardActive||working||zipBusy||view==='setup'&&(live.queue||ultLab.open||tab==='team'||tab==='fit'||tab==='kit'&&subtab==='level'||roomTrail.length))){
+ if((view==='menu'||view==='setup')&&(topWindow()||emoteStudio||heroLesson||rise||showcase||awardActive||working||zipBusy||view==='setup'&&(live.queue||ultLab.open||tab==='team'&&draft.covered()||tab==='fit'||tab==='kit'&&subtab==='level'||guest||roomTrail.length))){
   keep();closeTop();return
  }
  if(state?.ballOut==='menu'||location.hash==='#court')showMenu()

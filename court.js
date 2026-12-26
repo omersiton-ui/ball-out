@@ -14,10 +14,14 @@ window.playEvent=(row,kind,hero,name,label,ally,age)=>{
  else if(row<5)playLog[row]={kind,hero,name,label,ally,age}
 }
 function drawFeed(w,h){
- const base=Math.min(h/720,w/1000),sum=playLog.reduce((n,e)=>n+(e.kind===4?75:55),0)
- const scale=base*Math.min(1,315/Math.max(1,sum))
+ if(!playLog.length)return
+ // The newest rows, never under a button and never tiny.
+ const base=Math.min(h/720,w/1000),room=Math.max(75,Math.min(315,...padGeometry().filter(p=>p.x+p.r>w-272*base).map(p=>(p.y-p.r)/base-120)))
+ let sum=0,rows=0
+ for(const e of playLog){const size=e.kind===4?75:55;if(rows&&(sum+size)*.85>room)break;sum+=size;rows++}
+ const scale=base*Math.min(1,room/sum)
  pen.save();pen.translate(w-272*scale,112*base);pen.scale(scale,scale)
- for(const e of playLog){
+ for(const e of playLog.slice(0,rows)){
   const out=e.kind===4,height=out?71:51,cy=height/2,r=out?29:22,tint=e.ally?azure:'#ff9799'
   const incoming=reduced.matches?1:unit(e.age*7)
   pen.save();pen.globalAlpha=incoming*unit((4.2-e.age)*2.5);pen.translate(67*(1-incoming)**2,0)
@@ -647,7 +651,9 @@ function corners([x,y],r,arm,color,width){
 }
 function aimTrace(h){
  if(!guide.length){lineOn=0;return}
- const nodes=guide.map(t=>project(t.pt)),col=status.curve?'#d5a2ff':'#87fbff',scale=h/720
+ const all=guide.map(t=>project(t.pt)),nodes=all.slice(0,65),col=status.curve?'#d5a2ff':'#87fbff',scale=h/720
+ // The line ends at what the throw meets first. Past a rival only a thin trace goes on: they may still move away.
+ if(onLine)pathLine(all.slice(64),col+'46',2*scale)
  pathLine(nodes,ink+'97',6*scale);pathLine(nodes,col,4*scale);pathLine(nodes,'#ffffff',1.65*scale)
  // The corners close on a rival the moment the line reaches them.
  if(onLine&~lineOn)lineAt=round.now
@@ -658,10 +664,12 @@ function aimTrace(h){
   const r=clamp(lens()*h*.675/p[2],17*scale,210*scale)*(quietFlashes()?1:1+.45*unit(1-(round.now-lineAt)/.13))
   corners(p,r,Math.min(26*scale,r*.42),'#fff',3.4*scale)
  }
- const end=nodes.at(-1),power=actors[0].power,k=scale*(1+.45*(1-power))
+ const end=nodes.at(-1),power=actors[0].power
  if(end){
+  // As large as the ball will be there, so that the size tells the distance.
+  const k=scale*clamp(lens()*h*.42/end[2]/(15*scale),.8,2.4)*(1+.3*(1-power))
   pen.strokeStyle=col;pen.lineWidth=2.5*k;pen.beginPath();pen.arc(end[0],end[1],22*k,-Math.PI/2,-Math.PI/2+2*Math.PI*power);pen.stroke()
-  corners(end,15*k,7*k,col,2*k);ring(end,2.2*k,'#fff',true)
+  corners(end,15*k,7*k,col,2*k);ring(end,(onLine?5:2.2)*k,onLine?col:'#fff',true)
  }
  const mid=nodes[32]
  if(mid&&status.curve)ring(mid,6*scale,col,true)

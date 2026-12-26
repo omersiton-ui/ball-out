@@ -32,6 +32,9 @@ div.seat::before{content:"";position:absolute;inset:0 calc(4*var(--px));z-index:
 .teamMessage>div{display:flex;gap:var(--gap)}
 @media(prefers-reduced-motion:no-preference){.teamOverlay>section{animation:rise .16s ease-out both}}
 #teamCourt:has(.teamOverlay){z-index:40}
+.autoReady>i{flex:none;width:1.5em;height:1.5em;display:grid;place-items:center;border:max(2px,calc(4*var(--px))) solid var(--pale);color:#7dffad}
+.autoReady[aria-checked=true]>i{border-color:#7dffad}
+.autoReady[aria-checked=false] .tick{display:none}
 /* A phone of 375 px: two buttons of a free seat fill its height, and the long mode names need the small letters. */
 @media(max-height:380px){#teamCourt .draftBoard main{gap:calc(6*var(--px))}#teamCourt div.seat{gap:0}}
 @media(max-aspect-ratio:2){#teamCourt .draftBoard .rules>span{font-size:var(--t1)}}

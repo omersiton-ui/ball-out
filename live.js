@@ -3,7 +3,7 @@
 const live={
  app:null,auth:null,db:null,user:null,account:null,referee:null,leaders:[],active:false,
  delta:0,ready:false,loading:false,busy:false,inflight:false,queue:null,slot:null,
- watching:[],playing:[],rematch:null,kind:'casual',group:'',error:'',generation:0,attempt:0,lastCommand:0
+ watching:[],playing:[],rematch:null,kind:'casual',group:'',votes:null,error:'',generation:0,attempt:0,lastCommand:0
 }
 const fresh=()=>!!live.familyId||!!live.user&&live.ready&&live.referee?.version===4&&Math.abs(Date.now()+live.delta-live.referee.stamp)<35000
 const stamp=()=>firebase.database.ServerValue.TIMESTAMP
@@ -13,7 +13,7 @@ const giveTime=ms=>new Promise(ok=>setTimeout(ok,ms))
 function loadSDK(part){
  return new Promise((resolve,reject)=>{
   const script=document.createElement('script')
-  script.src='firebase-'+part+'-compat.js?v=0948'
+  script.src='firebase-'+part+'-compat.js?v=0949'
   script.onload=resolve;script.onerror=reject
   document.head.append(script)
  })
@@ -55,7 +55,7 @@ async function initLive(){
  if(live.app||live.loading)return
  live.loading=true;live.error=''
  try{
-  const config=await fetch('court-config.json?v=0948',{cache:'no-store'}).then(r=>r.json())
+  const config=await fetch('court-config.json?v=0949',{cache:'no-store'}).then(r=>r.json())
   if(!config.databaseURL)throw Error('Online is unavailable in this build.')
   if(!globalThis.firebase)await loadSDK('app')
   await Promise.all(['auth','database'].map(part=>firebase[part]?null:loadSDK(part)))
@@ -166,7 +166,7 @@ async function liveAction(command,item,person=hero,paint=null,receipt=null,catal
   if(job.preview&&live.account?.revision!==revision)throw Error("Locker changed. Check your upgrade.")
   // Firebase can leave set() pending indefinitely if the socket drops.
   // Wait for the nonce-matched referee response and inventory revision.
-  path.set({nonce,nick:playerName(),command,hero:person,item,revision,stamp:stamp(),...catalog&&{catalog}})
+  path.set({nonce,nick:playerName(),command,hero:person,item,revision,stamp:stamp(),.../^(level|train|path|mix)/.test(command)&&{prices:2},...catalog&&{catalog}})
    .catch(()=>{job.failed=true})
   while(generation===live.generation&&Date.now()<until){
    if(job.failed)throw Error('Could not submit. Please try again.')
@@ -393,6 +393,7 @@ function openSearch(fields){
 async function findMatch(party=null,{any=0,back=null}={}){
  if(live.familyId)return
  if(!loaded||awardActive||live.queue||!fresh()||live.busy||!live.account?.inventory)return
+ if(!party&&!back&&hall.room?.modern&&!await leaveLobby())return
  unlock()
  if(back)live.kind=back.ranked?'ranked':'casual'
  else if(any)live.kind='casual'
@@ -409,7 +410,10 @@ async function findMatch(party=null,{any=0,back=null}={}){
   return tip(Words.t('Select an available event or Classic.'))
  }
  const nonce=randomKey()
- live.previousParty=party?.squad||'';live.any=any
+ const squad=party?.squad||back?.squad
+ live.any=any
+ // The result page counts who of the lobby wants to play again.
+ live.votes=squad?{id:squad,players:(party?.roster||[]).map(m=>({name:m.name,hero:m.hero,self:!!m.self,yes:false}))}:null
  closeNotice()
  const search=openSearch({party,nonce,group,team,event,ranked,automatic,any})
  const current=()=>live.queue===search
@@ -417,7 +421,7 @@ async function findMatch(party=null,{any=0,back=null}={}){
  try{
   await search.feed.onDisconnect().remove()
   if(!current())return
-  const entry={nonce,nick:live.account?.name||playerName(),hero:person,move:person,style:ranked?rankStyle:book.style,team,arena:ranked||back||any&&court===5?0:court,ranked,group,version:4}
+  const entry={nonce,nick:live.account?.name||playerName(),hero:person,move:person,style:0,team,arena:ranked||back||any&&court===5?0:court,ranked,group,version:4}
   if(hall.ready){
    search.socket=true
    if(automatic)entry.autoRanked=1

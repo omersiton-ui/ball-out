@@ -3,22 +3,40 @@
 const draft=(()=>{
  const root=$('#teamCourt')
  const modern=()=>hall.room?.modern?hall.room:null
- let screen='',focus='',invite='',side=-1,news='',creating=false,entered=false
+ let screen='',focus='',invite='',side=-1,news='',creating=false,entered=false,chosen=-1,shared=''
  const card=()=>modern()?.members.find(m=>m.name===focus)
  const self=()=>modern()?.members.find(m=>m.self)
  const shown=()=>view==='setup'&&tab==='team'
+ const fitting=()=>view==='setup'&&tab==='fit'&&fit?.back==='team'
  const send=(type,args={})=>sendLobby(type,{id:modern()?.id,...args})
  function clear(){screen=focus=news=''}
  function reset(){clear();side=-1;invite='';creating=entered=false}
  function request(){
-  if(creating||entered||!fresh()||!hall.ready||!hall.squads||live.busy||hall.room||!shown())return
+  if(creating||entered||hall.expect||!fresh()||!hall.ready||!hall.squads||live.busy||hall.room||!shown())return
   const id=playsOnline(playMode())?playMode():0
   creating=sendLobby('createParty',{hero,team:teamFor(id),arena:courtFor(id),event:id})
  }
  function open(){
   if(!modern())request()
-  else if(!entered)return sync()
+  else{
+   // A hero picked on another page is the hero for this lobby.
+   if(chosen>=0&&chosen!==hero)send('setHero',{hero})
+   chosen=-1
+   return sync()
+  }
   paint()
+ }
+ // The lobby stays while the player looks at another page. The others see AWAY and cannot start without them.
+ // An empty one closes, unless its code went to somebody.
+ function see(){
+  const p=modern(),me=self(),here=shown()&&!document.hidden
+  if(!me)return
+  if(!shown()){
+   if(chosen<0)chosen=me.hero
+   clear()
+   if(p.members.length===1&&shared!==p.id&&!fitting())return send('leaveParty')
+  }
+  if(!!me.away===here)send('seeParty',{here})
  }
  function offer(name){
   const p=modern()
@@ -33,41 +51,41 @@ const draft=(()=>{
   else invite=name
   if(tab!=='team'){entryPage='team';roomTrail.length=0;openSheet('team')}
  }
- function sync(){
+ // back: the lobby is here again after a match or a search, or the player asked for it: go to its page.
+ function sync(back=hall.expect){
   const p=modern()
-  if(p&&hall.expect&&!live.queue){
-   const rematch=hall.expect==='rematch' // whoever asked for it agreed to its start, the new host too
-   hall.expect=false;hall.friendsFromHome=false
+  if(p&&back){
+   if(view==='game'&&round.mode!==17){hall.expect=true;return} // the last seconds of the match and its report first
+   hall.expect=hall.friendsFromHome=false
+   if(live.queue)leaveQueue()
    if(playerDialog.open)playerDialog.close()
    if(!live.active)switchAccount(true)
+   chosen=-1
    if(view==='menu')menuRoom('team')
-   else if(view==='end')showRoom('team')
+   else if(view!=='setup')showRoom('team')
    else if(!shown())enter('')
-   if(self()?.ready&&(rematch||!p.owner))hall.approved=p.id
   }
-  if(p&&panel.open&&tab!=='team'&&!p.owner)enter('')
-  if(!shown()&&!(view==='setup'&&tab==='fit'&&fit?.back==='team')){
-   if(p&&live.queue==null)send('leaveParty')
-   return
+  if(!shown()&&(p||!fitting())){
+   if(!p){entered=false;chosen=-1}
+   if(view==='setup')paintNav(tab)
+   return see()
   }
   if(!p){
    if(entered){
     clear();news=Words.t('This lobby has closed.')
     if(panel.open)panel.close()
-    if(tab==='fit')openSheet('team')
+    if(tab==='fit')return openSheet('team')
    }
    paint();return
   }
   const me=self()
   if(!me)return
+  see()
   entered=true;creating=false
-  if(!me.ready)hall.approved=''
   if(!card()&&focus)clear()
   if(invite){offer(invite);invite=''}
-  if(tab==='fit'&&p.arena===fit.arena)return
   // The size, court and hero of the room are never saved as the player's own.
   court=p.arena;hero=me.hero;localStorage.size=p.team
-  if(tab==='fit')return openSheet('team')
   paint()
  }
  function notice(text){
@@ -78,38 +96,38 @@ const draft=(()=>{
   paint()
  }
  function disconnected(){
-  if(!shown()&&!(tab==='fit'&&fit?.back==='team'))return
+  if(!shown()&&!fitting())return
   entered=true;creating=false;clear();news=Words.t('The lobby disconnected.')
   if(panel.open)panel.close()
   if(tab==='fit')openSheet('team')
   paint()
  }
+ // Ready on the lobby page or PLAY AGAIN on the result page is the consent, and the referee starts nobody without it.
  function launch(msg){
-  if(!shown()||document.hidden||awardActive||live.queue||!fresh()||!liveLevel()||live.busy||!modern()||msg.squad!==modern().id)return
-  if(!/^[A-HJ-NP-Z2-9]{6}$/.test(msg.group)||msg.group==='PUBLIC'||msg.team!==modern().team||msg.hero!==self()?.hero||msg.arena!==modern().arena||msg.event!==modern().event)return
+  const p=msg.party||modern(),result=view==='end'||view==='game'&&round.mode===17
+  if(live.queue)return
+  if(!shown()&&!(msg.party&&result)||awardActive||!fresh()||!liveLevel()||live.busy||p?.id!==msg.squad||
+   !/^[A-HJ-NP-Z2-9]{6}$/.test(msg.group)||msg.group==='PUBLIC'||msg.team!==p.team||msg.hero!==p.members.find(m=>m.self)?.hero||msg.arena!==p.arena||msg.event!==p.event)
+   return void sendLobby('cancel') // nobody waits for a seat that stays empty
   if(panel.open)panel.close()
-  hall.approved=hall.starting='';hall.friendsFromHome=false
+  hall.friendsFromHome=false
+  if(result){live.votes=null;showRoom('match',false)}
   localStorage.size=msg.team;court=msg.arena;hero=msg.hero;live.kind='casual'
-  const roster=modern().members.filter(x=>x.joined)
+  const roster=p.members.filter(x=>x.joined)
   reset();entryPage='match';roomTrail.length=0;findMatch({...msg,roster})
  }
  function leave(){
   if(modern())send('leaveParty')
-  hall.approved=hall.starting=''
   reset()
   if(roomTrail.length)return openSheet(roomTrail.pop())
   // Pop the history entry only after explicitly closing the team room.
   entryPage='match';openSheet('match');backToMenu()
  }
- function back(){
-  if(screen){clear();paint();return}
-  if(modern()?.members.length>1){screen='leave';paint();return}
-  leave()
- }
- function ready(value){
-  hall.approved=value?modern().id:''
-  send('setReady',{ready:value,revision:modern().revision})
- }
+ // Back closes what lies over the lobby. Another page never leaves it, only LEAVE LOBBY does.
+ function back(){clear();paint()}
+ // The first READY in a lobby is a tap. With the mark on it then holds: for a changed court, another hero and the next match.
+ const autoReady=()=>localStorage.autoReady!=='no'
+ const ready=value=>send('setReady',{ready:value,auto:value&&autoReady(),revision:modern().revision})
  function config(fields){
   const p=modern()
   if(!p?.owner)return notice(Words.t('Only the host can change the match.'))
@@ -136,9 +154,9 @@ const draft=(()=>{
    return '<div class="seat">'+action('place',Words.t('MOVE HERE'),'',spot)+(p.owner&&!p.versus&&p.bots!=null?action('bot',Words.t('+ BOT'),'',spot):p.owner?action('invite',Words.t('INVITE'),'',s):'')+'</div>'
   }
   const target=screen==='swap'&&m.side!==card()?.side
-  const state=target?Words.t('SWAP'):!m.joined?Words.t('INVITED'):m.name===p.host?Words.t('HOST'):m.ready?tick+Words.t('READY'):Words.t('NOT READY')
+  const state=target?Words.t('SWAP'):!m.joined?Words.t('INVITED'):m.away?Words.t('AWAY'):m.name===p.host?Words.t('HOST'):m.ready?tick+Words.t('READY'):Words.t('NOT READY')
   return action('member',(m.joined?head(m):'<i class="headshot">?</i>')+'<strong>'+safe(m.name)+'</strong><span>'+state+'</span>',
-   'seat member'+(m.self?' isMe':'')+(target?' swapTo':'')+(m.ready?' ready':''),p.members.indexOf(m))
+   'seat member'+(m.self?' isMe':'')+(target?' swapTo':'')+(m.away?' away':m.ready?' ready':''),p.members.indexOf(m))
  }
  function column(p,s){
   const players=p.members.filter(m=>m.side===s),rivals=p.versus&&s===1
@@ -154,15 +172,15 @@ const draft=(()=>{
   const m=card(),close=action('close',Words.t('BACK'))
   let content
   if(screen==='setup'){
-   content='<header><h2 class="title">'+Words.html('MATCH')+'</h2><p>'+safe(news||Words.t('A change asks everyone to tap READY again.'))+'</p>'+action('close',Words.t('DONE'),'gold')+'</header>'+
+   content='<header><h2 class="title">'+Words.html('MATCH')+'</h2><p>'+safe(news||Words.t('A change asks everyone without AUTO READY again.'))+'</p>'+action('close',Words.t('DONE'),'gold')+'</header>'+
     '<div class="tabRow">'+option('friends',0,Words.t('VS FRIENDS'),!p.versus)+option('teams',1,Words.t('VS ANOTHER GROUP'),p.versus)+'<i></i>'+[1,2,3,4,5].map(n=>option('size',n,n+'v'+n,n===p.team)).join('')+'</div>'+
     '<div class="draftModes">'+[0,...eventIds,...(hall.edition>=94?[playground,deathmatch,lastChance]:[])].map(id=>option('mode',id,modePic(id)+'<span>'+cap(modes[id][1])+'</span>',p.event===id,'modeTile')).join('')+'</div>'+
     '<div class="draftCourts">'+courses.map(([id,name,,,,,,,hue])=>id===5?'':'<div style="--group:'+rgb(hue)+'">'+option('court',id,courtPic(id)+'<span>'+cap(name)+'</span>',p.arena===id,'modeTile')+'</div>').join('')+'</div>'
    if(p.event===playground)content=content.replace(/<div class="draftCourts">.*/,'<p class="line">'+lockMark+Words.html('The Playground is always in the SLIDE PARK.')+'</p>')
   }else if(screen==='leave'||screen==='remove'){
    const kick=screen==='remove'
-   content='<h2 class="title">'+(kick?Words.t('Remove ')+safe(focus)+'?':p.owner?Words.t('CLOSE LOBBY?'):Words.t('LEAVE LOBBY?'))+'</h2>'+(kick?'':'<p>'+(p.owner?Words.html('Everyone in it goes back to the menu.'):Words.html('Your friends stay in the lobby.'))+'</p>')+'<footer>'+
-    action('close',Words.t('CANCEL'))+action(kick?'kick':'leave',kick?Words.t('REMOVE'):p.owner?Words.t('CLOSE'):Words.t('LEAVE'),'red')+'</footer>'
+   content='<h2 class="title">'+(kick?Words.t('Remove ')+safe(focus)+'?':Words.t('LEAVE LOBBY?'))+'</h2>'+(kick?'':'<p>'+Words.html('Your friends stay in the lobby.')+'</p>')+'<footer>'+
+    action('close',Words.t('CANCEL'))+action(kick?'kick':'leave',kick?Words.t('REMOVE'):Words.t('LEAVE'),'red')+'</footer>'
   }else if(m){
    content='<header>'+(m.joined?head(m):'<i class="headshot">?</i>')+'<h2 class="title">'+safe(m.name)+'</h2>'+(m.joined?rankFor(m.trophies).art:'')+'</header>'+(m.joined?'<dl>'+
     [[symbol('trophy')+m.trophies,Words.html('TROPHIES')],[symbol('trophy')+m.peak,Words.html('BEST')],[m.wins+' / '+m.played,Words.html('WINS')],[m.hits,Words.html('HITS')],[m.outs,Words.html('OUTS')]].map(([n,t])=>'<div><dd>'+n+'</dd><dt>'+t+'</dt></div>').join('')+'</dl>':
@@ -183,13 +201,14 @@ const draft=(()=>{
  }
  // What is still missing before the match can start, in one sentence.
  function missing(p,joined){
-  const names=list=>safe(list.map(m=>m.name).join(', ')),invited=p.members.filter(m=>!m.joined),late=joined.filter(m=>!m.ready)
+  const names=list=>safe(list.map(m=>m.name).join(', ')),invited=p.members.filter(m=>!m.joined),away=joined.filter(m=>m.away&&!m.self),late=joined.filter(m=>!m.ready&&!m.away)
   if(screen==='swap')return Words.t('Tap the player to swap with.')
   if(news)return safe(news)
   if(!p.owner&&!self()?.ready)return p.locked?Words.t('Tap READY when you are set.'):Words.t('Choose a seat, then tap READY.')
   if(!p.bots&&joined.length<2)return invited.length?Words.t('Waiting for')+' '+names(invited)+'.':p.owner?Words.t('One more player is missing. Share the code or invite a friend.'):Words.t('Waiting for the host.')
   if(primary(p)==='balance')return Words.t('Both teams need a player. Move to the other side or shuffle.')
   if(late.length)return Words.t('Not ready yet:')+' '+names(late)
+  if(away.some(m=>!m.ready))return Words.t('Looking at another page:')+' '+names(away)
   if(p.bots&&primary(p)==='waiting')return Words.t('Both teams need a player or a bot.')
   return !p.owner?Words.t('You are ready. The host starts the match.'):p.versus?Words.t('Ready. We look for another group.'):p.bots?Words.t('Ready. Empty seats stay empty.'):Words.t('Ready. Bots take the empty seats.')
  }
@@ -210,12 +229,13 @@ const draft=(()=>{
   root.innerHTML='<div class="draftBoard" '+(screen&&screen!=='swap'?'inert':'')+'>'+
    '<section class="panel codeCard"><small>'+(p.code?Words.html('LOBBY CODE'):Words.html('LOBBY OF'))+'</small><strong class="'+(p.code?'code':'host')+'">'+safe(p.code||p.host)+'</strong>'+
     (p.code?'<div class="tabRow">'+action('copy',Words.t('COPY'))+action('share',Words.t('SHARE'),'aqua')+'</div>':'')+
-    (p.owner&&!p.locked?action('inviteAny',Words.t('INVITE FRIENDS')):'')+action('join',Words.t('JOIN BY CODE'))+'</section>'+
+    (p.owner&&!p.locked?action('inviteAny',Words.t('INVITE FRIENDS')):'')+(p.members.length>1?action('confirm',Words.t('LEAVE LOBBY')):action('join',Words.t('JOIN BY CODE')))+'</section>'+
    '<main>'+column(p,0)+column(p,1)+'</main>'+
    '<p role="status">'+missing(p,joined)+'</p>'+
-   '<footer>'+action('edit','<i class="headshot" data-portrait="'+me.hero+'" style="--tint:'+colors[me.hero]+'"></i><small>'+Words.t('HERO')+'</small><span>'+heroes[me.hero]+'</span>','chip face')+
+   '<footer>'+action('edit','<i class="headshot" data-portrait="'+me.hero+'" style="--tint:'+colors[me.hero]+'"></i><small>'+heroes[me.hero]+'</small><span class="worn">'+wornTechs(me.hero)+'</span>','chip face heroChip')+
     action('setup','<small>'+size(0)+'v'+size(1)+' &nbsp;/&nbsp; '+(p.versus?Words.t('VS ANOTHER GROUP'):Words.t('VS FRIENDS'))+'</small><span>'+modeMark(p.event)+'<b>'+cap(modes[p.event][1])+' / '+courtName(p.arena)+'</b></span>','chip rules')+
-    (p.owner?(p.versus?'':action('shuffle',p.bots?Words.t('FILL UP'):Words.t('SHUFFLE'),'',0,!!p.locked))+action('lock',lockMark+(p.locked?Words.t('UNLOCK'):Words.t('LOCK'))):action('confirm',Words.t('LEAVE')))+
+    (p.owner?(p.versus?'':action('shuffle',p.bots?Words.t('FILL UP'):Words.t('SHUFFLE'),'',0,!!p.locked))+action('lock',lockMark+(p.locked?Words.t('UNLOCK'):Words.t('LOCK'))):
+     '<button class="slab autoReady" data-party="auto" role="switch" aria-checked="'+autoReady()+'"><i>'+tick+'</i><span>'+Words.t('AUTO READY')+'</span></button>')+
     action('ready',start,'big '+(p.owner?next==='waiting'?'':'gold':me?.ready?'':'gold'))+'</footer></div>'+overlay(p)
   mountPortraits(root)
   if(keyboardMenu){
@@ -234,6 +254,7 @@ const draft=(()=>{
   if(!el||live.busy||working||live.queue)return
   const key=el.dataset.party,n=Number(el.dataset.val)
   news='';clickSound()
+  if(key==='copy'||key==='share')shared=p.id
   if(key==='copy')return void copy(p.code,Words.t('Code copied.'))
   if(key==='share')return share(p.code)
   if(key==='join')return playerEntry(true)
@@ -272,9 +293,11 @@ const draft=(()=>{
    }
    case 'remove':screen='remove';break
    case 'kick':send('revoke',{name:focus});clear();break
-   case 'edit':
-    if(!p.owner&&self()?.ready)ready(false)
-    clear();return startFit()
+   case 'edit':clear();return startFit()
+   case 'auto':
+    localStorage.autoReady=autoReady()?'no':'yes'
+    if(self()?.ready)ready(true)
+    break
    case 'confirm':screen='leave';break
    case 'close':clear();break
    case 'ready':
@@ -284,7 +307,7 @@ const draft=(()=>{
       case 'invite':side=-1;return openFriends()
       case 'balance':return send('shuffle')
       case 'waiting':return notice(p.members.some(m=>!m.joined)?Words.t('Waiting for a friend to accept.'):Words.t('Everyone needs to tap Ready.'))
-      default:hall.starting=p.id;send('startParty')
+      default:send('startParty')
      }
     }
     else ready(!self()?.ready)
@@ -292,5 +315,6 @@ const draft=(()=>{
   }
   paint()
  })
- return {reset,open,back,request,sync,launch,notice,invite:enter,disconnected}
+ document.addEventListener('visibilitychange',see)
+ return {reset,open,back,covered:()=>!!screen,tick,request,sync,see,launch,notice,invite:enter,disconnected}
 })()

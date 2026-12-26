@@ -1,7 +1,7 @@
 // One lobby for the browser and Android. Only public player names reach this UI.
 const hall={
  socket:null,ready:false,blocked:false,retry:0,expect:false,edition:0,timer:null,squads:false,events:0,version:0,menuOnline:false,practice:localStorage.practice==='yes',
- friends:[],requests:[],sent:[],invites:[],room:null,seated:null,pending:false,friendsFromHome:false,legacy:null,approved:'',starting:'',
+ friends:[],requests:[],sent:[],invites:[],hushed:new Set(),room:null,seated:null,pending:false,friendsFromHome:false,legacy:null,approved:'',starting:'',
  hits:[],query:'',debounce:0,note:'',lookup:false,
  link:location.hash.match(/^#friend=([A-Za-z0-9_-]{1,12})$/)?.[1]||''
 }
@@ -22,7 +22,7 @@ function refreshMenu(){
  $('#homeFamily').classList.toggle('linked',!!families.id)
  $('#homeProfile small').textContent=families.id?live.account.name:net?(live.account?.name||Words.t('Sign in')):playerName()
  $('#homeLeague').setAttribute('aria-label',net?'Ranked leaderboard':'Practice leaderboard')
- $('#homeFriends span').textContent=Words.t('FRIENDS')+(countInvites()?'  '+countInvites():hall.room?Words.t('  /  LOBBY'):'')
+ $('#homeFriends span').textContent=Words.t('FRIENDS')+(countInvites()?'  '+countInvites():'')
  $('#homeIdentity').disabled=!live.user
  $('#homeIdentity').textContent=live.familyId?Words.t('FAMILY LOCKER'):live.user?(net?(liveLevel()?Words.t('ONLINE'):Words.t('SYNCING')):Words.t('PRACTICE'))+Words.t('   /   SWITCH'):net?Words.t('ONLINE')+(live.account?.season?Words.t('  /  SEASON ')+live.account.season:''):hall.menuOnline?Words.t('PRACTICE'):Words.t('ON THIS DEVICE')
  homeWallet();homeFriends(net||!!live.user&&hall.menuOnline)
@@ -34,7 +34,7 @@ async function checkCourt(force=false){
  if(view!=='menu'||checkingPulse||!force&&Date.now()-pulseAt<16000)return
  checkingPulse=true;pulseAt=Date.now()
  try{
-  const conf=await fetch('court-config.json?v=0948',{cache:'no-store'}).then(r=>r.json())
+  const conf=await fetch('court-config.json?v=0949',{cache:'no-store'}).then(r=>r.json())
   if(!conf.databaseURL)throw Error()
   const read=k=>fetch(conf.databaseURL.replace(/\/$/,'')+'/referee/'+k+'.json',{cache:'no-store'}).then(r=>r.json())
   const [version,last]=await Promise.all([read('version'),read('stamp')])
@@ -81,7 +81,7 @@ function connectLobby(){
  ws.onopen=async()=>{
   try{
    const token=await user.getIdToken()
-   if(hall.socket===ws&&user===live.user)ws.send(JSON.stringify({type:'hello',token,squads:1,edition:94,growth:1,scaled:1,race:1,split:1,deep:1,runners:1,rounds:1,clock:1}))
+   if(hall.socket===ws&&user===live.user)ws.send(JSON.stringify({type:'hello',token,squads:1,edition:94,growth:1,scaled:1,race:1,split:1,deep:1,runners:1,rounds:1,clock:1,tech:1,votes:1}))
   }catch{ws.close()}
  }
  let key=''
@@ -122,6 +122,7 @@ function onLobby(msg){
   live.queue?.resume?.()
   liveChanged(true)
   sendLobby('friends')
+  if(!live.votes)sendLobby('homeParty') // a page that was loaded again shows no result
   if(hall.query)searchNames()
   break
  case 'watchStart':return startViewing(msg)
@@ -155,7 +156,9 @@ function onLobby(msg){
    hall.expect=false
    if(playerDialog.open)playerNote(msg.note)
    else if(view==='setup')tip(msg.note)
+   else if(view==='menu')courtNotice(msg.note,'lobby')
   }
+  if(view==='end'&&live.votes){live.votes.note=msg.note;rematchChanged()}
   draft.notice(msg.note);break
  case 'suggestions':
   if(msg.query!==hall.query)return
@@ -165,13 +168,19 @@ function onLobby(msg){
  case 'invite':hall.legacy=msg;break
  case 'party':
   if(msg.party?.id!==hall.room?.id)$('#friendList').scrollTop=0
-  hall.room=msg.party;hall.invites=msg.invites||[];showInvitation()
-  draft.sync()
+  hall.room=msg.party
+  // The same lobby has a new number after each match. Whoever knows about it hears no second call.
+  for(const i of msg.invites||[])if(!hall.invites.some(o=>o.id===i.id)&&hall.invites.some(o=>o.host===i.host))hall.hushed.add(i.id)
+  hall.invites=msg.invites||[];showInvitation()
+  draft.sync(msg.open||hall.expect)
   if(!hall.room)hall.starting=hall.approved=''
   break
+ case 'votes':
+  if(live.votes?.id===msg.id){live.votes=msg;rematchChanged()}
+  return
  case 'launch':
-  if(!msg.id||msg.id!==hall.room?.id||msg.id!==hall.approved&&msg.id!==hall.starting)return
   if(msg.squad)return draft.launch(msg)
+  if(!msg.id||msg.id!==hall.room?.id||msg.id!==hall.approved&&msg.id!==hall.starting)return
   return startFriends(msg)
  default:return
  }
@@ -215,7 +224,8 @@ function inviteFriend(f){
 function homeFriends(online){
  const list=$('#recentFriends')
  // Keep keyboard focus while an unchanged presence packet arrives.
- const key=JSON.stringify([online||!!live.user,!!live.user,hall.ready,hall.friends])
+ const room=hall.room?.modern?hall.room:null,lobbies=!hall.ready?[]:room?[room]:hall.invites.filter(i=>i.modern)
+ const key=JSON.stringify([online||!!live.user,!!live.user,hall.ready,hall.friends,lobbies.map(i=>[i.id,i.playing,i.team,i.event,i.members?.filter(m=>m.joined).length])])
  if(key===list.dataset.key)return
  list.dataset.key=key
  const prior=list.scrollTop
@@ -226,14 +236,22 @@ function homeFriends(online){
   $('#googleHome').onclick=()=>{unlock();fx(14);googleLogin()}
   return
  }
- if(!hall.friends.length){
-  list.innerHTML='<button data-room="friends"><span>'+(hall.ready?Words.t('ADD FRIENDS'):Words.t('CONNECTING'))+'</span></button>';return
+ // The own lobby, or every one that waits for an answer: the way in stays here until it closes.
+ for(const i of lobbies){
+  const el=document.createElement('button')
+  el.className='lobbyEntry slab '+(room?'aqua':'gold')
+  el.innerHTML='<strong>'+(room?Words.t('YOUR LOBBY'):safe(i.host)+Words.t('’s lobby'))+'</strong><small>'+(room?room.members.filter(m=>m.joined).length+' '+Words.t('PLAYERS'):i.playing?Words.t('IN A MATCH'):i.team+'v'+i.team+' / '+cap(modes[i.event]?.[1]||''))+'</small><b>'+(room?Words.t('RETURN'):Words.t('JOIN'))+'</b>'
+  el.onclick=()=>{clickSound();room?menuRoom('team'):acceptInvite(i)}
+  list.append(el)
  }
- list.innerHTML=('<button class="findFriend" data-room="friends"><span>'+Words.html('SEARCH / ADD FRIENDS')+'</span></button>')
+ if(!hall.friends.length){
+  list.insertAdjacentHTML('beforeend','<button data-room="friends"><span>'+(hall.ready?Words.t('ADD FRIENDS'):Words.t('CONNECTING'))+'</span></button>');return
+ }
+ list.insertAdjacentHTML('beforeend','<button class="findFriend" data-room="friends"><span>'+Words.html('SEARCH / ADD FRIENDS')+'</span></button>')
  for(const f of nearFirst(hall.friends)){
   const el=document.createElement('div')
   el.className='recent'
-  el.innerHTML='<i class="headshot" style="--tint:'+(frameTints[f.frame]||frameTints[0])+'" data-portrait="'+(+f.avatar||0)+'"></i><button class="viewName"><strong>'+safe(f.name)+'</strong><small>'+(hall.ready&&f.online?Words.t('ONLINE'):Words.t('OFFLINE'))+' &nbsp; '+(+f.together||0)+(f.together===1?Words.t(' GAME'):Words.t(' GAMES'))+'</small></button>'
+  el.innerHTML='<i class="headshot" style="--tint:'+(frameTints[f.frame]||frameTints[0])+'" data-portrait="'+(+f.avatar||0)+'"></i><button class="viewName"><strong>'+safe(f.name)+'</strong><small>'+(hall.ready&&f.online?Words.t('ONLINE'):Words.t('OFFLINE'))+' &nbsp;'+(+f.together||0)+(f.together===1?Words.t(' GAME'):Words.t(' GAMES'))+'</small></button>'
   el.firstChild.onclick=el.lastChild.onclick=()=>{menuRoom('friends');readFriend(f.name,true)}
   if(hall.ready&&f.online){
    const add=document.createElement('button')
@@ -271,7 +289,8 @@ function renderFriends(){
  const p=hall.room
  if(!hall.query&&accountAllowed())row('',...hall.squads&&!p?[[Words.t('OPEN A LOBBY'),()=>draft.invite('')]]:[],
   ...hall.edition>=94?[[Words.t('JOIN BY CODE'),()=>playerEntry(true)]]:[],[Words.t('CLUBS'),clubSheet.open]).className='friendTools'
- const title=room=>room.team+'v'+room.team+'  /  '+venues[room.arena]
+ const title=room=>room.team+'v'+room.team+'  /  '+venues[room.arena]+(room.playing?'  /  '+Words.t('IN A MATCH'):'')
+ if(p?.modern&&tab!=='team')row(Words.t('YOUR LOBBY')+'   '+p.members.filter(m=>m.joined).length+' '+Words.t('PLAYERS'),[Words.t('RETURN'),()=>{panel.close();visit('play/lobby')}]).className='lobbyRow'
  if(p&&!p.modern){
   label((p.owner?Words.t('YOUR LOBBY'):p.host+Words.t('’s lobby'))+'   /   '+title(p))
   for(const x of p.members)if(!x.self)row(x.name+(x.ready?Words.t('   READY'):Words.t('   INVITED')),
@@ -312,8 +331,11 @@ function renderFriends(){
    if(f.playing){
     invite.textContent=Words.t('WATCH');invite.className='slab watchNow';invite.setAttribute('aria-label','Watch '+f.name)
    }
+   // This friend asked for the player: the answer is one tap away in their row too.
+   const asked=!p&&hall.invites.find(i=>i.modern&&i.host===f.name)
+   if(asked){invite.textContent=Words.t('JOIN');invite.className='slab gold plusInvite';invite.setAttribute('aria-label','Join the lobby of '+f.name)}
    if(!hall.ready||!f.online){invite.disabled=true;invite.setAttribute('aria-label',f.name+' is offline')}
-   invite.onclick=()=>{clickSound();if(f.playing)watchFriend(f.name);else inviteFriend(f)}
+   invite.onclick=()=>{clickSound();if(asked)acceptInvite(asked);else if(f.playing)watchFriend(f.name);else inviteFriend(f)}
    el.append(invite)
    return
   }
@@ -331,7 +353,6 @@ function renderFriends(){
  for(const invite of hall.invites){
   label(title(invite))
   row(invite.host,[Words.t('JOIN'),()=>{
-   if(hall.room)return friendMessage(Words.t('Leave your current lobby first.'))
    if(vertical.matches)return friendMessage(Words.t('Turn your phone sideways to join.'))
    if(invite.modern)return acceptInvite(invite)
    hall.approved=invite.id;sendLobby('ready',{id:invite.id})
@@ -484,11 +505,6 @@ const clubSheet=(()=>{
  return {open:()=>{if(panel.open&&accountAllowed()){sheet.showModal();send('view')}},receive}
 })()
 panel.addEventListener('close',()=>{
- if(follow.profile){
-  follow.direct=false
-  if(playerDialog.open)playerDialog.close()
-  follow.profile=''
- }
  if(follow.nonce&&!follow.active)stopWatching()
  queueMicrotask(showInvitation)
  clearTimeout(hall.debounce)
@@ -512,7 +528,7 @@ $('#shareGame').onclick=async()=>{
 // All commands below use the authenticated social socket. The observer
 // never gets a match session, a queue, or an input channel.
 const playerDialog=$('#playerPanel')
-const follow={nonce:'',active:false,finished:'',name:'',last:0,profile:'',prior:null}
+const follow={nonce:'',active:false,finished:'',name:'',last:0,prior:null}
 const watchIcon='<svg class="plus" viewBox="0 0 32 32" aria-hidden="true"><path fill="#101431" d="M6 2L29 16 6 30Z"/></svg>'
 function nameButton(row,name){
  const b=document.createElement('button')
@@ -520,28 +536,26 @@ function nameButton(row,name){
  b.onclick=()=>readFriend(name)
  row.firstElementChild.replaceWith(b)
 }
+// The page of a friend is the profile page with their numbers. Back returns to the list, or to Home when it was opened there.
+let guest=null
 function readFriend(name,direct=false){
  if(!panel.open||playerDialog.open)return
- follow.profile=name;follow.direct=direct;follow.position=$('#friendList').scrollTop
- panel.classList.add('viewingFriend')
- showCard(name,('<p role="status">'+Words.html('Loading player profile…')+'</p>'))
- if(!direct&&history.state?.ballOut==='room')history.pushState({...history.state,friend:true},'','#court')
- if(hall.edition<94||!sendLobby('friendProfile',{name}))return playerNote(Words.t('Reconnect to see player profiles.'))
- follow.timeout=setTimeout(()=>{if(follow.profile===name&&playerDialog.open)playerNote(Words.t('No reply. Go back and try again.'))},8000)
+ const at=guest={name,direct,page:tab,home:hall.friendsFromHome,top:$('#friendList').scrollTop,note:Words.t('Loading player profile…')}
+ const tell=note=>{if(guest===at&&!at.data){at.note=note;openSheet('profile')}}
+ hall.friendsFromHome=false;profileTab='achievements'
+ panel.close();openSheet('profile')
+ if(hall.edition<94||!sendLobby('friendProfile',{name}))return tell(Words.t('Reconnect to see player profiles.'))
+ setTimeout(tell,8000,Words.t('No reply. Go back and try again.'))
 }
-window.addEventListener('popstate',()=>{
- if(follow.profile&&playerDialog.open&&!history.state?.friend)playerDialog.close()
-})
-playerDialog.addEventListener('close',()=>{
- if(playerDialog.open||!panel.classList.contains('viewingFriend'))return
- clearTimeout(follow.timeout)
- panel.classList.remove('viewingFriend')
- follow.profile=''
- if(history.state?.friend)history.back()
+function closeGuest(then){
+ const at=guest
+ guest=null
+ if(at.direct&&!then)return backToMenu()
+ openSheet(at.page);openFriends()
  if(!panel.open)return
- if(follow.direct){follow.direct=false;panel.close();return}
- $('#friendList').scrollTop=follow.position||0
-})
+ hall.friendsFromHome=at.home;$('#friendList').scrollTop=at.top
+ then?.()
+}
 function playerNote(note){
  const el=playerDialog.querySelector('p[role="status"]')
  if(el)el.textContent=note
@@ -555,70 +569,46 @@ function showCard(title,body){
  if(!playerDialog.open)playerDialog.showModal()
 }
 function friendProfile(data){
- if(!panel.open||!data.name||data.name!==follow.profile||live.queue)return
- clearTimeout(follow.timeout)
- panel.classList.add('viewingFriend')
- const games=+data.played||0,cups=+data.trophies||0,wins=+data.wins||0
- const achievements=catalog('achievements'),earned=i=>!!(data.achievements&1<<i)
- const count=achievements.filter((a,i)=>earned(i)).length
- const hero=+data.hero||0,rank=rankFor(cups),[tier,min,next,promotion]=catalog('climb',0,cups,false)[0]
- const list=data.heroWins||[],best=Math.max(1,...list)
- const pins=showcaseIds(data.showcase||0).filter(earned)
- const top=pins.length?pins:catalog('rarity').map(r=>+r[0]).filter(earned).slice(0,3)
- const medal=(i,pinned=false)=>{
-  const held=earned(i),name=safe(achievements[i][1]),tag=pinned?'div':'button'
-  return '<'+tag+' class="friendAward '+(held?'earned':'')+'" style="--ribbon:'+medalColors[i%8]+'">'+
-   medalMark(held,i)+'<span>'+name+(pinned?'':'<small>'+(held?Words.t('EARNED'):Words.t('LOCKED'))+'</small>')+'</span></'+tag+'>'
- }
- const order=achievements.map((a,i)=>(i+12)%achievements.length)
- const info=games?Words.t('Season ')+Number(data.season||1)+' &nbsp; / &nbsp; '+(Number(data.hits||0)/games).toFixed(1)+Words.t(' hits and ')+(Number(data.outs||0)/games).toFixed(1)+Words.t(' outs per match'):Words.t('No matches yet')
- const actions=('<button id="removeFriend">'+Words.html('REMOVE FRIEND')+'</button>')+
-  (data.online&&!hall.room?.members?.some(m=>m.name===data.name)?'<button id="profileAction">'+(data.playing?Words.t('WATCH MATCH'):Words.t('INVITE TO LOBBY'))+'</button>':'')
- showCard(data.name,'<section class="friendRecord">'+
-  '<div class="publicRank"><i class="headshot" style="border:3px solid '+(frameTints[data.frame]||frameTints[0])+'" data-portrait="'+Number(data.avatar??hero)+'"></i><strong>'+heroes[hero]+'<small>'+(data.online?Words.t('ONLINE'):Words.t('OFFLINE'))+'</small></strong>'+
-  rank.art+'<b>'+safe(tier)+'<small>'+cups+' trophies</small></b>'+
-  '<div class="friendClimb" style="--rank:'+rank.tint+'">'+tinyBar(cups-min,Math.max(1,next-min))+'<small>'+(next-cups)+Words.t(' trophies to ')+safe(promotion)+'</small></div></div>'+
-  ('<nav aria-label="'+Words.html('Jump to section')+'">')+[Words.t('STATS'),Words.t('HEROES'),Words.t('MEDALS \u00a0 ')+count+' / '+achievements.length].map((label,i)=>'<button data-friendpage="'+i+'">'+label+'</button>').join('')+'</nav>'+
-  ('<div id="friendPage" class="profileScroll" tabindex="0" aria-label="'+Words.html('Player record')+'">')+
-  (top.length?'<div class="friendPins"><h3>'+(pins.length?Words.t('SHOWCASE'):Words.t('RAREST'))+'</h3>'+top.map(i=>medal(i,true)).join('')+'</div>':'')+
-  recordBoard(wins,games,[[Words.t('WINS'),wins],[Words.t('BEST'),data.peak??cups],[Words.t('STREAK'),data.streak],[Words.t('HITS'),data.hits],[Words.t('RANKED'),data.ranked],[Words.t('OUTS'),data.outs]])+
-  '<small>'+info+('</small><h3 id="friendHeroes">'+Words.html('WINS BY HERO')+'</h3>')+
-  '<div class="heroWins">'+heroes.map((name,i)=>'<div style="--tint:'+medalColors[i]+'"><i data-portrait="'+i+'" class="headshot"></i>'+name+'<div><b style="width:'+100*(list[i]||0)/best+'%"></b></div>'+Number(list[i]||0)+(list[i]>=1000?'+':'')+'</div>').join('')+'</div>'+
-  '<h3 id="friendCase">TROPHY CASE &nbsp; / &nbsp; '+count+Words.t(' OF ')+achievements.length+(' '+Words.html('EARNED')+'</h3>')+
-  '<div class="friendMedals">'+order.map(i=>medal(i)).join('')+'</div><small role="status"></small></div></section>'+
-  '<footer class="friendActions">'+actions+'</footer>')
- const page=$('#friendPage'),tabs=playerDialog.querySelectorAll('[data-friendpage]')
- const sections=[null,$('#friendHeroes'),$('#friendCase')]
- function mark(){
-  const n=page.scrollTop+1>=sections[2].offsetTop?2:page.scrollTop+1>=sections[1].offsetTop?1:0
-  tabs.forEach((btn,i)=>btn.setAttribute('aria-pressed',i===n))
- }
- tabs.forEach((btn,i)=>btn.onclick=()=>{page.scrollTop=sections[i]?.offsetTop||0;mark()})
- page.onscroll=mark;mark();mountPortraits(playerDialog)
- page.querySelectorAll('.friendMedals button').forEach((btn,i)=>btn.onclick=()=>{
-  const index=order[i],notice=page.querySelector('[role="status"]')
-  notice.textContent=achievements[index][1]+'   /   '+(achievements[index][4]||'').split(' / ')[0]
-  btn.after(notice)
-  notice.scrollIntoView({block:'nearest'})
- })
- const footer=playerDialog.querySelector('.friendActions')
- function bindActions(){
-  $('#removeFriend').onclick=()=>{
-   footer.innerHTML=('<button id="keepFriend">'+Words.html('KEEP FRIEND')+'</button><button id="confirmRemoval">'+Words.html('REMOVE')+' ')+safe(data.name)+'</button>'
-   $('#keepFriend').onclick=()=>{footer.innerHTML=actions;bindActions()}
-   $('#confirmRemoval').onclick=()=>{
-    if(!sendLobby('remove',{name:data.name}))friendMessage(Words.t('Reconnect to remove a friend.'))
-    playerDialog.close()
-   }
-  }
-  if($('#profileAction'))$('#profileAction').onclick=()=>{
-   follow.direct=false;playerDialog.close()
-   if(data.playing)watchFriend(data.name)
-   else inviteFriend(data)
-  }
- }
- bindActions()
+ if(!guest||data.name!==guest.name||live.queue)return
+ const look=+data.look||0,skin=look&15|look>>>26&16|(data.flair&1)<<5
+ guest.data=data;guest.hero=heroes[data.hero]?+data.hero:0;guest.frame=frameTints[data.frame]?+data.frame:0
+ guest.skin=catalog('look',guest.hero).some(r=>r[0]==='skin'&&r[1]===skin)?skin:0;guest.gear=Math.min(4,look>>>4&7)
+ openSheet('profile')
 }
+function guestSheet(){
+ const d=guest.data,buttons=list=>'<div class="identityButtons">'+slab('guestBack',0,Words.t('BACK'))+list+'</div>'
+ $('#stage').style.setProperty('--cardEdge',d?rankFor(d.peak??d.trophies).tint:'#44f1ff')
+ const card=(frame,rows)=>'<canvas id="identityTrim" aria-hidden="true" width="456" height="470"></canvas><div class="identity guest" style="--frame:'+frameTints[frame]+';--banner:#101835">'+rows+'</div>'
+ const plate='<div class="namePlate"><div class="slab"><b>'+safe(guest.name)+'</b></div></div>'
+ if(!d)return card(0,plate+buttons(''))+'<p class="guestNote" role="status">'+safe(guest.note)+'</p>'
+ const cups=+d.trophies||0,peak=rankFor(Math.max(cups,+d.peak||0)),wins=+d.wins||0,games=+d.played||0,mask=+d.achievements||0
+ const title=catalog('look').find(r=>r[0]==='title'&&r[1]===(d.look>>>21&15)-1)?.[2]||Words.t('Rookie')
+ const here=hall.room?.members?.some(m=>m.name===d.name)
+ const left=card(guest.frame,'<strong>'+heroes[guest.hero]+'</strong><span class="bestTrim" style="--best:'+peak.tint+'">'+Words.html('BEST /')+' '+cap(peak.name)+'</span>'+plate+
+  '<b>'+safe(title)+'</b><strong>'+wins+(wins===1?Words.t(' WIN'):Words.t(' WINS'))+' \u00a0 / \u00a0 '+Words.t('STREAK')+' '+(+d.streak||0)+'</strong>'+
+  buttons(guest.sure?slab('guestDrop',0,Words.t('REMOVE'),'risk')+slab('guestKeep',0,Words.t('KEEP FRIEND'),'aqua'):slab('guestRemove',0,Words.t('REMOVE FRIEND'))+
+   (here?slab('guestInvite',0,Words.t('IN YOUR LOBBY'),'',true):!d.online?slab('guestInvite',0,Words.t('OFFLINE'),'',true):d.playing?slab('guestWatch',0,Words.t('WATCH MATCH'),'gold'):slab('guestInvite',0,Words.t('INVITE TO LOBBY'),'gold')))+
+  '<div class="myFace">'+localHead(heroes[d.avatar]?+d.avatar:guest.hero)+'</div>')
+ const row='<div class="playerTabs tabRow">'+[['achievements',Words.t('ACHIEVEMENTS')],['overview',Words.t('STATS')]].map(([key,label])=>slab('profileTab',key,label,'',false,key===profileTab)).join('')+'</div>'
+ if(profileTab!=='overview'){
+  const medals=catalog('achievements'),held=id=>!!(mask&(1<<id)),pins=showcaseIds(+d.showcase||0).filter(held)
+  const top=pins.length?pins:catalog('rarity').map(r=>+r[0]).filter(held).slice(0,3)
+  return left+row+'<section class="profileScroll" aria-label="'+Words.html('Career and medals')+'" tabindex="0">'+profileSummary({cups,games,wins,streak:+d.streak||0})+
+   medalCase(medals,mask,([id])=>held(id)?Words.t('Earned'):Words.t('Locked'))+'</section>'+
+   (top.length?'<div class="rareShowcase" role="group" aria-label="'+Words.html('Showcase')+'"><strong>'+(pins.length?Words.html('SHOWCASE'):Words.html('RAREST'))+'</strong>'+top.map(id=>pinned(id,medals)).join('')+'</div>':'')+
+   '<p id="medalNote" role="status">'+Words.t('Tap a medal to see how to earn it.')+'</p>'
+ }
+ return left+row+careerPage({cups,wins,games,season:+d.season||1},[[Words.t('WINS'),wins],[Words.t('BEST'),d.peak??cups],[Words.t('STREAK'),d.streak],[Words.t('HITS'),d.hits],[Words.t('RANKED'),d.ranked],[Words.t('OUTS'),d.outs]],
+  games?(+d.hits/games||0).toFixed(1)+Words.t(' hits and ')+(+d.outs/games||0).toFixed(1)+Words.t(' outs per match'):Words.t('No matches yet'),heroes.map((_,i)=>+d.heroWins?.[i]||0))
+}
+Object.assign(actions,{
+ guestBack(){closeGuest()},
+ guestRemove(){guest.sure=true;return true},
+ guestKeep(){guest.sure=false;return true},
+ guestDrop(){const {name}=guest;closeGuest(()=>{if(!sendLobby('remove',{name}))friendMessage(Words.t('Reconnect to remove a friend.'))})},
+ guestInvite(){const d=guest.data;closeGuest(()=>inviteFriend(d))},
+ guestWatch(){const {name}=guest;closeGuest(()=>watchFriend(name))}
+})
 function playerEntry(join=false){
  const name=live.active?live.account?.name:playerName()
  showCard(join?Words.t('JOIN A LOBBY'):Words.t('CHANGE NAME'),
@@ -656,12 +646,12 @@ function nameResult(msg){
  refreshMenu()
 }
 function showInvitation(){
- const el=$('#inviteBanner'),i=hall.invites.find(x=>x.modern)
- if(!i||hall.room||!hall.ready||!liveLevel()||live.queue||follow.active||!['menu','setup','end'].includes(view)||
+ const el=$('#inviteBanner'),i=hall.invites.find(x=>x.modern&&!x.playing&&!hall.hushed.has(x.id))
+ if(!i||hall.room?.members.length>1||panel.open||!hall.ready||!liveLevel()||live.queue||follow.active||!['menu','setup','end'].includes(view)||
     turn.open||editing||zipBusy||awardActive||rise||emoteStudio||working||live.busy||paused||round?.next||$('#tutorial').open||$('#question').open){
   el.hidden=true;return
  }
- const parent=playerDialog.open?playerDialog:panel.open?panel:document.body
+ const parent=playerDialog.open?playerDialog:document.body
  if(parent!==el.parentNode)parent.prepend(el)
  if(!el.hidden&&el.dataset.key===i.id)return
  el.dataset.key=i.id;el.hidden=false
@@ -669,12 +659,13 @@ function showInvitation(){
  el.querySelector('small').textContent=i.team+'v'+i.team+'   /   '+(modes[i.event]?.[1]||venues[i.arena])
  const [yes,no]=el.querySelectorAll('button')
  yes.onclick=()=>acceptInvite(i)
- no.onclick=()=>{el.hidden=true;sendLobby('leaveParty',{id:i.id})}
+ no.onclick=()=>{el.hidden=true;hall.hushed.add(i.id)} // Home and the friends list keep the way in
  if(!reduced.matches)el.animate([{opacity:.2,translate:'0 -24px'},{opacity:1,translate:'0 0'}],{duration:180,easing:'ease-out'})
  fx(14,.94)
 }
-function acceptInvite(i){
- if(live.queue||follow.active||hall.room||working||live.busy||!hall.ready||view==='game')return
+async function acceptInvite(i){
+ if(live.queue||follow.active||working||live.busy||!hall.ready||view==='game')return
+ if(hall.room&&!await leaveLobby())return
  $('#inviteBanner').hidden=true
  hall.expect=sendLobby('joinParty',{id:i.id,hero})
 }

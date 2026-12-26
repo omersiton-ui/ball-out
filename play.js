@@ -55,7 +55,7 @@ function modeMark(id){
 }
 // The small drawing beside one step of an explanation (ModeArt.ICON).
 const pict=(n,tint)=>'<i class="pict" style="--c:'+tint+'" aria-hidden="true"><svg viewBox="-3 -3 54 54" stroke="#10132e" stroke-linejoin="round" stroke-linecap="round"><path stroke-width="3" fill="#fffaea" d="'+(icons[n]?.[0]||'')+'"/><path stroke-width="3.4" fill="none" d="'+(icons[n]?.[1]||'')+'"/></svg></i>'
-const modePic=id=>'<i class="modePic" style="--mode:'+modes[id][4]+';background-image:url(modes/'+id+'.webp?v=0948)">'+modeMark(id)+'</i>'
+const modePic=id=>'<i class="modePic" style="--mode:'+modes[id][4]+';background-image:url(modes/'+id+'.webp?v=0949)">'+modeMark(id)+'</i>'
 const lockMark='<svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" d="M7 11V8a5 5 0 0 1 10 0v3"/><path fill="currentColor" d="M4 11H20V22H4Z"/></svg>'
 const steps=(list,ids,tint)=>'<ol class="steps">'+list.map((text,i)=>'<li>'+pict(ids[i],tint)+'<span>'+safe(text)+'</span></li>').join('')+'</ol>'
 // Picture, goal, three steps, tip and how it ends: the same panel on the page and in a search.
@@ -71,7 +71,7 @@ const botHelp=[Words.t('Slow and friendly.'),Words.t('A fair match.'),Words.t('T
 const offlineDifficulty=()=>['0','1','2','3'].includes(localStorage.botDifficulty)?+localStorage.botDifficulty:4
 // One window for every list of choices. rows: [value,label,small line,reason it is off,style]. Resolves to the value, or null after Back.
 // How a court looks.
-const courtPic=c=>'<i class="modePic" style="--mode:#24326b;background-image:url(modes/court'+c+'.webp?v=0948)"></i>'
+const courtPic=c=>'<i class="modePic" style="--mode:#24326b;background-image:url(modes/court'+c+'.webp?v=0949)"></i>'
 function pickWindow(title,content,tap){
  let w=$('#picker')
  if(!w){document.body.insertAdjacentHTML('beforeend','<dialog id="picker" class="dialog"></dialog>');w=$('#picker');w.autofocus=true}
@@ -166,7 +166,7 @@ function searchSheet(q){
 }
 function rankedHelp(any){
  return any?'<section class="panel explain"><h2 class="title">'+Words.html('ANY MATCH')+'</h2>'+steps([Words.t('You join the match that is ready first.'),Words.t('Mode, court and team size can be different every time.'),Words.t('The rules are on the screen before the match starts.')],[30,27,37],'#32eff4')+'</section>':
-  '<section class="panel explain ranked"><h2 class="title">'+Words.html('HOW RANKED WORKS')+'</h2>'+steps([Words.t('Every match has a random mode and a random court.'),Words.t('Only real players. Both teams have the same power.'),Words.t('A win gives you trophies. A loss costs you some.')],[27,36,33],'#ff9a3d')+
+  '<section class="panel explain ranked"><h2 class="title">'+Words.html('HOW RANKED WORKS')+'</h2>'+steps([Words.t('Every match has a random mode and a random court.'),Words.t('Only real players. Your upgrades count here too.'),Words.t('A win gives you trophies. A loss costs you some.')],[27,36,33],'#ff9a3d')+
   '<p class="hint">'+pict(tipIcon,'#ffdb39')+'<span>'+Words.html('Your best rank of the season decides your reward.')+'</span></p></section>'
 }
 function rankedTeam(){
@@ -182,7 +182,7 @@ function rankedSheet(b){
   '<div><dt>'+Words.html('SEASON REWARD')+'</dt><dd>'+(p.ranked?price(p.seasonGold||0)+' '+price(p.seasonGems||0,true):Words.html('PLAY ONE MATCH'))+'</dd></div></dl></section>'+rankedHelp()+
   '<p id="connection" class="note" role="status"></p><footer>'+chip('rankTeam',Words.t('TEAMS'),rankedTeam()+'v'+rankedTeam())+
   '<span class="slab chip random"><small>'+Words.html('MODE AND COURT')+'</small><span>'+Words.html('RANDOM')+'</span></span>'+
-  chip('rankStyle',Words.t('STYLE'),cap(catalog('style').find(r=>r[0]===rankStyle)?.[1]||''))+heroChip(b)+
+  heroChip(b)+
   '<button id="find" data-do="find" class="slab gold big" disabled>'+Words.html('PLAY RANKED')+'</button></footer></div>'
 }
 function matchSheet(b){
@@ -223,8 +223,7 @@ const chooser={
   if(playMode()===7)return
   await botRoom(playMode())
  },
- async rankTeam(){const n=await pickOne(Words.t('TEAMS'),'',[1,2,3,4,5].map(n=>[n,n+'v'+n,n===1?Words.t('Duel'):n*2+' '+Words.t('players')]),rankedTeam(),'five');if(n)localStorage.rankedTeam=n},
- async rankStyle(){const n=await pickOne(Words.t('STYLE'),Words.t('Your play style in Ranked.'),catalog('style').map(([id,name])=>[id,cap(name)]),rankStyle,'courts');if(n!=null)rankStyle=n}
+ async rankTeam(){const n=await pickOne(Words.t('TEAMS'),'',[1,2,3,4,5].map(n=>[n,n+'v'+n,n===1?Words.t('Duel'):n*2+' '+Words.t('players')]),rankedTeam(),'five');if(n)localStorage.rankedTeam=n}
 }
 function askSignIn(){
  if(live.user||!accountAllowed())return
@@ -283,7 +282,7 @@ function tourSheet(){
  }
  const end=modeGuide(0,n,id).end
  $('#setup').classList.add('quick');queueMicrotask(()=>mountPortraits())
- return '<div class="playPage tourPage" style="--world:'+rgb(courses[w][8])+'"><i class="scenery" style="background-image:url(modes/court'+w+'.webp?v=0948)"></i><div class="worlds" role="group" aria-label="'+Words.html('World')+'">'+worlds.map(([start,name,total,crest],i)=>
+ return '<div class="playPage tourPage" style="--world:'+rgb(courses[w][8])+'"><i class="scenery" style="background-image:url(modes/court'+w+'.webp?v=0949)"></i><div class="worlds" role="group" aria-label="'+Words.html('World')+'">'+worlds.map(([start,name,total,crest],i)=>
    '<span style="--tint:'+rgb(courses[i][8])+'">'+slab('world',i,face(courses[i][5],rgb(courses[i][8]))+'<b>'+(i+1)+'</b><small>'+total+' \u2605</small>'+(crest?'<i class="badge" role="img" aria-label="'+Words.html('Nightmare crest')+'">\u2605</i>':''),'world',false,i===w)+'</span>').join('')+'</div>'+
   '<div class="routeTop"><h2 class="title"><em>'+(w+1)+'</em> '+cap(worlds[w][1])+' <small>'+worlds[w][2]+' / 45 \u2605</small></h2>'+
   (id===current?'':slab('stage',current,Words.t('NEXT STAGE')))+slab('stage',alternate,night?Words.t('NORMAL'):Words.t('NIGHTMARE'),night?'red':'',unlocked?'':Words.t('Win 9-15 first'),night)+'</div>'+

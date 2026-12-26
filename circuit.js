@@ -112,16 +112,16 @@ const cap=x=>String(x).toUpperCase()
 const playerName=()=>localStorage.nick||'Player'
 const aimGain=()=>clamp(+localStorage.aim||70,50,150)
 const skinIcon=kind=>kind===1?'coin':kind===2?'diamond':kind===6?'boost':'bag'
-let tab='match',subtab='ability',kind=clamp(+localStorage.mode||0,0,modes.length-1),tourStage=0,rankStyle=0,shopMode='shelf',goalsMode='goals',lookMode='skin',profileTab='achievements',hintHandle
+let tab='match',subtab='ability',kind=clamp(+localStorage.mode||0,0,modes.length-1),tourStage=0,shopMode='shelf',goalsMode='goals',lookMode='skin',profileTab='achievements',hintHandle
 let saving=true,saveProblem='',working=false,bookData,cachedOffline
 function playerBook(h=hero){
- const [coins,gems,cups,tier,bags,pending,level,move,style,passive,rule,styleName,help,skin,gear,trail,frame,
-   games,wins,streak,record,title,wonBags,reset,stage,boss,badges,picks,next,winsAs,hits,catches,falls,earned,gain,bonus,signature,variant,gemsGained,nextLevel,localBest,xp,xpTarget,xpEarned,levelFrom,heroHits,victorySpin,upgrades]
+ const [coins,gems,cups,tier,bags,pending,level,move,tech,passive,rule,techsFound,help,skin,gear,trail,frame,
+   games,wins,streak,record,title,wonBags,reset,stage,boss,badges,picks,next,winsAs,hits,catches,falls,earned,gain,bonus,signature,specials,gemsGained,nextLevel,localBest,xp,xpTarget,xpEarned,levelFrom,heroHits,victorySpin,upgrades]
    =catalog('home',h,0,live.active&&!!live.account?.inventory)[0]
  const current=live.active&&live.account?live.account.trophies:cups
  const best=Math.max(current,(live.active?live.account?.peak:localBest)||0)
  return {coins,gems,cups:current,tier:catalog('climb',0,current,false)[0][0],best,
-  bags,pending,level,move,style,passive,rule,styleName,help,skin,gear,trail,frame,games,wins,streak,record,title,wonBags,reset,stage,boss,badges,picks,next,winsAs,hits,catches,falls,earned,gain,bonus,signature,variant,gemsGained,nextLevel,xp,xpTarget,xpEarned,levelFrom,heroHits,victorySpin,upgrades}
+  bags,pending,level,move,tech,passive,rule,techsFound,help,skin,gear,trail,frame,games,wins,streak,record,title,wonBags,reset,stage,boss,badges,picks,next,winsAs,hits,catches,falls,earned,gain,bonus,signature,specials,gemsGained,nextLevel,xp,xpTarget,xpEarned,levelFrom,heroHits,victorySpin,upgrades}
 }
 // Same 2-bit fields and defaults as the referee. This preference stays on this device.
 const ultLab={open:false,taps:0,last:0,unlocked:false,active:false,code:0}
@@ -154,28 +154,27 @@ function localInit(){
   }catch{saving=false;saveProblem='blocked'}
  }
 }
-// A linked Practice match is a disposable copy. Neither the guest save nor
+// A signed-in player has one set of heroes, so an upgrade counts in every mode.
+// Their Practice match is a disposable copy. Neither the guest save nor
 // a local save may ever overwrite the verified wallet.
 let practiceOwner='',copyRevision=-1,videoPrompt=false
-const linkedPlayer=()=>live.familyId?live.familyId:live.user&&live.account?.inventory&&live.account.practiceLinked?live.user.uid:''
+const linkedPlayer=()=>live.familyId?live.familyId:live.user&&live.account?.inventory?live.user.uid:''
 function syncPractice(){
  if(!loaded||view==='game'||view==='end')return
  const uid=linkedPlayer()
  if(uid===practiceOwner&&(!uid||copyRevision===live.account.revision))return
- if(career(uid,uid?localStorage.getItem('tour:'+uid)||'':'')){
+ // The save of this browser shares its World Tour stars with the first account that signs in on it, and with no other.
+ const mine=!!uid&&!live.familyId&&saving!==false&&(localStorage.tourOwner||=uid)===uid
+ if(career(uid,uid?localStorage.getItem('tour:'+uid)||'':'',mine)){
   practiceOwner=uid;copyRevision=uid?live.account.revision:-1
  }else tip(Words.t('Could not load World Tour. Your previous save is protected.'))
 }
-// World Tour belongs to the account. An unlinked browser save shares its stars with the first account that signs in on it, and with no other.
+// World Tour belongs to the account.
 let nextTour=0
 async function settleTour(){
  const id=live.familyId||live.user?.uid
  if(!loaded||!id||!live.account?.inventory||view==='game'||!live.familyId&&!fresh()||live.busy||live.queue)return
- if(practiceOwner){if(practiceOwner!==id)return}
- else{
-  if(linkedPlayer()||saving===false)return
-  if((localStorage.tourOwner||=id)!==id)return
- }
+ if(practiceOwner!==id)return
  const claim=tourClaim()
  if(!claim||Date.now()<nextTour)return
  nextTour=Date.now()+60000 // also after a refusal, so an older referee is not asked in a loop
@@ -271,7 +270,8 @@ function paintCharacter(b,heroId=hero){
  if(b.boss>=0&&courses[b.boss][5]===heroId){gear=5+b.boss;skin=6+b.boss%3}
  Object.assign(gearPreview,{h:heroId,skin,gear,trail:b.trail,signature:catalog('mastery',heroId,0,live.active&&!!live.account)[0][2]>=100})
 }
-function updateWallet(){
+function updateWallet(){paintMoney();paintCharacter(bookData)}
+function paintMoney(){
  bookData=playerBook()
  const available=!live.active||!!live.account?.inventory
  for(const [key,n] of [['coin',bookData.coins],['diamond',bookData.gems]]){
@@ -280,7 +280,6 @@ function updateWallet(){
   el.classList.toggle('long',n>9999)
   el.innerHTML=symbol(key)+'<span>'+(available?n.toLocaleString('en-US'):'\u2013')+'</span>'
  }
- paintCharacter(bookData)
 }
 // parts cuts the bar into that many steps.
 function tinyBar(n,total,parts=0){
@@ -292,7 +291,7 @@ const button=(group,id,label,active=null,disabled=false,extra='')=>'<button data
 const slab=(cmd,id,label,look='',off=false,active=null)=>button(cmd,id,label+(typeof off==='string'&&off?'<small>'+safe(off)+'</small>':''),active,!!off,'slab '+look)
 const badge=n=>n===true?'<i class="badge up" role="img" aria-label="'+Words.html('Upgrade ready')+'"></i>':n==='new'?'<i class="badge new" role="img" aria-label="'+Words.html('New')+'"></i>':n?'<i class="badge">'+(n>99?'99+':n)+'</i>':''
 const priceName=(n,gems)=>safe(gems?n===1?Words.t('1 diamond'):Words.format('{0} diamonds',n):Words.format('{0} coins',n))
-const price=(n,gems=false)=>'<span class="price" role="img" aria-label="'+priceName(n,gems)+'">'+symbol(gems?'diamond':'coin')+n.toLocaleString('en-US')+'</span>'
+const price=(n,gems=false,tiny=false)=>'<span class="price" role="img" aria-label="'+priceName(n,gems)+'">'+symbol(gems?'diamond':'coin')+n.toLocaleString('en-US',tiny?{notation:'compact'}:{})+'</span>'
 // What a page shows in place of BUY when the wallet is short. HOW TO EARN opens MISSIONS.
 const needMore=(n,gems=false)=>'<div class="tabRow">'+slab('none',0,Words.t('NEED')+' '+price(n,gems)+' '+Words.t('MORE'),'big',true)+slab('visit','rewards/missions',Words.t('HOW TO EARN'))+'</div>'
 const option=(key,title,disabled=false)=>'<option value="'+key+'" '+(disabled?'disabled':'')+'>'+safe(title)+'</option>'
@@ -339,7 +338,7 @@ function useAccount(use){
  if(live.active===use||use&&(!accountAllowed()||live.familyId))return
  if(!use)kind=casualEvent
  else{const p=picks();casualEvent=[p.rotation,p.favorite,playground,deathmatch,lastChance].includes(kind)?kind:0;live.kind='casual'}
- live.active=use;rankStyle=0;live.error=''
+ live.active=use;live.error=''
  if(use){initLive();ensureLocker()}
 }
 function switchAccount(use){
@@ -355,8 +354,37 @@ function switchAccount(use){
 }
 // Page files add their own commands: actions.name=(id,key,node)=>... Return true to draw the page again.
 const actions={}
+// A page comes in from the side its tab is on, part after part. The same page drawn again stays still, and a choice inside
+// a page (like ULTIMATE in LOADOUT) moves only what is under that choice.
+let shownPage='',shownRank=0
+function slideIn(sheet){
+ const [sec,name]=spot(tab),inner=tab==='kit'||tab==='fit'?quickOpen():tab==='profile'?profileTab:tab==='store'?shopMode:''
+ const page=tab+'/'+sec+'/'+(sec==='heroes'?'':name),key=page+'/'+inner,rank=Object.keys(sections).indexOf(sec)*10+(sections[sec]?.tabs.findIndex(t=>t[0]===name)??0)
+ if(key===shownPage)return
+ const same=shownPage.startsWith(page+'/'),side=same?0:rank<shownRank?-1:1
+ shownPage=key;shownRank=rank
+ if(reduced.matches||document.hidden)return
+ const parts=sheet.children.length===1?sheet.firstElementChild.children:sheet.children
+ let i=0
+ for(const el of parts){
+  if(same&&el.querySelector('[aria-pressed]')&&!i&&el!==parts[parts.length-1])continue
+  el.animate?.([{opacity:0,translate:side?side*22+'px 0':'0 10px'},{opacity:1,translate:'0 0'}],{duration:200,delay:Math.min(i++,5)*32,easing:'cubic-bezier(.2,.9,.3,1)',fill:'backwards'})
+ }
+}
+// Phones hide the bar of a list until a finger moves it. Ours stands at the edge of every list that goes on, as on Android.
+const rail=document.createElement('i'),lists='#sheet,#sheet :is(.heroMenu,.lookGrid,.techGrid,.levelStats,.trainGrid,.shelf,.about,.talents,.guidePage,.modeWall,.explain,.medals,.profileScroll,.frames,.rivals,.inventory,.ladder)'
+rail.id='rail';rail.hidden=true;rail.setAttribute('aria-hidden','true');$('#setup').append(rail)
+function paintRail(){
+ const el=view==='setup'&&[...document.querySelectorAll(lists)].find(e=>e.scrollHeight-e.clientHeight>6&&/auto|scroll/.test(getComputedStyle(e).overflowY))
+ rail.hidden=!el
+ if(!el)return
+ const r=el.getBoundingClientRect(),n=el.clientHeight/el.scrollHeight,edge=$('#sheet').getBoundingClientRect().right-7
+ rail.style.cssText='left:'+Math.min(r.right+2,edge)+'px;top:'+(r.top+5)+'px;height:'+(r.height-10)+'px;--n:'+100*n+'%;--at:'+100*el.scrollTop/(el.scrollHeight-el.clientHeight)+'%'
+}
+addEventListener('scroll',paintRail,true);addEventListener('resize',paintRail)
 function openSheet(page=tab){
  if(view!=='setup')return
+ requestAnimationFrame(paintRail);setTimeout(paintRail,420) // now, and where the parts come to rest
  if(live.familyId){
   if(page==='team')return
   live.active=['kit','profile','store','bag','missions','fit'].includes(page)
@@ -369,6 +397,7 @@ function openSheet(page=tab){
  if(page!=='settings'){ultLab.open=false;ultLab.taps=0}
  $('#setup').classList.toggle('ultPage',ultLab.open)
  if(page==='match'&&!live.queue) courtForMode()
+ if(page!=='profile')guest=null
  if(old!==page){previewLevel=0;roomEpoch++;screenAt=performance.now();trialFrame=-1;$('#tip').textContent=''}
  tab=page
  paintNav(page)
@@ -390,6 +419,7 @@ function openSheet(page=tab){
  for(const btn of all('#setup .prev,#setup .next'))btn.disabled=!!live.queue
  if(page==='tour'||page==='fit'&&fit?.back==='tour')for(const btn of all('#setup .prev,#setup .next'))btn.disabled=true
  if(page==='team'){sheet.replaceChildren();sheet.dataset.page=page;draft.open();return}
+ draft.see()
  $('#characterName').disabled=empty||!!live.queue
  const panels={fit:fitSheet,match:matchSheet,kit:gearSheet,tour:tourSheet,settings:settingsSheet,missions:goalsSheet,profile:profileSheet,
    store:storeSheet,leaders:rankSheet,bag:bagSheet,guide:guideSheet}
@@ -400,9 +430,10 @@ function openSheet(page=tab){
  else sheet.querySelectorAll('.helper,.priceTag,.bagChance').forEach(moneyWords)
  sheet.dataset.page=page
  if(page==='missions'||old==='missions')music()
- if(old!==tab){sheet.scrollTop=0;if(page!=='profile'&&page!=='store')sheet.animate?.([{opacity:.32,transform:'translateX(10px)'},{opacity:1,transform:'none'}],{duration:reduced.matches?0:150})}
+ if(old!==tab)sheet.scrollTop=0
+ slideIn(sheet)
  if($('#login'))$('#login').onsubmit=signIn
- for(const [key,value] of Object.entries({court,rankStyle,world:page==='tour'?tourRoute()[0][0]:0})){
+ for(const [key,value] of Object.entries({court,world:page==='tour'?tourRoute()[0][0]:0})){
   const node=$('#'+key);if(node)node.value=value
  }
  if($('#connection')){$('#connection').textContent=onlineNote();$('#connection').classList.toggle('online',fresh())}
@@ -481,7 +512,6 @@ function roomEvents(){
    const [route,...venues]=tourRoute(),start=venues[+v][0]
    tourStage=start+clamp(route[6]-start,0,14)
   }
-  else if(id==='rankStyle')rankStyle=+v
   else return
   fx(14);openSheet()
  }
@@ -520,7 +550,7 @@ function roomEvents(){
     if(tab==='store')browseMarket(key,marketHero)
     if(tab==='missions'){
      goalsMode=key
-     if(key==='pass')selectedSeason=passPage=-1
+     if(key==='pass')selectedSeason=passLeft=-1
      if(key==='prestige')prestigeHero=hero
     }
     break
@@ -531,6 +561,7 @@ function roomEvents(){
     const selected=$('.rareShowcase [aria-pressed=true]')
     if(selected)return saveMedalPin(+selected.dataset.id,id)
     const [,name,n,total,goal]=catalog('achievements')[id]
+    if(guest){$('#medalNote').textContent=name+'  /  '+goal.split(' / ')[0];return}
     $('#medalNote').innerHTML=safe(goal)+'  ('+n+' / '+total+')'+(id<8&&n>=total&&bookData.title!==name?slab('useTitle',id,Words.t('USE TITLE')):'')
     return
    }

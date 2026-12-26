@@ -49,8 +49,46 @@ function emoteFocus(previous){
  focus?.focus({preventScroll:true})
 }
 studioButtons.addEventListener('click',e=>{
- const b=e.target.closest('button')
- if(b&&!emoteStudio?.busy)chooseEmote(+b.dataset.pick)
+ const b=e.target.closest('button'),s=emoteStudio
+ if(!b||!s||s.busy)return
+ if(s.slid&&e.detail){s.slid=false;return} // the end of a scroll
+ chooseEmote(e.detail?emoteList(4,...studioAt(e)):+b.dataset.pick)
+})
+// The dances scroll under a finger, a wheel and the arrow keys.
+const studioAt=e=>{const u=parseFloat(document.body.style.getPropertyValue('--studioU'))||1;return[(e.clientX-innerWidth/2)/u,(e.clientY-innerHeight/2)/u+360]}
+function slideEmotes(by,hold){emoteList(hold?1:2,0,by);emoteStudio.sliding=emoteStudio.dirty=true}
+studioPanel.addEventListener('pointerdown',e=>{
+ const s=emoteStudio,[x,y]=studioAt(e)
+ if(!s||s.drag)return
+ s.slid=false
+ if(!emoteList(0,x,y))return
+ s.slid=!!emoteList(3,4,0);s.drag={id:e.pointerId,from:y,y}
+ slideEmotes(0,true)
+})
+studioPanel.addEventListener('pointermove',e=>{
+ const s=emoteStudio,d=s?.drag
+ if(d?.id!==e.pointerId)return
+ const y=studioAt(e)[1]
+ if(!s.slid&&Math.abs(y-d.from)<12)return
+ if(s.slid)slideEmotes(d.y-y,true)
+ s.slid=true;d.y=y
+})
+for(const type of ['pointerup','pointercancel'])addEventListener(type,e=>{
+ const s=emoteStudio
+ if(s?.drag?.id===e.pointerId){s.drag=null;slideEmotes(0,false)}
+})
+studioPanel.addEventListener('wheel',e=>{
+ if(!emoteStudio||!emoteList(0,...studioAt(e)))return
+ e.preventDefault()
+ // A notch of a mouse glides there, a touchpad already sends small steps.
+ const by=e.deltaY*(e.deltaMode?30:1),notch=Math.abs(by)>=50
+ slideEmotes(notch?by*.07:by,true);if(!notch)slideEmotes(0,true)
+ slideEmotes(0,false)
+},{passive:false})
+studioPanel.addEventListener('keydown',e=>{
+ const by={ArrowDown:118,ArrowUp:-118,PageDown:354,PageUp:-354}[e.key]
+ if(!by||!emoteStudio||!emoteList(0,225,300))return
+ e.preventDefault();slideEmotes(by,true);slideEmotes(0,true);slideEmotes(0,false)
 })
 window.previewDance=(f,g,w)=>Object.assign(posePreview,{f,g,w})
 async function chooseEmote(key){
@@ -85,10 +123,12 @@ function drawEmotes(now){
   studioCanvas.width=Math.round(w*px);studioCanvas.height=Math.round(h*px)
   document.body.style.setProperty('--studioU',u+'px')
  }
+ if(emoteList(3,.3,0))s.dirty=true
  if(!s.dirty&&(reduced.matches||now-s.painted<1000/45))return
  s.dirty=false;s.painted=now
  studioInk.setTransform(1,0,0,1,0,0);studioInk.clearRect(0,0,studioCanvas.width,studioCanvas.height)
  studioInk.setTransform(u*px,0,0,u*px,w*px*.5,(h-720*u)*.5*px)
  stickerFrame(studioInk,()=>paintEmotes(Math.max(0,(now-s.start)*.001),reduced.matches,s.busy))
  studioPanel.setAttribute('aria-busy',String(s.busy))
+ if(s.sliding&&!s.drag&&!emoteList(3,.3,0)){s.sliding=false;emoteFocus(document.activeElement?.dataset?.pick)} // the native buttons follow
 }

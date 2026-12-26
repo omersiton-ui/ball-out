@@ -20,6 +20,7 @@ function inventoryArt(type,idx,gems){
 }
 // Keep preview state separate from the party roster and the equipped match hero.
 let marketHero=0,marketIndex=0,shopToken=''
+const rareTint=['#ffdb39','#43e6ff','#ce94ff']
 const departments=['shelf','shop','exchange']
 function browseMarket(key,h){
  shopMode=departments.includes(key)?key:'shelf';marketHero=h;marketIndex=0
@@ -32,6 +33,13 @@ function offerings(){
   ([idx,name,type,id,cost,gems,owned,equipped,tint,detail,equip,caption,cmd])=>({idx,name,type,id,cost,gems,owned,equipped,tint:rgb(tint),detail,equip,caption,cmd}))
  if(shopMode==='shop')for(const [cmd,id,name,owned,on,cost,detail,tone,quote] of catalog('look',marketHero))
   if(cmd==='skin'&&cost&&!list.some(q=>q.id===id&&q.type!==9))list.push({idx:quote,name,type:5,id,cost,gems:true,owned,equipped:on,tint:rgb(tone),detail,equip:'skin',cmd:'skin'})
+ // On some days one very rare bag, for diamonds. It leaves with the offers of that day.
+ const [rare]=shopMode==='shelf'?catalog('rareBag',marketHero):[]
+ if(rare){
+  const [idx,id,name,help,cost,opened,...odds]=rare,tiers=catalog('tiers')
+  list.push({idx,name,type:20,id,cost,gems:true,owned:opened,equipped:opened,tint:rareTint[id],cmd:'open',
+   detail:help+' '+Words.t('Every hero can use what is inside.'),odds:id?odds.map((n,t)=>n?tiers[t][1]+' '+n+'%':'').filter(Boolean).join('  /  '):Words.t('The same chances as a Legend bag that you win.')})
+ }
  for(const q of list)q.token=[marketHero,q.cmd,q.idx,q.cost,+q.owned].join('-')
  // The newest and dearest first. What the player already has goes to the end.
  return shopMode==='shop'?list.sort((a,b)=>a.owned-b.owned||b.id-a.id):list
@@ -64,13 +72,14 @@ function tickShelf(t){
 }
 // What it is, on this hero.
 function offerArt(q,b){
+ if(q.type===20)return bagSVG(2)
  if([3,5,9].includes(q.type))return '<span class="thumb" data-look="'+[marketHero,q.type===9?b.skin:q.id,q.type===9?q.id:b.gear].join('/')+'"></span>'
  return q.type===8?trailThumb(q.id):inventoryArt(q.type,q.id,q.gems)
 }
-const kindName=q=>q.type===8?Words.t('Trail'):q.type===9?Words.t('Gear'):Words.t('Skin')
+const kindName=q=>q.type===20?Words.t('RARE BAG'):q.type===8?Words.t('Trail'):q.type===9?Words.t('Gear'):Words.t('Skin')
 // The one gold button of the shop. The same button asks once more before it spends.
 function buyButton(q,b){
- if(q.equipped)return slab('none',0,Words.t('EQUIPPED'),'big',true)
+ if(q.equipped)return slab('none',0,q.type===20?Words.t('OPENED'):Words.t('EQUIPPED'),'big',true)
  if(q.owned)return slab('buyItem',q.token,Words.t('EQUIP'),'gold big')
  const again=shopToken===q.token
  return payButton('buyItem',q.token,again?Words.t('CONFIRM'):Words.t('BUY'),q.cost,q.gems,b)
@@ -85,17 +94,17 @@ function storeSheet(){
  tryOn={h,skin:b.skin,gear:b.gear,trail:b.trail,...dress,tint:q.type===8?parseInt(q.tint.slice(1),16):catalog('look',h).find(r=>r[0]==='skin'&&r[1]===worn)?.[7]??0x92cdff}
  const money=q.type<=2
  $('#passive').dataset.shop=money?Words.t('ONE WALLET'):cap(q.name)
- $('#passiveHelp').dataset.shop=money?Words.t('All heroes share it.'):Words.t('for ')+name+(q.equipped?'  /  '+Words.t('equipped'):q.owned?'  /  '+Words.t('owned'):'')
+ $('#passiveHelp').dataset.shop=money?Words.t('All heroes share it.'):q.odds?q.odds:Words.t('for ')+name+(q.equipped?'  /  '+Words.t('equipped'):q.owned?'  /  '+Words.t('owned'):'')
  if(q.type===8)$('.character .heroSpace').innerHTML=trailPreview(q.id)
  if(shopMode==='exchange')return exchangeSheet(items,b)
- const cards=items.map((p,i)=>button('shopCard',i,offerArt(p,b)+'<b>'+safe(cap(p.name))+'</b><small>'+(p.equipped?Words.t('ON'):p.owned?Words.t('OWNED'):kindName(p)+' '+price(p.cost,p.gems))+'</small>',marketIndex===i,false,'slab offer'+(p.owned?' has':''))).join('')
+ const cards=items.map((p,i)=>button('shopCard',i,offerArt(p,b)+'<b>'+safe(cap(p.name))+'</b><small>'+(p.equipped?p.type===20?Words.t('OPENED'):Words.t('ON'):p.owned?Words.t('OWNED'):(items.length>6&&shopMode==='shelf'&&p.type!==20?'':kindName(p)+' ')+price(p.cost,p.gems))+'</small>',marketIndex===i,false,'slab offer'+(p.owned?' has':'')+(p.type===20?' rareBag':''))).join('')
  const act=foot('<span class="swatch" style="--dye:'+q.tint+'"></span>',safe(cap(q.name)),'',safe(q.detail),buyButton(q,b))
  if(shopMode==='shop'){keepScroll('.lookGrid');return '<div class="lookGrid shopGrid">'+cards+'</div>'+act}
- const [day,quote,cost,taken,amount,slot]=catalog('shelfDay',h)[0],swap='refresh-'+quote
+ const [day,taken,amount,slot]=catalog('shelfDay',h)[0]
  queueMicrotask(mountThumbs)
- return '<div class="shelfTop"><time id="refreshShelf" data-day="'+day+'">'+rotationClock().label+'</time>'+slab('refreshShop',quote,shopToken===swap?Words.t('SWAP ALL')+' '+price(cost,true):Words.t('REFRESH')+' '+price(cost,true),shopToken===swap?'gold':'',b.gems<cost)+'</div>'+
+ return '<div class="shelfTop"><time id="refreshShelf" data-day="'+day+'">'+rotationClock().label+'</time></div>'+
   '<div class="shelfGifts">'+(taken?'<div class="giftDone">'+symbol('goal')+Words.t('Gift collected. The next one comes with the new offers.')+'</div>':button('dailyGift',slot,symbol('gift')+'<b>'+Words.html('DAILY GIFT')+'</b><small>'+Words.html('Free, once a day')+'</small><strong>'+Words.html('CLAIM')+' '+price(amount)+'</strong>',null,false,'slab aqua giftBar'))+slab('victoryDances',0,symbol('trophy')+Words.html('VICTORY DANCES'),'dancesBar')+'</div>'+
-  '<div class="shelf">'+cards+'</div>'+act
+  '<div class="shelf'+(items.length>6?' rare':'')+'">'+cards+'</div>'+act
 }
 function exchangeSheet(items,b){
  return '<div class="exchange">'+items.map(q=>{
@@ -110,6 +119,7 @@ async function buyListing(token){
  if(q.equipped)return
  if(!q.owned&&shopToken!==token){shopToken=token;return openSheet()}
  shopToken=''
+ if(q.type===20)return changeBook('open',q.idx,()=>{parcel={name:q.name,kind:q.id};fx(24);bag=null;openSheet('bag')},who)
  const was=playerBook(who),plain=!was[q.type===9?'gear':q.type===8?'trail':'skin']
  return changeBook(q.owned?q.equip:q.cmd,q.owned?wearCode(q.equip,q.id):q.idx,()=>{
   if(!q.owned)return boughtLook(q.equip,q.id,cap(q.name),who,plain,was)
@@ -132,15 +142,9 @@ actions.exchange=id=>{
 }
 actions.dailyGift=(id,key,node)=>{
  const row=catalog('shelfDay',marketHero)[0],at=node.getBoundingClientRect()
- if(shopMode!=='shelf'||row[3]||+key!==+row[5])return
+ if(shopMode!=='shelf'||row[1]||+key!==+row[3])return
  shopToken=''
- return changeBook('shelf',+key,()=>{fx(24);cheer(1);openSheet();gainChips(at,$('#coin'));tip(Words.t('Daily gift')+'   /   +'+row[4]+' '+Words.t('coins'))},marketHero)
+ return changeBook('shelf',+key,()=>{fx(24);cheer(1);openSheet();gainChips(at,$('#coin'));tip(Words.t('Daily gift')+'   /   +'+row[2]+' '+Words.t('coins'))},marketHero)
 }
 actions.victoryDances=()=>{openStudio(marketHero,17);return true}
-actions.refreshShop=(id,key)=>{
- if(shopMode!=='shelf'||+key!==+catalog('shelfDay',marketHero)[0][1]){shopToken='';return openSheet()}
- if(shopToken!=='refresh-'+key){shopToken='refresh-'+key;tip(Words.t('New offers for all heroes. Tap once more.'));return openSheet()}
- shopToken=''
- return changeBook('refresh',+key,()=>openSheet(),marketHero)
-}
 actions.buyItem=(id,key)=>buyListing(key)

@@ -95,7 +95,7 @@ function placeHero(){
  const slot=$('#payout .heroSlot');if(!slot)return
  const r=slot.getBoundingClientRect(),tall=.72*innerHeight,h=tall/.58,x=.2*innerWidth,y=.9*innerHeight,s=document.body.style
  s.setProperty('--hx',x-h*.45+'px');s.setProperty('--hy',y-h*.93+'px');s.setProperty('--hw',h*.9+'px');s.setProperty('--hh',h+'px')
- s.setProperty('--seat','translate('+(r.left+r.width/2-x)+'px,'+(r.bottom-.08*r.height-y)+'px) scale('+.8*r.height/tall+')')
+ s.setProperty('--seat','translate('+(r.left+r.width/2-x)+'px,'+(r.bottom-.12*r.height-y)+'px) scale('+.76*r.height/tall+')')
 }
 addEventListener('resize',()=>{if(view==='end')placeHero()})
 // A new division gets its card before Home.
@@ -144,6 +144,7 @@ function earnedSteps(p){
 function reportReady(){
  $('#end').classList.add('ready');$('#end').classList.remove('playing')
  if(matchRise)matchRise.at=performance.now()+300 // the level card opens by itself after the report
+ if(hall.expect&&hall.room)draft.sync() // a friend went back to the lobby during the last seconds
 }
 function resultTitle(){
  const won=status.won,k=round
@@ -183,7 +184,7 @@ function showResults(rewatch=false){
  $('#openBags').hidden=true
  // The own hero in what he wears now: a happy pose after a win, calm after a loss.
  const seed=Math.floor(Math.random()*2**30),own={h:mine.h,gear:mine.gear,skin:mine.skin,trail:mine.trail,mood:s.won,seed}
- // First the whole team on the court: winners dance together, a beaten team is sad. One tap goes on.
+ // First the whole team on the court: winners dance, everybody their own dance, a beaten team is sad. One tap goes on.
  const dance=!rewatch&&!reduced.matches&&!isUltTest(),spin=s.won>0&&!follow.finished&&!guestResult&&playerBook().victorySpin
  posePreview=dance?teamScene(k,s.won,solo,spin,seed):own
  statTables(k,solo)
@@ -205,7 +206,7 @@ function teamScene(k,won,solo,spin,seed){
  const team=solo?[actors[0]]:actors.slice(side*half,(side+1)*half).filter(a=>!a.gone||a.id===0)
  const star=team.find(a=>a.id===k.mvp)||team[0],rest=team.filter(a=>a!==star)
  rest.splice((rest.length+1)>>1,0,star)
- return {h:star.h,team:rest.map(a=>({...a})),side:side?-1:1,mood:side?-won:won,spin,seed,id:danceNext(seed)}
+ return {h:star.h,team:rest.map(a=>({...a,dance:danceOf(a.id,seed)})),side:side?-1:1,mood:side?-won:won,spin,seed}
 }
 // The tables of today take the place of the three panels.
 function showTable(on){
@@ -238,8 +239,19 @@ function statTables(k,solo){
 }
 // live.js calls this when the rivals answer or the 18 seconds are over.
 function rematchChanged(){
- const r=live.rematch,b=$('#again')
+ const r=live.rematch,b=$('#again'),votes=live.active&&!follow.finished?live.votes:null
+ $('#votes').hidden=!votes;b.removeAttribute('aria-pressed')
  if(view!=='end'||b.hidden||round.stage>=0)return
+ if(votes){
+  // Friends of a lobby: a head for everybody, with a tick once they asked for the next match.
+  const all=votes.players,yes=all.filter(p=>p.yes).length,mine=!!all.find(p=>p.self)?.yes
+  b.innerHTML=Words.html('PLAY AGAIN')+(votes.note?'<small>'+safe(votes.note)+'</small>':all.length?'<small>'+yes+' / '+all.length+' '+Words.html('ready')+'</small>':'')
+  b.setAttribute('aria-pressed',mine);b.disabled=false
+  $('#votes').className=all.length>5?'many':''
+  $('#votes').innerHTML=all.map(p=>'<span class="'+(p.yes?'yes':'')+'" aria-label="'+safe(p.name)+(p.yes?', '+Words.html('ready'):'')+'"><i class="headshot" data-portrait="'+p.hero+'"></i>'+(p.yes?draft.tick:'')+'<b>'+safe(p.name)+'</b></span>').join('')
+  mountPortraits($('#votes'))
+  return
+ }
  const waiting=r?.asked&&r.of!==0
  b.innerHTML=Words.html('PLAY AGAIN')+(waiting&&r.of?' '+(r.players||1)+'/'+r.of:'')+(waiting?'<small>'+safe(r.note||Words.t('Waiting for the others'))+'</small>':canRematch()?'<small>'+Words.html('Same players')+'</small>':'')
  b.disabled=!!waiting
@@ -248,16 +260,19 @@ function postGame(again){
  if(guestResult)return showRoom()
  if(follow.finished){follow.finished='';showRoom('match',false);openFriends();return}
  if(!live.active)return showRoom(round.stage>=0?'tour':'match')
- if(live.previousParty){
-  if(hall.edition<94||!sendLobby('returnParty',{id:live.previousParty,hero,again,auto:1})){
+ if(live.votes){
+  if(hall.room){hall.expect=true;return draft.sync()} // the others are back in the lobby already
+  const mine=live.votes.players.find(p=>p.self),yes=!mine?.yes
+  if(!sendLobby(...again?['voteParty',{id:live.votes.id,hero,yes}]:['returnParty',{id:live.votes.id,hero}])){
    connectLobby()
    const button=$(again?'#again':'#backLobby')
    button.textContent=Words.t('RECONNECTING')
    setTimeout(()=>{if(button.textContent===Words.t('RECONNECTING'))button.textContent=again?Words.t('PLAY AGAIN'):Words.t('LOBBY')},1800)
    return
   }
-  hall.expect=again?'rematch':true
-  showRoom('match',false)
+  if(again){if(mine)mine.yes=yes;return rematchChanged()}
+  hall.expect=true
+  showRoom('team')
  }else{
   showRoom('match',!again)
   if(again)findMatch(null,{any:live.any})

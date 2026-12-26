@@ -60,9 +60,9 @@
 .explain header p{margin:.2em 0;font-size:var(--t2);line-height:1.15}
 .explain header b{font:400 var(--t2)/1 Sport,sans-serif;color:var(--gold)}
 .explain header small{position:absolute;left:calc(9*var(--px));top:calc(4*var(--px));z-index:1;padding:.2em .5em;font:400 var(--t1)/1 Sport,sans-serif;color:var(--ink);background:var(--gold);transform:skewX(-8deg)}
-.steps{counter-reset:step;display:grid;gap:calc(6*var(--px))}
+.steps{counter-reset:step;display:grid;gap:calc(6*var(--px));padding-left:.4em}
 .steps li{counter-increment:step;text-wrap:pretty;display:flex;align-items:center;gap:calc(14*var(--px));font-size:var(--t2);line-height:1.12}
-.steps .pict::after{content:counter(step);position:absolute;left:-.45em;top:-.35em;width:1.25em;height:1.25em;display:grid;place-items:center;font:400 var(--t1)/1 Sport,sans-serif;background:var(--ink);color:var(--white);transform:skewX(-8deg)}
+.steps .pict::after{content:counter(step);position:absolute;left:-.85em;top:-.45em;width:1.25em;height:1.25em;display:grid;place-items:center;font:400 var(--t1)/1 Sport,sans-serif;background:var(--ink);color:var(--white);transform:skewX(-8deg)}
 .hint{display:flex;align-items:center;gap:calc(14*var(--px));font-size:var(--t1);line-height:1.15;color:#ffe99a}
 .hint .pict{width:1.8em;height:1.8em;margin-inline:calc(5*var(--px))}
 
@@ -80,10 +80,14 @@
 #picker .courts .slab{font-size:var(--t2)}
 #picker .pics{grid-template-columns:repeat(4,minmax(0,1fr))}
 #picker .pics .modeTile{display:flex;align-items:flex-start;justify-content:flex-end;gap:.2em;aspect-ratio:16/10;padding:.5em .5em .6em 1em;text-shadow:0 1px 0 var(--ink),0 0 3px var(--ink)}
-#picker .pics b{font-size:var(--t2)}
-#picker .pics small{position:static;padding:0;background:none;font:600 var(--t1)/1.15 Body,sans-serif}
+#picker .pics b{font-size:var(--t3)}
+/* The words stand on their own dark ground, whatever the sky of the court is. */
+#picker .pics .modePic::after{background:linear-gradient(#0b113000 22%,#0b1130d0 56%,#0b1130f5)}
+#picker .pics [aria-pressed=true] .modePic::after{background:linear-gradient(#0b113000 22%,#0b4a58d6 56%,#0a5f6af7)}
+#picker .pics small{position:static;min-height:2.3em;padding:0;background:none;font:600 var(--t1)/1.15 Body,sans-serif}
 #picker:has(.pics){width:min(94vw,calc(1440*var(--px)))}
-.chip .modePic{position:absolute;inset:calc(3*var(--px)) calc(5*var(--px)) calc(1*var(--px)) 58%;z-index:-1;-webkit-mask-image:linear-gradient(90deg,#0000,#000 80%);mask-image:linear-gradient(90deg,#0000,#000 80%)}
+/* The picture ends before the longest name begins. */
+.chip .modePic{position:absolute;inset:calc(3*var(--px)) calc(5*var(--px)) calc(1*var(--px)) 62%;z-index:-1;-webkit-mask-image:linear-gradient(90deg,#0000 20%,#000);mask-image:linear-gradient(90deg,#0000 20%,#000)}
 .scenery{position:fixed;inset:0;z-index:-1;background:center/cover;opacity:.34}
 #picker .against{grid-template-columns:repeat(4,minmax(0,1fr))}
 #picker .against .slab[data-pick="5"]{grid-column:span 4}
@@ -225,9 +229,9 @@
 #friendList button.plusInvite:disabled{opacity:1}
 
 /* One line of text to type: the lobby code, a new name. */
-#playerPanel:not(:has(.friendRecord)){width:min(88vw,calc(820*var(--px)));max-width:none;padding:calc(28*var(--px)) calc(36*var(--px));border:0;border-left:calc(6*var(--px)) solid var(--aqua);background:linear-gradient(112deg,transparent 34%,#fffaea0d 34% 58%,transparent 58%),#0c1230;font:600 var(--t2)/1.25 Body,sans-serif}
-#playerPanel:not(:has(.friendRecord)) h2{font:400 var(--t4)/1 Sport,sans-serif;color:var(--white)}
-#playerPanel:not(:has(.friendRecord)) button{min-height:var(--tap);font:400 var(--t3)/1 Sport,sans-serif}
+#playerPanel{width:min(88vw,calc(820*var(--px)));max-width:none;padding:calc(28*var(--px)) calc(36*var(--px));border:0;border-left:calc(6*var(--px)) solid var(--aqua);background:linear-gradient(112deg,transparent 34%,#fffaea0d 34% 58%,transparent 58%),#0c1230;font:600 var(--t2)/1.25 Body,sans-serif}
+#playerPanel h2{font:400 var(--t4)/1 Sport,sans-serif;color:var(--white)}
+#playerPanel button{min-height:var(--tap);font:400 var(--t3)/1 Sport,sans-serif}
 #playerPanel form input{min-height:calc(var(--tap)*1.2);text-align:center;font:400 var(--t4)/1 Sport,sans-serif;letter-spacing:.12em}
 
 
@@ -236,9 +240,15 @@
 
 /* The lobby's slabs and panels. teams.css lies in the low layer, below ui.css. */
 .slab.chip svg{width:1.3em;height:1.3em;flex:none}
+.heroChip .worn{display:grid;grid-template-columns:repeat(4,minmax(0,1.55em));gap:.25em;width:100%}.heroChip .worn i{display:grid;place-items:center;aspect-ratio:1;background:#0a1130;transform:skewX(-8deg)}.heroChip .worn svg{width:72%;height:72%;color:#8596c4}
+.draftBoard>footer>.slab.chip.heroChip{flex:1.35 1 0}.heroChip>small{font:400 var(--t2)/1 Sport,sans-serif;color:var(--white)}
 .draftBoard>footer>.slab{flex:1 1 0;min-width:0;height:auto;padding-inline:.6em}
 .draftBoard>footer>.slab.big{flex:1.75 1 0;flex-direction:column;gap:.15em;min-height:max(var(--tap),calc(78*var(--px)))}
 .slab.chip.rules .modeMark{flex:none;width:1.4em;height:1.4em}
+@media(max-aspect-ratio:16/10){
+ .draftBoard>footer>.slab:not(.big){padding:0 .5em;column-gap:.4em;font-size:var(--t1)}.draftBoard>footer>.slab:not(.big) :is(small,span,b){font-size:var(--t1)}
+ .draftBoard>footer>.slab.chip.face .headshot{width:calc(.6*var(--tap));height:calc(.6*var(--tap))}
+}
 .codeCard{--tint:var(--gold);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:space-between;gap:calc(8*var(--px));padding-block:calc(14*var(--px))}
 .codeCard>small{font:400 var(--t2)/1 Sport,sans-serif;color:var(--pale);text-align:center}
 .codeCard .code{font:400 clamp(26px,calc(62*var(--px)),56px)/1 Sport,sans-serif;letter-spacing:.1em;color:var(--gold);text-align:center;margin-right:-.1em}
@@ -255,6 +265,8 @@ div.seat>.slab{width:86%;min-width:0;flex:0 1 auto;font-size:var(--t1);padding:0
 .slab.member.isMe strong{color:var(--gold)}
 .slab.member span{display:flex;align-items:center;gap:.25em;font-size:var(--t1);color:#ffb35c}
 .slab.member.ready span{color:#7dffad}
+.slab.member.away span{color:var(--pale)}
+.slab.member.away .headshot{opacity:.6}
 .slab.member .tick{width:1em;height:1em}
 .slab.member.swapTo::before{outline:max(3px,calc(5*var(--px))) solid var(--gold)}
 .slab.seat.add{--a:#1a2550;--b:#141d42;flex-direction:column;gap:.2em;font-size:var(--t1);color:var(--pale)}
@@ -267,6 +279,8 @@ div.seat>.slab{width:86%;min-width:0;flex:0 1 auto;font-size:var(--t1);padding:0
 .draftCourts .modeTile{width:100%;min-height:calc(var(--tap) + 14*var(--px))}
 .draftBoard>footer>.rules{flex:2 1 0;padding-inline:1.2em}
 .draftBoard .rules>span{display:flex;align-items:center;gap:.35em;font-size:var(--t2);max-width:100%}
+.draftBoard .rules>small{white-space:nowrap}
+@media(max-aspect-ratio:3/2){.draftBoard>footer>.rules{padding-inline:.7em}.draftBoard .rules>span b{white-space:normal;font-size:var(--t1);line-height:1.05;text-align:left}}
 .draftBoard .rules b{font-weight:400;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:.1em}
 .teamOverlay>.setup{width:min(calc(100vw - 2*var(--safe)),calc(1240*var(--px)));gap:calc(12*var(--px))}
 .teamMessage{position:absolute;inset:0;margin:auto;height:max-content;width:max-content;max-width:100%;display:grid;gap:1em;justify-items:center;text-align:center;padding:calc(50*var(--px)) calc(70*var(--px))}
@@ -283,7 +297,9 @@ div.seat>.slab{width:86%;min-width:0;flex:0 1 auto;font-size:var(--t1);padding:0
 }
 /* The lowest screens: four rows of 44 px do not fit, so the wall and the rules move. */
 @media(max-height:370px){.modeWall,.explain{min-height:0;overflow:hidden auto;scrollbar-width:thin}}
-@media(max-height:340px){.stageCard .hint,.tourPage>footer>.slab.chip>.headshot{display:none}.slab.seat{padding:2px;gap:2px}.slab.member .headshot{width:24px;height:24px}.side h3{font-size:11px}}
+@media(max-width:740px){.draftBoard>footer>.slab.autoReady{padding:0 .2em;gap:.35em;font-size:var(--t1)}}
+@media(max-height:320px){.stageCard{overflow:hidden auto;justify-content:flex-start;padding-block:4px}.stageCard ul{gap:1px}}
+@media(max-height:360px){.side h3 small{display:none}.stageCard .hint,.tourPage>footer>.slab.chip>.headshot{display:none}.slab.seat{padding:2px;gap:2px}.slab.member .headshot{width:24px;height:24px}.side h3{font-size:11px}}
 
 /* Keep every group reachable when the browser bars shorten the screen. */
 @media (orientation:landscape) and (max-height:560px){

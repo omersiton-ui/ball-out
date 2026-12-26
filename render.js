@@ -8,7 +8,7 @@ const touchScreen=navigator.maxTouchPoints>0||'ontouchstart' in window||matchMed
 const phoneScreen=()=>touchScreen&&Math.min(innerWidth,innerHeight)<=560
 const stage=$('#stage'),canvas=$('#scene'),gl=canvas.getContext('webgl2',{alpha:true,antialias:true})
 const actors=[],balls=[],guide=[],parts=heroes.map(()=>[]),spheres=[],courts=[]
-let status={},court=0,hero=1,view='home',time=0,cam,vp,fan,ground,gatePost,gateKind,breachKind,meteorKind,fire,program,sky,heaven,uniform,loaded=false
+let status={},court=0,hero=1,view='home',time=0,cam,vp,fan,ground,gatePost,gateKind,breachKind,meteorKind,fire,sky,heaven,loaded=false
 window.actor=(id,h,x,y,z,yaw,f,g,w,side,shield,power,orb,morph,up,hits,falls,vx,vy,gone,aim)=>actors[id]={id,h,x,y,z,yaw,f,g,w,side,shield,power,orb,morph,up,hits,falls,vx,vy,gone,aim}
 window.ball=(id,h,x,y,z,spin,state,power,side,owner)=>balls[id]={id,h,x,y,z,spin,state,power,side,owner}
 let cue={}
@@ -31,37 +31,84 @@ function finish(p){
  return p
 }
 const link=(...source)=>finish(compile(...source))
-function mesh(points,idx){
- const vao=gl.createVertexArray();gl.bindVertexArray(vao)
+// Points once, and one list of triangles for every level of detail behind the other. steps[level]=[first byte, how many indices]
+function mesh(points,...lists){
+ const vao=gl.createVertexArray(),idx=lists.length>1?new lists[0].constructor(lists.reduce((n,l)=>n+l.length,0)):lists[0],steps=[];let at=0
+ for(const l of lists){steps.push([at*idx.BYTES_PER_ELEMENT,l.length]);if(l!==idx)idx.set(l,at);at+=l.length}
+ gl.bindVertexArray(vao)
  for(const [target,arr] of [[gl.ARRAY_BUFFER,points],[gl.ELEMENT_ARRAY_BUFFER,idx]]){
   gl.bindBuffer(target,gl.createBuffer());gl.bufferData(target,arr,gl.STATIC_DRAW)
  }
  for(let k=0;k<3;k++){gl.enableVertexAttribArray(k);gl.vertexAttribPointer(k,3,gl.FLOAT,false,36,12*k)}
- return {vao,n:idx.length,type:idx instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT}
+ return {vao,steps,type:idx instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT}
+}
+// Many parts in one mesh, so a hero is one or two draws and not twenty. mark: joint, material and runner limb of a part, for its every point.
+// spans[level][part]=[first byte, how many indices]
+function assemble(list,mark){
+ const from=[];let count=0
+ for(const p of list){from.push(count);count+=p.points.length/9}
+ const points=new Float32Array(9*count),marks=new Uint8Array(4*count),Index=count>65535?Uint32Array:Uint16Array,size=Index.BYTES_PER_ELEMENT,spans=[]
+ list.forEach((p,i)=>{points.set(p.points,9*from[i]);const m=mark(p,i);for(let k=from[i];k<from[i]+p.points.length/9;k++)marks.set(m,4*k)})
+ let begin=0
+ const lists=list[0].lists.map((_,level)=>{
+  const idx=new Index(list.reduce((n,p)=>n+p.lists[level].length,0));let at=0
+  spans.push(list.map((p,i)=>{const l=p.lists[level],start=at;for(const v of l)idx[at++]=v+from[i];return [(begin+start)*size,l.length]}))
+  begin+=at;return idx
+ })
+ const whole=mesh(points,...lists)
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,marks,gl.STATIC_DRAW)
+ gl.enableVertexAttribArray(5);gl.vertexAttribPointer(5,3,gl.UNSIGNED_BYTE,false,4,0)
+ return Object.assign(whole,{spans})
+}
+// The lists with fewer triangles of lods.mjs, three for every model of players.bin, runners.bin and fans.bin.
+let fewer
+async function readFewer(){
+ const r=await fetch('lods.bin?v=0949');if(!r.ok)throw Error('lods.bin')
+ const b=await r.arrayBuffer(),v=new DataView(b),lists=[]
+ for(let o=0;o<b.byteLength;){const n=v.getUint32(o,true);lists.push(new Uint16Array(b.slice(o+4,o+4+2*n)));o+=4+2*n}
+ return i=>lists.slice(3*i,3*i+3||undefined)
 }
 async function read(file,rig=false){
- const r=await fetch(file+'?v=0948');if(!r.ok)throw Error(file)
- const b=await r.arrayBuffer(),v=new DataView(b);let offset=0
+ const r=await fetch(file+'?v=0949');if(!r.ok)throw Error(file)
+ const b=await r.arrayBuffer(),few=rig===true||rig==='runners'||rig==='fans'?await fewer:null,v=new DataView(b);let offset=0
  function int(){let n=v.getUint32(offset,true);offset+=4;return n}
  function bytes(n){let p=offset;offset+=n;return b.slice(p,offset)}
- function model(){let n=int(),k=int();const points=new Float32Array(bytes(n*36)),idx=new Uint16Array(bytes(k*2));return Object.assign(mesh(points,idx),rig?{points,idx}:{})}
- if(!rig)return model()
- if(rig==='runners'){for(let j=0;j<9;j++)runners.push(model());return}
- if(rig==='meteor'){spheres[9]=model();fire=model();return}
- if(rig==='wear'){const n=int();for(let i=1;i<=n;i++)wear[i]=model();return}
+ function model(){let n=int(),k=int();return {points:new Float32Array(bytes(n*36)),lists:[new Uint16Array(bytes(k*2))]}}
+ const whole=p=>Object.assign(mesh(p.points,...p.lists),rig?p:{})
+ if(!rig)return whole(model())
+ if(rig==='fans'){const p=model();p.lists.push(...few(-1));return whole(p)}
+ if(rig==='runners'){
+  const [wing,foot]=[7,8].map(j=>({j})),all=Array.from({length:9},(_,j)=>{const p=model();p.lists.push(...few(j-10));return p})
+  // Torso, both arms, both feet. The numbers are the limbs of the vertex shader.
+  for(let j=0;j<7;j++)runners.push(assemble([all[j],all[wing.j],all[wing.j],all[foot.j],all[foot.j]],(p,i)=>[0,0,[1,3,4,5,6][i]]))
+  return
+ }
+ if(rig==='meteor'){spheres[9]=whole(model());fire=whole(model());return}
+ if(rig==='wear'){const n=int();for(let i=1;i<=n;i++)wear[i]=whole(model());return}
  let total=int(),poses=int()
  for(let i=0;i<total;i++){
   const name=new TextDecoder().decode(bytes(int())),part=model(),h=heroes.indexOf(name.split(' /')[0])
-  part.anim=new Float32Array(bytes(poses*64));part.name=name
+  part.lists.push(...few(i));part.anim=new Float32Array(bytes(poses*64));part.name=name
   part.palm=name.endsWith(" / glove.L");part.glove=name.includes(" / glove.");part.head=name.endsWith(" / head");part.kit=/ \/ (kit$|sneaker|thigh|upper arm)/.test(name)
   part.face=['','expression','entrance','focus','loss','blink'].indexOf(name.split(' / ')[1])
   part.stuff=/ball/i.test(name)?6:part.face>0?3:/forearm|glove/.test(name)?4:/sneaker/.test(name)?5:/head|braid/.test(name)?2:1
   if(name.endsWith('forearm.L'))flesh[h]=[...part.points.subarray(6,9)]
-  if(name==='Match ball')spheres[8]=part
-  else if(name==='Rin / afterimage')spheres[7]=part
-  else if(h>=0){if(name.endsWith('ball form'))spheres[h]=part;else parts[h].push(part)}
+  if(name==='Match ball')spheres[8]=whole(part)
+  else if(name==='Rin / afterimage')spheres[7]=whole(part)
+  else if(h>=0){if(name.endsWith('ball form'))spheres[h]=whole(part);else parts[h].push(part)}
  }
+ parts.forEach((list,h)=>{
+  // What wears the kit, then the rest, then the faces, of which one is drawn. They share the last joint.
+  list.sort((a,b)=>(a.face>0?2:a.kit?0:1)-(b.face>0?2:b.kit?0:1))
+  const body=list.filter(p=>!(p.face>0));list.forEach((p,i)=>p.joint=Math.min(i,body.length))
+  bodies[h]=Object.assign(assemble(list,heroMark),{kit:list.filter(p=>p.kit).length,bare:body.length,faces:Object.fromEntries(list.map((p,i)=>[p.face,i]))})
+ })
 }
+const bodies=[]
+// One pose: every joint of a hero, for the chip and one by one. The heroes of a match keep theirs for a frame, by id.
+const pose16=()=>{const all=new Float32Array(16*16);return {all,of:Array.from({length:16},(_,i)=>all.subarray(16*i,16*i+16)),at:-1}}
+const spare=pose16(),poses=[]
+const heroMark=p=>[p.joint,p.stuff+(p.kit?8:0),0] // 8: this part wears the kit
 const flesh=[],tucks=new Float32Array(10),lastPose=new Float32Array(10),runners=[],avatars=[],wear=[],wrists=[],feet=new Float32Array(40),gearPreview={h:-1,skin:0,gear:0,trail:0}
 const frameTints=['#40e8ff','#ff9246','#d484ff','#ffdc4b','#73ff9e','#a1d8ff','#ff7652','#ffdd55','#9cfeff','#ff9854','#b9a2ff','#ff84ba']
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),unit=x=>clamp(x,0,1),smooth=x=>unit(x)**2*(3-2*unit(x))
@@ -72,7 +119,7 @@ function ballSkin(p){
 }
 const ballTeam=side=>side===1?1:side===-1?2:0
 const kitPaint=(h,skin)=>h>=7?skin:skin?skin+64*(h+1):-1-h
-let round={},frameProgram,framed,posePreview=null,frontTime=0,camKey='',camDir=1
+let round={},frameProgram,framed,horizon=null,posePreview=null,frontTime=0,camKey='',camDir=1
 window.motion=(id,out,armor,move,held,outs,catches,shatter,sx,sy,sz,emote,emoteId,skin,gear,trail,lean,turn,stride,across,plant,brake,lift,hitX,hitY,impact,captain,name,frame,echo,echoX,echoY,title,crest,fromX,fromY,honors,armorPulse,daze)=>
  Object.assign(actors[id],{out,armor,move,held,outs,catches,shatter,sx,sy,sz,emote,emoteId,skin,gear,trail,lean,turn,stride,across,plant,brake,lift,hitX,hitY,impact,captain,name,frame,echo,echoX,echoY,title,crest,fromX,fromY,honors,armorPulse,daze})
 window.ultimateState=(id,stacks,cost,armed,ward,caster,blitz,overclock,contact,cx,cy,cz,quick,spark,jig,step)=>Object.assign(actors[id],{stacks,cost,armed,ward,caster,blitz,overclock,contact,cx,cy,cz,quick,spark,jig,step})
@@ -90,10 +137,65 @@ function transform(x,y,z,a=0,k=1){
 function paintKit(a){
  return a.skin>=32?a.skin+16:a.skin>=27?a.skin+5*Math.min(2,a.grade??(a.id!=null?a.trail:0)??0):a.skin
 }
+// One shader source, cut to one job each. A chip is fast when it knows what it draws and nothing may drop a point.
+// Only `rest` still asks what it draws: gates, nets, boxes, meteors, marks on the floor, ghosts, portraits and the roof of court 5.
+const jobs={rest:'-1',floor:'0',scene:'1',land:'5',body:'2\n#define PLAIN',art:'2',crowd:'2\n#define CROWD',ball:'3\n#define PLAIN',ballArt:'3',depth:'-1\n#define DEPTH'}
+const uniforms={vp:'Matrix4fv',bones:'Matrix4fv',sunVP:'Matrix4fv',eye:'3fv',flesh:'3fv',tint:'3fv',badge:'3fv',runner:'3fv',feet:'4fv',rimTint:'4fv',limits:'2fv',opening:'2fv',
+ power:'1fv',clock:'1fv',dim:'1fv',sunOn:'1fv',kind:'1iv',team:'1iv',theme:'1iv',lookCode:'1iv',ship:'1iv'}
+// A value is told once. Every program takes what changed since its own last draw.
+const told=Object.fromEntries(Object.keys(uniforms).map(k=>[k,{v:[],n:-1}]))
+function tell(name,...v){
+ const t=told[name]
+ if(v[0].length)v=v[0]
+ else if(v.length===t.v.length&&v.every((x,i)=>x===t.v[i]))return
+ t.v=v;t.n++
+}
+let level=0,material=-1,passing=false // level: 0 all triangles, 2 the fewest, 3 for shadows. passing: this is the picture for the sun
+function ready(kind,team,power,code){
+ tell('kind',kind);tell('team',team);tell('power',power);tell('lookCode',code)
+ const job=programs[passing?'depth':told.badge.v[2]?'rest':kind===0?'floor':kind===1&&court!==5?'scene':kind===5?'land':kind===2?team===4?'crowd':code>0?'art':'body':kind===3?code>0?'ballArt':'ball':'rest']
+ gl.useProgram(job.id)
+ for(const u of job.uses){
+  const t=told[u.name]
+  if(u.n===t.n)continue
+  u.n=t.n
+  if(u.matrix)gl.uniformMatrix4fv(u.at,false,t.v);else gl[u.send](u.at,t.v)
+ }
+}
 function draw(part,m,kind,team=0,power=0,skin=0){
- gl.uniformMatrix4fv(uniform.model,false,m);gl.uniform1i(uniform.kind,kind);gl.uniform1i(uniform.team,team);gl.uniform1f(uniform.power,power)
- gl.uniform1i(uniform.lookCode,skin);gl.uniform1i(uniform.stuff,part.stuff||0)
- const s=shape(part,near);gl.bindVertexArray(s.vao);gl.drawElements(gl.TRIANGLES,s.n,s.type,0)
+ tell('bones',m);ready(kind,team,power,skin)
+ const s=shape(part),[from,n]=s.steps[Math.min(level,s.steps.length-1)]
+ if(material!==(part.stuff||0))gl.vertexAttrib3f(5,0,material=part.stuff||0,0)
+ gl.bindVertexArray(s.vao);gl.drawElements(gl.TRIANGLES,n,s.type,from)
+}
+const drawSpan=(s,first,last)=>gl.drawElements(gl.TRIANGLES,(last[0]-first[0])/(s.type===gl.UNSIGNED_INT?4:2)+last[1],s.type,first[0])
+// A hero in the pose that is in `m`. code: his paint, everywhere: also on what is no kit.
+function drawHero(h,m,kind,power,code,everywhere,face){
+ const s=wholeHero(h),spans=s.spans[Math.min(level,s.spans.length-1)],at=s.faces[face],end=at===s.bare?at:s.bare-1
+ tell('bones',m);gl.bindVertexArray(s.vao)
+ const split=code>0&&!everywhere // a Classic kit is told apart by the mark
+ ready(kind,0,power,code);drawSpan(s,spans[0],spans[split?s.kit-1:end])
+ if(split){ready(kind,0,power,0);drawSpan(s,spans[s.kit],spans[end])}
+ if(at>end)drawSpan(s,spans[at],spans[at])
+}
+// How far the surface of a level may be off, as in lods.mjs. On the screen that stays below a pixel.
+const WRONG=[.010,.024]
+function detail(x,y,z,k=1){
+ if(passing)return pic.models==='ultra'?2:3
+ const dense=drawnHeight/2*Math.hypot(vp[1],vp[5],vp[9])*k/Math.max(.1,vp[3]*x+vp[7]*y+vp[11]*z+vp[15])
+ return Math.min(2,(dense*WRONG[1]<1?2:dense*WRONG[0]<1?1:0)+(pic.models==='low'?1:0))
+}
+// Is a ball of radius r around this point on the picture?
+function inSight(x,y,z,r){
+ const w=vp[3]*x+vp[7]*y+vp[11]*z+vp[15]
+ return w>-r&&[0,1].every(i=>Math.abs(vp[i]*x+vp[4+i]*y+vp[8+i]*z+vp[12+i])<w+r*(1+Math.hypot(vp[i],vp[4+i],vp[8+i])))
+}
+// Nothing nearer than n is drawn: a near plane there, with the depth that everything else has. Zero takes it away.
+function cut(n){
+ if(!n){tell('vp',vp);gl.depthRange(0,1);return}
+ const m=M.clone(vp),a=-(m[2]*m[3]+m[6]*m[7]+m[10]*m[11]),b=m[14]+a*m[15],far=b/(a+1),A=-(far+n)/(far-n),k=-2*far*n/(far-n)/b
+ for(let i=2;i<16;i+=4)m[i]=k*m[i]+(k*a-A)*m[i+1]
+ tell('vp',m);gl.depthRange((1-a+b/n)/2,1)
 }
 function posePart(p,a){
  if(a.rig){const at=16*(p.limb??=dancePart(p.name));joint.set(danceRig.subarray(at,at+16));return}
@@ -109,10 +211,10 @@ const rival=a=>soloMode(round.kind)?a.id!==0:a.side!==1
 const away=a=>unit((Math.hypot(a.x-cam.eye[0],a.y-cam.eye[1])-14)/48)
 const tall=a=>1+.25*away(a)
 const heroLight=[[.15,.9,.95],[1,.74,.16],[1,.28,.66],[1,.47,.12],[.68,.42,1],[.72,.94,1],[.25,1,.75]]
-let near=true,passing=false // passing: this is the picture for the sun or for the polished floor
+let frameCount=0
 function athlete(a,show=false,ghost=false){
  if(a.out||a.orb&&a.morph<=0)return
- near=!passing&&(show||!cam||away(a)<.2);gl.uniform3fv(uniform.flesh,flesh[a.h])
+ tell('flesh',flesh[a.h])
  let {x,y,z,yaw}=a,k=a.runwayScale||1,squash=1,pitch=0,tilt=0
  z+=.018*Math.sin(time*4.78+(a.id||0))
  if(!show){
@@ -140,18 +242,21 @@ function athlete(a,show=false,ghost=false){
  }
  if(!show&&!ghost&&view==='game'&&cam&&a.id!==round.viewer){
   const far=away(a),grow=tall(a)
-  gl.uniform4f(uniform.rimTint,...(rival(a)?[1,.17,.30]:[.16,.60,1]),rival(a)?mix(.14,.32,far):mix(.50,.96,far));M.scale(root,root,[grow,grow,grow])
- }else if(show&&view!=='game')gl.uniform4f(uniform.rimTint,...heroLight[a.h],.62)
+  tell('rimTint',...(rival(a)?[1,.17,.30]:[.16,.60,1]),rival(a)?mix(.14,.32,far):mix(.50,.96,far));M.scale(root,root,[grow,grow,grow])
+ }else if(show&&view!=='game')tell('rimTint',...heroLight[a.h],.62)
  if(a.jig>0)danceJig(a.h,a.emoteId,a.step)
  const face=a.face?a.face:a.jig>0||a.studio||a.intro||show&&a.f>=104&&a.f<123||a.f>=315&&a.f<347||a.f>=379?2:a.f>=347?4:a.morph>0||a.f>=242&&a.f<289?3:(time+a.h*.48)%3.75<.09?5:1
- const side=0
- for(const p of parts[a.h]){
-  if(p.face>0&&p.face!==face)continue
-  posePart(p,a);M.multiply(tmp,root,joint)
-  draw(p,tmp,ghost?6:2,side,ghost?unit(a.echo*2.2):0,p.kit||a.skin>=42?kitPaint(a.h,paintKit(a)):0)
-  if(p.head&&!ghost){
-   if(wear[a.gear])draw(wear[a.gear],tmp,2,side)
-   const costume=wear[[22,21,20,18,15,17,16,18,16,17,12,22][a.skin-20]??(a.skin<32?a.skin+4:a.skin-8)];if(a.skin>=10&&costume)draw(costume,tmp,2,side)
+ // The picture for the sun was just made of the same pose.
+ const own=!show&&!ghost,m=own?poses[a.id]??=pose16():spare,kept=own&&m.at===frameCount
+ const drawn=show||passing||inSight(x,y,z+1.7*k,3.4*k);level=detail(x,y,z+1.5*k,k)
+ for(const p of parts[a.h])if(!kept&&(!(p.face>0)||p.face===face)){posePart(p,a);M.multiply(m.of[p.joint],root,joint)}
+ m.at=frameCount
+ if(drawn)drawHero(a.h,m.all,ghost?6:2,ghost?unit(a.echo*2.2):0,kitPaint(a.h,paintKit(a)),a.skin>=42,face)
+ for(const p of parts[a.h])if(p.head||p.palm||p.glove){
+  const tmp=m.of[p.joint]
+  if(p.head&&!ghost&&drawn){
+   if(wear[a.gear])draw(wear[a.gear],tmp,2)
+   const costume=wear[[22,21,20,18,15,17,16,18,16,17,12,22][a.skin-20]??(a.skin<32?a.skin+4:a.skin-8)];if(a.skin>=10&&costume)draw(costume,tmp,2)
   }
   if(!show&&!ghost&&!passing&&a.quick&&p.glove)fxQuick(tmp[12],tmp[13],tmp[14],a.id)
   if(!ghost&&p.palm){
@@ -159,7 +264,7 @@ function athlete(a,show=false,ghost=false){
    else if(!show&&a.held>=0)wrists[a.id]=[tmp[12]-.035*Math.cos(a.yaw),tmp[13]-.026*Math.sin(a.yaw),tmp[14]]
   }
  }
- gl.uniform4f(uniform.rimTint,0,0,0,0);near=true
+ tell('rimTint',0,0,0,0);level=0
 }
 // The size of the last drawn frame. Asking the page for it between two writes would force a layout every time.
 let stageWide=0,stageTall=0
@@ -173,20 +278,20 @@ function standVisible(eye,axis,side,edge){
  return !eye||eye[axis]*side<edge-.65
 }
 // All spectators in one draw. Per seat: x, y, z, turn, then tilt, nod and side (1 our end, 2 the rivals).
-const crowd=new Float32Array(160*7)
+const crowd=[0,1,2].map(()=>new Float32Array(160*7)) // one list for every level of detail
 let crowdSeats
 function seatCrowd(){
- gl.bindVertexArray(fan.vao);crowdSeats=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,crowdSeats);gl.bufferData(gl.ARRAY_BUFFER,crowd.byteLength,gl.DYNAMIC_DRAW)
- for(const [i,n,o] of [[3,4,0],[4,3,16]]){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,28,o);gl.vertexAttribDivisor(i,1)}
+ gl.bindVertexArray(fan.vao);crowdSeats=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,crowdSeats);gl.bufferData(gl.ARRAY_BUFFER,3*crowd[0].byteLength,gl.DYNAMIC_DRAW)
+ for(const i of [3,4]){gl.enableVertexAttribArray(i);gl.vertexAttribDivisor(i,1)}
  gl.bindVertexArray(null)
 }
 function drawCrowd(crowdLevel,groan,eye,home,near){
  const n=home?(court===5?42:34):sea.end,w=home?(court===5?16:12):sea.half,deck=!home&&sea.on // crew stands on the side decks, clear of the sea and masts
- let seats=0
+ const seats=[0,0,0]
  function show(x,y,z,angle,side,tilt=0,nod=0){
   const d=vp[3]*x+vp[7]*y+vp[11]*z+vp[15]
   if(d<near||Math.abs(vp[0]*x+vp[4]*y+vp[8]*z+vp[12])>d+.9)return
-  crowd.set([x,y,z,angle,tilt,nod,side],7*seats++)
+  const l=detail(x,y,z);crowd[l].set([x,y,z,angle,tilt,nod,side],7*seats[l]++)
  }
  for(let side of [-1,1]){
   if(standVisible(eye,1,side,n))for(let row=0;row<2;row++)for(let j=-7;j<=7;j++){
@@ -201,10 +306,15 @@ function drawCrowd(crowdLevel,groan,eye,home,near){
    show(side*(w+(deck?4.4:1.6)),y,1.54+(.24+.58*crowdLevel)*Math.abs(Math.sin(time*5+i*.83))*(i%2?1-groan:1),-side*Math.PI/2,y<0?1:2)
   }
  }
- if(!seats||!pic.crowd)return
- gl.uniform1i(uniform.stuff,0);gl.uniformMatrix4fv(uniform.model,false,ident);gl.uniform1i(uniform.kind,2);gl.uniform1i(uniform.team,4);gl.uniform1i(uniform.lookCode,0)
- gl.bindVertexArray(fan.vao);gl.bindBuffer(gl.ARRAY_BUFFER,crowdSeats);gl.bufferSubData(gl.ARRAY_BUFFER,0,crowd.subarray(0,7*seats))
- gl.drawElementsInstanced(gl.TRIANGLES,fan.n,fan.type,0,seats)
+ if(!pic.crowd)return
+ tell('bones',ident);ready(2,4,0,0);gl.bindVertexArray(fan.vao);gl.bindBuffer(gl.ARRAY_BUFFER,crowdSeats)
+ seats.forEach((n,l)=>{
+  if(!n)return
+  const at=l*crowd[l].byteLength,[from,count]=fan.steps[l]
+  gl.bufferSubData(gl.ARRAY_BUFFER,at,crowd[l].subarray(0,7*n))
+  gl.vertexAttribPointer(3,4,gl.FLOAT,false,28,at);gl.vertexAttribPointer(4,3,gl.FLOAT,false,28,at+16)
+  gl.drawElementsInstanced(gl.TRIANGLES,count,fan.type,from,n)
+ })
 }
 function rescuePosition(p,lag=0){
  const t=1-p.up/.84-lag
@@ -217,6 +327,7 @@ function rescueTrail(p){
   const pt=rescuePosition(p,i*.013)
   if(!pt)continue
   const [x,y,z,t,k]=pt
+  level=detail(x,y,z,k)
   draw(spheres[p.h],transform(x,y,z,17*t,k*(1.14-.205*i)),3,ballTeam(soloMode(round.kind)?(p.id===0?1:-1):p.side),1,kitPaint(p.h,ballSkin(p)))
  }
 }
@@ -227,10 +338,10 @@ function ballContacts(){
   if(p.gone||p.out||p.orb||p.morph>0)continue
   const self=p.id===round.viewer,foe=rival(p),r=self?.82:.98*(1+.5*away(p))
   base[0]=r/12;base[5]=r/34;base[12]=p.x;base[13]=p.y;base[14]=(p.z||0)+.018
-  gl.uniform4f(uniform.rimTint,...(self?[.34,1,.6,.7]:foe?[1,.22,.34,.95]:[.18,.62,1,.95]))
+  tell('rimTint',...(self?[.34,1,.6,.7]:foe?[1,.22,.34,.95]:[.18,.62,1,.95]))
   draw(ground,base,14,foe?2:1,1)
  }
- gl.uniform4f(uniform.rimTint,0,0,0,0)
+ tell('rimTint',0,0,0,0)
  for(const b of balls){
   if(!b||b.state!==0&&b.state!==2||b.fall>0)continue
   const z=b.ground||0,lift=Math.max(0,b.z-z-.41)
@@ -263,11 +374,7 @@ function drawRunner(h,side,paint,power,r,phase,run,fold,trick){
   if(run<.12){phase=trick.beat;run=trick.flap}
   fold=Math.max(fold,trick.fold)
  }
- for(const limb of [1,2,-2,3,-3]){
-  gl.uniform4f(uniform.runner,phase,run,fold,limb)
-  draw(runners[limb===1?h:Math.abs(limb)+5],r,3,ballTeam(side),power,kitPaint(h,paint))
- }
- gl.uniform4f(uniform.runner,0,0,0,0)
+ tell('runner',phase,run,fold);draw(runners[h],r,3,ballTeam(side),power,kitPaint(h,paint))
 }
 function matchBall(b){
  if(b.state===3)return
@@ -289,7 +396,7 @@ function matchBall(b){
   s*=smooth(u*2.28)+.16*Math.sin(Math.PI*u)
   z+=(.41+.4*Math.abs(Math.sin(Math.PI*u*1.8)))*(1-u);spin-=4.8*(1-u)**2
  }
- b.pin=b.state===1?[x,y,z]:null
+ b.pin=b.state===1?[x,y,z]:null;level=detail(x,y,z,s)
  if((round.kind===meteorKind||sea.on)&&!b.buddy&&b.h===8&&b.id<72){
   if(b.fall>0){
    const radius=.66+.61*b.fall,ring=transform(x,y,b.ground+.06)
@@ -312,9 +419,9 @@ function matchBall(b){
   if(b.state===0)yaw=p.yaw+deg*Math.sin(phase)*run*8
   const r=transform(x,y,z,yaw,s)
   if(b.state===2)M.rotateX(r,r,4*Math.PI*smooth((b.progress-.025)/.89))
-  if(round.kind===18&&p.orb)gl.uniform4f(uniform.rimTint,.50,1,.05,p.daze>0?.7:.95)
+  if(round.kind===18&&p.orb)tell('rimTint',.50,1,.05,p.daze>0?.7:.95)
   drawRunner(h,b.side,ballSkin(p),Math.max(b.power,.17*(b.chain||0)),r,phase,run,fold,b.state===0&&p.trick)
-  gl.uniform4f(uniform.rimTint,0,0,0,0)
+  tell('rimTint',0,0,0,0)
   return
  }
  const root=transform(x,y,z,b.side===1?Math.PI:0,s)
@@ -347,7 +454,7 @@ function lineup(width,height){
  for(const a of actors){
   const {x,y,at}=frameLayout(a,width,height)
   const f=57+40*unit((at-(a.side<0?.09:0))/3)
-  if(a.orb){gl.uniform4f(uniform.rimTint,.50,1,.05,.85);drawRunner(a.h,a.side,ballSkin(a),0,transform(x/61,0,(3-y)/61+1.12,-x/61*.027,2.05),time*5,0,0);gl.uniform4f(uniform.rimTint,0,0,0,0);continue}
+  if(a.orb){level=0;tell('rimTint',.50,1,.05,.85);drawRunner(a.h,a.side,ballSkin(a),0,transform(x/61,0,(3-y)/61+1.12,-x/61*.027,2.05),time*5,0,0);tell('rimTint',0,0,0,0);continue}
   if(a.skin>=27){
    const beat=(f-57)/40,lift=Math.sin(beat*Math.PI),theme=a.skin-27
    athlete({...a,x:x/61+.13*lift*(theme-2),y:0,z:(3-y)/61+(.18+.038*theme)*lift,
@@ -360,12 +467,12 @@ function lineup(width,height){
  }
 }
 function projection(eye){
- gl.enable(gl.DEPTH_TEST);gl.useProgram(program)
- gl.uniformMatrix4fv(uniform.vp,false,vp);gl.uniform3fv(uniform.eye,eye)
- gl.uniform1i(uniform.theme,court);gl.uniform1f(uniform.clock,view==='game'?round.now??time:time)
- gl.uniform2f(uniform.limits,round.edge??12,round.barrier??12);gl.uniform1f(uniform.clearance,0)
- gl.uniform1i(uniform.ship,view!=='game'&&!finale()?0:sea.on?1:soloMode(round.kind)?2:0)
- gl.uniform3f(uniform.badge,0,0,0);gl.uniform1f(uniform.dim,courtDim());gl.uniform1f(uniform.sunOn,0);gl.uniform1f(uniform.gloss,0)
+ gl.enable(gl.DEPTH_TEST)
+ tell('vp',vp);tell('eye',eye)
+ tell('theme',court);tell('clock',view==='game'?round.now??time:time)
+ tell('limits',round.edge??12,round.barrier??12)
+ tell('ship',view!=='game'&&!finale()?0:sea.on?1:soloMode(round.kind)?2:0)
+ tell('badge',0,0,0);tell('dim',courtDim());tell('sunOn',0)
 }
 // The free place for the hero on the open page: the empty box .heroSpace between the name and the texts below it.
 // Middle, top and bottom are measured on the stage, from -1 to 1. Null: this page keeps its own camera.
@@ -380,7 +487,7 @@ const figure={high:3.38,wide:3.6}
 // The finale: the whole team in a row on the court of the match, the lens in front of it. Same places and same clock as Stage.team on Android.
 const FINALE=7.2,finale=()=>view==='end'&&!!posePreview?.team
 function ceremony(ratio){
- const {team,side,mood,id,seed,spin}=posePreview,t=frontTime,n=team.length,y=danceLine(side),away=danceAway(n,ratio)
+ const {team,side,mood,seed,spin}=posePreview,t=frontTime,n=team.length,y=danceLine(side),away=danceAway(n,ratio)
  const swing=.62*(1-smooth(t/1.1))+.07*Math.sin(t*.7),lens=40
  const eye=[away*Math.sin(swing),y+side*away*Math.cos(swing),2.15+.9*Math.abs(swing)],target=[0,y,2.12]
  cam={eye,target,fov:lens,subject:target,fanNear:away+.75};camKey=''
@@ -390,7 +497,7 @@ function ceremony(ratio){
  const row=team.map((a,at)=>({...a,x:-side*danceSlot(at,n),y:y-side*.45*Math.abs(at-(n>>1)),seat:at-(n>>1)}))
  feet.fill(0);row.forEach((a,at)=>feet.set([a.x,a.y,1,1],4*at))
  const dancers=()=>{for(const a of row){
-  danceTeam(a.h,id,seed,a.seat,mood,t,FINALE)
+  danceTeam(a.h,a.dance,seed,a.seat,mood,t,FINALE)
   // Earned finales open the dance.
   const leap=mood>0&&spin&&a.id===0,turn=leap?4*Math.PI*smooth(t/1.24):mood>0&&a.honors&8?2*Math.PI*smooth(t/.83):0
   athlete({...a,z:leap?.55*Math.sin(Math.PI*unit(t/1.24)):0,yaw:(side>0?Math.PI:0)+turn,rig:true,face:danceFace(a.h,mood),stride:0,out:false,orb:false,morph:0,up:0},true)
@@ -415,6 +522,7 @@ function previewActor(ratio){
  projection(eye)
  if(data.studio){
   if(data.trick){
+   level=0
    drawRunner(h,1,data.skin,0,transform(0,0,1.26,.16,2.22),0,0,0,data.trick)
    return
   }
@@ -515,8 +623,10 @@ function camera(dt,ratio){
  const depth=-(look[2]*subject[0]+look[6]*subject[1]+look[10]*subject[2]+look[14])
  // The player's depth changes with throw angle, replay, sideline and morph.
  // Reject whole fans against that plane, never just a fraction of their faces.
- cam.fanNear=Math.max(4.4,depth+.75)
- return round.angle===2||soloMode(round.kind)&&!onBall&&court!==5?0:Math.max(.8,depth-(onBall?.32:.65))
+ // From high above, in the countdown, a cut right at the player would leave a hole in the ground and half a stand.
+ const near=round.mode===8?1-.19*smooth((eye[2]-subject[2]-5)/7):1
+ cam.fanNear=Math.max(4.4,near*(depth+.75))
+ return round.angle===2||soloMode(round.kind)&&!onBall&&court!==5?0:Math.max(.8,near*(depth-(onBall?.32:.65)))
 }
 // The Android six-pass loop lives apart from the live actors, inputs, stats and replay.
 const rallyPlayers=[],pass={},courtRequests=new Map()
@@ -545,9 +655,12 @@ window.rallyPlayer=(id,x,y,yaw,t,cycle,stride,lean,turn)=>{
  Object.assign(p,{x,y,yaw,f,g,w,lean,turn,stride:run,across})
 }
 const courtDim=()=>view==='game'?fxDim():finale()&&posePreview.mood<0?.42:0
-function backdrop(ratio,pitch){
- gl.disable(gl.DEPTH_TEST);gl.useProgram(sky);gl.bindVertexArray(null)
+const backdrop=(ratio,pitch)=>horizon=[ratio,pitch] // drawArena paints it last, where nothing else is
+function drawSky(){
+ const [ratio,pitch]=horizon;horizon=null
+ gl.depthFunc(gl.LEQUAL);gl.useProgram(sky);gl.bindVertexArray(null)
  gl.uniform1i(heaven.theme,court);gl.uniform1f(heaven.ratio,ratio);gl.uniform1f(heaven.pitch,pitch);gl.uniform1f(heaven.dim,courtDim());gl.drawArrays(gl.TRIANGLES,0,3)
+ gl.depthFunc(gl.LESS)
 }
 const goalTransforms=[],wallTransforms=[]
 function prepareGates(){
@@ -569,8 +682,6 @@ function prepareGates(){
   }
  }
 }
-// How much of the mirrored players a polished floor shows, by court.
-const polish=[.20,0,0,.42,.36,0,.20,.44,.34]
 let sunFrame,sunDepth,noDepth,sunSize=0
 function depthTexture(size){
  const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,size,size)
@@ -590,13 +701,13 @@ function castShadows(half,end,floor,figures){
  M.multiply(sun,sun,M.lookAt(M.create(),[.429*80,.569*80,.702*80],[0,0,0],[0,1,0]))
  gl.bindTexture(gl.TEXTURE_2D,noDepth);gl.bindFramebuffer(gl.FRAMEBUFFER,sunFrame)
  gl.viewport(0,0,size,size);gl.colorMask(false,false,false,false);gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,3)
- gl.uniform1f(uniform.sunOn,-1);gl.uniformMatrix4fv(uniform.vp,false,sun)
+ tell('vp',sun)
  figures();if(floor)draw(courts[court],floor,1)
  gl.disable(gl.POLYGON_OFFSET_FILL);gl.colorMask(true,true,true,true);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,drawnWidth,drawnHeight)
- gl.bindTexture(gl.TEXTURE_2D,sunDepth);gl.uniformMatrix4fv(uniform.sunVP,false,sun);gl.uniform1f(uniform.sunOn,1);gl.uniformMatrix4fv(uniform.vp,false,vp)
+ gl.bindTexture(gl.TEXTURE_2D,sunDepth);tell('sunVP',sun);tell('sunOn',1);tell('vp',vp)
 }
 function drawArena(clearance,home=false,figures=null){
- gl.uniform4fv(uniform.feet,feet)
+ tell('feet',feet)
  const floor=M.create()
  if(!home)M.scale(floor,floor,[sea.half/12,sea.end/34,1])
  else if(court===5)M.scale(floor,floor,[16/12,42/34,1])
@@ -604,23 +715,11 @@ function drawArena(clearance,home=false,figures=null){
  passing=true
  const savePass=phoneScreen()&&pic.graphics==='auto'&&sceneLevel>0&&view==='game'&&chosen.shadows!=='real'
  if(figures&&pic.shadows==='real'&&!savePass)castShadows(home?12:sea.half,home?34:sea.end,!ocean&&courts[court]&&(court===5?ident:floor),figures)
- const shine=figures&&pic.floor==='glossy'&&!ocean?polish[court]:0
- if(shine){ // the players again, upside down under a floor that lets them through
-  gl.uniformMatrix4fv(uniform.vp,false,M.scale(M.create(),vp,[1,1,-1]));figures();gl.uniformMatrix4fv(uniform.vp,false,vp)
-  gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE)
- }
  passing=false
- gl.uniform1f(uniform.gloss,shine);draw(ground,floor,0);gl.disable(gl.BLEND)
- if(home){
-  const base=transform(0,0,-1.65)
-  M.scale(base,base,[28,14,1]);draw(ground,base,5)
- }else if(court===0||court===4)draw(ground,transform(0,0,-.07,0,16),5)
- gl.uniform1f(uniform.clearance,clearance)
- if(ocean){const water=transform(0,0,-.55);draw(ground,M.scale(water,water,[14,5,1]),0)} // open sea instead of the beach
- else if(courts[court])draw(courts[court],court===5?ident:floor,1)
- gl.uniform1f(uniform.clearance,0)
+ // From the front to the back: a point that is hidden is never painted. The floor and the sky are the most work.
+ if(!ocean&&courts[court]){cut(clearance);draw(courts[court],court===5?ident:floor,1);cut(0)}
  if(!home&&round.kind===breachKind){
-  gl.uniform2f(uniform.opening,round.holeX,round.gap)
+  tell('opening',round.holeX,round.gap)
   draw(gatePost,wallTransforms[2*sea.half],7)
  }
  if(!home&&(round.kind===gateKind||round.kind===17))for(const goal of goalTransforms[sea.end])draw(gatePost,round.kind===17?M.scale(M.create(),goal,[(VAULT+.32)/1.72,1,1]):goal,4)
@@ -629,6 +728,13 @@ function drawArena(clearance,home=false,figures=null){
  const eye=heroLesson?heroLesson.eye:home?sideline:cam?.eye
  const near=heroLesson?Math.max(4.4,clearance+.75):home?10:cam.fanNear
  drawCrowd(home?0:round.crowd,home?0:round.groan,eye,home,near)
+ draw(ground,floor,0)
+ if(home){
+  const base=transform(0,0,-1.65)
+  M.scale(base,base,[28,14,1]);draw(ground,base,5)
+ }else if(court===0||court===4)draw(ground,transform(0,0,-.07,0,16),5)
+ if(ocean){const water=transform(0,0,-.55);cut(clearance);draw(ground,M.scale(water,water,[14,5,1]),0);cut(0)} // open sea instead of the beach
+ if(horizon)drawSky()
 }
 // Heist: three steel bars per gate. A cracked one leaves its two stumps, an open vault has none.
 const VAULT=2 // Circuit.GATE
@@ -646,7 +752,7 @@ function drawBars(){
 // Pirate Ship Ambush, the same pieces as Stage.ships() on Android.
 function box(x,y,z0,sx,sy,sz,r,g,b,a=0,off=0){
  const m=transform(x,y,z0+sz/2,a);if(off)M.translate(m,m,[off,0,0]);M.scale(m,m,[sx,sy,sz])
- gl.uniform3f(uniform.tint,r,g,b);draw(gatePost,m,11)
+ tell('tint',r,g,b);draw(gatePost,m,11)
 }
 function crates(x,y){
  box(x,y,0,1.3,1.3,1.2,.6,.4,.2);box(x,y,.5,1.36,1.36,.16,.3,.19,.1)
@@ -703,11 +809,11 @@ function homeCamera(ratio){
 function renderHome(ratio){
  const shot=homeCamera(ratio)
  vp=shot.matrix;backdrop(ratio,shot.pitch);projection(sideline)
- gl.uniform1f(uniform.clock,time);gl.uniform2f(uniform.limits,court===5?16:12,12)
+ tell('clock',time);tell('limits',court===5?16:12,12)
  homeRally(reduced.matches?1.36:time)
  feet.fill(0)
  for(const p of rallyPlayers)feet.set([p.x,p.y,1,1],4*p.id)
- const figures=()=>{for(const p of rallyPlayers)athlete(p);draw(spheres[8],transform(pass.x,pass.y,pass.z,pass.spin,1.18),3,0,.55)}
+ const figures=()=>{for(const p of rallyPlayers)athlete(p);level=detail(pass.x,pass.y,pass.z);draw(spheres[8],transform(pass.x,pass.y,pass.z,pass.spin,1.18),3,0,.55)}
  drawArena(0,true,figures);figures()
 }
 // WebKit can lose the composited image if the drawing buffer is reallocated
@@ -755,7 +861,7 @@ function sampleScene(dt,playing){
 let drawnWidth=0,drawnHeight=0,glLimit=4096
 function render(dt){
  if(view!=='home'&&vertical.matches)return
- time+=dt;frontTime+=dt
+ time+=dt;frontTime+=dt;frameCount++
  const w=stageWide=stage.clientWidth,h=stageTall=stage.clientHeight
  if(!w||!h)return
  const fitted=phoneScreen()&&view==='game'
@@ -763,7 +869,7 @@ function render(dt){
  // Never stretch the leftover part of a larger GL surface over the match.
  const ratio=w/h,native=fitted?Math.min(pixelRatio(w,h),pic.short/h,glLimit/w):Math.min(devicePixelRatio||1,canvas.width/w,canvas.height/h)
  const playing=view==='game'&&round.mode===1
- if(parallel&&wanted!==program&&gl.getProgramParameter(wanted,parallel.COMPLETION_STATUS_KHR))takePicture()
+ if(parallel&&wanted!==programs&&Object.values(wanted).every(job=>gl.getProgramParameter(job.id,parallel.COMPLETION_STATUS_KHR)))takePicture()
  shapeTurn=3
  sampleScene(dt,playing)
  const factor=playing&&sceneLevel?(sceneLevel===1?.85:.71):1
@@ -814,13 +920,14 @@ function makePortraits(){
  vp=M.ortho(M.create(),-.97,.97,-.97,.97,.1,22)
  M.multiply(vp,vp,M.lookAt(M.create(),[0,-10,0],[0,0,0],[0,0,1]))
  projection([0,-10,0])
- gl.uniform3f(uniform.badge,48,48,47.5)
+ tell('badge',48,48,47.5)
  for(let h=0;h<7;h++){
   gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
-  const root=transform(0,0,-2.04)
-  for(const p of parts[h])if(p.head||p.face===1||p.name.endsWith(' / braid physics')){
-   M.multiply(tmp,root,p.anim.subarray(0,16));draw(p,tmp,2)
-  }
+  const root=transform(0,0,-2.04),s=bodies[h]
+  parts[h].forEach((p,i)=>{if(p.head||p.face===1||p.name.endsWith(' / braid physics')){
+   M.multiply(spare.of[p.joint],root,p.anim.subarray(0,16));tell('bones',spare.all);ready(2,0,0,0)
+   gl.bindVertexArray(s.vao);drawSpan(s,s.spans[0][i],s.spans[0][i])
+  }})
   const icon=document.createElement('canvas')
   icon.width=icon.height=96;icon.getContext('2d').drawImage(canvas,0,canvas.height-96,96,96,0,0,96,96);avatars[h]=icon
  }
@@ -828,32 +935,35 @@ function makePortraits(){
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();loaded=false})
 canvas.addEventListener('webglcontextrestored',async()=>{
  FX.program=null;FX.events=[]
- courts.length=0;courtRequests.clear();for(const p of parts)p.length=0
+ courts.length=bodies.length=0;courtRequests.clear();for(const p of parts)p.length=0
  runners.length=wear.length=spheres.length=0
  try{await initScene();await loadCourt(court)}catch{location.reload()}
 })
 const locate=(shader,keys)=>Object.fromEntries(keys.map(k=>[k,gl.getUniformLocation(shader,k)]))
 // ULTRA takes seconds to compile on some computers. The old picture stays until the new one is ready.
-let pictures={},wanted,parallel
+let pictures={},wanted,programs,parallel
 function buildPicture(){
- wanted=pictures[pic.rich]??=compile(shaders.VS,shaders.FS,pic.rich)
- if(!program||!parallel)takePicture()
+ wanted=pictures[pic.rich]??=Object.fromEntries(Object.entries(jobs).map(([job,kind])=>[job,{id:compile(shaders.VS,shaders.FS,'#define KIND '+kind+'\n'+pic.rich)}]))
+ if(!programs||!parallel)takePicture()
 }
 function takePicture(){
- program=finish(wanted)
- uniform=locate(program,['vp','model','eye','kind','team','theme','power','clock','feet','clearance','lookCode','limits','opening','badge','tint','ship','runner','rimTint','dim','stuff','flesh','sunVP','sunOn','gloss'])
+ for(const job of Object.values(wanted))if(!job.uses){
+  finish(job.id)
+  job.uses=Object.entries(uniforms).map(([name,type])=>({name,send:'uniform'+type,matrix:type==='Matrix4fv',at:gl.getUniformLocation(job.id,name),n:-1})).filter(u=>u.at)
+ }
+ programs=wanted
  if(pic.rich&&!noDepth)noDepth=depthTexture(1)
 }
 async function initScene(){
  if(!gl)throw Error('WebGL 2 required')
- parallel=gl.getExtension('KHR_parallel_shader_compile');pictures={};program=null
- allocateStage();sunSize=0;sunDepth=noDepth=null;buildPicture()
+ parallel=gl.getExtension('KHR_parallel_shader_compile');pictures={};programs=null;material=-1;for(const k in told)Object.assign(told[k],{v:[],n:-1})
+ allocateStage();fewer=readFewer();sunSize=0;sunDepth=noDepth=null;buildPicture()
  sky=link(shaders.SKYV,shaders.SKYF);frameProgram=link(shaders.SKYV,shaders.WINDOW)
  heaven=locate(sky,['theme','ratio','pitch','dim'])
  framed=locate(frameProgram,['edge','clock','pattern','spot'])
  ground=mesh(new Float32Array([[-12,-34],[12,-34],[-12,34],[12,34]].flatMap(p=>[...p,0,0,0,1,1,1,1])),new Uint16Array([0,1,2,1,3,2]))
  prepareGates()
- const results=await Promise.all([read('fans.bin'),read('players.bin',true),read('gear.bin','wear'),read('meteor.bin','meteor'),read('runners.bin','runners')])
+ const results=await Promise.all([read('fans.bin','fans'),read('players.bin',true),read('gear.bin','wear'),read('meteor.bin','meteor'),read('runners.bin','runners')])
  fan=results[0];seatCrowd();makePortraits();loaded=true
 }
 // World effects in one buffer, two draw calls: behind and in front of the players. Stage.java draws the same on Android.
@@ -958,7 +1068,7 @@ function fxFlush(){
  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)
  gl.useProgram(FX.program);gl.uniformMatrix4fv(FX.vp,false,vp);gl.bindVertexArray(FX.vao);gl.bindBuffer(gl.ARRAY_BUFFER,FX.vbo)
  gl.bufferSubData(gl.ARRAY_BUFFER,0,FX.data.subarray(0,FX.n*10));gl.drawArrays(gl.TRIANGLES,0,FX.n)
- gl.depthMask(true);gl.disable(gl.BLEND);gl.useProgram(program);FX.used=FX.n;FX.n=0
+ gl.depthMask(true);gl.disable(gl.BLEND);FX.used=FX.n;FX.n=0
 }
 function fxRevive(e){ // team pillar, opening ring and rising stars at the place of return
  const t=unit(e.age/.84),c=e.c
