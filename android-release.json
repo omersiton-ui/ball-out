@@ -1,8 +1,8 @@
 {
   "package": "game.ballout.rooftop",
-  "versionCode": 90,
-  "versionName": "0.9.49",
-  "apk": "Ball-Out-0.9.49.apk",
-  "size": 40596706,
-  "sha256": "3d8e3ce4256088b344ced77ec9b0edfd228a4ded748f48c14f7a8b945965a9d1"
+  "versionCode": 92,
+  "versionName": "0.9.50",
+  "apk": "Ball-Out-0.9.50.apk",
+  "size": 49560034,
+  "sha256": "e706a2407d74c1cb2a7e7f1de91cf17871cd6b1e3bb0fe169f75f47d08cb31ac"
 }

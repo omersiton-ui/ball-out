@@ -3,11 +3,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#101431">
 <meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon192.png"><link rel="icon" href="logo.svg"><style>
 /* The older sheets share one low layer, so ui.css and every newer sheet win without longer selectors. */
-@import "site.css?v=0949" layer(base);
-@import "court.css?v=0949" layer(base);
-@import "menu.css?v=0949" layer(base);
-@import "teams.css?v=0949" layer(base);
-</style><link rel="stylesheet" href="ui.css?v=0949"><link rel="stylesheet" href="play.css?v=0949"><link rel="stylesheet" href="heroes.css?v=0949"><link rel="stylesheet" href="moments.css?v=0949">
+@import "site.css?v=0950" layer(base);
+@import "court.css?v=0950" layer(base);
+@import "menu.css?v=0950" layer(base);
+@import "teams.css?v=0950" layer(base);
+</style><link rel="stylesheet" href="ui.css?v=0950"><link rel="stylesheet" href="play.css?v=0950"><link rel="stylesheet" href="heroes.css?v=0950"><link rel="stylesheet" href="moments.css?v=0950">
 <style>@layer base{
 .actions{display:grid;grid-template-columns:1fr 1.15fr 1.55fr;width:min(100%,680px)}
 .actions .cta{display:grid;color:#101431;margin:0;border:0;place-items:center;width:100%;padding:0;min-height:clamp(48px,4.8vw,74px);font-size:clamp(16px,1.65vw,26px);clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
@@ -27,10 +27,10 @@
 <p>Get hit and you become the ball. If a teammate throws you and hits a rival, you’re back in play.</p>
 <div class="actions">
 <button class="cta" id="play">PLAY NOW</button>
-<a class="cta alt" href="Ball-Out-0.9.49.apk" download>ANDROID APK</a>
+<a class="cta alt" href="Ball-Out-0.9.50.apk" download>ANDROID APK</a>
 <a class="cta iphone" href="#install">INSTALL ON IPHONE</a>
 </div></div>
-<div class="select"><button class="prev" aria-label="Previous character">&#8249;</button><div><b class="name">KAI</b><small class="skill">SLING</small></div><button class="next" aria-label="Next character">&#8250;</button></div></section>
+<div class="select"><button class="prev" aria-label="Previous hero">&#8249;</button><div><b class="name">KAI</b><small class="skill">SLING</small></div><button class="next" aria-label="Next hero">&#8250;</button></div></section>
 <section id="how">
 <div class="manual"><h2>HOW TO <em>PLAY</em></h2>
 <div class="drills" role="group" aria-label="Lessons"></div>
@@ -42,15 +42,15 @@
 <dt>Shift</dt><dd>Dash</dd>
 <dt>E</dt><dd>Pick up or drop a ball</dd>
 <dt>C</dt><dd>Catch with empty hands</dd>
-<dt>Space</dt><dd>Hold to charge, release to throw</dd>
+<dt>Space</dt><dd>Hold to charge, let go to throw</dd>
 <dt>Arrow keys</dt><dd>Aim while holding Space</dd>
 <dt>A / D</dt><dd>Curve left or right while charging</dd>
 <dt>X</dt><dd>Cancel a throw</dd>
-<dt>Q</dt><dd>Use your equipped ability. Curve uses A / D during charge.</dd>
-<dt>R</dt><dd>Use your ultimate when all the slots above your hero fill up.</dd>
+<dt>Q</dt><dd>Use your ability. To curve, press A or D while you charge.</dd>
+<dt>R</dt><dd>Use your ultimate when all the marks over your hero are full.</dd>
 <dt>F</dt><dd>Tap for slot 1. Hold F and press 1–5 for a sticker or dance. Stand still to dance. As a ball, F calls a teammate.</dd>
 <dt>G</dt><dd>As a ball on the ground, hold G and press 1–5 for a trick. In flight, steer with A / D.</dd>
-<dt>Esc / P</dt><dd>Pause or resume offline. Use Tab to switch teammates when out.</dd></dl></details>
+<dt>Esc / P</dt><dd>Stop the match and go on, against bots only. Are you out? Tab shows the next teammate.</dd></dl></details>
 </div>
 <figure><video muted playsinline loop controls preload="metadata" id="example"></video></figure>
 </section>
@@ -64,12 +64,12 @@
 <li>Make sure <b>Open as Web App</b> is on if available. Tap <b>Add</b>.</li>
 <li>Tap <b>Ball Out</b> on your Home Screen and turn your device sideways.</li>
 </ol>
-<p class="fine">Can’t find <b>Add to Home Screen</b>? Scroll to the bottom of the share menu, tap <b>Edit Actions</b> and tap <b>+</b> beside <b>Add to Home Screen</b>. Return to the menu and select it.</p>
+<p class="fine">Can’t find <b>Add to Home Screen</b>? Scroll to the bottom of the share menu, tap <b>Edit Actions</b> and tap <b>+</b> beside <b>Add to Home Screen</b>. Go back to the menu and tap it.</p>
 </details>
 <details id="android"><summary>Android</summary>
 <p>Open the APK on your phone to install the playtest. For a local match, open Friends on both phones on the same Wi-Fi.</p>
-<a class="apk" href="Ball-Out-0.9.49.apk" download>Download Ball Out 0.9.49 for Android</a></details>
-<p class="fine">To play offline, open All Modes, tap Against and choose Bots. Sign in to join friends or play ranked. Your online heroes and items carry over to Android.</p>
+<a class="apk" href="Ball-Out-0.9.50.apk" download>Download Ball Out 0.9.50 for Android</a></details>
+<p class="fine">To play without the internet, open ALL MODES and choose BOTS. Make an account to play with friends. Your heroes come with you to Android.</p>
 <p class="fine"><a href="mailto:omer.siton2@gmail.com?subject=Ball%20Out%20support">Support</a> &nbsp; <a href="policies/privacy.html">Privacy</a> &nbsp; <a href="policies/delete-account.html">Delete account</a> &nbsp; <a href="policies/purchases.html">Purchases</a> &nbsp; <a href="policies/terms.html">Terms</a></p>
 </div></section></main>
 <section id="menu" hidden aria-label="Ball Out home">
@@ -88,22 +88,27 @@
   <div class="menuMain" role="group" aria-label="Main menu">
    <button id="firstSteps" class="slab" hidden></button>
    <button id="homeRank" class="slab tile" data-go="leaders" style="--edge:var(--rank)"></button>
-   <button id="homeCharacters" class="slab tile" data-go="heroes/upgrade" style="--edge:#32eff4"><i class="headshot" aria-hidden="true"></i><b></b><div class="meter"><i></i></div></button>
-   <button id="homeMissions" class="slab tile" data-go="rewards/missions" style="--edge:#ce94ff"></button>
+   <button id="homeCharacters" class="slab tile" data-go="heroes/upgrade" style="--edge:#32eff4"><i class="headshot" aria-hidden="true"></i><b>HEROES</b><small></small><div class="meter"><i></i></div></button>
+   <div class="jobRow">
+    <button id="homeMissions" class="slab tile" data-go="rewards/missions" style="--edge:#ce94ff"></button>
+    <button id="homeBag" class="slab gold" data-go="rewards/bags" hidden></button>
+   </div>
    <div class="pair">
     <button id="homeShop" class="slab tile" data-go="shop/today" style="--edge:#ff6dbe"></button>
     <button id="homePass" class="slab tile" data-go="rewards/pass" style="--edge:#ce94ff"></button>
    </div>
   </div>
   <div class="menuSide" role="group" aria-label="Player menu">
-   <button id="homeLeague" class="slab" data-go="leaders"><span>RANKS</span></button>
-   <button id="homeSettings" class="slab" data-go="settings"><span>SETTINGS</span></button>
+   <button id="homeSound" class="slab key"></button>
+   <button id="homeHelp" class="slab key"><b aria-hidden="true">?</b><span>HELP</span></button>
+   <button id="homeSettings" class="slab key" data-go="settings"><span>SETTINGS</span></button>
    <button id="homeFriends" class="slab" data-go="friends"><span>FRIENDS</span></button>
+   <button id="homeSign" class="slab" hidden>SIGN IN</button>
    <div id="recentFriends"></div>
   </div>
   <div class="menuPlay" role="group" aria-label="Play">
    <button id="homeTour" class="slab" data-go="play/tour"></button>
-   <button id="homeModes" class="slab aqua" data-go="play/modes"><i></i><span>ALL MODES</span><small>BOTS / ONLINE</small></button>
+   <button id="homeModes" class="slab aqua" data-go="play/modes"><i></i><span>ALL MODES</span><small>20 GAMES + BOTS</small></button>
    <button id="homePlay" class="slab gold big"><i></i><span>QUICK PLAY</span><small></small></button>
   </div>
   <button id="saveNote" class="slab red" data-go="settings" hidden></button>
@@ -119,7 +124,7 @@
 <dialog id="friendsPanel" class="courtWindow" aria-labelledby="friendTitle">
  <header><h2 id="friendTitle">FRIENDS</h2><button id="shareGame">SHARE LINK</button><button id="closeFriends">BACK</button></header>
  <p id="friendNote" role="status"></p>
- <label for="nameSearch">SEARCH BY USERNAME</label>
+ <label for="nameSearch">SEARCH BY NAME</label>
  <input id="nameSearch" type="search" maxlength="12" placeholder="Player name" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
  <div id="friendList"></div>
 </dialog>
@@ -128,35 +133,34 @@
  <p id="familyNote" role="status"></p>
  <div id="familyOptions"></div>
 </dialog>
-<dialog id="entry" class="courtWindow" aria-labelledby="entryTitle">
- <img src="logo.svg" width="68" height="68" alt="">
- <h2 id="entryTitle">SIGN IN</h2>
- <p id="entryNote" role="status">Save your progress and play with friends.</p>
- <button id="entrySign">SIGN IN OR CREATE ACCOUNT</button>
- <button id="entryLocal">PLAY ON THIS DEVICE</button>
+<dialog id="entry" aria-labelledby="entryTitle">
+ <div class="entryLogo" aria-hidden="true"><img src="logo.svg" alt=""><span>BALL <em>OUT</em></span></div>
+ <h2 id="entryTitle" class="title">READY TO PLAY?</h2>
+ <button id="entryLocal" class="slab gold big">PLAY</button>
+ <button id="entrySign" class="slab">I HAVE AN ACCOUNT</button>
+ <p id="entryNote">You can play without an account and make one later.</p>
 </dialog>
 <dialog id="agePrompt" class="courtWindow" aria-labelledby="ageHeading" aria-describedby="ageHelp">
  <form id="ageForm" autocomplete="off" novalidate>
-  <header><h2 id="ageHeading">WHAT'S YOUR AGE?</h2><button type="submit" id="ageContinue">ACCEPT</button></header>
-  <p id="ageHelp">Enter your birthday. We only keep a local age group and when access changes.</p>
-  <label for="ageYears">DATE OF BIRTH</label>
-  <input type="text" dir="ltr" inputmode="numeric" maxlength="10" id="ageYears" placeholder="DD/MM/YYYY" autocomplete="off" aria-describedby="ageFormat ageError">
-  <div id="ageFormat">DAY / MONTH / YEAR</div>
+  <h2 id="ageHeading">WHEN IS YOUR BIRTHDAY?</h2>
+  <div class="birthday"><label>DAY<select id="bornDay"></select></label><label>MONTH<select id="bornMonth"></select></label><label>YEAR<select id="bornYear"></select></label></div>
+  <p id="ageHelp">We ask so that the game fits your age. We send it to nobody.</p>
   <p id="ageError" role="alert"></p>
+  <button type="submit" id="ageContinue">DONE</button>
  </form>
 </dialog>
 <dialog id="tutorial" class="courtWindow" aria-labelledby="coachTitle">
- <h2 id="coachTitle">TIME OUT</h2><p id="coachSummary"></p>
- <button id="lessonNext">RESUME</button><button id="lessonBack">RETRY STEP</button><button id="lessonSkip">EXIT TUTORIAL</button>
+ <h2 id="coachTitle">PAUSED</h2><p id="coachSummary"></p>
+ <button id="lessonNext">KEEP PLAYING</button><button id="lessonBack">TRY AGAIN</button><button id="lessonSkip">LEAVE LESSON</button>
 </dialog>
 <section id="setup" hidden aria-label="Game room">
  <nav class="navBar" aria-label="Game sections"></nav>
  <div class="navTabs"></div>
  <div class="character">
-  <div id="lockerPicks" role="group" aria-label="Select your athlete"></div>
+  <div id="lockerPicks" role="group" aria-label="Choose your hero"></div>
   <button id="openEmotes" aria-label="Edit emotes, dances and ball tricks"><canvas width="104" height="104" aria-hidden="true"></canvas><span>EMOTES<br>&amp; DANCES</span></button>
   <div class="heroName"><button class="prev" aria-label="Previous hero">&#8249;</button>
-   <button id="characterName" aria-label="Edit character, ability and skin">
+   <button id="characterName" aria-label="Change hero, ability and skin">
      <strong><span class="name">KAI</span><small id="heroLevel"></small></strong>
      <span id="kitAbility"></span>
     </button>
@@ -165,7 +169,7 @@
   </div>
   <div class="heroSpace"></div>
   <button id="editLevel" class="levelLink" hidden></button>
-  <div class="tagline"><strong id="passive"></strong><span id="passiveHelp"></span><button id="passiveDemo" class="showMove" aria-label="Watch passive demo">DEMO</button></div>
+  <div class="tagline"><strong id="heroRole"></strong><span id="heroLine"></span><button id="heroDemo" class="showMove" aria-label="Watch the ability of this hero">DEMO</button></div>
  </div>
  <section id="book">
   <div id="sheet" tabindex="-1"></div>
@@ -183,14 +187,14 @@
  <div id="helpCard" role="status" hidden></div>
  <div id="linkState" role="img" hidden><i></i><i></i><i></i><b></b></div>
  <section id="brief" hidden></section>
- <button id="watchBar" hidden aria-label="Exit spectator view">WATCHING&nbsp; <span></span><b>EXIT</b></button>
+ <button id="watchBar" hidden aria-label="Stop watching">WATCHING&nbsp; <span></span><b>LEAVE</b></button>
  <button id="pause" data-key="Esc" aria-label="Pause">II</button>
- <button id="emote" data-key="F" aria-label="Emotes and dances. Tap, or drag and release. Hold F and press 1 to 5."></button>
+ <button id="emote" data-key="F" aria-label="Emotes and dances. Tap, or drag and let go. Hold F and press 1 to 5."></button>
  <div id="stick"><i></i></div>
  <button id="skill" data-key="Q"></button><button id="pickup">PICK UP</button><button id="throw">THROW</button>
  <div id="count"></div><div id="spectator" hidden><button id="lastWatch" aria-label="Previous teammate">&#8249;</button><span></span><button id="nextWatch" aria-label="Next teammate">&#8250;</button></div>
  <div id="transport" hidden role="group" aria-label="Replay controls">
-  <div class="filmBar"><div class="filmTrack"><input type="range" id="seek" min="0" max="1000" aria-label="Replay position"></div><span id="filmClock"></span><button id="retryFilm" title="Take control just before the selected moment">RETRY MOMENT</button></div>
+  <div class="filmBar"><div class="filmTrack"><input type="range" id="seek" min="0" max="1000" aria-label="Replay position"></div><span id="filmClock"></span><button id="retryFilm" title="Play this moment yourself">TRY THIS MOMENT</button></div>
   <button id="leaveFilm">BACK</button>
   <button id="filmEarlier">-5 s</button><button id="clipPlay" aria-label="Pause"></button><button id="filmLater">+5 s</button>
   <button id="filmRate" title="Playback speed">1x</button><button id="filmSwitch">BEST PLAY</button>
@@ -198,9 +202,9 @@
  </div>
  <span id="momentClock" hidden></span>
  <dialog id="momentMenu" class="courtWindow" aria-labelledby="momentTitle">
-  <h2 id="momentTitle">PRACTICE PAUSED</h2><p id="momentStats"></p>
-  <button id="momentResume">RESUME</button><button id="momentAgain">TRY AGAIN</button>
-  <button id="momentExit">BACK TO HISTORY</button><small>Practice only / No rewards</small>
+  <h2 id="momentTitle">PAUSED</h2><p id="momentStats"></p>
+  <button id="momentResume">KEEP PLAYING</button><button id="momentAgain">TRY AGAIN</button>
+  <button id="momentExit">BACK TO HISTORY</button><small>Just for fun / No prizes</small>
  </dialog>
  <section id="pausePanel" role="dialog" aria-modal="true" hidden></section>
  <div id="tuneTools" hidden><button id="resetPads">RESET</button><button id="swapPads">MIRROR</button><label>SIZE <input id="sizePad" type="range" min="70" max="140" step="5"></label><button id="cancelPads">CANCEL</button><button id="savePads">SAVE</button></div>
@@ -211,14 +215,19 @@
  <div id="payout"></div><div id="stats" hidden></div>
  <div id="endButtons"><button id="exit" class="slab">HOME</button><button id="backLobby" class="slab">LOBBY</button><button id="openBags" class="slab aqua" hidden></button><button id="replayStage" class="slab" hidden>REPLAY</button><div id="votes" hidden></div><button id="again" class="slab gold big">PLAY AGAIN</button></div></div>
 </section>
-<dialog id="question"><form method="dialog"><h2></h2><p></p><button value="cancel">CANCEL</button><button value="yes">CONFIRM</button></form></dialog>
+<section id="tips" hidden aria-label="Help">
+ <i class="wall"></i><i class="wall"></i><i class="wall"></i><i class="wall"></i><i id="tipHole"></i>
+ <svg id="tipHand" viewBox="0 0 48 48" aria-hidden="true"><path d="M18 4a4 4 0 0 1 8 0V20l12 3q5 1.5 5 7l-2 10q-1 6-7 6H22q-4 0-6.5-3L5 30q-2-3 .5-5t5.500 .5l7 5Z"/></svg>
+ <div id="tipBubble"><i class="headshot" aria-hidden="true"></i><p role="status"></p><footer><span></span><button id="tipSkip" class="slab">SKIP</button><button id="tipNext" class="slab gold">NEXT</button></footer></div>
+</section>
+<dialog id="question"><form method="dialog"><h2></h2><p></p><button value="cancel">CANCEL</button><button value="yes">YES</button></form></dialog>
 <section id="emoteStudio" hidden aria-label="Emotes and dances" role="dialog" aria-modal="true"><canvas aria-hidden="true"></canvas><div class="emoteControls"></div><output aria-live="polite"></output></section>
 <section id="levelShow" hidden aria-label="Level up" role="dialog" aria-modal="true"><canvas aria-hidden="true"></canvas><button aria-label="Continue"></button></section>
 <section id="reward" hidden aria-label="Reward" role="dialog" aria-modal="true"></section>
 <dialog id="turn" aria-labelledby="turnTitle" aria-describedby="turnHelp">
  <img src="logo.svg" alt=""><h2 id="turnTitle">TURN TO <em>PLAY</em></h2>
- <p id="turnHelp">Rotate your device or widen this window.</p><button type="button">GO BACK</button>
+ <p id="turnHelp">Turn your phone sideways or make this window wider.</p><button type="button">GO BACK</button>
 </dialog>
 <div id="error" hidden></div>
-<script src="language.js?v=0949"></script><script src="math.js"></script><script src="engine.js?v=0949"></script><script src="shaders.js?v=0949"></script><script src="render.js?v=0949"></script>
-<script src="live.js?v=0949"></script><script src="circuit.js?v=0949"></script><script src="visuals.js?v=0949"></script><script src="play.js?v=0949"></script><script src="heroes.js?v=0949"></script><script src="shop.js?v=0949"></script><script src="rewards.js?v=0949"></script><script src="prize.js?v=0949"></script><script src="controls.js?v=0949"></script><script src="court.js?v=0949"></script><script src="menu.js?v=0949"></script><script src="family.js?v=0949"></script><script src="social.js?v=0949"></script><script src="teams.js?v=0949"></script><script src="collection.js?v=0949"></script><script src="emotes.js?v=0949"></script><script src="results.js?v=0949"></script><script src="app.js?v=0949"></script></body></html>
+<script src="language.js?v=0950"></script><script src="math.js"></script><script src="engine.js?v=0950"></script><script src="shaders.js?v=0950"></script><script src="render.js?v=0950"></script>
+<script src="live.js?v=0950"></script><script src="circuit.js?v=0950"></script><script src="visuals.js?v=0950"></script><script src="play.js?v=0950"></script><script src="heroes.js?v=0950"></script><script src="shop.js?v=0950"></script><script src="rewards.js?v=0950"></script><script src="prize.js?v=0950"></script><script src="controls.js?v=0950"></script><script src="court.js?v=0950"></script><script src="menu.js?v=0950"></script><script src="family.js?v=0950"></script><script src="social.js?v=0950"></script><script src="teams.js?v=0950"></script><script src="collection.js?v=0950"></script><script src="emotes.js?v=0950"></script><script src="tips.js?v=0950"></script><script src="results.js?v=0950"></script><script src="app.js?v=0950"></script></body></html>

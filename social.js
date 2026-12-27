@@ -10,9 +10,6 @@ const panel=document.getElementById('friendsPanel')
 const onlineHome=()=>!families.id&&accountAllowed()&&(hall.menuOnline||!!live.user)&&!hall.practice
 const liveLevel=()=>live.user&&live.account?.inventory
 const countInvites=()=>hall.invites.length+hall.requests.length+(hall.legacy?1:0)
-$('#homeIdentity').onclick=()=>{
- if(live.user&&!live.queue&&!working&&!zipBusy){preferOpponent(hall.practice);refreshMenu()}
-}
 function refreshMenu(){
  if(view!=='menu')return
  syncPractice();settlePractice();settleTour()
@@ -21,10 +18,8 @@ function refreshMenu(){
  $('#menu').classList.toggle('online',net)
  $('#homeFamily').classList.toggle('linked',!!families.id)
  $('#homeProfile small').textContent=families.id?live.account.name:net?(live.account?.name||Words.t('Sign in')):playerName()
- $('#homeLeague').setAttribute('aria-label',net?'Ranked leaderboard':'Practice leaderboard')
+ $('#homeSign').hidden=!accountAllowed()||!!live.user
  $('#homeFriends span').textContent=Words.t('FRIENDS')+(countInvites()?'  '+countInvites():'')
- $('#homeIdentity').disabled=!live.user
- $('#homeIdentity').textContent=live.familyId?Words.t('FAMILY LOCKER'):live.user?(net?(liveLevel()?Words.t('ONLINE'):Words.t('SYNCING')):Words.t('PRACTICE'))+Words.t('   /   SWITCH'):net?Words.t('ONLINE')+(live.account?.season?Words.t('  /  SEASON ')+live.account.season:''):hall.menuOnline?Words.t('PRACTICE'):Words.t('ON THIS DEVICE')
  homeWallet();homeFriends(net||!!live.user&&hall.menuOnline)
 }
 // Check public status only while the menu is visible. A saved Practice selection takes priority.
@@ -34,7 +29,7 @@ async function checkCourt(force=false){
  if(view!=='menu'||checkingPulse||!force&&Date.now()-pulseAt<16000)return
  checkingPulse=true;pulseAt=Date.now()
  try{
-  const conf=await fetch('court-config.json?v=0949',{cache:'no-store'}).then(r=>r.json())
+  const conf=await fetch('court-config.json?v=0950',{cache:'no-store'}).then(r=>r.json())
   if(!conf.databaseURL)throw Error()
   const read=k=>fetch(conf.databaseURL.replace(/\/$/,'')+'/referee/'+k+'.json',{cache:'no-store'}).then(r=>r.json())
   const [version,last]=await Promise.all([read('version'),read('stamp')])
@@ -98,11 +93,11 @@ function connectLobby(){
   ws.second?.close()
   if(ws!==hall.socket)return
   hall.expect=false;$('#inviteBanner').hidden=true
-  if(follow.active)endViewing(false,Words.t('Viewing interrupted.'))
+  if(follow.active)endViewing(false,Words.t('The picture stopped. Check your internet.'))
   draft.disconnected();hall.ready=hall.squads=false;hall.socket=null;hall.room=null;hall.approved=hall.starting=''
   if(e.code===4002||e.code===4001&&e.reason!=='token expired')hall.blocked=true
   if(live.queue?.stream)live.queue.relay()
-  if(live.queue?.socket&&!live.slot)onlineLost(Words.t('Lobby disconnected. Rejoin the queue.'))
+  if(live.queue?.socket&&!live.slot)onlineLost(Words.t('The lobby lost its connection. Search again.'))
   renderFriends();refreshMenu();liveChanged(true)
   if(!hall.blocked)hall.timer=setTimeout(connectLobby,live.slot?1200:Math.min(30000,1500*2**hall.retry++))
  }
@@ -232,7 +227,7 @@ function homeFriends(online){
  list.replaceChildren()
  if(!online&&!live.user)return
  if(!live.user){
-  list.innerHTML=('<button id="googleHome"><span>'+Words.html('GOOGLE SIGN-IN')+'</span></button><button data-room="match"><span>'+Words.html('EMAIL / REGISTER')+'</span></button>')
+  list.innerHTML=('<button id="googleHome"><span>'+Words.html('GOOGLE SIGN-IN')+'</span></button><button data-room="match"><span>'+Words.html('EMAIL OR NEW ACCOUNT')+'</span></button>')
   $('#googleHome').onclick=()=>{unlock();fx(14);googleLogin()}
   return
  }
@@ -271,7 +266,7 @@ function homeFriends(online){
 const nearFirst=list=>[...list].sort((a,b)=>!!b.online-!!a.online||!!a.playing-!!b.playing)
 function renderFriends(){
  if(!panel.open)return
- $('#friendNote').textContent=!hall.ready?(hall.blocked?Words.t('Lobby update pending. Try your email sign-in.'):Words.t('Connecting to the lobby…')):
+ $('#friendNote').textContent=!hall.ready?(hall.blocked?Words.t('Friends do not open right now. Try again soon.'):Words.t('Connecting to the lobby…')):
   hall.note||(hall.room?.modern?Words.t('Tap INVITE to add a friend to your lobby.'):Words.t('Playing as ')+live.account.name)
  const list=$('#friendList')
  list.replaceChildren()
@@ -285,7 +280,7 @@ function renderFriends(){
   }
   list.append(el);return el
  }
- if(!hall.ready){row(Words.t('Connect to Ball Out'),[Words.t('RETRY'),()=>{hall.blocked=false;connectLobby()}]);return}
+ if(!hall.ready){row(Words.t('Connect to Ball Out'),[Words.t('TRY AGAIN'),()=>{hall.blocked=false;connectLobby()}]);return}
  const p=hall.room
  if(!hall.query&&accountAllowed())row('',...hall.squads&&!p?[[Words.t('OPEN A LOBBY'),()=>draft.invite('')]]:[],
   ...hall.edition>=94?[[Words.t('JOIN BY CODE'),()=>playerEntry(true)]]:[],[Words.t('CLUBS'),clubSheet.open]).className='friendTools'
@@ -294,7 +289,7 @@ function renderFriends(){
  if(p&&!p.modern){
   label((p.owner?Words.t('YOUR LOBBY'):p.host+Words.t('’s lobby'))+'   /   '+title(p))
   for(const x of p.members)if(!x.self)row(x.name+(x.ready?Words.t('   READY'):Words.t('   INVITED')),
-   ...p.owner?[[Words.t('REVOKE'),()=>sendLobby('revoke',{id:p.id,name:x.name})]]:[])
+   ...p.owner?[[Words.t('TAKE BACK'),()=>sendLobby('revoke',{id:p.id,name:x.name})]]:[])
   const leave=[Words.t('LEAVE'),()=>{hall.approved=hall.starting='';sendLobby('leaveParty',{id:p.id})}]
   if(p.owner)row(p.members.filter(x=>x.ready).length+Words.t(' READY'),[Words.t('START'),()=>{
     if(vertical.matches)return friendMessage(Words.t('Turn your phone sideways to start.'))
@@ -339,24 +334,24 @@ function renderFriends(){
    el.append(invite)
    return
   }
-  if(request)return row(n,[Words.t('ACCEPT'),()=>action('accept',n)],[Words.t('DECLINE'),()=>action('decline',n)])
+  if(request)return row(n,[Words.t('ACCEPT'),()=>action('accept',n)],[Words.t('NO THANKS'),()=>action('decline',n)])
   if(sent)return row(n,[Words.t('CANCEL'),()=>action('withdraw',n)])
   if(n.toLowerCase()!==live.account?.name?.toLowerCase())row(n,[Words.t('ADD'),()=>action('add',n)])
  }
  if(hall.query){
   if(hall.lookup)label(Words.t('Searching…'))
-  else if(!hall.hits.length)label(Words.t('No matches. Try a shorter name.'))
+  else if(!hall.hits.length)label(Words.t('Nobody found. Try a shorter name.'))
   hall.hits.forEach(showName);return
  }
  if(hall.legacy)row(hall.legacy.from+'   /   '+hall.legacy.team+'v'+hall.legacy.team,[Words.t('JOIN'),()=>startFriends(hall.legacy)],
-  [Words.t('DECLINE'),()=>{hall.legacy=null;renderFriends()}])
+  [Words.t('NO THANKS'),()=>{hall.legacy=null;renderFriends()}])
  for(const invite of hall.invites){
   label(title(invite))
   row(invite.host,[Words.t('JOIN'),()=>{
    if(vertical.matches)return friendMessage(Words.t('Turn your phone sideways to join.'))
    if(invite.modern)return acceptInvite(invite)
    hall.approved=invite.id;sendLobby('ready',{id:invite.id})
-  }],[Words.t('DECLINE'),()=>sendLobby('leaveParty',{id:invite.id})])
+  }],[Words.t('NO THANKS'),()=>sendLobby('leaveParty',{id:invite.id})])
  }
  const friendNames=nearFirst(hall.friends).map(x=>x.name)
  for(const [group,names] of [[Words.t('FRIEND REQUESTS'),hall.requests],[Words.t('MY FRIENDS')+'   '+hall.friends.filter(f=>f.online).length+' / '+hall.friends.length+' '+Words.t('ONLINE'),friendNames],[Words.t('REQUESTS SENT'),hall.sent]]){
@@ -381,7 +376,7 @@ function searchNames(){
  const term=hall.query=$('#nameSearch').value.trim().toLowerCase()
  hall.hits=[];hall.note='';hall.lookup=false;clearTimeout(hall.debounce)
  if(term){
-  if(!/^[a-z0-9_-]{1,12}$/.test(term))return friendMessage(Words.t('Use A-Z, 0-9, a hyphen or an underscore.'))
+  if(!/^[a-z0-9_-]{1,12}$/.test(term))return friendMessage(Words.t('Use only letters from A to Z, numbers, - and _.'))
   if(hall.version>=2&&hall.ready){
    hall.lookup=true
    hall.debounce=setTimeout(()=>{
@@ -414,37 +409,37 @@ const clubSheet=(()=>{
  function render(html){body.innerHTML=html;note('')}
  function send(action,params={}){
   if(timer)return
-  if(!accountAllowed()||!live.user||!sendLobby('clubs',{action,...params}))return note(Words.t('Reconnect to the lobby and refresh.'))
-  note(Words.t('Syncing club…'))
+  if(!accountAllowed()||!live.user||!sendLobby('clubs',{action,...params}))return note(Words.t('No connection right now. Try again soon.'))
+  note(Words.t('Loading the club…'))
   timer=setTimeout(()=>{timer=0;note(Words.t('No reply. Refresh to check your club.'))},10000)
  }
  function board(wars){
   const rows=state.board||[]
-  return '<h3>'+(wars?Words.t('48H XP STANDINGS'):Words.t('TOP CLUBS \u00a0 / \u00a0 ALL TIME'))+'</h3>'+
+  return '<h3>'+(wars?Words.t('XP IN THIS WAR'):Words.t('TOP CLUBS \u00a0 / \u00a0 ALL TIME'))+'</h3>'+
    (rows.map((c,i)=>'<div class="clubRow"><b>'+(i+1)+'</b>'+crest(c)+'<span>'+(wars?c.score+Words.t(' PTS'):c.xp+Words.t(' XP'))+' &nbsp; '+c.size+'/30</span>'+
     (!wars&&!mine&&c.size<30?button('seat'+i,Words.t('JOIN'),'primary'):'')+'</div>').join('')||
-    (wars?Words.t('No scores yet. Play a public match to lead.'):Words.t('Create the first club.')))
+    (wars?Words.t('No points yet. Play online matches and be the first.'):Words.t('Create the first club.')))
  }
  function standings(wars){
   const last=state.winner
-  render(tabs()+(wars?'<h3>WEEKLY DUEL &nbsp; / &nbsp; 48H</h3><p>'+safe(state.duel||Words.t('Join a club to compete.'))+'</p>'+
+  render(tabs()+(wars?'<h3>WEEKLY DUEL &nbsp; / &nbsp; 48H</h3><p>'+safe(state.duel||Words.t('Join a club to play in this.'))+'</p>'+
    (state.warAction?button(state.warAction,safe(state.warLabel),'primary'):'')+
-   ('<p>'+Words.html('First 5 Ranked games each. 3 points per win, 1 per draw. Winners earn 25 club trophies. Contributors can claim the Orbit frame and a Deep Orbit skin.')+'</p>')+
+   ('<p>'+Words.html('Everybody plays 5 Ranked games. A win is 3 points, a draw is 1. The better club gets 25 club trophies. Who helped gets the Orbit frame and a Deep Orbit skin.')+'</p>')+
    '<h3>PUBLIC MATCH RACE &nbsp; / &nbsp; '+remaining(state.warEnd)+'</h3>'+
    (last?'<p>Last winner &nbsp; '+crest(last)+' &nbsp; '+last.score+(' '+Words.html('PTS')+'</p>'):''):'')+board(wars))
  }
  function home(){
   const goals=[['games',Words.t('MATCHES')],['wins',Words.t('WINS')],['catches',Words.t('CATCHES')]].map(([k,label])=>
     '<div>'+label+' &nbsp; '+mine[k]+'/'+mine.targets[k]+'<progress value="'+mine[k]+'" max="'+mine.targets[k]+'"></progress></div>').join('')
-  render('<div class="clubRow">'+crest(mine)+('<span>'+Words.html('LV')+' ')+mine.level+' &nbsp; '+mine.xp%100+(Words.html('/100 XP')+'</span>')+button('roster',Words.t('ROSTER ')+mine.size+'/30')+'</div>'+
+  render('<div class="clubRow">'+crest(mine)+('<span>'+Words.html('LV')+' ')+mine.level+' &nbsp; '+mine.xp%100+(Words.html('/100 XP')+'</span>')+button('roster',Words.t('MEMBERS ')+mine.size+'/30')+'</div>'+
    tabs()+'<div class="clubWeek"><section><h3>WEEKLY CHEST &nbsp; / &nbsp; '+mine.gold+' '+walletArt('coin')+' &nbsp; / &nbsp; '+remaining(state.weekEnd)+'</h3>'+
    '<div class="clubGoals">'+goals+'</div>'+
-   (mine.ready?button('claim',Words.t('OPEN CHEST'),'primary'):'<p>'+(mine.claimed?Words.t('Chest opened this week.'):Words.t('Play a public match and finish all three goals together.'))+'</p>')+
+   (mine.ready?button('claim',Words.t('OPEN CHEST'),'primary'):'<p>'+(mine.claimed?Words.t('Chest opened this week.'):Words.t('Play online matches and finish all three goals together.'))+'</p>')+
    '</section><section><h3>HOME COURT &nbsp; / &nbsp; '+(mine.cups||0)+(' '+Words.html('CLUB TROPHIES')+'</h3>')+
    button('play',Words.t('QUICK PLAY \u00a0 / \u00a0 ')+cap(venues[mine.arena])+' +'+(mine.bonus||1),'cyan')+
-   '<p>Play +1 XP &nbsp; / &nbsp; Win +3 XP &nbsp; / &nbsp; Boost at LV 2 &amp; 4</p>'+
-   (mine.canKit?button('uniform',Words.t('UNLOCK TEAM UNIFORM \u00a0 / \u00a0 ')+safe(mine.kit),'primary'):
-    '<p>'+safe(mine.kit||Words.t('Team kit'))+' &nbsp; / &nbsp; '+(mine.gotKit?Words.t('Equip in HEROES, LOOK'):Words.t('Level 2 uniform • contribute this week'))+'</p>')+'</section></div>')
+   '<p>'+Words.html('1 XP for every online match, 3 more for a win. The home bonus grows at levels 2 and 4.')+'</p>'+
+   (mine.canKit?button('uniform',Words.t('GET THE TEAM UNIFORM \u00a0 / \u00a0 ')+safe(mine.kit),'primary'):
+    '<p>'+safe(mine.kit||Words.t('Team kit'))+' &nbsp; / &nbsp; '+(mine.gotKit?Words.t('Put it on in HEROES'):Words.t('For club level 2. Play for your club this week'))+'</p>')+'</section></div>')
  }
  function roster(){
   render(tabs()+'<h3>WEEKLY CONTRIBUTIONS &nbsp; / &nbsp; '+mine.size+(' '+Words.html('OF 30')+'</h3>')+mine.members.map((s,i)=>
@@ -453,9 +448,9 @@ const clubSheet=(()=>{
  }
  function form(create=false,name=''){
   render('<label>'+(create?Words.t('NEW CLUB \u00a0 / \u00a0 3–16 CHARACTERS'):Words.t('CLUB NAME'))+
-   ('<input autocomplete="off" maxlength="16" spellcheck="false" placeholder="'+Words.html('Enter an exact name')+'" value="')+safe(name)+'"></label>'+
+   ('<input autocomplete="off" maxlength="16" spellcheck="false" placeholder="'+Words.html('Type the whole name')+'" value="')+safe(name)+'"></label>'+
    (create?'<div id="clubPreview"></div><div class="clubTabs">'+button('mark',Words.t('CREST'))+button('color',Words.t('COLOR'))+button('arena',Words.t('COURT'))+'</div>'+
-     ('<p>'+Words.html('Each public match on your home court earns 1 extra point.')+'</p><div class="clubTabs">')+button('view',Words.t('CANCEL'))+button('create',Words.t('CREATE CLUB'),'primary')+'</div>':
+     ('<p>'+Words.html('Every online match on your home court gives 1 point more.')+'</p><div class="clubTabs">')+button('view',Words.t('CANCEL'))+button('create',Words.t('CREATE CLUB'),'primary')+'</div>':
      '<div class="clubTabs">'+button('join',Words.t('JOIN'),'primary')+button('new',Words.t('CREATE CLUB'),'cyan')+button('wars',Words.t('48H WARS'))+'</div>'+board(false)))
   if(create)preview()
   body.querySelector('input').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)body.querySelector('.primary').click()}
@@ -464,7 +459,7 @@ const clubSheet=(()=>{
   $('#clubPreview').innerHTML=crest({mark,color,name:colors[color]+'   /   '+cap(venues[arena])})
  }
  function play(){
-  if(hall.room||!fresh()||!hall.ready||working||live.queue)return note(Words.t('Leave any team lobby and wait for Live to sync.'))
+  if(hall.room||!fresh()||!hall.ready||working||live.queue)return note(Words.t('Leave your lobby first, then try again.'))
   // The page of modes opens with the last choice: make it the club's.
   live.kind='casual';rememberMode(mine.arena===5?playground:0)
   if(mine.arena!==5)localStorage.myCourt=mine.arena
@@ -494,7 +489,7 @@ const clubSheet=(()=>{
    case 'join':return send(action,{name})
    case 'play':return play()
    case 'roster':return roster()
-   case 'leave':return render(('<p>'+Words.html('Leave')+' ')+safe(mine.name)+'? Your contribution resets. An empty club is deleted.</p>'+button('view',Words.t('STAY'),'cyan')+button('confirm',Words.t('CONFIRM LEAVE')))
+   case 'leave':return render(('<p>'+Words.html('Leave')+' ')+safe(mine.name)+'? Your contribution resets. An empty club is deleted.</p>'+button('view',Words.t('STAY'),'cyan')+button('confirm',Words.t('YES, LEAVE')))
    case 'confirm':return send('leave',{name:mine.name.toLowerCase()})
    default:if(action.startsWith('seat'))return send('join',{name:state.board[+action.slice(4)].name})
     send(action)
@@ -544,7 +539,7 @@ function readFriend(name,direct=false){
  const tell=note=>{if(guest===at&&!at.data){at.note=note;openSheet('profile')}}
  hall.friendsFromHome=false;profileTab='achievements'
  panel.close();openSheet('profile')
- if(hall.edition<94||!sendLobby('friendProfile',{name}))return tell(Words.t('Reconnect to see player profiles.'))
+ if(hall.edition<94||!sendLobby('friendProfile',{name}))return tell(Words.t('No connection right now. Try again soon.'))
  setTimeout(tell,8000,Words.t('No reply. Go back and try again.'))
 }
 function closeGuest(then){
@@ -572,7 +567,7 @@ function friendProfile(data){
  if(!guest||data.name!==guest.name||live.queue)return
  const look=+data.look||0,skin=look&15|look>>>26&16|(data.flair&1)<<5
  guest.data=data;guest.hero=heroes[data.hero]?+data.hero:0;guest.frame=frameTints[data.frame]?+data.frame:0
- guest.skin=catalog('look',guest.hero).some(r=>r[0]==='skin'&&r[1]===skin)?skin:0;guest.gear=Math.min(4,look>>>4&7)
+ guest.skin=skin<EXCLUSIVE+6?skin:0;guest.gear=Math.min(4,look>>>4&7)
  openSheet('profile')
 }
 function guestSheet(){
@@ -589,13 +584,13 @@ function guestSheet(){
   buttons(guest.sure?slab('guestDrop',0,Words.t('REMOVE'),'risk')+slab('guestKeep',0,Words.t('KEEP FRIEND'),'aqua'):slab('guestRemove',0,Words.t('REMOVE FRIEND'))+
    (here?slab('guestInvite',0,Words.t('IN YOUR LOBBY'),'',true):!d.online?slab('guestInvite',0,Words.t('OFFLINE'),'',true):d.playing?slab('guestWatch',0,Words.t('WATCH MATCH'),'gold'):slab('guestInvite',0,Words.t('INVITE TO LOBBY'),'gold')))+
   '<div class="myFace">'+localHead(heroes[d.avatar]?+d.avatar:guest.hero)+'</div>')
- const row='<div class="playerTabs tabRow">'+[['achievements',Words.t('ACHIEVEMENTS')],['overview',Words.t('STATS')]].map(([key,label])=>slab('profileTab',key,label,'',false,key===profileTab)).join('')+'</div>'
+ const row='<div class="playerTabs tabRow">'+[['achievements',Words.t('MEDALS')],['overview',Words.t('STATS')]].map(([key,label])=>slab('profileTab',key,label,'',false,key===profileTab)).join('')+'</div>'
  if(profileTab!=='overview'){
   const medals=catalog('achievements'),held=id=>!!(mask&(1<<id)),pins=showcaseIds(+d.showcase||0).filter(held)
   const top=pins.length?pins:catalog('rarity').map(r=>+r[0]).filter(held).slice(0,3)
   return left+row+'<section class="profileScroll" aria-label="'+Words.html('Career and medals')+'" tabindex="0">'+profileSummary({cups,games,wins,streak:+d.streak||0})+
    medalCase(medals,mask,([id])=>held(id)?Words.t('Earned'):Words.t('Locked'))+'</section>'+
-   (top.length?'<div class="rareShowcase" role="group" aria-label="'+Words.html('Showcase')+'"><strong>'+(pins.length?Words.html('SHOWCASE'):Words.html('RAREST'))+'</strong>'+top.map(id=>pinned(id,medals)).join('')+'</div>':'')+
+   (top.length?'<div class="rareShowcase" role="group" aria-label="'+Words.html('Top medals')+'"><strong>'+(pins.length?Words.html('TOP MEDALS'):Words.html('RAREST'))+'</strong>'+top.map(id=>pinned(id,medals)).join('')+'</div>':'')+
    '<p id="medalNote" role="status">'+Words.t('Tap a medal to see how to earn it.')+'</p>'
  }
  return left+row+careerPage({cups,wins,games,season:+d.season||1},[[Words.t('WINS'),wins],[Words.t('BEST'),d.peak??cups],[Words.t('STREAK'),d.streak],[Words.t('HITS'),d.hits],[Words.t('RANKED'),d.ranked],[Words.t('OUTS'),d.outs]],
@@ -605,16 +600,16 @@ Object.assign(actions,{
  guestBack(){closeGuest()},
  guestRemove(){guest.sure=true;return true},
  guestKeep(){guest.sure=false;return true},
- guestDrop(){const {name}=guest;closeGuest(()=>{if(!sendLobby('remove',{name}))friendMessage(Words.t('Reconnect to remove a friend.'))})},
+ guestDrop(){const {name}=guest;closeGuest(()=>{if(!sendLobby('remove',{name}))friendMessage(Words.t('No connection right now. Try again soon.'))})},
  guestInvite(){const d=guest.data;closeGuest(()=>inviteFriend(d))},
  guestWatch(){const {name}=guest;closeGuest(()=>watchFriend(name))}
 })
 function playerEntry(join=false){
  const name=live.active?live.account?.name:playerName()
- showCard(join?Words.t('JOIN A LOBBY'):Words.t('CHANGE NAME'),
+ showCard(join?Words.t('JOIN BY CODE'):Words.t('CHANGE NAME'),
   '<form><label>'+(join?Words.t('LOBBY CODE'):Words.t('PLAYER NAME'))+
   '<input required maxlength="'+(join?6:12)+'" autocapitalize="'+(join?'characters':'none')+'" autocomplete="off" spellcheck="false" autocorrect="off" placeholder="'+(join?'ABC234':Words.t('Player name'))+'" value="'+(join?'':safe(name||''))+'"></label>'+
-  '<p role="status">'+(join?Words.t('Enter the code from your friend’s lobby.'):live.active?Words.t('Friends can find you by this name.'):Words.t('Used in Practice on this device.'))+'</p>'+
+  '<p role="status">'+(join?Words.t('Enter the code from your friend’s lobby.'):live.active?Words.t('Friends can find you by this name.'):Words.t('Your name on this device.'))+'</p>'+
   '<button type="submit">'+(join?Words.t('JOIN LOBBY'):Words.t('SAVE NAME'))+'</button></form>')
  const input=playerDialog.querySelector('input')
  input.focus();input.select()
@@ -623,9 +618,9 @@ function playerEntry(join=false){
   e.preventDefault()
   const value=input.value.trim(),code=value.toUpperCase()
   if(join?(!/^[A-HJ-NP-Z2-9]{6}$/.test(code)||code==='PUBLIC'):!/^[a-zA-Z0-9_-]{1,12}$/.test(value))
-   return playerNote(join?Words.t('Use six characters. Skip I, O, 0 and 1.'):'Use 1 to 12 letters, numbers, - or _.')
+   return playerNote(join?Words.t('The code has 6 letters and numbers. It never has I, O, 0 or 1.'):'Use 1 to 12 letters, numbers, - or _.')
   if(!live.active&&!join){localStorage.nick=value;playerDialog.close();openSheet('profile');return}
-  if(hall.edition<94||!hall.ready)return playerNote(Words.t('Reconnect to the live lobby first.'))
+  if(hall.edition<94||!hall.ready)return playerNote(Words.t('No connection right now. Try again soon.'))
   const submit=form.querySelector('button');submit.disabled=true
   if(join){
    // The referee takes nobody who still sits in another lobby.
@@ -675,7 +670,7 @@ function watchFriend(name){
  follow.name=name;follow.finished=''
  if(!sendLobby('watch',{name,nonce}))return stopWatching()
  friendMessage(Words.t('Connecting to ')+name+'…')
- setTimeout(()=>{if(nonce===follow.nonce&&!follow.active)endViewing(false,Words.t('Match unavailable.'))},7000)
+ setTimeout(()=>{if(nonce===follow.nonce&&!follow.active)endViewing(false,Words.t('This match does not open.'))},7000)
 }
 function stopWatching(){
  if(follow.nonce)sendLobby('unwatch')
@@ -716,7 +711,8 @@ async function googleLogin(){
 }
 const course=$('#tutorial'),coachCard=$('#coachCard'),coachRing=$('#coachRing')
 let drill=null
-async function teach(step=0){
+// single: one step alone, else the course goes on from there.
+async function teach(step=0,single=false){
  if(drill||live.queue||follow.active||loadingCourt||!['menu','setup'].includes(view))return
  const prev={view,tab,court,hero,epoch:roomEpoch,round:0,done:false}
  loadingCourt=true
@@ -724,13 +720,13 @@ async function teach(step=0){
   unlock();await loadCourt(0)
   if(prev.epoch!==roomEpoch||live.queue)return
   stopInputs()
-  beginDrills(aimGain(),step)
+  beginDrills(aimGain(),step,single)
   drill=prev;court=0
   document.body.classList.add('learning')
   enterGame();paintDrill()
  }catch(e){
   if(drill)exitDrill(false)
-  console.error(e);tip(Words.t('Training court unavailable. Try again in Settings.'))
+  console.error(e);tip(Words.t('The lessons did not load. Try again.'))
  }finally{loadingCourt=false}
 }
 function paintDrill(){
@@ -741,12 +737,12 @@ function paintDrill(){
   if(drill.round)stopInputs()
   drill.round=roundNo
  }
- if(result==='done'){pauseDrill(true);return}
+ if(result==='done'){pauseDrill(true,copy);return}
  const color=result==='ok'||result==='now'?'#56ff9a':result==='retry'?'#ff976c':'#ffdb39'
  coachCard.hidden=false
  if(drill.copy!==copy||drill.label!==name){
   drill.copy=copy;drill.label=name
-  $('#coachStep').textContent=index+' / '+count
+  $('#coachStep').textContent=count==='1'?Words.t('LESSON'):index+' / '+count
   $('#coachName').textContent=name
   $('#coachCopy').textContent=copy
   coachCard.style.setProperty('--cue',color)
@@ -764,13 +760,13 @@ function paintDrill(){
  coachRing.className=n===4?'swipeCue':n===6?'faceCue':''
  coachRing.style.cssText='left:'+px(spot.x)+';top:'+px(spot.y)+';width:'+px(n===6?$('#emote').offsetWidth+8:size)+';height:'+(n===4?'.8dvh':px(size))+';color:'+color+(n===4?';rotate:'+turn+'deg':'')
 }
-function pauseDrill(done=false){
+function pauseDrill(done=false,say=''){
  if(course.open)return
  stopInputs();running=false;paused=true;drill.done=done
- $('#coachTitle').textContent=done?Words.t('COURT READY'):Words.t('TIME OUT')
- $('#coachSummary').textContent=done?Words.t('Turn all rivals into balls to win Classic.'):drill.label
- $('#lessonNext').textContent=done?Words.t('FINISH'):Words.t('RESUME')
- $('#lessonBack').textContent=done?Words.t('PLAY AGAIN'):Words.t('RETRY STEP')
+ $('#coachTitle').textContent=done?Words.t('WELL DONE!'):Words.t('PAUSED')
+ $('#coachSummary').textContent=done?say:drill.label
+ $('#lessonNext').textContent=done?Words.t('GO ON'):Words.t('KEEP PLAYING')
+ $('#lessonBack').textContent=done?Words.t('ONCE MORE'):Words.t('TRY AGAIN')
  $('#lessonSkip').hidden=done
  course.showModal()
 }

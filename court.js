@@ -35,7 +35,7 @@ function drawFeed(w,h){
   pen.textAlign='center';pen.textBaseline='middle'
   const write=(s,y,size,color)=>{pen.font=size+'px Sport';pen.fillStyle=color;pen.fillText(s,155,y,175)}
   if(out){
-   write(e.ally?Words.t('ALLY ELIMINATED'):Words.t('ENEMY ELIMINATED'),13,17,tint);write(e.name,35,23,'#fff');write(e.label,56,18,gold)
+   write(e.ally?Words.t('TEAMMATE OUT FOR GOOD'):Words.t('RIVAL OUT FOR GOOD'),13,17,tint);write(e.name,35,23,'#fff');write(e.label,56,18,gold)
    pen.beginPath();pen.rect(0,0,reduced.matches?236:236*unit((e.age-.06)*5.8),70);pen.clip()
    shape([[3,56],[72,29],[48,33],[95,20],[42,43],[54,40]],'#34051c')
    shape([[3,54],[71,27],[48,31],[92,19],[42,40],[54,39]],'#ff293f')
@@ -209,7 +209,7 @@ function paintPlate(k,s){
 }
 const perkRow=(list,side)=>list.length?'<span class="perks '+side+'">'+list.map(([id,name])=>'<i title="'+safe(name)+'">'+symbol(perkIcons[id])+'</i>').join('')+'</span>':''
 function paintObjective(k){
- const text=rules.line||(k.stage>=0?cap(k.tag):k.kind===7?'':rules.goal>1?Words.format('BEST OF {0}',2*rules.goal-1):'')
+ const text=rules.line||(k.stage>=0?cap(k.tag):k.kind===7?'':rules.goal>1?Words.format('FIRST TO {0} ROUNDS',rules.goal):'')
  once(node('objective'),text+rules.perks+'/'+rules.rivals,()=>perkRow(rules.perks,'blue')+(text?'<b>'+safe(text).split('   /   ').join('<s></s>')+'</b>':'')+perkRow(rules.rivals,'red'))
  // The clock against stalling takes this line: large for the team that has to act.
  const line=node('objective'),turn=Math.sign(rules.clock||0)
@@ -233,10 +233,10 @@ function paintBreak(k,s){
    return '<h2>'+(solo?Words.html('ROUND ')+rules.round+Words.html(' OVER'):s.won>0?Words.html('ROUND WON'):s.won<0?Words.html('ROUND LOST'):Words.html('DRAW'))+'</h2><p>'+
     (solo?'<b>'+Words.html('YOU')+' '+rules.worth[0]+'</b><s></s><b>'+Words.html('BEST RIVAL')+' '+Math.max(...rules.worth.slice(1))+'</b>':
      '<i class="blue">'+pips(k.blue,rules.goal)+'</i><b>'+k.blue+' - '+k.red+'</b><i class="red">'+pips(k.red,rules.goal)+'</i>')+
-    '</p><small>'+(rules.late?Words.html(rules.late):solo?rules.goal-rules.round===1?Words.html('LAST ROUND NEXT'):rules.goal-rules.round+Words.html(' ROUNDS TO GO'):Words.html('BEST OF {0}',2*rules.goal-1))+'</small><u></u>'
+    '</p><small>'+(rules.late?Words.html(rules.late):solo?rules.goal-rules.round===1?Words.html('LAST ROUND NEXT'):rules.goal-rules.round+Words.html(' ROUNDS TO GO'):safe(Words.format('FIRST TO {0} ROUNDS',rules.goal)))+'</small><u></u>'
   })
   card.lastChild.style.transform='scaleX('+unit((k.rest-RESET)/(restTotal-RESET)).toFixed(3)+')'
-  if(rules.choices.length)once(node('draft'),String(rules.choices),()=>'<h3>'+Words.html('CHOOSE A PERK FOR YOUR TEAM')+'</h3>'+rules.choices.map(([id,name,effect],i)=>
+  if(rules.choices.length)once(node('draft'),String(rules.choices),()=>'<h3>'+Words.html('CHOOSE A BONUS FOR YOUR TEAM')+'</h3>'+rules.choices.map(([id,name,effect],i)=>
    '<button data-perk="'+i+'" data-key="'+(i+1)+'">'+symbol(perkIcons[id])+'<b>'+safe(cap(name))+'</b><span>'+safe(effect)+'</span></button>').join(''))
  }
 }
@@ -383,6 +383,7 @@ function drawStacks(a,scale){
 }
 const lens=()=>Math.hypot(vp[1],vp[5],vp[9])
 function personFx(a,h){
+ if(a.veiled)return
  const scale=h/720
  if(a.contact>0&&quietFlashes()){ // otherwise the batch in render.js draws the impact
   const p=project([a.cx,a.cy,a.cz])
@@ -406,8 +407,8 @@ function personFx(a,h){
  const pos=point(a,3.31*tall(a))
  if(!pos)return
  const [x,y]=pos,color=soloMode(round.kind)&&a.id?red:sideColor(a.side)
- if(a.up>0)ribbon(a.id===0?Words.t('YOU'):color===red?Words.t('RIVAL'):Words.t('ALLY'),x,y-17*scale,18*scale,ink,color)
- if(a.daze>0)ribbon(Words.t('STUN  ')+a.daze.toFixed(1),x,y-20*scale,18*scale,ink,gold)
+ if(a.up>0)ribbon(a.id===0?Words.t('YOU'):color===red?Words.t('RIVAL'):Words.t('TEAMMATE'),x,y-17*scale,18*scale,ink,color)
+ if(a.daze>0)ribbon(Words.t('DIZZY  ')+a.daze.toFixed(1),x,y-20*scale,18*scale,ink,gold)
  else if(a.shield>0&&a.lift>0||a.ward>0){
   ghostRing(a,h)
   if(a.ward>0){
@@ -539,25 +540,10 @@ function spinGauge(s){
  stick.dataset.spin=(s.curve===0?Words.t('STRAIGHT'):Math.round(Math.abs(s.curve)*100)+'% '+(s.curve>0?'R':'L'))
  $('#stick i').style.transform='translateX('+(s.curve*132)+'%)'
 }
-function runnerMist(b,h){
- if(!b.mist)return
- const p=project([b.x,b.y,b.z+.35])
- if(!p)return
- const r=Math.min(h*.31,h*2.45/p[2])
- pen.save()
- pen.translate(p[0],p[1])
- const fog=pen.createRadialGradient(0,0,0,0,0,1)
- fog.addColorStop(0,'#d8e2fa');fog.addColorStop(1,'#adb7d900')
- pen.fillStyle=fog;pen.globalAlpha=Math.min(.33,b.mist*.135)
- for(let i=0;i<7;i++){
-  const a=i*2.4+round.now*.95,t=Math.sin(a)
-  pen.save();pen.translate(i?r*.51*Math.cos(a):0,r*(.18*t-.04*i));pen.scale(.66*r,r*(.5+.06*t))
-  pen.beginPath();pen.arc(0,0,1,0,Math.PI*2);pen.fill();pen.restore()
- }
- pen.restore()
-}
+// No mark may give away what the smoke of a rival hides.
 function ballFx(b,h){
- if(b.state!==2)tails[b.id]=[]
+ if(b.state!==2||b.veiled)tails[b.id]=[]
+ if(b.veiled)return
  if(b.state===3)return
  const p=b.pin?project(b.pin):point(b)
  if(!p)return
@@ -680,8 +666,8 @@ function aimTrace(h){
   pathLine(Array.from({length:33},(_,i)=>project([a.x+r*Math.cos(Math.PI*i/16),a.y+r*Math.sin(Math.PI*i/16),a.z+.06])),red,2.2*scale)
  }
  ring(nodes[0],6*scale,gold,true)
- if(nodes[0])ribbon(Words.t('RELEASE'),nodes[0][0]+61*scale,nodes[0][1]-21*scale,17*scale)
- ribbon(Words.t('AIM LAB   ')+Math.round(status.heading/deg)+'°   /   '+r.toFixed(2)+' m',170*scale,131*scale,20*scale,azure)
+ if(nodes[0])ribbon(Words.t('LET GO'),nodes[0][0]+61*scale,nodes[0][1]-21*scale,17*scale)
+ ribbon(Words.t('AIM   ')+Math.round(status.heading/deg)+'°   /   '+r.toFixed(2)+' m',170*scale,131*scale,20*scale,azure)
 }
 function overlay(){
  const w=hudWidth,h=hudHeight,s=status,a=actors[0],k=round
@@ -715,15 +701,6 @@ function overlay(){
  show('pickup',allowed&&!s.charging&&(!a.orb||!!(cue.actions&can.flip)))
  const ult=!!(cue.actions&can.ult),integrated=integratedMove(a)
  const orbPower=a.orb&&globalThis.ballMove?.name
- if(orbPower&&ballMove.r>.1&&allowed){
-  const arc=Array.from({length:41},(_,i)=>{
-   const theta=ballMove.start+ballMove.span*i/40
-   const x=a.x+ballMove.r*Math.cos(theta),y=a.y+ballMove.r*Math.sin(theta)
-   return Math.abs(x)>sea.half||Math.abs(y)>sea.end?null:project([x,y,a.z+.07])
-  })
-  pathLine(arc,'#45f5ff40',h/80)
-  pathLine(arc,ballMove.id===0?'white':'#45f5ff',h/(ballMove.id===0?180:360))
- }
  show('skill',allowed&&(!!orbPower||!a.orb&&!sea.on&&!s.charging&&(!integrated||ult)))
  skill.classList.toggle('ultReady',ult);attr(skill,'data-key',ult?(integrated?'R':'Q / R'):'Q')
  attr(skill,'aria-label',ult?(integrated?'Ultimate (R)':'Skill (Q). Swipe up for Ultimate (R)'):'Skill (Q)')
@@ -774,7 +751,7 @@ function overlay(){
  }
  meterSlots.length=0
  for(const player of actors)personFx(player,h)
- balls.forEach(b=>runnerMist(b,h));balls.forEach(b=>ballFx(b,h));aimTrace(h)
+ balls.forEach(b=>ballFx(b,h));aimTrace(h)
  if(soloMode(k.kind)&&active&&!actors[0].orb)minimap(h)
  if(sea.on)for(let k=0;k<4;k++){
   const p=project([k%2?sea.px:-sea.px,k<2?-sea.py:sea.py,1.9]),n=sea.counts[k]
@@ -860,7 +837,7 @@ function minimap(h){
  const me=at(actors[0])
  for(const b of balls)if(b&&b.state===0&&!b.buddy&&b.id!==2){const p=at(b);ring(p,1.8*u,'#ffdb39aa',true)}
  for(const a of actors){
-  if(a.id===0||a.gone||a.orb)continue
+  if(a.id===0||a.gone||a.orb||a.veiled)continue
   const p=at(a)
   if(a.aim)pathLine([p,me],red,2*u)
   ring(p,(a.aim?4.6:3.4)*u,a.aim?red:'#ffa0a6',true)

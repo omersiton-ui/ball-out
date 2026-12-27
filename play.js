@@ -55,7 +55,7 @@ function modeMark(id){
 }
 // The small drawing beside one step of an explanation (ModeArt.ICON).
 const pict=(n,tint)=>'<i class="pict" style="--c:'+tint+'" aria-hidden="true"><svg viewBox="-3 -3 54 54" stroke="#10132e" stroke-linejoin="round" stroke-linecap="round"><path stroke-width="3" fill="#fffaea" d="'+(icons[n]?.[0]||'')+'"/><path stroke-width="3.4" fill="none" d="'+(icons[n]?.[1]||'')+'"/></svg></i>'
-const modePic=id=>'<i class="modePic" style="--mode:'+modes[id][4]+';background-image:url(modes/'+id+'.webp?v=0949)">'+modeMark(id)+'</i>'
+const modePic=id=>'<i class="modePic" style="--mode:'+modes[id][4]+';background-image:url(modes/'+id+'.webp?v=0950)">'+modeMark(id)+'</i>'
 const lockMark='<svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" d="M7 11V8a5 5 0 0 1 10 0v3"/><path fill="currentColor" d="M4 11H20V22H4Z"/></svg>'
 const steps=(list,ids,tint)=>'<ol class="steps">'+list.map((text,i)=>'<li>'+pict(ids[i],tint)+'<span>'+safe(text)+'</span></li>').join('')+'</ol>'
 // Picture, goal, three steps, tip and how it ends: the same panel on the page and in a search.
@@ -66,12 +66,12 @@ function explain(id,size,tag='',status=''){
   status+'<p class="hint">'+pict(g.duel?duelIcon:tipIcon,'#ffdb39')+'<span>'+safe(g.duel||g.tip)+'</span></p></section>' // in a duel its own rule matters more than the tip
 }
 const botLevels=[Words.t('EASY'),Words.t('NORMAL'),Words.t('HARD'),Words.t('SUPER HARD'),Words.t('AUTO')]
-const botHelp=[Words.t('Slow and friendly.'),Words.t('A fair match.'),Words.t('They dodge and catch.'),Words.t('Almost no mistakes.'),Words.t('Follows your results.')]
+const botHelp=[Words.t('Slow and friendly.'),Words.t('A fair match.'),Words.t('They dodge and catch.'),Words.t('Almost no mistakes.'),Words.t('As good as you are.')]
 // 4 is AUTO, also when nothing was chosen yet.
 const offlineDifficulty=()=>['0','1','2','3'].includes(localStorage.botDifficulty)?+localStorage.botDifficulty:4
 // One window for every list of choices. rows: [value,label,small line,reason it is off,style]. Resolves to the value, or null after Back.
 // How a court looks.
-const courtPic=c=>'<i class="modePic" style="--mode:#24326b;background-image:url(modes/court'+c+'.webp?v=0949)"></i>'
+const courtPic=c=>'<i class="modePic" style="--mode:#24326b;background-image:url(modes/court'+c+'.webp?v=0950)"></i>'
 function pickWindow(title,content,tap){
  let w=$('#picker')
  if(!w){document.body.insertAdjacentHTML('beforeend','<dialog id="picker" class="dialog"></dialog>');w=$('#picker');w.autofocus=true}
@@ -138,26 +138,26 @@ function startButton(id){
 }
 function modeSheet(b){
  const id=live.active?casualEvent:kind,p=picks(),online=live.active||guestMode(),wish=wantOnline(),team=teamFor(id)
- const tag=accountAllowed()?id===p.rotation?Words.t('MODE OF THE DAY'):id===p.favorite?p.popular?Words.t('COMMUNITY PICK'):Words.t('SPOTLIGHT'):'':''
- const note=online?live.active?'':live.error||Words.t('Free match with a temporary name. Bots fill empty places.'):
-  wish?Words.t('Modes marked BOTS are not online yet. You play this one against bots.'):live.error||''
+ const tag=accountAllowed()?id===p.rotation?Words.t('MODE OF THE DAY'):p.popular&&id===p.favorite?Words.t('MOST PLAYED'):'':''
+ const note=online?live.active?'':live.error||Words.t('A free match with real players. Bots fill empty places.'):
+  wish?Words.t('This game is only against bots for now.'):live.error||''
  keepScroll('.modeWall')
  return '<div class="playPage">'+
   '<div class="modeWall" role="group" aria-label="'+Words.html('Game mode')+'">'+practiceGroups.map(([name,group])=>'<h3>'+name+'</h3>'+group.map(i=>
-   slab('event',i,modePic(i)+'<span>'+cap(modes[i][1])+'</span>'+(wish&&!playsOnline(i)?'<small>'+Words.html('BOTS')+'</small>':accountAllowed()&&(i===p.rotation||i===p.favorite)?'<i class="badge" role="img" aria-label="'+Words.html('Special today')+'">\u2605</i>':''),'modeTile',false,i===id)).join('')).join('')+'</div>'+
+   slab('event',i,modePic(i)+'<span>'+cap(modes[i][1])+'</span>'+(wish&&!playsOnline(i)?'<i class="botMark" role="img" aria-label="'+Words.html('BOTS')+'">'+symbol('bot')+'</i>':accountAllowed()&&(i===p.rotation||p.popular&&i===p.favorite)?'<small class="today">'+(i===p.rotation?Words.html('TODAY'):Words.html('TOP'))+'</small>':''),'modeTile',false,i===id)).join('')).join('')+'</div>'+
   explain(id,id===7?1:team,tag,live.active?'<p id="connection" class="modeStatus" role="status"></p>':note?'<p class="modeStatus" role="status">'+safe(note)+'</p>':'')+
   '<div class="opponents" role="group" aria-label="'+Words.html('AGAINST')+'">'+
-  [Words.t('ONLINE'),Words.t('PRACTICE')].map((label,i)=>'<button class="slab" data-do="opponent" data-id="'+i+'" aria-pressed="'+(online===(i===0))+'">'+safe(label)+'</button>').join('')+'</div>'+
+  [['friends',Words.t('REAL PLAYERS')],['bot',Words.t('BOTS')]].map(([icon,label],i)=>'<button class="slab" data-do="opponent" data-id="'+i+'" aria-pressed="'+(online===(i===0))+'">'+(i?symbol(icon):sectionIcon(icon))+'<span>'+safe(label)+'</span></button>').join('')+'</div>'+
   '<footer>'+chip('team',Words.t('TEAMS'),id===7?Words.t('ALONE'):teamName(id,team),id===7||team!==myTeam())+
   chip('court',Words.t('COURT'),courtPic(court)+courtName(court),forcedCourt(id)>=0)+
-  chip('against',online?Words.t('MATCH'):id===7?Words.t('TRAINING'):Words.t('BOTS')+botSeats(id)[0].map(i=>botCast()[i]).filter(h=>h!=='-').slice(0,4).map(mug).join(''),online?Words.t('ONLINE'):id===7?Words.t('TARGETS'):botLevels[offlineDifficulty()],id===7)+
+  chip('against',online?Words.t('AGAINST'):id===7?Words.t('TRAINING'):Words.t('BOTS')+botSeats(id)[0].map(i=>botCast()[i]).filter(h=>h!=='-').slice(0,4).map(mug).join(''),online?Words.t('REAL PLAYERS'):id===7?Words.t('TARGETS'):botLevels[offlineDifficulty()],id===7)+
   heroChip(b)+startButton(id)+'</footer></div>'
 }
 // The same place for every search: what you wait for on the left, how that mode works on the right.
 function searchSheet(q){
  const id=q.event||0,team=q.team||teamFor(id)
  const title=q.ranked?Words.t('RANKED'):q.party?q.party.versus?Words.t('YOUR TEAM'):Words.t('YOUR LOBBY'):q.group==='PUBLIC'||!q.group?q.any?Words.t('ANY MATCH'):cap(modes[id][1])+' '+team+'v'+team:Words.t('PRIVATE MATCH')
- const label=q.label||(q.party?q.party.versus?Words.t('FINDING OPPONENTS'):Words.t('OPENING THE COURT'):Words.t('FINDING A MATCH'))
+ const label=q.label||(q.party?q.party.versus?Words.t('FINDING RIVALS'):Words.t('OPENING THE COURT'):Words.t('FINDING A MATCH'))
  return '<div class="playPage searchPage"><section class="panel">'+(q.ranked?rankFor(live.account.trophies||0).art:'<i class="spinBall" aria-hidden="true">'+modeMark(id)+'</i>')+
   '<h2 class="title">'+title+'</h2><strong id="searchLabel" role="status">'+safe(label)+'</strong>'+
   (q.ranked?'<div id="foundPlayers" aria-hidden="true">'+rankedSeats(q)+'</div>':q.party?'<p class="names">'+q.party.roster.map(m=>'<span'+(m.self?' class="you"':'')+'>'+safe(m.name)+'</span>').join('')+'</p>':
@@ -165,8 +165,8 @@ function searchSheet(q){
   slab('cancel',0,Words.t('CANCEL SEARCH'),'big')+'</section>'+(q.ranked||q.any?rankedHelp(q.any):explain(id,team))+'</div>'
 }
 function rankedHelp(any){
- return any?'<section class="panel explain"><h2 class="title">'+Words.html('ANY MATCH')+'</h2>'+steps([Words.t('You join the match that is ready first.'),Words.t('Mode, court and team size can be different every time.'),Words.t('The rules are on the screen before the match starts.')],[30,27,37],'#32eff4')+'</section>':
-  '<section class="panel explain ranked"><h2 class="title">'+Words.html('HOW RANKED WORKS')+'</h2>'+steps([Words.t('Every match has a random mode and a random court.'),Words.t('Only real players. Your upgrades count here too.'),Words.t('A win gives you trophies. A loss costs you some.')],[27,36,33],'#ff9a3d')+
+ return any?'<section class="panel explain"><h2 class="title">'+Words.html('ANY MATCH')+'</h2>'+steps([Words.t('You join the match that is ready first.'),Words.t('The game, the court and the team size can be different every time.'),Words.t('The rules are on the screen before the match starts.')],[30,27,37],'#32eff4')+'</section>':
+  '<section class="panel explain ranked"><h2 class="title">'+Words.html('HOW RANKED WORKS')+'</h2>'+steps([Words.t('The game and the court are a surprise in every match.'),Words.t('Only real players. Your upgrades count here too.'),Words.t('A win gives you trophies. A loss costs you some.')],[27,36,33],'#ff9a3d')+
   '<p class="hint">'+pict(tipIcon,'#ffdb39')+'<span>'+Words.html('Your best rank of the season decides your reward.')+'</span></p></section>'
 }
 function rankedTeam(){
@@ -176,8 +176,8 @@ function rankedTeam(){
 function rankedSheet(b){
  const p=live.account,cups=Math.max(0,p.trophies||0),rank=rankFor(cups),[name,min,next,promotion]=catalog('climb',0,cups,false)[0]
  return '<div class="playPage rankedPage"><section class="panel rankCard" style="--tint:'+rank.tint+'"><header>'+rank.art+'<div><small>'+Words.t('SEASON')+' '+Number(p.season||1)+'</small><h2 class="title">'+cap(name)+'</h2><b>'+symbol('trophy')+cups+'</b></div>'+slab('goto','leaders',symbol('trophy')+Words.t('TOP PLAYERS'))+'</header>'+
-  tinyBar(cups-min,next-min)+'<p>'+(next-cups)+' '+Words.t('trophies to')+' <b>'+safe(promotion)+'</b></p>'+
-  '<dl><div><dt>'+Words.html('SEASON BEST')+'</dt><dd>'+symbol('trophy')+Math.max(cups,p.peak||0)+'</dd></div>'+
+  tinyBar(cups-min,next-min)+'<p>'+(next-cups)+' '+Words.t('trophies to')+' <b>'+safe(cap(promotion))+'</b></p>'+
+  '<dl><div><dt>'+Words.html('BEST THIS SEASON')+'</dt><dd>'+symbol('trophy')+Math.max(cups,p.peak||0)+'</dd></div>'+
   (p.seasonEnd?'<div><dt>'+Words.html('SEASON ENDS')+'</dt><dd>'+Math.max(0,Math.ceil((p.seasonEnd-Date.now()-live.delta)/864e5))+' '+Words.t('DAYS')+'</dd></div>':'')+
   '<div><dt>'+Words.html('SEASON REWARD')+'</dt><dd>'+(p.ranked?price(p.seasonGold||0)+' '+price(p.seasonGems||0,true):Words.html('PLAY ONE MATCH'))+'</dd></div></dl></section>'+rankedHelp()+
   '<p id="connection" class="note" role="status"></p><footer>'+chip('rankTeam',Words.t('TEAMS'),rankedTeam()+'v'+rankedTeam())+
@@ -190,7 +190,7 @@ function matchSheet(b){
  if(live.queue)return page(searchSheet(live.queue))
  const account=liveLevel(),plain=live.kind==='casual'&&entryPage==='match'&&!hall.pending&&signing!==roomEpoch
  if(live.active&&!account&&!plain){
-  if(live.user)return heading(Words.t('Connecting…'))+'<p id="connection" role="status"></p>'+button('connect',0,Words.t('RETRY'))
+  if(live.user)return heading(Words.t('Connecting…'))+'<p id="connection" role="status"></p>'+button('connect',0,Words.t('TRY AGAIN'))
   return (entryPage==='team'||live.kind==='private'||hall.pending?heading(Words.t('Play with'),Words.t('friends'))+helper(Words.t('Sign in to add friends and open a lobby.')):
    live.kind==='ranked'?heading(Words.t('Play'),Words.t('Ranked'))+helper(Words.t('Sign in to climb the ranks.')):heading(Words.t('Play'),Words.t('Online'))+helper(Words.t('Sign in to play against real players.')))+
    '<p id="connection" role="status"></p>'+loginPrompt()+(signing===roomEpoch?slab('signIn',1,Words.t('BACK')):'')
@@ -215,8 +215,8 @@ const chooser={
  },
  async against(){
   if(live.active||guestMode()){
-   const n=await pickOne(Words.t('MATCH'),'',[[5,Words.t('ONLINE PLAYERS'),Words.t('Find players. Bots can fill empty spots.')],
-    ...liveLevel()?[[6,Words.t('ANY MATCH'),Words.t('Fastest. Mode and size can change')]]:[]],5,'against')
+   const n=await pickOne(Words.t('AGAINST'),'',[[5,Words.t('REAL PLAYERS'),Words.t('We find players for you. Bots take the empty places.')],
+    ...liveLevel()?[[6,Words.t('ANY MATCH'),Words.t('The fastest way. The game can be any one.')]]:[]],5,'against')
    if(n===6)return actions.anyMatch()
    return
   }
@@ -282,7 +282,7 @@ function tourSheet(){
  }
  const end=modeGuide(0,n,id).end
  $('#setup').classList.add('quick');queueMicrotask(()=>mountPortraits())
- return '<div class="playPage tourPage" style="--world:'+rgb(courses[w][8])+'"><i class="scenery" style="background-image:url(modes/court'+w+'.webp?v=0949)"></i><div class="worlds" role="group" aria-label="'+Words.html('World')+'">'+worlds.map(([start,name,total,crest],i)=>
+ return '<div class="playPage tourPage" style="--world:'+rgb(courses[w][8])+'"><i class="scenery" style="background-image:url(modes/court'+w+'.webp?v=0950)"></i><div class="worlds" role="group" aria-label="'+Words.html('World')+'">'+worlds.map(([start,name,total,crest],i)=>
    '<span style="--tint:'+rgb(courses[i][8])+'">'+slab('world',i,face(courses[i][5],rgb(courses[i][8]))+'<b>'+(i+1)+'</b><small>'+total+' \u2605</small>'+(crest?'<i class="badge" role="img" aria-label="'+Words.html('Nightmare crest')+'">\u2605</i>':''),'world',false,i===w)+'</span>').join('')+'</div>'+
   '<div class="routeTop"><h2 class="title"><em>'+(w+1)+'</em> '+cap(worlds[w][1])+' <small>'+worlds[w][2]+' / 45 \u2605</small></h2>'+
   (id===current?'':slab('stage',current,Words.t('NEXT STAGE')))+slab('stage',alternate,night?Words.t('NORMAL'):Words.t('NIGHTMARE'),night?'red':'',unlocked?'':Words.t('Win 9-15 first'),night)+'</div>'+
@@ -306,9 +306,10 @@ function rankSheet(b){
   return '<li class="'+(mine?'mine ':'')+(place<4?'podium':'')+'"><strong>'+place+'</strong>'+rankFor(cups).art+
    '<span>'+safe(!online&&name==='Player'?playerName():name)+'</span><b>'+symbol('trophy')+cups+'</b></li>'
  }).join('')
- return (rows?'<ol class="ladder">'+rows+'</ol>':helper(Words.t('Win a ranked match to join the leaderboard.')))+
+ return (rows?'<ol class="ladder">'+rows+'</ol>':helper(Words.t('Win a ranked match to get on this list.')))+
   helper(safe(b.tier)+'   /   '+b.cups+Words.t(' trophies   /   Season best   ')+b.best)+
-  (online&&live.account.seasonEnd?helper(Words.t('Ends ')+new Date(live.account.seasonEnd).toISOString().slice(0,10)+Words.t(' UTC   /   Reset to ')+live.account.resetScore+
-    (live.account.ranked?Words.t('   /   Peak reward   ')+live.account.seasonGold+Words.t(' gold + ')+live.account.seasonGems+' diamonds':Words.t('   /   Play Ranked to earn rewards'))):'')+
-  slab('goto','profile',Words.t('MY PROFILE'))
+  (online&&live.account.seasonEnd?helper(Words.format('Season ends in {0} days',Math.max(0,Math.ceil((live.account.seasonEnd-Date.now()-live.delta)/864e5)))+'   /   '+
+    (live.account.ranked?Words.t('Season reward')+' '+price(live.account.seasonGold||0)+' '+price(live.account.seasonGems||0,true)+'   /   '+Words.format('Next season starts at {0} trophies',live.account.resetScore):
+     Words.t('Play one ranked match to get a season reward.'))):'')+
+  '<div class="rankKeys">'+slab('goto','profile',Words.t('MY PROFILE'))+(accountAllowed()?slab('visit','play/ranked',Words.t('PLAY RANKED'),'gold'):'')+'</div>'
 }

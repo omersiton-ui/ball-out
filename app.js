@@ -1,7 +1,7 @@
 const venues=courses.map(n=>n[1])
 let ctx,enabled=localStorage.sound!=='no',paused=false,running=false,stepTime=0,last=0,impact=0,track=-1,voiceEnd=0,wind
 const samples=[],levels=[],keys=new Set(),timers={},tails=[]
-function fail(e){$('#error').hidden=false;$('#error').textContent=Words.t('Game unavailable. ')+e.message+Words.t(' - Reload to retry.');console.error(e)}
+function fail(e){$('#error').hidden=false;$('#error').textContent=Words.t('The game does not start. ')+e.message+Words.t(' Load the page again.');console.error(e)}
 async function decode(url){const r=await fetch(url);return ctx.decodeAudioData(await r.arrayBuffer())}
 function unlock(){
  if(!enabled)return
@@ -19,7 +19,7 @@ function unlock(){
    buf.forEach((b,i)=>{const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=true;s.connect(g).connect(volumes.music);g.gain.value=0;levels[i+1]=g.gain;s.start(when)})
    levels.forEach((g,i)=>g.setTargetAtTime(i===track?.32:0,ctx.currentTime,.08))
   }).catch(console.warn)
-  for(let i=0;i<69;i++)decode('fx'+i+'.wav?v=0949').then(b=>samples[i]=b).catch(console.warn)
+  for(let i=0;i<69;i++)decode('fx'+i+'.wav?v=0950').then(b=>samples[i]=b).catch(console.warn)
  }
  ctx.resume()
 }
@@ -74,7 +74,7 @@ function music(){
  if(next===0||next===3||next>=5)menuSong(next)
  if(next===4)resultSong(status.won).catch(console.warn)
 }
-function soundLabel(){$('#sound').textContent=enabled?Words.t('Sound on'):Words.t('Sound off')}
+function soundLabel(){$('#sound').textContent=enabled?Words.t('Sound on'):Words.t('Sound off');paintSound()}
 soundLabel();$('#sound').onclick=()=>{enabled=!enabled;localStorage.sound=enabled?'yes':'no';soundLabel();if(enabled)unlock();else ctx?.suspend();music()}
 window.fx=(id,pitch=1)=>{
  if(!enabled||!ctx||paused||document.hidden||turn.open)return
@@ -215,10 +215,10 @@ async function retryMoment(fromFilm,index=0){
   const record=matchInfo(index)
   if(!record||!archive?.open)return
   next=Number(record.split(',')[2])
-  try{await loadCourt(next)}catch{tip(Words.t('Court unavailable'));return}
+  try{await loadCourt(next)}catch{tip(Words.t('This court does not open'));return}
   if(!archive.open||!trigger?.isConnected||retryOrigin||matchInfo(index)!==record)return
  }
- if(!retryFilmAt(fromFilm?-1:index)){tip(Words.t('Recording unavailable'));return}
+ if(!retryFilmAt(fromFilm?-1:index)){tip(Words.t('This replay does not open'));return}
  retryOrigin={fromFilm,index,court,tab}
  if(!fromFilm)archive.close()
  court=next
@@ -229,13 +229,13 @@ function paintMoment(){
  if(!retryOrigin)return
  const t=momentStatus(),clock=$('#momentClock')
  clock.hidden=false
- clock.textContent=t<0?Words.t('READY    ')+(-t):Words.t('RETRY   /   ')+t+'s'
+ clock.textContent=t<0?Words.t('READY    ')+(-t):Words.t('TIME LEFT   ')+t+'s'
  if(t<0)textOf('#count',String(-t))
  if(!t&&!paused)pauseMoment(true)
 }
 function pauseMoment(done){
  stopInputs();running=false;paused=true
- $('#momentTitle').textContent=done?Words.t('MOMENT COMPLETE'):Words.t('PRACTICE PAUSED')
+ $('#momentTitle').textContent=done?Words.t('MOMENT COMPLETE'):Words.t('PAUSED')
  $('#momentStats').textContent=momentScore()
  $('#momentResume').hidden=done
  $('#momentMenu').showModal()
@@ -272,13 +272,14 @@ function openPause(){
  const online=!!live.queue,panel=$('#pausePanel'),label=()=>enabled?Words.html('SOUND ON'):Words.html('SOUND OFF')
  if(!online){paused=true;running=false}
  panel.innerHTML='<div class="rulebook">'+guideCard(round.kind,actors.length/2,round.stage)+'<p class="tip">'+safe(modeGuide(round.kind,actors.length/2,round.stage).tip)+'</p></div>'+
-  '<div class="choices"><h2>'+(online?Words.html('MENU'):Words.html('PAUSED'))+'</h2><p>'+(online?Words.html('The match goes on.'):pauseScore())+'</p><button data-pause="resume">'+Words.html('RESUME')+'</button>'+
-  (online?'':'<button data-pause="pads">'+Words.html('CONTROLS')+'</button>')+'<button data-pause="sound">'+label()+'</button><button data-pause="leave">'+Words.html('LEAVE')+'</button></div>'
+  '<div class="choices"><h2>'+(online?Words.html('MENU'):Words.html('PAUSED'))+'</h2><p>'+(online?Words.html('The match goes on.'):pauseScore())+'</p><button data-pause="resume">'+Words.html('KEEP PLAYING')+'</button>'+
+  (online||round.mode!==1?'':'<button data-pause="what">? &nbsp;'+Words.html('HELP')+'</button>')+(online?'':'<button data-pause="pads">'+Words.html('MOVE BUTTONS')+'</button>')+'<button data-pause="sound">'+label()+'</button><button data-pause="leave">'+Words.html('LEAVE')+'</button></div>'
  panel.hidden=false;music()
  panel.onclick=e=>{
   const act=e.target.closest('button')?.dataset.pause
   if(act==='resume')resumeGame()
   if(act==='pads')editPads(true)
+  if(act==='what'){panel.hidden=true;startHelp()}
   if(act==='sound'){$('#sound').click();e.target.closest('button').innerHTML=label()}
   if(act==='leave')leaveMatch()
  }
@@ -294,7 +295,7 @@ function resumeGame(){
 async function leaveMatch(){
  if(live.queue){
   const match=live.queue
-  if(await ask(Words.t('LEAVE MATCH'),match.ranked?Words.t('Leaving counts as a loss.'):Words.t('Give up your seat and return home.'),Words.t('LEAVE MATCH'))&&live.queue===match){
+  if(await ask(Words.t('LEAVE MATCH'),match.ranked?Words.t('Leaving counts as a loss.'):Words.t('You leave the match and go home.'),Words.t('LEAVE MATCH'))&&live.queue===match){
    // Remove the active match before moving browser history. Otherwise a
    // hardware Back guard would pause the released seat as if it were local.
    leaveQueue(true);showMenu()
@@ -343,7 +344,7 @@ function loop(t){
   if(emoteStudio){drawEmotes(t);render(reduced.matches?0:dt)}
   else if(rise){paintTicket(t);render(reduced.matches?0:dt)}
   else if(view==='game'&&running&&!editing){
-   if(follow.active&&Date.now()-follow.last>12000){endViewing(false,Words.t('Viewing interrupted.'));requestAnimationFrame(loop);return}
+   if(follow.active&&Date.now()-follow.last>12000){endViewing(false,Words.t('The picture stopped. Check your internet.'));requestAnimationFrame(loop);return}
    let steps=0
    if(live.queue?.inputTimer!=null)seatTick(live.queue)
    else{
@@ -421,7 +422,7 @@ async function openArchive(selected=null){
  if(!dialog){dialog=document.createElement('dialog');dialog.id='archive';document.body.append(dialog)}
  const rows=Array.from({length:5},(_,i)=>matchInfo(i)).filter(Boolean).map(s=>s.split(',').map(Number))
  const prior=selected===null?[]:Array.from(dialog.querySelectorAll('select'),s=>s.value)
- dialog.innerHTML=('<header><button class="slab">'+Words.html('BACK')+'</button><span>'+Words.html('MATCH HISTORY')+'<small>')+(filmLocalOnly?Words.t('Session only'):Words.t('Last 5 on this device'))+
+ dialog.innerHTML=('<header><button class="slab">'+Words.html('BACK')+'</button><span>'+Words.html('MATCH HISTORY')+'<small>')+(filmLocalOnly?Words.t('Until you close the game'):Words.t('Last 5 on this device'))+
   ('</small></span><form aria-label="'+Words.html('Filter matches')+'"><input type="reset" value="CLEAR"></form></header><article><aside></aside><section></section></article>')
  dialog.querySelector('header button').onclick=()=>dialog.close()
  const panel=dialog.querySelector('section'),list=dialog.querySelector('aside'),form=dialog.querySelector('form')
@@ -432,7 +433,7 @@ async function openArchive(selected=null){
  ].map(([name,get,label],n)=>{
   const select=document.createElement('select')
   select.id='archive'+['Hero','Mode','Outcome'][n];select.setAttribute('aria-label',Words.format('Filter by {0}',name.toLowerCase()))
-  select.add(new Option([Words.t('ALL HEROES'),Words.t('ALL MODES'),Words.t('ALL OUTCOMES')][n],''))
+  select.add(new Option([Words.t('ALL HEROES'),Words.t('ALL MODES'),Words.t('WINS AND LOSSES')][n],''))
   for(const value of [...new Set(rows.map(get))].sort((a,b)=>a-b))if(value!==null)select.add(new Option(label(value),value))
   select.value=prior[n]||''
   if(select.selectedIndex<0)select.selectedIndex=0
@@ -459,7 +460,7 @@ async function openArchive(selected=null){
       heroes[hero]+(j===0?(' <b>'+Words.html('YOU')+'</b>'):'')+(j===mvp?(' <b class="mvp">'+Words.html('MVP')+'</b>'):'')+'</div></td>'+
       row.slice(21+4*j,25+4*j).map(n=>'<td>'+n+'</td>').join('')+'</tr>'
     }).join('')+'</tbody></table>':('<p>'+Words.html('No stats in this older replay.')+'</p>'))+
-    ('<footer><button data-film class="slab aqua">'+Words.html('BEST PLAY')+'</button><button id="retryRecord" class="slab" title="'+Words.html('Take control before the best play')+'">'+Words.html('RETRY MOMENT')+'</button><button data-film class="slab gold">'+Words.html('FULL MATCH')+'</button></footer>')
+    ('<footer><button data-film class="slab aqua">'+Words.html('BEST PLAY')+'</button><button id="retryRecord" class="slab" title="'+Words.html('Play this moment yourself')+'">'+Words.html('TRY THIS MOMENT')+'</button><button data-film class="slab gold">'+Words.html('FULL MATCH')+'</button></footer>')
    mountPortraits(panel)
    $('#retryRecord').onclick=()=>retryMoment(false,i)
    panel.querySelectorAll('[data-film]').forEach((b,n)=>b.onclick=async()=>{
@@ -469,7 +470,7 @@ async function openArchive(selected=null){
      if(!dialog.open||!b.isConnected)return
      if(!viewFilm(i,n===0))throw Error()
      dialog.close();filmTab=tab;filmIndex=i;filmCourt=court;court=row[2];fromArchive=true;resetRate();enterGame()
-    }catch{b.textContent=Words.t('RETRY')}finally{b.disabled=false}
+    }catch{b.textContent=Words.t('TRY AGAIN')}finally{b.disabled=false}
    })
   }
   return button
@@ -478,7 +479,7 @@ async function openArchive(selected=null){
   for(const {select} of filters)select.classList.toggle('active',select.value!=='')
   list.replaceChildren(...buttons.filter((button,i)=>filters.every(({select,get})=>select.value===''||get(rows[i])===+select.value)))
   if(!list.childElementCount){
-   panel.textContent=rows.length?Words.t('No matches found. Clear the filters to see recent matches.'):Words.t('Complete a match to unlock replays.')
+   panel.textContent=rows.length?Words.t('No match like this. Tap CLEAR to see every match again.'):Words.t('Play a match first. Then you can watch it here.')
    return
   }
   mountPortraits(list)
@@ -515,30 +516,30 @@ function startRoom(){
 }
 const drills={
  Throw:[
- ['throw',Words.t('Pick up and throw'),Words.t('At GO, run to your dashed line and tap Pick Up (E) near a gold ball. Hold Throw or the left mouse button, aim and release. Space and arrow keys also work. Pull down or press X to cancel. You cannot move or catch while charging.')],
- ['dodge',Words.t('Swipe to dodge'),Words.t('Start in open space on the right. Flick in any direction to dodge, even across your run. Shift uses your current movement. Holding a ball? A flick toward a teammate passes it to them. T passes on a keyboard. The two marks by your feet light up when ready.')],
- ['curve',Words.t('Bend a throw'),Words.t('Hold Throw and aim first. Move the left stick sideways (A or D) to bend the flight around a defender. Release the left stick to straighten the shot. Equip Curve on any character for more bend.')]],
+ ['throw',Words.t('Pick up and throw'),Words.t('At GO, run to a yellow ball and tap PICK UP (E). Hold THROW (Space or the left mouse button), aim and let go. Pull down or press X to stop a throw. You cannot run or catch while you charge.')],
+ ['dodge',Words.t('Swipe to dodge'),Words.t('Put your finger on the open space on the right and flick to dodge (Shift on a keyboard). Holding a ball? Flick toward a teammate to pass it (T). The two marks by your feet light up when you can dodge again.')],
+ ['curve',Words.t('Bend a throw'),Words.t('Hold THROW and aim first. Then push the left stick to the side (A or D) and the ball flies around a rival. Let the stick go to throw straight again.')]],
  Catch:[
- ['catch',Words.t('Time a catch'),Words.t('Hands full? Tap Drop (E) first. Catch replaces Throw immediately. Tap Catch, right-click or press C when the ring turns green. An early tap locks you out briefly.')],
- ['super',Words.t('Catch a super shot'),Words.t('A fully charged shot pierces players. Catch it before its first hit to slide back behind a shield. During recoil, incoming shots bounce off and can hit either team, including your teammates. Later catches stop the ball without the shield.')]],
+ ['catch',Words.t('Time a catch'),Words.t('Hands full? Tap DROP (E) first. Then tap CATCH (C or the right mouse button) when the ring turns green. Too early, and you have to wait a moment.')],
+ ['super',Words.t('Catch a full power throw'),Words.t('A full power throw goes through players. Catch it before it hits anyone and you slide back behind a shield. Throws that hit the shield bounce off and can hit anyone, your team too.')]],
  Abilities:[
- ['skip',Words.t('Kai / Sling'),Words.t('With a ball in hand, tap Sling (Q) before charging. Reach full power in 12% less time and throw a fast line drive.')],
- ['curve',Words.t('Zoe / Curve'),Words.t('Curve adds extra reach on any character. Hold Throw (Space) and steer the left stick sideways (A or D). No skill button needed.')],
- ['decoy',Words.t('Rin / Decoy'),Words.t('Tap Decoy (Q), charge and release. A second ball bends the opposite way to distract defenders. Only the real ball can hit.')],
- ['boost',Words.t('Max / Boost'),Words.t('Tap Boost (Q) before throwing for a fast shot. Charge it all the way if you also want to pierce.')],
- ['parry',Words.t('Luna / Parry'),Words.t('Tap Parry (Q) just before impact. Shots bounce off while the ring is active. Watch the cooldown before trying again.')],
- ['dash',Words.t('Leo / Dash'),Words.t('Swipe across open space on the right or press Shift while moving. With Dash equipped, a ready dash travels farther. You still have to clear the shot.')],
- ['phase',Words.t('Flux / Switch'),Words.t('Tap Switch (Q) for an S-curve with 8% less charge time. Use the left stick to reverse its first bend. Cover still blocks the ball.')],
- ['ultimate',Words.t('Charge an ultimate'),Words.t('Take down an opponent with a throw or catch a ball to fill one slot. At full charge swipe up from your ability or press R. With Curve or Dash, tap ULT. Luna reflects one shot per ally for 15 seconds. Hit Luna to break all shields.')]],
+ ['skip',Words.t('Kai / Sling'),Words.t('With a ball in your hands, tap SLING (Q), then throw. You charge 12% faster and the ball flies low and fast.')],
+ ['curve',Words.t('Zoe / Curve'),Words.t('Every hero can curve a throw, Zoe more than anyone. Hold THROW (Space) and push the left stick to the side (A or D). There is no extra button.')],
+ ['decoy',Words.t('Rin / Decoy'),Words.t('Tap DECOY (Q) and throw. A second ball flies the other way. Only the real ball can hit.')],
+ ['boost',Words.t('Max / Boost'),Words.t('Tap BOOST (Q) and throw for a very fast ball. Charge it all the way and it goes through players too.')],
+ ['parry',Words.t('Luna / Parry'),Words.t('Tap PARRY (Q) just before the ball hits you. Throws bounce off while the ring is on. Then it needs a moment to come back.')],
+ ['dash',Words.t('Leo / Dash'),Words.t('Swipe on the open space on the right, or press Shift while you run. Leo dashes farther than everyone else. You still have to get out of the way of the ball.')],
+ ['phase',Words.t('Flux / Switch'),Words.t('Tap SWITCH (Q) and throw an S. Turn it with the left stick. You charge 8% faster too. Walls still stop the ball.')],
+ ['ultimate',Words.t('Charge an ultimate'),Words.t('Hit rivals and catch balls to fill the marks over your hero. When they are full, swipe up from your ability or press R. That is your strongest move. Every hero has their own.')]],
  'Play as the ball':[
- ['roll',Words.t('Run home'),Words.t('Use the left stick (WASD). On enemy ground your first view faces home. Tap Flip View (V) to see what is behind you, and again to look back. It turns red when a rival closes in from behind. You keep running the same way while your thumb is down. Tap your ball move (Q) to help the team. Change it in Edit Hero under Ball.')],
- ['push',Words.t('Push another player'),Words.t('Run into the back or side of a player in ball form. Keep pressing forward to move them away from a pickup. If they push against you, the two pushes can cancel out.')],
- ['out',Words.t('Escape a pickup'),Words.t('An opponent who picks you up or catches you in flight takes you out permanently. Keep moving. If you are out, tap the sides of the spectator bar or press Tab.')],
- ['rescue',Words.t('Get back in play'),Words.t('When a teammate carries you, tap Throw (F) to request a launch. On a normal allied throw, steer with the left stick or A and D. Center to stop steering. Hit a rival to turn back into a player.')],
- ['extra',Words.t('Win in overtime'),Words.t('If a round ends level, extra time starts. The first hit or elimination wins the round.')]],
+ ['roll',Words.t('Run home'),Words.t('You were hit? Now you are a ball. Roll home with the left stick (WASD). Tap FLIP VIEW (V) to look behind you. It turns red when a rival gets close. Tap your ball move (Q) to help your team.')],
+ ['push',Words.t('Push another player'),Words.t('Run into the side or the back of another ball and keep going. That way you push it out of reach.')],
+ ['out',Words.t('Stay out of their hands'),Words.t('If a rival picks you up, or catches you in the air, you are out for good. Keep moving. When you are out, tap the sides of the bar (Tab) to watch your teammates.')],
+ ['rescue',Words.t('Get back in play'),Words.t('A teammate carries you? Tap THROW (F) to ask for a throw. Steer in the air with the left stick or A and D. Hit a rival and you are a player again.')],
+ ['extra',Words.t('Win in extra time'),Words.t('Is it a tie when the time is up? Then there is extra time. The first hit wins the round.')]],
  Reactions:[
- ['dance',Words.t('Equip a dance'),Words.t('Open HEROES and tap EMOTES. Pick a dance, choose a numbered slot and confirm. All five slots can be dances. Stand still, hold Emote, drag and release. On a keyboard, hold F and press 1-5.')],
- ['tricks',Words.t('Ball tricks'),Words.t('See each move in Ball Tricks. Big Cheer is free. While on the ground in ball form, hold Tricks, drag to a move and release. Hold G and press 1-5 on a keyboard. Call (F) stays separate.')]]
+ ['dance',Words.t('Choose a dance'),Words.t('Open HEROES and tap EMOTES. Choose a dance and a place for it. In a match stand still, hold EMOTE, drag to the dance and let go. On a keyboard hold F and press 1 to 5.')],
+ ['tricks',Words.t('Ball tricks'),Words.t('You can do tricks as a ball too. Stay on the ground, hold TRICKS, drag to one and let go. On a keyboard hold G and press 1 to 5. Big Cheer is free.')]]
 }
 const clip=$('#example')
 function lesson(group,index){
@@ -546,8 +547,8 @@ function lesson(group,index){
  $('#lesson').textContent=copy
  all('.chapters button').forEach((el,i)=>el.setAttribute('aria-pressed',i===index))
  clip.setAttribute('aria-label',label)
- clip.src='lessons/'+file+'.mp4?v=0949'
- clip.poster='lessons/'+file+'.webp?v=0949'
+ clip.src='lessons/'+file+'.mp4?v=0950'
+ clip.poster='lessons/'+file+'.webp?v=0950'
  if(!reduced.matches&&view==='home'&&clip.getBoundingClientRect().top<innerHeight)clip.play().catch(()=>{})
 }
 function category(group){

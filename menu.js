@@ -11,22 +11,22 @@ const sections={
  // One list that scrolls, without tabs: the rows are the places in it and the quick menus that a link can open.
  heroes:{single:true,name:Words.t('HEROES'),tint:'#32eff4',icon:'M24 4a10 10 0 1 0 .1 0ZM6 44q0-18 18-18t18 18Z',tabs:[
   ['upgrade',Words.t('UPGRADE'),'kit',()=>['attributes','level'].includes(subtab),()=>{subtab='attributes';heroPart='top'}],
-  ['playstyle',Words.t('PLAYSTYLE'),'kit',()=>subtab==='ability'&&loadPart==='tech',()=>{subtab='ability';loadPart='tech'}],
-  ['loadout',Words.t('LOADOUT'),'kit',()=>subtab==='ability',()=>{subtab='ability';if(!['ability','ultimate','ball'].includes(loadPart))loadPart='ability'}],
-  ['look',Words.t('LOOK'),'kit',()=>subtab==='look',()=>{subtab='look';lookMode='skin'}],
-  ['mastery',Words.t('MASTERY'),'kit',()=>true,()=>{subtab='mastery'}]]},
+  ['playstyle',Words.t('PLAYSTYLE'),'kit',()=>subtab==='tech',()=>{subtab='tech'}],
+  ['loadout',Words.t('ABILITIES'),'kit',()=>subtab==='moves',()=>{subtab='moves'}],
+  ['look',Words.t('SKIN'),'kit',()=>subtab==='look',()=>{subtab='look';lookMode='skin'}],
+  ['mastery',Words.t('HERO GOALS'),'kit',()=>true,()=>{subtab='mastery'}]]},
  shop:{name:Words.t('SHOP'),tint:'#ff6dbe',icon:'M2 20 9 4H39L46 20ZM6 24H42V45H28V32H17V45H6Z',tabs:[
-  ['today',Words.t('TODAY'),'store',()=>shopMode==='shelf',()=>browseMarket('shelf',hero)],
-  ['looks',Words.t('LOOKS'),'store',()=>shopMode==='shop',()=>browseMarket('shop',hero)],
-  ['exchange',Words.t('EXCHANGE'),'store',()=>true,()=>browseMarket('exchange',hero)]]},
+  ['today',Words.t('TODAY'),'store',()=>shopMode==='shelf',()=>enterMarket('shelf')],
+  ['looks',Words.t('SKINS'),'store',()=>shopMode==='shop',()=>enterMarket('shop')],
+  ['exchange',Words.t('SWAP COINS'),'store',()=>true,()=>enterMarket('exchange')]]},
  rewards:{name:Words.t('REWARDS'),tint:'#ce94ff',icon:'M15 17V13a9 9 0 0 1 18 0V17H44L46 44H2L4 17ZM20 17H28V13a4 4 0 0 0-8 0Z',tabs:[
   ['missions',Words.t('MISSIONS'),'missions',()=>goalsMode==='goals',()=>{goalsMode='goals'}],
   ['pass',Words.t('BALL PASS'),'missions',()=>true,()=>{goalsMode='pass';selectedSeason=passLeft=-1}]]},
- settings:{single:true,name:Words.t('SETTINGS'),tint:'#32eff4',tabs:[['visuals',Words.t('VISUALS')],['controls',Words.t('CONTROLS')],['sound',Words.t('SOUND')],['game',Words.t('GAME')]].map(([k,name])=>
+ settings:{single:true,name:Words.t('SETTINGS'),tint:'#32eff4',tabs:[['sound',Words.t('SOUND')],['controls',Words.t('CONTROLS')],['visuals',Words.t('VISUALS')],['game',Words.t('GAME')]].map(([k,name])=>
   [k,name,'settings',()=>!ultLab.open,()=>{ultLab.open=false}])},
  friends:{name:Words.t('FRIENDS'),tint:'#42ffbd',icon:'M16 8a8 8 0 1 0 .1 0ZM34 12a6 6 0 1 0 .1 0ZM2 42q0-14 14-14t14 14ZM33 42q0-9-5-14 18-4 18 14Z',tabs:[]}
 }
-const pageTitles={fit:Words.t('EDIT HERO'),settings:Words.t('SETTINGS'),profile:Words.t('MY PROFILE'),leaders:Words.t('RANKS'),guide:Words.t('HOW TO PLAY')}
+const pageTitles={fit:Words.t('EDIT HERO'),settings:Words.t('SETTINGS'),profile:Words.t('MY PROFILE'),leaders:Words.t('TOP PLAYERS'),guide:Words.t('HOW TO PLAY')}
 const podium='<svg viewBox="0 0 76 58" aria-hidden="true"><path d="M8 33H28L24 53H4Z" fill="#fffaec"/><path d="M55 38H74L71 53H52Z" fill="#38f3ff"/><path d="M33 21H54L48 53H27ZM33 16L30 5L38 10L44 2L49 10L58 5L53 16Z" fill="#ffdb39"/><path d="M38 30L43 27H46L42 46H37L40 33L36 35Z M12 38H21L20 41L14 46H19L18 49H9L10 46L16 41H11Z M59 40H68L66 50H57L58 48H63L64 46H60L61 44H65V42H59Z" fill="#101431"/></svg>'
 const sectionIcon=k=>'<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="'+sections[k].icon+'"/></svg>'
 // Where the player is now: [section, tab].
@@ -69,11 +69,12 @@ function paintNav(page){
    Object.keys(sections).filter(k=>k!=='settings'&&(social||k!=='friends')).map(k=>lobby&&k==='play'?'<button class="slab section aqua" data-go="play/lobby">'+sectionIcon('friends')+'<span>'+Words.t('LOBBY')+' '+lobby+'</span></button>':
     '<button class="slab section" data-go="'+k+'" style="--hue:'+sections[k].tint+'"'+here(k)+(off?' disabled':'')+'>'+sectionIcon(k)+'<span>'+sections[k].name+'</span>'+badge(sectionMark(k))+'</button>').join('')+
    '<button id="coin" class="slab money" data-go="shop/exchange" aria-label="'+Words.html('Coins')+'"></button><button id="diamond" class="slab money" data-go="shop/exchange" aria-label="'+Words.html('Diamonds')+'"></button>'+
+   '<button id="ask" class="slab square" aria-label="'+Words.html('Help')+'"'+(off?' disabled':'')+'>?</button>'+
    '<button id="prefs" class="slab square" data-go="settings" aria-label="'+Words.html('Settings')+'"'+(page==='settings'?' aria-current="page"':'')+(off?' disabled':'')+'>'+symbol('gear')+'</button>'
   paintMoney()
  }
  const list=row&&!sections[sec].single?sections[sec].tabs.filter(t=>social||!['ranked','lobby'].includes(t[0])):[]
- const note=page==='profile'?guest?guest.data?guest.data.online?Words.t('ONLINE'):Words.t('OFFLINE'):'':live.active?Words.t('ONLINE'):Words.t('PRACTICE'):page==='leaders'?live.active?Words.t('TOP 15')+'  /  '+Words.t('SEASON ')+(live.account?.season||''):Words.t('PRACTICE LEADERS'):''
+ const note=page==='profile'?guest?guest.data?guest.data.online?Words.t('ONLINE'):Words.t('OFFLINE'):'':live.active?Words.t('ONLINE'):Words.t('OFFLINE'):page==='leaders'?live.active?Words.t('SEASON ')+(live.account?.season||''):Words.t('AGAINST BOTS'):''
  key=[page,name,sec==='heroes'&&hero,guest?.name,note,list.length,live.active,guestMode(),page==='settings'&&ultLab.open,...list.map(t=>tabMark[sec]?.[t[0]]?.()||0)].join()
  if(key===tabKey)return
  tabKey=key
@@ -105,7 +106,7 @@ function visit(where,remember=true){
   else if(remember)history.pushState(state,'','#court')
   if(fromMenu)showRoom(page);else openSheet(page)
   const parts=page==='settings'?all('#sheet>[data-part]'):[],part=[...parts].find(n=>n.dataset.part===name)
-  $('#sheet').scrollTop=part?part.offsetTop-parts[0].offsetTop:0
+  $('#sheet').scrollTop=part?part.offsetTop-$('#sheet').firstElementChild.offsetTop:0
   if(fromMenu&&keyboardMenu&&!awardActive)$('#back').focus({preventScroll:true})
  }
 }
@@ -133,7 +134,8 @@ const topWindow=()=>[...document.querySelectorAll('dialog[open]:not(#turn,#entry
 // Closes one thing that lies over the page. False: nothing left, so Back may go Home.
 function closeTop(){
  const w=topWindow()
- if(w){if(w.dispatchEvent(new Event('cancel',{cancelable:true})))w.close(w.id==='question'?'cancel':'')}
+ if(tipRun&&!tipRun.walk)closeTips()
+ else if(w){if(w.dispatchEvent(new Event('cancel',{cancelable:true})))w.close(w.id==='question'?'cancel':'')}
  else if(emoteStudio)chooseEmote(1)
  else if(heroLesson)closeLesson()
  else if(rise)dismissLevel()
@@ -155,7 +157,7 @@ function navEvents(){
   const el=e.target.closest('button')
   if(!el||el.disabled)return
   clickSound()
-  if(el.id==='back')goHome();else visit(el.dataset.go)
+  if(el.id==='back')goHome();else if(el.id==='ask')startHelp();else visit(el.dataset.go)
  }
  $('.navTabs').onclick=e=>{
   const el=e.target.closest('button,#screenTitle')
@@ -176,7 +178,7 @@ function labTap(){
  fx(15);openSheet();$('#sheet').scrollTop=0
 }
 async function resetSave(){
- if(!await ask(Words.t('RESET SAVE'),Words.t('Start again from zero on this device? The unreadable save is kept as a copy.'),Words.t('RESET SAVE')))return
+ if(!await ask(Words.t('RESET SAVE'),Words.t('Your save is broken. Start again from zero? We keep a copy of it.'),Words.t('RESET SAVE')))return
  try{
   if(localStorage.ballOut9)localStorage.ballOut9Unreadable=localStorage.ballOut9
   for(const k of ['ballOut9','ballOut9Previous','ballOut9Backup'])localStorage.removeItem(k)
@@ -227,7 +229,11 @@ const roomTrail=[]
 let entryPage='match',lastButton=null,roomEpoch=0
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||!!navigator.standalone
 // Where progress goes, what is ready to open and what QUICK PLAY will start.
+// The first match ever of a player without an account is against bots. They start slow and friendly, and nobody waits for a beginner.
+// Whoever picked a mode gets that one.
+const firstMatch=()=>!live.active&&!playerBook().games&&!localStorage.ownMatch
 function quickChoice(){
+ if(firstMatch())return {any:0,label:Words.t('FIRST MATCH VS BOTS')}
  if(live.active&&liveLevel()&&!localStorage.ownMatch&&playsOnline(playMode()))return {any:1,label:Words.t('ANY MATCH')}
  if(live.active&&!live.user&&playsOnline(playMode()))return {label:Words.t('SIGN IN FIRST')}
  const id=playMode(),n=teamFor(id)
@@ -238,6 +244,7 @@ function quickPlay(){
  if(live.kind==='private')live.kind='casual'
  visit('play/modes')
  if(view!=='setup'||tab!=='match'||awardActive)return
+ if(firstMatch()){kind=0;return void begin()}
  if(live.active)return liveLevel()&&findMatch(null,{any})
  return guestMode()?findGuest():begin()
 }
@@ -245,7 +252,7 @@ function quickPlay(){
 function firstStep(b){
  if(b.games>11)return null
  const steps=[[b.games>0,Words.t('FINISH A MATCH'),''],[localStorage.openedBag==='yes',Words.t('OPEN A BAG'),'rewards/bags'],
-  [catalog('attributes').slice(1).some(r=>r[3]>0),Words.t('TRAIN A STAT'),'heroes/upgrade'],[b.level>1,Words.t('REACH LEVEL 2'),'heroes/upgrade']]
+  [catalog('attributes').slice(1).some(r=>r[3]>0),Words.t('UPGRADE A HERO'),'heroes/upgrade'],[b.level>1,Words.t('REACH LEVEL 2'),'heroes/upgrade']]
  const at=steps.findIndex(s=>!s[0])
  return at<0?null:{text:steps[at][1],go:steps[at][2],done:steps.filter(s=>s[0]).length}
 }
@@ -253,20 +260,24 @@ function homeWallet(){
  const b=playerBook(),waiting=onlineHome()&&!liveLevel(),m=readMarks(b),live1=onlineHome()
  const tile=(id,icon,name,note,extra='',mark='')=>{const el=$(id);el.innerHTML=icon+'<b>'+name+'</b><small>'+note+'</small>'+extra+badge(mark);el.classList.toggle('quiet',waiting);return el}
  const later=Words.t('Sign in')
- $('#homeIdentity').textContent=live.familyId?Words.t('FAMILY LOCKER'):!live1?Words.t('ON THIS DEVICE'):live.user&&!liveLevel()?Words.t('CONNECTING'):Words.t('ONLINE')+(live.account?.season?'  /  '+Words.t('SEASON')+' '+live.account.season:'')
+ $('#homeIdentity').textContent=live.familyId?Words.t('FAMILY LOCKER'):!live1?'':live.user&&!liveLevel()?Words.t('CONNECTING'):Words.t('ONLINE')+(live.account?.season?'  /  '+Words.t('SEASON')+' '+live.account.season:'')
  const rank=$('#homeRank'),[tier,start,next]=waiting?['',0,1]:catalog('climb',0,b.cups,false)[0]
+ rank.dataset.go=onlineHome()&&liveLevel()?'play/ranked':'leaders' // whoever can play for the rank gets the page that does it
  rank.style.setProperty('--rank',waiting?'#ff9a3d':rankFor(b.cups).tint)
- rank.innerHTML=rankFor(waiting?0:b.cups).art+'<b>'+(waiting?Words.html('RANKS'):safe(cap(tier)))+'</b><small>'+(waiting?later:b.cups+' / '+next)+'</small>'+(waiting?'':tinyBar(b.cups-start,Math.max(1,next-start)))
+ rank.innerHTML=rankFor(waiting?0:b.cups).art+'<b>'+Words.html('RANK')+'</b><small>'+(waiting?later:safe(cap(tier))+'</small><small class="cups">'+symbol('trophy')+b.cups+' / '+next)+'</small>'+(waiting?'':tinyBar(b.cups-start,Math.max(1,next-start)))
  const who=$('#homeCharacters'),face=who.querySelector('.headshot'),full=b.level===20
  face.dataset.portrait=hero;face.style.setProperty('--tint',colors[hero]);mountPortraits(who)
- who.querySelector('b').innerHTML=heroes[hero]+' <em>'+Words.t('LV ')+b.level+'</em>'
+ who.querySelector('small').innerHTML=heroes[hero]+' <em>'+Words.t('LV ')+b.level+'</em>'
  who.querySelector('.meter i').style.width=(full?100:100*b.xp/b.xpTarget)+'%'
- who.querySelector('.ready')?.remove()
- who.insertAdjacentHTML('beforeend',m.upgrade?'<span class="ready">'+badge(true)+Words.html('UPGRADE')+'</span>':'<span class="ready plain">'+Words.html('HEROES')+'</span>')
+ who.querySelectorAll('.ready,.skins').forEach(el=>el.remove())
+ who.insertAdjacentHTML('beforeend','<span class="ready'+(m.upgrade?'">'+badge(true):' plain">')+Words.html('UPGRADE')+'</span><span class="skins">'+symbol('shirt')+Words.html('SKINS')+'</span>')
  const now=Date.now()+(live.active?live.delta||0:0),d=new Date(now),reset=live.active?Math.ceil(now/864e5)*864e5:new Date(d.getFullYear(),d.getMonth(),d.getDate()+1).getTime()
  const hours=Math.ceil((reset-now)/36e5)
- tile('#homeShop',symbol('shop'),Words.t('SHOP'),waiting?later:m.gift?Words.t('Free gift'):Words.t('New in')+' '+hours+' h','',m.gift&&'new')
- tile('#homeMissions',symbol('goal'),Words.t('MISSIONS'),waiting?later:m.done+' / '+m.goals+' '+Words.t('done'),waiting?'':tinyBar(m.done,m.goals,m.goals),m.bags||m.missions)
+ tile('#homeShop',symbol('shop'),Words.t('SHOP'),waiting?later:m.gift?Words.t('Free gift'):Words.format('New: {0} h',hours),'',m.gift&&'new')
+ tile('#homeMissions',symbol('goal'),Words.t('MISSIONS'),waiting?later:m.done+' / '+m.goals+' '+Words.t('done'),waiting?'':tinyBar(m.done,m.goals,m.goals),m.missions)
+ // A bag that waits stands on Home as a bag, with its own button.
+ const bags=$('#homeBag');bags.hidden=waiting||!m.bags
+ if(m.bags){bags.innerHTML=symbol('bag')+'<span>'+Words.html('OPEN')+'</span>'+badge(m.bags);bags.setAttribute('aria-label',m.bags===1?Words.t('OPEN BAG'):Words.t('OPEN BAGS')+' ('+m.bags+')')}
  tile('#homePass',symbol('star'),Words.t('BALL PASS'),waiting?later:Words.t('LV ')+m.level,waiting?'':tinyBar(m.level===100?100:m.xp,100),m.pass)
  const step=$('#firstSteps'),first=waiting?null:firstStep(b)
  step.hidden=!first
@@ -292,8 +303,14 @@ function homeWallet(){
  }
  $('#homeTour').innerHTML='<span>'+Words.html('WORLD TOUR')+'</span><small>'+tourLabel()+'</small>'
  const quickMode=playMode()
- $('#homePlay span').textContent=wantOnline()&&playsOnline(quickMode)?Words.t('PLAY ONLINE'):quickMode===7?Words.t('TRAINING'):Words.t('PLAY VS BOTS')
+ $('#homePlay span').textContent=firstMatch()?Words.t('PLAY'):wantOnline()&&playsOnline(quickMode)?Words.t('PLAY ONLINE'):quickMode===7?Words.t('TRAINING'):Words.t('PLAY VS BOTS')
  $('#homePlay small').textContent=quickChoice().label
+}
+// Sound on or off without a way through the settings. The picture says which.
+function paintSound(){
+ const el=$('#homeSound')
+ el.innerHTML=symbol(enabled?'sound':'mute')+'<span>'+Words.html('SOUND')+'</span>'
+ el.classList.toggle('off',!enabled);el.setAttribute('aria-label',enabled?Words.t('Sound on'):Words.t('Sound off'))
 }
 // The next World Tour stage as the stage list writes it: 1-4.
 const tourLabel=()=>{const n=playerBook().stage,row=catalog('tour',hero,Math.floor(n/15),false).find(r=>r[0]===n);return Words.t('STAGE')+' '+(row?.[1]||'1-1')}
@@ -306,7 +323,7 @@ function previewCourt(){
  loadCourt(id).then(()=>{
   if(current())message.textContent=''
  }).catch(()=>{
-  if(current())message.textContent=Words.t('Court unavailable. Choose another court or reconnect.')
+  if(current())message.textContent=Words.t('This court did not load. Choose another one.')
  }).finally(()=>clearTimeout(slow))
 }
 function showMenu(){
@@ -334,7 +351,7 @@ function openHome(){
 }
 function restoreSite(){
  if(entry.open)entry.close()
- if(agePrompt.open){agePrompt.close();$('#ageYears').value=''}
+ if(agePrompt.open)agePrompt.close()
  roomEpoch++
  lastButton=null
  viewAs('home')
@@ -381,7 +398,7 @@ function historyChanged(){
   else pauseGame()
   return
  }
- if((view==='menu'||view==='setup')&&(topWindow()||emoteStudio||heroLesson||rise||showcase||awardActive||working||zipBusy||view==='setup'&&(live.queue||ultLab.open||tab==='team'&&draft.covered()||tab==='fit'||tab==='kit'&&subtab==='level'||guest||roomTrail.length))){
+ if((view==='menu'||view==='setup')&&(tipRun&&!tipRun.walk||topWindow()||emoteStudio||heroLesson||rise||showcase||awardActive||working||zipBusy||view==='setup'&&(live.queue||ultLab.open||tab==='team'&&draft.covered()||tab==='fit'||tab==='kit'&&subtab==='level'||guest||roomTrail.length))){
   keep();closeTop();return
  }
  if(state?.ballOut==='menu'||location.hash==='#court')showMenu()
@@ -417,59 +434,49 @@ function finishWelcome(){
  entered=true;welcomePending=false;sessionStorage.ballOutEntry='yes'
  if(entry.open)entry.close()
  if(localStorage.tutorialSeen!=='yes')teach()
+ else if(!tipRun&&walkWaits())startWalk()
  else if(accountAllowed()&&hall.link)queueMicrotask(()=>menuRoom('friends'))
 }
 function entryChoice(online){
  if(live.inflight)return
  entryOnline=online
  if(entry.open)entry.close()
- if(!ageBand){agePrompt.showModal();return}
+ if(!ageBand){askBirthday();return}
  hall.practice=!online&&accountAllowed()
  if(!accountAllowed())hall.link=''
  refreshMenu();checkCourt(true)
- if(accountAllowed()&&online&&!live.user){
-  welcomePending=false;entered=true
-  hall.practice=false;switchAccount(true);menuRoom('match')
-  askSignIn();openSheet()  // the PLAY page alone shows no form
- }else finishWelcome()
+ if(accountAllowed()&&online&&!live.user)signInFrom()
+ else finishWelcome()
+}
+function signInFrom(){
+ welcomePending=false;entered=true
+ hall.practice=false;switchAccount(true);menuRoom('match')
+ askSignIn();openSheet()  // the PLAY page alone shows no form
 }
 entry.addEventListener('cancel',event=>event.preventDefault())
 document.getElementById('entrySign').onclick=()=>entryChoice(true)
 document.getElementById('entryLocal').onclick=()=>entryChoice(false)
 agePrompt.addEventListener('cancel',e=>e.preventDefault())
-let eraseSeparator=false
-const birthdayInput=document.getElementById('ageYears')
-birthdayInput.addEventListener('beforeinput',e=>{
- const field=e.target,caret=field.selectionStart
- eraseSeparator=e.inputType==='deleteContentBackward'&&caret===field.selectionEnd&&field.value[caret-1]==='/'
-})
-birthdayInput.addEventListener('input',e=>{
- const field=e.target,original=field.value,caret=field.selectionStart
- let digits=original.replace(/[^0-9]/g,'').slice(0,8)
- let pos=original.slice(0,caret).replace(/[^0-9]/g,'').length
- if(e.inputType==='deleteContentBackward'&&original[caret-1]!=='/'&&
-     (caret===2||caret===5)&&digits.length>pos&&eraseSeparator){
-  digits=digits.slice(0,pos-1)+digits.slice(pos)
-  pos--
- }
- field.value=digits.replace(/^(\d{2})(?=\d)/,'$1/').replace(/^(\d{2}\/\d{2})(?=\d)/,'$1/')
- eraseSeparator=false
- const offset=pos+Number(pos>2)+Number(pos>4)
- field.setSelectionRange(offset,offset)
- field.removeAttribute('aria-invalid')
- $('#ageError').textContent=''
-})
+// Three lists instead of a typed date: no keyboard covers them and no order of digits has to be known. Nothing is chosen in advance.
+const born=['#bornDay','#bornMonth','#bornYear'].map(id=>document.querySelector(id))
+const monthNames=[Words.t('January'),Words.t('February'),Words.t('March'),Words.t('April'),Words.t('May'),Words.t('June'),Words.t('July'),Words.t('August'),Words.t('September'),Words.t('October'),Words.t('November'),Words.t('December')]
+function askBirthday(){
+ const year=new Date().getFullYear(),row=(v,text)=>'<option value="'+v+'">'+text+'</option>',two=n=>String(n).padStart(2,'0')
+ const lists=[Array.from({length:31},(_,i)=>row(two(i+1),i+1)),monthNames.map((name,i)=>row(two(i+1),name)),Array.from({length:121},(_,i)=>row(year-i,year-i))]
+ born.forEach((el,i)=>el.innerHTML=row('','?')+lists[i].join(''))
+ $('#ageError').textContent='';agePrompt.showModal()
+}
+for(const el of born)el.onchange=()=>{el.removeAttribute('aria-invalid');$('#ageError').textContent=''}
 document.getElementById('ageForm').onsubmit=e=>{
  e.preventDefault()
- const field=$('#ageYears'),target=adultDay(field.value.replaceAll('/',''))
+ const missing=born.filter(el=>!el.value),target=missing.length?0:adultDay(born.map(el=>el.value).join(''))
  if(!target){
-  $('#ageError').textContent=Words.t('Enter a valid date as DD/MM/YYYY.')
-  field.setAttribute('aria-invalid','true');field.focus();return
+  $('#ageError').textContent=missing.length?Words.t('Choose a day, a month and a year.'):Words.t('That day does not exist. Look again.')
+  for(const el of missing.length?missing:[born[0]])el.setAttribute('aria-invalid','true')
+  ;(missing[0]||born[0]).focus();return
  }
- eraseSeparator=false
  localStorage.ballOutAdultDay=target
  ageBand=audience()
- field.value='';field.removeAttribute('aria-invalid');$('#ageError').textContent=''
  agePrompt.close()
  document.body.classList.toggle('noAccount',!accountAllowed())
  entryChoice(entryOnline)
@@ -492,7 +499,7 @@ function choosePlayer(reset){
  }
  sessionStorage.removeItem('ballOutEntry')
  entered=false;hall.practice=false
- $('#entryTitle').textContent=reset?Words.t('SWITCH ACCOUNT'):Words.t('SIGN IN')
+ $('#entryTitle').textContent=reset?Words.t('SWITCH ACCOUNT'):Words.t('READY TO PLAY?')
  backToMenu()
 }
 async function landscapeLock(entering){
@@ -527,7 +534,11 @@ function bindMenu(){
   if(el.id==='homePlay'||el.id==='firstSteps'&&!el.dataset.go)return quickPlay()
   el.dataset.go?visit(el.dataset.go):menuRoom(el.dataset.room)
  })
- for(const [id,icon] of [['#homeLeague',podium],['#homeSettings',symbol('gear')],['#homeFriends',sectionIcon('friends')]])$(id).insertAdjacentHTML('afterbegin',icon)
+ for(const [id,icon] of [['#homeSettings',symbol('gear')],['#homeFriends',sectionIcon('friends')]])$(id).insertAdjacentHTML('afterbegin',icon)
+ paintSound()
+ $('#homeSound').onclick=()=>{$('#sound').click();if(enabled)fx(14)}
+ $('#homeHelp').onclick=()=>{unlock();clickSound();askHelp()}
+ $('#homeSign').onclick=()=>{unlock();clickSound();signInFrom()}
  pressEvents()
  // Escape is Back. Keys 1 to 5 open the sections.
  document.addEventListener('keydown',e=>{

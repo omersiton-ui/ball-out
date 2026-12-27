@@ -5,6 +5,7 @@ const live={
  delta:0,ready:false,loading:false,busy:false,inflight:false,queue:null,slot:null,
  watching:[],playing:[],rematch:null,kind:'casual',group:'',votes:null,error:'',generation:0,attempt:0,lastCommand:0
 }
+const oldPreset=189 // what older apps chose for a player who is a ball. The server still asks for it, nobody reads it
 const fresh=()=>!!live.familyId||!!live.user&&live.ready&&live.referee?.version===4&&Math.abs(Date.now()+live.delta-live.referee.stamp)<35000
 const stamp=()=>firebase.database.ServerValue.TIMESTAMP
 const randomKey=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),v=>v.toString(16).padStart(2,'0')).join('')
@@ -13,7 +14,7 @@ const giveTime=ms=>new Promise(ok=>setTimeout(ok,ms))
 function loadSDK(part){
  return new Promise((resolve,reject)=>{
   const script=document.createElement('script')
-  script.src='firebase-'+part+'-compat.js?v=0949'
+  script.src='firebase-'+part+'-compat.js?v=0950'
   script.onload=resolve;script.onerror=reject
   document.head.append(script)
  })
@@ -25,12 +26,12 @@ function watch(path,callback,subscriptions=live.watching,fail=()=>{}){
 function detach(list){for(const off of list.splice(0))off()}
 function onlineNote(){
  if(live.error)return live.error
- if(live.loading)return Words.t('Connecting to Ball Out Live…')
- if(!live.user)return Words.format('Playing as {0} on first sign-in. Change your name in My Profile.',playerName())
+ if(live.loading)return Words.t('Connecting…')
+ if(!live.user)return $('#login')?'':Words.format('You are {0}. You can change your name in MY PROFILE.',playerName())
  if(!live.ready)return Words.t('Connecting…')
- if(live.referee?.version&&live.referee.version!==4)return Words.t('Game update available. Reload this page.')
- if(!fresh())return Words.t('Waiting for the referee. Practice is available.')
- if(live.busy&&!live.pending?.preview||!live.account?.inventory)return Words.t('Syncing your locker…')
+ if(live.referee?.version&&live.referee.version!==4)return Words.t('There is a new version. Load this page again.')
+ if(!fresh())return Words.t('No connection yet. You can play with bots.')
+ if(live.busy&&!live.pending?.preview||!live.account?.inventory)return Words.t('Loading your things…')
  return live.account.name+Words.t('   /   Season ')+live.account.season+'   /   '+(live.account.tier||rankFor(live.account.trophies).name||Words.t('Unranked'))
 }
 function matchUnavailable(){return !loaded||!fresh()||!live.account?.inventory||live.busy||live.kind==='ranked'&&(!hall.ready||!hall.autoRanked)}
@@ -55,8 +56,8 @@ async function initLive(){
  if(live.app||live.loading)return
  live.loading=true;live.error=''
  try{
-  const config=await fetch('court-config.json?v=0949',{cache:'no-store'}).then(r=>r.json())
-  if(!config.databaseURL)throw Error('Online is unavailable in this build.')
+  const config=await fetch('court-config.json?v=0950',{cache:'no-store'}).then(r=>r.json())
+  if(!config.databaseURL)throw Error('There are no online matches in this version.')
   if(!globalThis.firebase)await loadSDK('app')
   await Promise.all(['auth','database'].map(part=>firebase[part]?null:loadSDK(part)))
   live.app=firebase.initializeApp(config,'court')
@@ -81,7 +82,7 @@ async function initLive(){
      const now=picks()
      if(casualEvent&&casualEvent!==playground&&casualEvent!==deathmatch&&casualEvent!==lastChance&&casualEvent!==now.rotation&&casualEvent!==now.favorite&&!live.queue){
       casualEvent=0
-      if(view==='setup'&&live.active&&tab==='match')tip(Words.t('Events changed. Choose a mode.'))
+      if(view==='setup'&&live.active&&tab==='match')tip(Words.t('The games changed. Choose one again.'))
      }
      refresh()
      if(old.rotation!==now.rotation||old.favorite!==now.favorite||old.popular!==now.popular)liveChanged(true)
@@ -90,7 +91,7 @@ async function initLive(){
     watch('accounts/'+user.uid,x=>{
      if(!x||generation!==live.generation||(x.revision||0)<(live.account?.revision||0))return
      if(x.inventory97||x.inventory95||x.inventory94)x.inventory=x.inventory97||x.inventory95||x.inventory94
-     if((live.account?.inventory&&(!x.inventory||!safeUpdate(x.inventory)))||(x.inventory&&!restore(x.inventory,0,true))){live.error=Words.t('Update the game to sync this locker.');liveChanged();return}
+     if((live.account?.inventory&&(!x.inventory||!safeUpdate(x.inventory)))||(x.inventory&&!restore(x.inventory,0,true))){live.error=Words.t('Update the game first. Your things wait for you.');liveChanged();return}
      const first=!live.account?.inventory,rev=live.account?.revision,was=live.account?.match
      if(live.pending?.preview&&x.revision>live.pending.revision)clearUpgrade()
      live.account=x
@@ -113,7 +114,7 @@ async function initLive(){
    liveChanged(true);if(view==='setup'&&user&&$('#login'))openSheet(tab)
   })
  }catch{
-  live.error=Words.t('Cannot reach Ball Out Live. Check the connection and retry.')
+  live.error=Words.t('No connection. Check your internet and try again.')
   live.loading=false;liveChanged(true)
  }
 }
@@ -123,7 +124,7 @@ async function signIn(event){
  const form=event.currentTarget,create=event.submitter?.value==='new'
  const mail=form.elements.email.value.trim(),pass=form.elements.password.value
  if(!form.elements.email.validity.valid||!mail||pass.length<(create?8:6)){
-  live.error=!form.elements.email.validity.valid||!mail?Words.t('Enter a valid email address.'):create?Words.t('Use at least 8 characters.'):Words.t('Check your password.')
+  live.error=!form.elements.email.validity.valid||!mail?Words.t('This email address is not right. Look again.'):create?Words.t('Use at least 8 letters or numbers.'):Words.t('Check your password.')
   liveChanged()
   const first=!form.elements.email.validity.valid||!mail?form.elements.email:form.elements.password
   first.focus();return
@@ -134,9 +135,9 @@ async function signIn(event){
   form.reset()
  }catch(e){
   live.error=({'auth/email-already-in-use':Words.t('This email already has an account. Sign in instead.'),
-   'auth/weak-password':Words.t('Use a longer password with at least six characters.'),
-   'auth/too-many-requests':Words.t('Too many attempts. Try again later.'),
-   'auth/network-request-failed':Words.t('Cannot connect. Check your connection.')})[e.code]||
+   'auth/weak-password':Words.t('This password is too short. Make it longer.'),
+   'auth/too-many-requests':Words.t('You tried too many times. Wait a little.'),
+   'auth/network-request-failed':Words.t('No connection. Check your internet.')})[e.code]||
     (create?Words.t('Check your email and password and try again.'):Words.t('Email or password did not match.'))
  }finally{live.inflight=false;liveChanged();ensureLocker()}
 }
@@ -199,7 +200,7 @@ function findGuest(){
  let ws
  try{ws=search.guestSocket=new WebSocket(lobbyURL)}catch{return fail(Words.t('Cannot connect. Try again.'))}
  ws.onopen=()=>{
-  if(current())ws.send(JSON.stringify({type:'quick',v:version,team,hero:search.hero,...(version>=4?{preset:catalog('runner',search.hero,0,false)[0][0]}:{})}))
+  if(current())ws.send(JSON.stringify({type:'quick',v:version,team,hero:search.hero,...(version>=4?{preset:oldPreset}:{})}))
  }
  let key=''
  const take=ws.onmessage=async event=>{
@@ -207,8 +208,8 @@ function findGuest(){
   try{
    const p=JSON.parse(event.data)
    search.last=Date.now()
-   if(p.type==='waiting')return liveQueueNote(Words.t('WAITING FOR AN OPPONENT'))
-   if(p.type==='timeout')return fail(Words.t('No opponent found. Try again.'))
+   if(p.type==='waiting')return liveQueueNote(Words.t('WAITING FOR A RIVAL'))
+   if(p.type==='timeout')return fail(Words.t('No rivals found. Try again.'))
    if(p.type==='seat'&&!live.slot){
     const setup=receive(atob(p.hello),aimGain(),false)
     if(setup<0)throw Error('version')
@@ -225,14 +226,14 @@ function findGuest(){
    }
   }catch{search.done=false;fail(Words.t('Could not load this match. Try again.'))}
  }
- ws.onerror=()=>fail(Words.t('Match disconnected. Try again.'))
+ ws.onerror=()=>fail(Words.t('The match stopped. Check your internet and try again.'))
  ws.onclose=e=>{
   ws.second?.close()
   if(current()&&!search.done&&version>=3&&e.code===4000&&e.reason==='invalid quick play request'){
-   if(version===3&&search.hero===6)return fail(Words.t('Server update needed for Flux.'))
+   if(version===3&&search.hero===6)return fail(Words.t('Flux cannot play online yet. Choose another hero.'))
    return connectGuest(version-1)
   }
-  fail(Words.t('Match disconnected. Try again.'))
+  fail(Words.t('The match stopped. Check your internet and try again.'))
  }
  }
  connectGuest(6)
@@ -329,8 +330,8 @@ function openSearch(fields){
    if(!search.stream&&now-search.asked>=2900)search.resume()
    // Nobody answers though the socket says it is open: a dead line after a change of network. Take a new one.
    if(search.tries>2&&hall.ready&&hall.resumes){search.tries=0;hall.socket.close()}
-   if(quiet>25000){search.lost=true;error(Words.t('Match interrupted. Return to it from here.'))}
-  }else if(now-search.at>190000)error(ranked?Words.t('No ranked opponents found. Try again soon.'):Words.t('No match found. Try a different team size.'))
+   if(quiet>25000){search.lost=true;error(Words.t('Your internet stopped for a moment. Go back to your match here.'))}
+  }else if(now-search.at>190000)error(ranked?Words.t('No ranked rivals found. Try again soon.'):Words.t('No match found. Try a different team size.'))
  },1500)
  search.note=q=>{
   if(!current()||q?.nonce!==nonce)return
@@ -385,7 +386,7 @@ function openSearch(fields){
    if(buffered)search.last=Date.now()
    closeNotice();if($('#question').open)$('#question').close('cancel')
    enterGame()
-  }catch{error(Words.t('Could not load this match. Retry to rejoin.'))}
+  }catch{error(Words.t('This match did not load. Try again.'))}
  }
  return search
 }
@@ -398,16 +399,16 @@ async function findMatch(party=null,{any=0,back=null}={}){
  if(back)live.kind=back.ranked?'ranked':'casual'
  else if(any)live.kind='casual'
  const ranked=!party&&!back&&live.kind==='ranked',automatic=ranked&&hall.ready&&hall.autoRanked
- if(ranked&&!automatic)return tip(Words.t('Reconnect to the live lobby for Ranked.'))
+ if(ranked&&!automatic)return tip(Words.t('Ranked needs the internet. Try again soon.'))
  if(!hall.ready||hall.edition<94)any=0
  const team=back?.team||(ranked?rankedTeam():Number(localStorage.size||3))
  const group=party?.group||(live.kind==='private'?live.group:'PUBLIC')
- if(live.kind==='private'&&!/^[A-HJ-NP-Z2-9]{6}$/.test(group))return tip(Words.t('Enter the six-character code from a friend.'))
+ if(live.kind==='private'&&!/^[A-HJ-NP-Z2-9]{6}$/.test(group))return tip(Words.t('Type the 6 letters and numbers from your friend.'))
  const person=hero,book=playerBook(),uid=live.user.uid
  const event=party?party.event:live.kind==='casual'&&!any&&!back?casualEvent:0
  const offered=picks()
  if(event&&!party&&(!offersEvents()||event!==offered.rotation&&event!==offered.favorite&&event!==playground&&event!==deathmatch&&event!==lastChance||team===1&&needsTeam(event))){
-  return tip(Words.t('Select an available event or Classic.'))
+  return tip(Words.t('This game is closed now. Choose another one.'))
  }
  const nonce=randomKey()
  const squad=party?.squad||back?.squad
@@ -429,15 +430,15 @@ async function findMatch(party=null,{any=0,back=null}={}){
    if(any)entry.any=1
    if(party)entry.squad=party.squad
    if(!ranked&&group!=='PUBLIC'&&!party?.versus&&ultLab.active)entry.testCosts=ultLab.code
-   if(!sendLobby('queue',{...entry,stream:1,preset:catalog('runner',person,0,false)[0][0]}))throw Error('Lobby unavailable')
+   if(!sendLobby('queue',{...entry,stream:1,preset:oldPreset}))throw Error('The lobby does not open')
   }else{
-   if(automatic||event||party||back||group!=='PUBLIC'&&ultLab.active)throw Error('Lobby unavailable')
+   if(automatic||event||party||back||group!=='PUBLIC'&&ultLab.active)throw Error('The lobby does not open')
    watch('messages/'+uid,search.note,live.playing)
    watch('seats/'+uid,search.seat,live.playing)
    await search.wait.onDisconnect().remove()
    if(current())await search.wait.set({...entry,stamp:stamp()})
   }
- }catch{if(current())onlineLost(Words.t('Matchmaking unavailable. Try again.'))}
+ }catch{if(current())onlineLost(Words.t('No match found right now. Try again.'))}
 }
 // Rematch after a casual match: whoever asks within 18 s plays the next one together.
 function canRematch(){const r=live.rematch;return !!r&&!r.asked&&r.of!==0&&hall.ready&&Date.now()<r.until}

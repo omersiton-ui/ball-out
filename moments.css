@@ -83,6 +83,11 @@ body[data-view=end]:not(.showingLevel):has(#end:is(.table,.plain)) #stage{visibi
 #end .bagRow::before{content:"";position:absolute;inset:0;z-index:-1;background:#070c22;transform:skewX(-8deg);border-left:calc(6*var(--px)) solid var(--tier)}
 #end .bagRow svg{width:1.7em;height:1.7em}
 #end .bagRow b{margin-left:auto;font-weight:400;color:var(--white)}
+#end .trick{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:calc(5*var(--px)) calc(12*var(--px));width:100%;margin:0;padding:calc(12*var(--px)) calc(16*var(--px));border:0;background:none;color:var(--white);text-align:left;cursor:pointer}
+#end .trick::before{content:"";position:absolute;inset:0;z-index:-1;background:#1c2f66;transform:skewX(-4deg);border-left:calc(6*var(--px)) solid var(--aqua)}
+#end .trick b{font:400 var(--t3)/1 Sport,sans-serif;color:var(--aqua)}
+#end .trick span{grid-column:1/-1;font:600 var(--t1)/1.2 Body,sans-serif}
+#end .trick .slab{grid-area:1/2;min-height:calc(58*var(--px));min-width:0;padding:0 .9em;font-size:var(--t1);font-style:normal}
 #end .goal{display:grid;grid-template-columns:1fr auto;gap:calc(6*var(--px)) .5em;font-size:var(--t2);line-height:1.1}
 #end .goal b{font:400 var(--t2)/1 Sport,sans-serif}
 #end .goal .meter{grid-column:1/-1;--fill:#ff9a3d}
@@ -187,8 +192,10 @@ body[data-view=setup]:has(#sheet:is([data-page=bag],[data-page=guide])):not(.fit
 #zipper.burst svg{animation:bagBurst .2s ease-in both}
 @keyframes bagBurst{35%{scale:1.14 .94;filter:brightness(2.2)}100%{scale:1.5;opacity:0;filter:brightness(4)}}
 #pull{filter:none}
+#zipHand{display:none;fill:#fffaea;stroke:#10132e;stroke-width:3;stroke-linejoin:round}.bagTab.show:not(.pulling) #zipHand{display:inline}body:has(#tips:not([hidden])) #zipHand{display:none!important}
 @media(prefers-reduced-motion:no-preference){
  .bagTab:not(.pulling) #zipper:not(:disabled) #pull{animation:pullHere 2.8s 1.2s ease-in-out infinite}
+ #zipHand{animation:zipHand 1.7s .3s cubic-bezier(.4,0,.3,1) infinite both}@keyframes zipHand{0%,14%{transform:none;opacity:1}76%,86%{transform:translateX(500px);opacity:1}100%{transform:translateX(500px);opacity:0}}
  @keyframes pullHere{0%,62%,100%{translate:0}72%{translate:34px}80%{translate:-5px}88%{translate:14px}}
 }
 #sheet #pullHint{margin:0;font:400 var(--t3)/1.1 Sport,sans-serif;color:var(--gold)}
@@ -272,6 +279,7 @@ body.fitting .revealPanel::before{inset:-42vh -10vw}
 #reward .batchPrize p.money{color:var(--gold)}
 #reward .batchPrize p.money b{font-size:calc(50*var(--px))}
 #reward .batchPrize svg{width:calc(74*var(--px));height:calc(74*var(--px))}
+#reward .batchPrize .thumb{width:calc(150*var(--px));height:calc(104*var(--px))}
 #reward .batchPrize b{font:400 var(--t2)/1.05 Sport,sans-serif;color:var(--white)}
 #reward .batchPrize small{color:var(--pale);font-size:var(--t1)}
 #reward .batchPrize>button{visibility:hidden;flex:none;min-width:calc(300*var(--px))}
@@ -283,16 +291,18 @@ body.fitting .revealPanel::before{inset:-42vh -10vw}
 #setup:has(#sheet[data-page=missions]) .character{display:none}
 #setup:has(#sheet[data-page=missions]) #book{left:var(--safe)}
 body[data-view=setup]:has(#sheet[data-page=missions]):not(.fitting,.showingLevel) #stage{visibility:hidden}
-#sheet[data-page=missions]{padding:calc(20*var(--px)) calc(26*var(--px));gap:calc(12*var(--px));display:flex;flex-direction:column;justify-content:space-between}
-.missionPage{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr)/1fr 1fr;gap:calc(34*var(--px))}
-.missionPart{display:grid;grid-template-rows:auto repeat(4,minmax(0,1fr));gap:calc(10*var(--px));min-width:0}
+#sheet[data-page=missions]{padding:calc(12*var(--px)) calc(26*var(--px));gap:calc(8*var(--px));display:flex;flex-direction:column;justify-content:space-between}
+.missionPage{flex:1;min-height:0;display:grid;grid-template:minmax(100%,max-content)/1fr 1fr;gap:calc(34*var(--px));overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+.missionPart{display:grid;grid-template-rows:auto repeat(4,minmax(40px,1fr));gap:calc(8*var(--px));min-width:0}
 .missionPart header{height:auto;margin:0;padding:0;background:none;display:flex;align-items:center;gap:.7em}
 .missionPart .title{font-size:var(--t4);-webkit-text-stroke:0;text-shadow:none;color:var(--gold)}
 .missionPart+.missionPart .title{color:var(--tint)}
 .missionPart header span{font:400 var(--t3)/1 Sport,sans-serif}
 .missionPart header small{margin-left:auto;font:600 var(--t1)/1 Body,sans-serif;color:var(--pale)}
 .mission{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) auto calc(88*var(--px));align-content:center;align-items:center;gap:calc(8*var(--px)) calc(14*var(--px));padding:calc(4*var(--px)) calc(10*var(--px)) calc(4*var(--px)) calc(26*var(--px));min-height:0}
+#sheet button.mission{width:100%;min-height:0;border:0;background:none;color:var(--white);text-align:left;cursor:pointer}
 .mission::before{content:"";position:absolute;inset:0;z-index:-1;transform:skewX(-6deg);background:#1b274f}
+.mission[aria-pressed=true]::before{background:#33478c;box-shadow:inset 0 0 0 2px var(--aqua)}
 .mission.done::before{background:#17465a}
 .mission strong{font:600 var(--t2)/1.1 Body,sans-serif}
 .mission>b{font:400 var(--t3)/1 Sport,sans-serif}
@@ -309,7 +319,7 @@ body[data-view=setup]:has(#sheet[data-page=missions]):not(.fitting,.showingLevel
 .mission.fresh .got::after{animation:slam .25s .5s both}
 @keyframes bagJump{40%{translate:0 -.8em;scale:.94 1.1}75%{translate:0;scale:1.12 .88}100%{scale:1}}
 .missionFoot{display:flex;align-items:center;gap:var(--gap)}
-.missionFoot .line{flex:1}
+.missionFoot .line{flex:1}.missionFoot .how{color:var(--white)}
 .missionFoot .slab{background:none}
 .passPage,.prestigePage{height:100%;display:flex;flex-direction:column;justify-content:space-between;gap:calc(10*var(--px))}
 .passPage .tabRow .slab[aria-pressed=true]{--a:var(--tone);--b:color-mix(in srgb,var(--tone) 82%,#000);--lip:color-mix(in srgb,var(--tone) 50%,#000)}
@@ -359,13 +369,16 @@ body[data-view=setup]:has(#sheet[data-page=missions]):not(.fitting,.showingLevel
 .prestigePage{height:auto;justify-content:flex-start}
 .passTile small{font:400 var(--t2)/1 Sport,sans-serif;color:var(--gold)}
 /* Drop rates */
-#question.odds{width:min(92vw,calc(900*var(--px)));max-width:none}
-#question.odds table{margin:calc(12*var(--px)) 0;font-size:var(--t2)}
-@media(max-height:430px){#question.odds table{margin:4px 0;font-size:12px}#question.odds :is(td,th){padding-block:1px}#question.odds{padding-block:8px}}
-@media(max-height:350px){#question.odds table{margin:2px 0;font-size:11px;line-height:1.1}#question.odds p{margin:0;font-size:11.5px;line-height:1.15}}
-/* DONE stands beside the title, so the whole table is seen at once. */
+/* The chances. What most bags hold and the rules on the left, skins and moves on the right. DONE stands beside the title. All of it is in sight at once. */
+#question.odds{width:min(94vw,max(620px,calc(1240*var(--px))));max-width:none}
+#question.odds p{display:grid;align-items:start;grid-template:auto auto 1fr/minmax(0,1fr) minmax(0,1fr);gap:calc(12*var(--px)) calc(30*var(--px))}
+#question.odds p>:first-child{grid-column:1/-1}
+#question.odds table{margin:0;font-size:max(11px,min(var(--t2),1.8vw))}
+#question.odds table+table{grid-area:2/2/4/3}
+@media(max-height:330px){#question.odds{padding-block:6px}}
 #question.odds button[value=yes]{position:absolute;top:calc(18*var(--px));right:calc(30*var(--px));margin:0}
 #question.odds h2{min-height:var(--tap);display:flex;align-items:center;margin:0}
+#question.odds i{font-style:normal}
 #question.odds th{font:400 var(--t2)/1 Sport,sans-serif}
 @media(prefers-reduced-motion:reduce){.mission.fresh *,.passTile,#levelShow *,#zipper *{animation:none!important}#end #outcome{display:none!important}}
 #reward .priceTag{display:inline-flex;align-items:center;gap:.3em;margin-left:.3em}

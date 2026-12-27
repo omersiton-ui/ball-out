@@ -2,7 +2,7 @@
 #stage{overflow:hidden}
 #scene{top:auto;bottom:0;right:auto;left:0}
 body[data-view=menu] #stage{position:fixed;inset:0;width:100%;height:100dvh;background:#162747}
-body[data-view=menu] #stage:not(.live){background:#182341 url(rally.webp?v=0949) center/cover no-repeat}
+body[data-view=menu] #stage:not(.live){background:#182341 url(rally.webp?v=0950) center/cover no-repeat}
 body[data-view=menu] #stage.live{background:none}
 #menu{
  --top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px);
@@ -197,27 +197,6 @@ body[data-view=menu] #stage.live{background:none}
 #login input{flex:1;max-width:73%;margin-left:auto}
 #sheet #login button[data-do=peek]{width:4.5em;font-size:.82em;padding:.5em;background:#345182;color:white}
 #sheet .googleSign{display:block;width:100%;background:#fff;color:#162240;min-height:2.65em;font:600 max(.95em,16px) Body,sans-serif}
-dialog#entry,dialog#agePrompt{width:min(482px,94vw)}
-dialog#entry{background:linear-gradient(113deg,#21396a 0 26%,#132040 26%);text-align:center}
-#entry img{vertical-align:middle;width:clamp(48px,15dvh,90px);height:auto;margin-left:-1em}
-#entry h2{display:inline-block;font:2.2em Sport;color:var(--gold);margin:0 0 0 .32em;vertical-align:middle}
-#entry p{margin:.55em 0 1em;color:#d7e6ff}
-#entry button{display:block;width:94%;margin:.36em auto}
-#entrySign{background:var(--gold);color:#101733}
-#entryLocal{color:var(--aqua);background:#213664}
-#ageYears{letter-spacing:.12em;text-align:center;font-variant-numeric:tabular-nums;border-radius:3px}
-#ageYears::placeholder{color:#92a7cc;opacity:1}
-#ageFormat{text-align:center;font:600 .8em Body,sans-serif;letter-spacing:.09em;color:#b3c9eb;margin:.5em 0}
-#ageYears[aria-invalid=true]{outline-color:#ff9da5}
-#agePrompt header{display:flex;align-items:center;justify-content:space-between;gap:10px}
-#agePrompt h2{font:1.65em/1 Sport,sans-serif;color:#ffdb39;margin:0}
-#agePrompt p{margin:.6em .2em;color:#d6e1f6}
-#agePrompt label{display:block;font:1em Sport,sans-serif;color:#32eff4;margin:.25em}
-#ageYears{width:100%;box-sizing:border-box;padding:.42em .8em;background:#0b1231;color:#fffaec;border:1px solid #4c6799;font:600 clamp(20px,6vh,26px) Body,sans-serif}
-#ageYears:focus{outline:2px solid #32eff4}
-#agePrompt #ageError{color:#ff9da5}
-#agePrompt #ageError:empty{display:none}
-#agePrompt #ageContinue{background:#ffdb39;color:#10132e;min-width:6em}
 body.noAccount #homeFriends,body.noAccount #recentFriends{display:none!important}
 dialog.courtWindow{
  --deep:#0b1231;--milk:#fffaec;--slice:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%);
@@ -379,10 +358,16 @@ body.runway #setup,body.runway:before,body.runway:after{visibility:hidden}
 .passLanes span,.passSteps span{background:#1e3056;display:grid;align-content:center;gap:.2em;min-height:3.9em;padding:.18em;clip-path:var(--cut);font:1em/1 Sport}
 .passLanes i{justify-self:center;color:var(--tone);font-style:normal}
 .passLanes svg{width:1.26em;height:1.26em}
-.skinGrid{position:absolute;left:50%;top:50%;transform:translate(-50%,-45%);width:58.8em;height:29.8em;display:grid;grid-template-columns:repeat(12,1fr)}
-#gallery .skinGrid button{display:flex;align-items:end;background:transparent;clip-path:none;padding:.16em}
-#gallery .skinGrid span{width:100%;background:#0a132f;border-top:.28em solid var(--edge);padding:.4em 0;font:.9em Sport}
-#gallery .skinGrid [aria-pressed=true] span{color:var(--panel);background:var(--gold)}
+/* COMPARE: seven keys over the figures that renderGallery draws. The words stand under the feet. */
+.skinGrid{position:absolute;left:50%;top:calc(50% - var(--g)*210);transform:translateX(-50%);width:min(calc(var(--g)*1505),calc(100vw - var(--g)*60));height:calc(var(--g)*484);display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+#gallery .skinGrid button{display:flex;align-items:end;background:transparent;clip-path:none;padding:0 calc(var(--g)*4)}
+#gallery .skinGrid button>span{width:100%;height:calc(var(--g)*146);display:grid;align-content:center;justify-items:center;gap:max(4px,calc(var(--g)*11));background:#0f1838;border-top:calc(var(--g)*6) solid var(--edge);font:400 max(11px,calc(var(--g)*20))/1 Sport,sans-serif}
+#gallery .skinGrid [aria-pressed=true]>span{box-shadow:inset 0 0 0 max(2px,calc(var(--g)*4)) var(--gold)}
+#gallery .skinGrid b{font:400 max(11px,calc(var(--g)*22))/1 Sport,sans-serif}
+#gallery .skinGrid i{font-style:normal}
+#gallery .skinGrid small{display:flex;align-items:center;gap:.35em;font:inherit;color:var(--fg)}
+#gallery .skinGrid small svg{width:1.1em;height:1.1em}
+#gallery .skinGrid small.on{color:var(--gold)}
 .runwayBar>div{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:.38em;height:100%}
 #gallery .runwayBar button{height:100%;min-width:6em}
 .runwayBar>button:last-child{margin-left:auto}
@@ -458,7 +443,7 @@ body[data-view=setup]:has(.playerPage):not(.fitting) #stage{inset:22dvh auto aut
 .topMedal svg{height:1.72em;width:1.72em;color:var(--ribbon)}
 .caseTitle{display:flex;align-items:center;justify-content:space-between;padding:0 .67em;font:1.28em Sport}
 .caseTitle strong{font: .88em Sport;color:var(--gold)}
-.medals,.frames,.rivals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2dvh .55vw}
+.medals,.frames{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2dvh .55vw}
 .medals{height:55dvh;grid-template-rows:repeat(4,1fr)}
 #setup .medals button{padding:0;background:#0e193a;text-align:center}
 #setup .medals button[aria-pressed=true]{background:#304370}
@@ -486,7 +471,7 @@ body[data-view=setup]:has(.playerPage):not(.fitting) #stage{inset:22dvh auto aut
 .heroRecord canvas{width:100%;height:100%}
 .promotion{text-align:center;padding:0 1em}
 #setup .promotion .meter{height:.42em;margin-bottom:.4em}
-.frames,.rivals{grid-template-columns:repeat(3,1fr);height:50dvh}
+.frames{grid-template-columns:repeat(3,1fr);height:50dvh}
 #setup .frames button{padding:0;background:#0d1637}
 #setup .frames button[aria-pressed=true]>span{background:var(--frame)}
 .frames button>span{display:flex;height:100%;color:var(--frame);flex-direction:column;justify-content:space-evenly;border-top:.48dvh solid var(--frame)}
@@ -498,7 +483,6 @@ body[data-view=setup]:has(.playerPage):not(.fitting) #stage{inset:22dvh auto aut
 #setup.playerPage #sheet .items.inventory button{display:block;min-height:0;font-size:1em;padding:0}
 #setup.playerPage #sheet .items.inventory button small{display:none}
 .playerPage .items.inventory button small{font:.8em Body;margin-left:.56em}
-#setup .rivals .known{color:var(--aqua)}
 
 
 
@@ -613,13 +597,13 @@ body.studying #setup,body.studying:before,body.studying:after,body.studying #eff
 .labFooter b{font:1em Sport;color:var(--tint)}
 .labFooter span{font:1.12em/1.08 Body}
 
-#setup:not(.fitPage):not(.lockerPage) #passiveDemo{display:none}
+#setup:not(.fitPage):not(.lockerPage) #heroDemo{display:none}
 #sheet[data-page=fit]{gap:.46em;padding-top:.5em;padding-bottom:.55em}
 #sheet .showMove,#setup .tagline .showMove{color:#081733;background:var(--aqua);font:1em/1 Sport;padding:.63em .93em;clip-path:var(--cut);display:flex;align-items:center;gap:.45em}
 #sheet .showMove:before,#setup .tagline .showMove:before{content:"";border-left:.65em solid;border-block:.42em solid transparent}
 #setup.fitPage .tagline,#setup.lockerPage .tagline{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.3em .6em;padding:.54em .9em .65em}
 #setup .tagline .showMove{grid-column:2;grid-row:1;font-size:.85em;background:var(--hero)}
-#setup .tagline #passiveHelp{grid-column:1/-1}
+#setup .tagline #heroLine{grid-column:1/-1}
 
 
 

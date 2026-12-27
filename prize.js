@@ -4,7 +4,7 @@ let zipSound=null,zipTimer,zipBusy=false,awardActive=null,awarding=false
 // measured before/after units. This layer never runs an inventory command.
 let rise=null,matchRise=null
 const ticket=$('#levelShow')
-ticket.insertAdjacentHTML('beforeend','<button id="levelStats" class="slab">'+Words.html('UPGRADE STATS')+badge(true)+'</button>')
+ticket.insertAdjacentHTML('beforeend','<button id="levelStats" class="slab">'+Words.html('UPGRADE')+badge(true)+'</button>')
 const levelCanvas=ticket.querySelector('canvas')
 let levelInk=levelCanvas.getContext('2d')
 function levelColor(argb){
@@ -228,11 +228,18 @@ function bagSVG(tier){
   '<path d="M267 248h226" stroke="'+color+'" stroke-width="5"/><image href="logo.svg" x="257" y="260" width="72" height="72"/>'+
   ('<text x="332" y="309" fill="#fffaec" style="font:42px Sport">'+Words.html('BALL')+' <tspan fill="#ffdb39">'+Words.html('OUT')+'</tspan></text>')+
   '<path id="pocket" fill="#050b21"/><path id="inside" fill="'+color+'"/><path id="teeth" stroke="#dceaff" stroke-width="5"/><path id="zipLine" stroke="'+color+'" stroke-width="3"/>'+
-  '<g id="pull"><rect x="-22" y="-20" width="44" height="44" rx="8" fill="#ffdb39" stroke="#080e28" stroke-width="7"/>'+
-  '<rect x="-15" y="3" width="30" height="78" rx="9" fill="#ffdb39" stroke="#080e28" stroke-width="6"/><rect x="-6" y="42" width="12" height="27" rx="6" fill="#101431"/></g></g></svg>'
+  '<g id="pull" transform="translate(115 184)"><rect x="-22" y="-20" width="44" height="44" rx="8" fill="#ffdb39" stroke="#080e28" stroke-width="7"/>'+
+  '<rect x="-15" y="3" width="30" height="78" rx="9" fill="#ffdb39" stroke="#080e28" stroke-width="6"/><rect x="-6" y="42" width="12" height="27" rx="6" fill="#101431"/></g></g><g id="zipHand"><path transform="translate(74 238) rotate(-14) scale(2)" d="M18 4a4 4 0 0 1 8 0V20l12 3q5 1.5 5 7l-2 10q-1 6-7 6H22q-4 0-6.5-3L5 30q-2-3 .5-5t5.5 .5l7 5Z"/></g></svg>'
 }
 // The Vault says "hero / type / thing".
-const gainIcon=key=>({[Words.t('Outfit')]:'shirt',[Words.t('Skin')]:'shirt',[Words.t('Frame')]:'frame',[Words.t('Stat boost')]:'boost',[Words.t('Accessory')]:'visor',[Words.t('Trail')]:'sling'})[key.split(/\s+\/\s+/).at(-2)]||'star'
+// One line of "contents" as a row of showGains. A skin that only one hero has shows itself in the colour of its rarity.
+function gain(key,n){
+ const [who,,name]=key.split(/\s+\/\s+/),h=heroes.indexOf(who),r=h<0?null:catalog('look',h).find(r=>r[13]>=0&&r[2]===name)
+ return r?[heroThumb(h,r[1],0),n,key,rgb(catalog('tiers')[r[13]][2])]:[gainIcon(key),n,key]
+}
+// What the account has more of than before.
+const gainsSince=old=>catalog('contents').map(([key,n])=>gain(key,n-(old.get(key)||0))).filter(r=>r[1]>0)
+const gainIcon=key=>({[Words.t('Outfit')]:'shirt',[Words.t('Skin')]:'shirt',[Words.t('Frame')]:'frame',[Words.t('Free upgrade')]:'boost',[Words.t('Accessory')]:'visor',[Words.t('Trail')]:'sling'})[key.split(/\s+\/\s+/).at(-2)]||'star'
 // The next bag, or the missions that bring more. An empty bag is never shown on the way.
 function nextBag(){
  const b=playerBook()
@@ -248,7 +255,7 @@ async function openBatch(){
  if(!await changeBook('open',1,()=>{}))return dropWallet()
  // The wallet of a playtest account never changes, so the receipt says what the bags gave.
  const after=playerBook(),[gold,stones]=catalog('batch')[0],coins=Math.max(gold,after.coins-before.coins),gems=Math.max(stones,after.gems-before.gems)
- const gains=catalog('contents').map(([key,count])=>[gainIcon(key),count-(old.get(key)||0),key]).filter(r=>r[1]>0)
+ const gains=gainsSince(old)
  if(!own)closeAward()
  else if(bag&&!reduced.matches)await rushBag() // the bag on the page opens first, as one bag would
  showGains(before.bags+Words.t(' BAGS OPENED'),[...coins>0?[['coin',coins]]:[],...gems>0?[['diamond',gems]]:[],...gains])
@@ -259,13 +266,14 @@ function gainText(n,name){
  const part=name.split(/\s+\/\s+/),thing=part.pop()
  return '<b>'+safe(thing)+'</b><small>'+(part.length?safe(part.join(' ')):n>1?'':Words.html('NEW'))+(n>1?' x'+n:'')+'</small>'
 }
-// Many prizes at once: one grid. A row: [icon, number, name, colour].
+// Many prizes at once: one grid. A row: [icon or picture, number, name, colour].
 function showGains(title,rows){
  const wrap=$('#reward')
  posePreview=null;awardActive=null;document.body.classList.remove('fitting')
  fillReward(tones[2],'<div class="batchPrize"><h2 class="title">'+title+'</h2><section>'+
-  (rows.map(([icon,n,name,color])=>'<p class="'+(name?'':'money')+'"'+(color?' style="color:'+color+'"':'')+'>'+symbol(icon)+gainText(n,name)+'</p>').join('')||'<p class="in"><b>'+Words.html('Added to your wallet')+'</b></p>')+
+  (rows.map(([icon,n,name,color])=>'<p class="'+(name?'':'money')+'"'+(color?' style="color:'+color+'"':'')+'>'+(icon[0]==='<'?icon:symbol(icon))+gainText(n,name)+'</p>').join('')||'<p class="in"><b>'+Words.html('It is yours now')+'</b></p>')+
   '</section><button class="slab gold big primary">'+Words.html('DONE')+'</button></div>')
+ mountThumbs()
  const list=[...wrap.querySelectorAll('p:not(.in)')],done=wrap.querySelector('button'),gap=Math.min(.09,.9/Math.max(1,list.length))
  done.disabled=true
  playCues([[.02,()=>{sparks(innerWidth/2,innerHeight*.42,46,tones[2],1.1);fx(57);buzz(54)}],
@@ -319,7 +327,8 @@ function bindZip(){
  const el=$('#zipper')
  if(bag?.sent){bag.el=el;el.innerHTML=bagSVG(bag.tier)} // the page was drawn again while the bag opens
  else bag={el,q:0,want:0,tier:+el.dataset.tier,stop:0,rises:0,tooth:0,hop:-9999,last:performance.now(),pointer:null}
- const b=bag
+ const b=bag,page=el.closest('.bagTab')
+ page.classList.toggle('show',localStorage.openedBag!=='yes') // a hand shows the way to somebody who never opened a bag
  zipPosition(b.q);if(b.sent)paintBag(b,performance.now())
  let offset=0
  const at=e=>{const r=$('#bagShade').getBoundingClientRect(),k=r.width/636;return [(e.clientX-r.left)/k+62,(e.clientY-r.top)/k+388]}
@@ -333,9 +342,9 @@ function bindZip(){
   e.preventDefault()
   if(Math.abs(grab)>91||y<zipY-83||y>zipY+139){ // a tap on the bag: it hops, so the player knows that it is alive
    b.hop=performance.now();fx(50,1.25);buzz(10);wakeBag(b)
-   $('#pullHint b').textContent=Words.t('START AT THE GOLD ZIPPER');$('#pullHint').classList.add('call');return
+   $('#pullHint b').textContent=Words.t('START AT THE GOLD ZIPPER');$('#pullHint').classList.add('call');page.classList.add('show');return
   }
-  b.pointer=e.pointerId;offset=grab;el.setPointerCapture(e.pointerId);$('#pullHint b').textContent=Words.t('SLIDE THE ZIPPER TO OPEN');fx(52);buzz(10);el.closest('.bagTab').classList.add('pulling')
+  b.pointer=e.pointerId;offset=grab;el.setPointerCapture(e.pointerId);$('#pullHint b').textContent=Words.t('SLIDE THE ZIPPER TO OPEN');fx(52);buzz(10);page.classList.add('pulling')
  }
  el.onpointermove=move
  el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{
@@ -449,17 +458,17 @@ function moveTrails(now=performance.now()){
  trailTick=all.length&&nextFrame(moveTrails)
  for(const c of all)drawTrail(c,reduced.matches?.8:now*.001%12.566)
 }
-const trailThumb=id=>id?'<canvas class="trailThumb" width="240" height="110" data-trail="'+id+'"></canvas>':inventoryArt(8,id)
+const trailThumb=id=>id?'<canvas class="trailThumb" width="240" height="110" data-trail="'+id+'"></canvas>':'<svg aria-hidden="true" viewBox="0 0 48 48" fill="currentColor"><path d="M38 18Q14 17 0 43q5-24 34-36Z"/><path d="M29 26Q18 24 8 42q5-17 21-20Z" opacity=".6"/><circle cx="34" cy="15" r="11" stroke="#152349" stroke-width="3"/><path d="M28 11q4-5 9-2" stroke="#fff" stroke-width="3" fill="none"/></svg>'
 function statReceipt(h,id){
  const [,,count,limit]=catalog('stats',h)[id]
  const steps=Array.from({length:limit},(_,i)=>'<i class="'+(i<count-1?'past':i===count-1?'new':'')+'"></i>')
- return '<div class="statReceipt"><div aria-hidden="true">'+steps.join('')+'</div>'+count+' / '+limit+(count===limit?limit===10?Words.t(' \u00a0 MAX'):Words.t(' \u00a0 LV CAP'):'')+'</div>'
+ return '<div class="statReceipt"><div aria-hidden="true">'+steps.join('')+'</div>'+count+' / '+limit+(count===limit?' \u00a0 '+Words.t('FULL'):'')+'</div>'
 }
 let awardOwner='',homeAfter=false
 const awardAccount=()=>live.active?'live:'+live.user?.uid:'practice:'+practiceOwner
 // Where the player finds the thing later.
-const prizePlace=type=>({3:Words.t('It is in HEROES, LOOK.'),4:Words.t('It is in MY PROFILE.'),5:Words.t('It is in HEROES, LOOK.'),6:Words.t('It is in HEROES, PLAYSTYLE.'),
- 8:Words.t('It is in HEROES, LOOK.'),9:Words.t('It is in HEROES, LOOK.'),12:Words.t('It is in MY PROFILE.')})[type]||''
+const prizePlace=type=>({3:Words.t('It is in HEROES, SKIN.'),4:Words.t('It is in MY PROFILE.'),5:Words.t('It is in HEROES, SKIN.'),6:Words.t('It is in HEROES, PLAYSTYLE.'),
+ 8:Words.t('It is in HEROES, SKIN.'),9:Words.t('It is in HEROES, SKIN.'),12:Words.t('It is in MY PROFILE.')})[type]||''
 function showAward(info=catalog('award')[0]){
  if(view!=='setup')return
  if(!info)return showNews()
@@ -469,19 +478,21 @@ function showAward(info=catalog('award')[0]){
  awardActive=info;awardOwner=awardAccount();$('#inviteBanner').hidden=true
  document.body.classList.toggle('fitting',dress||power)
  if(dress||power)posePreview={h,skin:type===11&&id===6?9:power||type===9?b.skin:type===12?6+id%3:id,gear:type===9?id:type===12?5+id:b.gear}
+ if(type===9)posePreview.skin=under(b.skin)
  const remaining=cmd==='take'?b.bags:0
  const [price,left]=catalog('extras')[0],extra=cmd==='take'&&!remaining&&left
- const label=cmd==='take'&&parcel?cap(parcel.name):cmd==='take'?cap(bagNames[tier])+Words.t(' SPORT BAG'):cmd==='receipt'?Words.t('UNLOCKED'):Words.t('PURCHASED')
- const tech=type===6?catalog('techs',h)[id-7]:null,tierName=tech?catalog('tiers')[tech[2]][1]+' ':''
+ const label=cmd==='take'&&parcel?cap(parcel.name):cmd==='take'?cap(bagNames[tier])+Words.t(' SPORT BAG'):cmd==='receipt'?Words.t('UNLOCKED'):Words.t('IT IS YOURS')
+ const tech=type===6?catalog('techs',h)[id-7]:null,look=type===3||type===5?catalog('look',h).find(r=>r[0]==='skin'&&r[1]===id):null
+ const [,rare,tint]=catalog('tiers')[tech?tech[2]:look?look[13]:-1]||[],tierName=rare?rare+' ':'' // a move and a skin of one hero say how rare they are
  const icon=type===10?'trophy':skinIcon(type)
  const focus=(type===4?'<div class="previewBadge" style="border-color:'+frameTints[id]+'"><img src="logo.svg" alt=""></div>':
-  type===7?statReceipt(h,id):type===8?trailPreview(id):tech?techArt(tech[4],rgb(catalog('tiers')[tech[2]][2])):symbol(icon))
+  type===7?statReceipt(h,id):type===8?trailPreview(id):tech?techArt(tech[4],rgb(tint)):symbol(icon))
  const wearer=power?'<div class="rewardHero">'+heroes[h]+(' <span>'+Words.html('LV')+' ')+b.level+'</span></div>':''
- const text=safe(type===5?catalog('look',h)[id][6]:caption),about=/\b(coins?|gold|diamonds?)$/i.test(text)?text:text.replace(/([^.!?])$/,'$1.')
- fillReward(tones[rarity],wearer+'<div class="revealPanel'+(power?' power':'')+(money?' coins':'')+'"><h2>'+label+'</h2><div class="revealCard"><b>'+(money?Words.t('REWARD'):cap(tierName+family))+'</b>'+
-  (dress?'':focus)+(money?'<strong class="amount" aria-label="'+safe(name)+'">+0</strong>':'<strong>'+safe(cap(name))+'</strong>')+'<span>'+(type===7?Words.t('+0.4% PERMANENT'):!power&&type>2&&type!==4&&type<10?heroes[h]:'')+'</span>'+
+ const text=safe(type===5&&look?look[6]:caption),about=/\b(coins?|gold|diamonds?)$/i.test(text)?text:text.replace(/([^.!?])$/,'$1.')
+ fillReward(rare?rgb(tint):tones[rarity],wearer+'<div class="revealPanel'+(power?' power':'')+(money?' coins':'')+'"><h2>'+label+'</h2><div class="revealCard"><b>'+(money?Words.t('REWARD'):cap(tierName+family))+'</b>'+
+  (dress?'':focus)+(money?'<strong class="amount" aria-label="'+safe(name)+'">+0</strong>':'<strong>'+safe(cap(name))+'</strong>')+'<span>'+(type===7?Words.t('+0.4% FOR GOOD'):!power&&type>2&&type!==4&&type<10?heroes[h]:'')+'</span>'+
   '<small>'+about+(cmd==='receipt'||cmd==='take'?' '+prizePlace(type):'')+'</small></div><div class="strip'+(remaining||extra?' multi':'')+'"><button id="collect" class="slab'+(equip||remaining?'':' gold')+'">'+(money?Words.t('COLLECT'):Words.t('CONTINUE'))+'</button>'+
-  (equip?('<button id="wear" class="slab gold primary">'+Words.html('EQUIP')+'</button>'):'')+
+  (equip?('<button id="wear" class="slab gold primary">'+Words.html('USE')+'</button>'):'')+
   (remaining||extra?'<button id="another" class="slab aqua">'+Words.html('OPEN AGAIN')+(extra?' '+priceTag(price,true):'<i class="badge">'+remaining+'</i>')+'</button>':'')+'</div>'+
   (cmd==='receipt'&&queued>1?'<p class="more">'+(queued-1)+' '+Words.html('MORE')+'</p>':'')+'</div>'+
   (remaining>1?('<button class="batchNext slab aqua">'+Words.html('OPEN ALL ('))+remaining+')</button>':'')+
@@ -521,7 +532,7 @@ function seasonNews(){
  const key='season:'+live.user.uid,seen=+localStorage[key]||0
  localStorage[key]=a.season
  if(seen&&seen<a.season&&a.reward)news.push({head:Words.t('SEASON ')+(a.season-1)+' '+Words.t('IS OVER'),art:rankFor(a.trophies).art,name:a.reward.replace(/^S\d+ /,''),
-  line:Words.t('Your best rank. The reward is in your wallet.'),where:Words.t('SEASON ')+a.season+' '+Words.t('starts at')+' '+a.trophies})
+  line:Words.t('Your best rank! The prize is yours.'),where:Words.t('SEASON ')+a.season+' '+Words.t('starts at')+' '+a.trophies})
 }
 function showNews(){
  seasonNews()

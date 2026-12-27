@@ -108,33 +108,36 @@ function wholeHero(h){
 
 // SETTINGS is one list. The hero and the court beside it show every choice at once.
 const spelled={auto:Words.t('AUTO'),low:Words.t('LOW'),medium:Words.t('MEDIUM'),high:Words.t('HIGH'),ultra:Words.t('ULTRA'),simple:Words.t('SIMPLE'),real:Words.t('REAL'),
- max:Words.t('MAX'),near:Words.t('NEAR'),normal:Words.t('NORMAL'),far:Words.t('FAR'),floating:Words.t('FLOATING'),fixed:Words.t('FIXED')}
+ max:Words.t('MAX'),near:Words.t('NEAR'),normal:Words.t('NORMAL'),far:Words.t('FAR'),floating:Words.t('FOLLOWS THUMB'),fixed:Words.t('STAYS PUT')}
 const optionRow=(name,cmd,list,now)=>'<div class="option" role="group" aria-label="'+name+'"><span>'+name+'</span>'+list.map(v=>slab(cmd,v,spelled[v]||v,'',false,v===now)).join('')+'</div>'
 const optionOf=(name,key)=>optionRow(name,'set.'+key,choices[key],setting(key))
-const flip=(cmd,key,name,on)=>slab(cmd,key,symbol(key)+'<span>'+name+'<small>'+(on?Words.t('ON'):Words.t('OFF'))+'</small></span>','',false,on)
+const flip=(cmd,key,name,on)=>slab(cmd,key,symbol(key)+'<span>'+name+'</span><small>'+(on?Words.t('ON'):Words.t('OFF'))+'</small>','',false,on)
 const flips=list=>'<div class="settingGrid" style="--n:'+list.length+'">'+list.map(([key,name])=>flip('flip',key,name,setting(key))).join('')+'</div>'
-const slide=(name,key,value,low=0,high=100)=>'<label class="option"><span>'+name+'</span><input type="range" data-slide="'+key+'" min="'+low+'" max="'+high+'" step="5" value="'+value+'"><output>'+value+'%</output></label>'
+const slid=n=>+n?n+'%':Words.t('OFF')
+const slide=(name,key,value,low=0,high=100)=>'<label class="option"><span>'+name+'</span><input type="range" data-slide="'+key+'" min="'+low+'" max="'+high+'" step="5" value="'+value+'"><output>'+slid(value)+'</output></label>'
 const settingPages={
  visuals:()=>optionOf(Words.t('GRAPHICS'),'graphics')+
-  '<div class="optionPair">'+optionOf(Words.t('MODELS'),'models')+optionOf(Words.t('SHADOWS'),'shadows')+'</div>'+
+  '<div class="optionPair">'+optionOf(Words.t('DETAILS'),'models')+optionOf(Words.t('SHADOWS'),'shadows')+'</div>'+
   optionOf(Words.t('FRAME RATE'),'rate')+
   optionOf(Words.t('CAMERA'),'lens')+
-  flips([['motion',Words.t('ANIMATIONS')],['crowd',Words.t('CROWD')],['flashes',Words.t('FLASHES')],['punch',Words.t('HIT ZOOM')],['counter',Words.t('SHOW FPS')]]),
+  flips([['motion',Words.t('ANIMATIONS')],['crowd',Words.t('CROWD')],['flashes',Words.t('FLASHES')],['punch',Words.t('HIT ZOOM')],['counter',Words.t('SHOW FPS')]])+
+  helper(Words.t('Not smooth? Choose LOW. More frames (FPS) look smoother and use more battery.')),
  controls:()=>optionRow(Words.t('STICK'),'stickMode',['floating','fixed'],localStorage.stick||'floating')+
-  slide(Words.t('AIM'),'aim',aimGain(),50,150)+slide(Words.t('BUTTONS'),'pads',setting('pads'))+
-  '<div class="settingGrid" style="--n:2">'+flip('toggle','rumble',Words.t('HAPTICS'),localStorage.rumble!=='no')+flip('toggle','lab',Words.t('AIM LAB'),localStorage.lab==='yes')+'</div>'+
-  strip(slab('pads',0,Words.t('EDIT CONTROLS')))+
-  helper(Words.t('Swipe on open court on the right to dash. With a ball, swipe toward a teammate to pass.')+' <span class="keyHelp">'+Words.t('Keyboard: Shift and T.')+'</span>'),
+  slide(Words.t('AIM SPEED'),'aim',aimGain(),50,150)+slide(Words.t('SEE BUTTONS'),'pads',setting('pads'))+
+  '<div class="settingGrid" style="--n:2">'+flip('toggle','rumble',Words.t('VIBRATION'),localStorage.rumble!=='no')+flip('toggle','lab',Words.t('AIM NUMBERS'),localStorage.lab==='yes')+'</div>'+
+  strip(slab('pads',0,Words.t('MOVE BUTTONS')))+
+  helper(Words.t('Swipe on the right side of the screen to dash. With a ball, swipe toward a teammate to pass.')+' <span class="keyHelp">'+Words.t('Keyboard: Shift and T.')+'</span>'),
  sound:()=>'<div class="settingGrid" style="--n:1">'+flip('toggle','sound',Words.t('ALL SOUND'),enabled)+'</div>'+
   slide(Words.t('MUSIC'),'music',setting('music'))+slide(Words.t('EFFECTS'),'effects',setting('effects'))+slide(Words.t('VOICE'),'voice',setting('voice')),
  game:()=>(saveProblem?'<div class="row"><span>'+saveText()+'</span>'+(saveProblem==='unreadable'?slab('resetSave',0,Words.t('RESET SAVE'),'red'):'')+'</div>':'')+
   flips([['names',Words.t('PLAYER NAMES')]])+
-  strip(slab('tutorial',0,Words.t('TUTORIAL'))+slab('goto','guide',Words.t('ALL LESSONS')))+
   strip(slab('plainSettings',0,Words.t('RESET ALL SETTINGS')))+
   (ultLab.unlocked?strip(button('ultOpen',0,ultLab.active?Words.t('ULT LAB   /   TESTING ON'):Words.t('ULT LAB   /   TESTING OFF'),ultLab.active)):'')
 }
-const settingsSheet=()=>ultLab.open?ultLabSheet():sections.settings.tabs.map(([k,name])=>'<h3 class="part" data-part="'+k+'">'+name+'</h3>'+settingPages[k]()).join('')
+// First what most players look for: how to play, and the sound.
+const settingsSheet=()=>ultLab.open?ultLabSheet():'<div class="tabRow learnStrip">'+slab('goto','guide',symbol('throw')+Words.t('HOW TO PLAY'),'aqua')+slab('lookAround',0,'<b class="ask">?</b>'+Words.t('WHAT IS WHAT'))+'</div>'+sections.settings.tabs.map(([k,name])=>'<h3 class="part" data-part="'+k+'">'+name+'</h3>'+settingPages[k]()).join('')
 for(const key in choices)actions['set.'+key]=(id,value)=>{prefer(key,value);return true}
+actions.lookAround=()=>{goHome();setTimeout(startHelp,420)}
 actions.flip=(id,key)=>{
  prefer(key,!setting(key))
  if(key==='crowd'&&setting(key))fx(15)
@@ -150,7 +153,7 @@ actions.plainSettings=async()=>{
 document.addEventListener('input',e=>{
  const key=e.target.dataset?.slide,value=+e.target.value
  if(!key)return
- e.target.nextSibling.textContent=value+'%'
+ e.target.nextSibling.textContent=slid(value)
  if(key==='aim')localStorage.aim=value
  else{const silent=!setting('music');prefer(key,value);if(key==='music'&&silent===!!value)music()}
 })

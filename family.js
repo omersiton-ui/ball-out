@@ -4,10 +4,10 @@ const families=(()=>{
  let session=null, page=0
  const error=key=>({
   busy:Words.t('Please wait before requesting another message.'),
-  unavailable:Words.t('Email setup is unavailable. Ask a parent to open Family.'),
+  unavailable:Words.t('We cannot send email right now. Ask a parent to open Family.'),
   verify:Words.t('Guardian access unavailable. Contact support from your verified email.'),
   recent:Words.t('Sign out and sign back in to manage your family.'),
-  expired:Words.t('Code expired or already used. Ask for a new code.'),
+  expired:Words.t('This code is old or was used. Ask for a new one.'),
   locked:Words.t('Waiting for approval or device disconnected. Check with your parent.'),
   wait:Words.t('Enter the link code on the other device first.'),
   pin:Words.t('Check the six digits on the other device.')
@@ -95,7 +95,7 @@ const families=(()=>{
  function emailRequest(state,id){
   const notes={
    start:Words.t('For US families. We will send a link to your verified sign-in address. Confirm again after 24 hours. No purchase is made.'),
-   sending:Words.t('Your message is queued. Check back in a minute.'),
+   sending:Words.t('Your message is on its way. Look again in a minute.'),
    first:Words.t('Open the first email to review your request. Check spam if needed.'),
    delay:Words.t('First step complete. A second email will arrive 24 hours after your decision.'),
    second:Words.t('Open the second email to confirm or withdraw. The request expires 7 days after it began.'),
@@ -121,7 +121,7 @@ const families=(()=>{
    const seq=page
    await rpc('invite',{policy:'private-us-1',email:address.value.trim(),country:'US'})
    if(seq!==page||!dialog.open)return
-   panel(Words.t('ASK A PARENT'),Words.t('If the address is eligible, your parent will get a message. Otherwise ask them to sign in and open Family.'))
+   panel(Words.t('ASK A PARENT'),Words.t('If a parent here uses this email, they get a message now. If nothing comes, ask them to sign in and open Family.'))
    option(Words.t('BACK'),show,true)
   },true)
  }

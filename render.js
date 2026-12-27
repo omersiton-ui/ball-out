@@ -1,6 +1,6 @@
 const $=s=>document.querySelector(s),all=s=>document.querySelectorAll(s)
 const skillIcons=['curve','sling','decoy','boost','parry','dash','switch']
-const orbIcons=['hop','smoke','bump','anchor','magnet','sling','slip']
+const orbIcons=['hop','smoke','bump','dome','magnet','dive','sprint']
 const heroes=['ZOE','KAI','RIN','MAX','LUNA','LEO','FLUX'],skills=[Words.t('CURVE'),Words.t('SLING'),Words.t('DECOY'),Words.t('BOOST'),Words.t('PARRY'),Words.t('DASH'),Words.t('SWITCH')]
 const {mat4:M,vec4:V}=glMatrix
 // The game, effects and hit targets use the same visible rectangle on a phone.
@@ -57,19 +57,19 @@ function assemble(list,mark){
  })
  const whole=mesh(points,...lists)
  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,marks,gl.STATIC_DRAW)
- gl.enableVertexAttribArray(5);gl.vertexAttribPointer(5,3,gl.UNSIGNED_BYTE,false,4,0)
+ gl.enableVertexAttribArray(5);gl.vertexAttribPointer(5,4,gl.UNSIGNED_BYTE,false,4,0)
  return Object.assign(whole,{spans})
 }
 // The lists with fewer triangles of lods.mjs, three for every model of players.bin, runners.bin and fans.bin.
 let fewer
 async function readFewer(){
- const r=await fetch('lods.bin?v=0949');if(!r.ok)throw Error('lods.bin')
+ const r=await fetch('lods.bin?v=0950');if(!r.ok)throw Error('lods.bin')
  const b=await r.arrayBuffer(),v=new DataView(b),lists=[]
  for(let o=0;o<b.byteLength;){const n=v.getUint32(o,true);lists.push(new Uint16Array(b.slice(o+4,o+4+2*n)));o+=4+2*n}
  return i=>lists.slice(3*i,3*i+3||undefined)
 }
 async function read(file,rig=false){
- const r=await fetch(file+'?v=0949');if(!r.ok)throw Error(file)
+ const r=await fetch(file+'?v=0950');if(!r.ok)throw Error(file)
  const b=await r.arrayBuffer(),few=rig===true||rig==='runners'||rig==='fans'?await fewer:null,v=new DataView(b);let offset=0
  function int(){let n=v.getUint32(offset,true);offset+=4;return n}
  function bytes(n){let p=offset;offset+=n;return b.slice(p,offset)}
@@ -122,12 +122,12 @@ const kitPaint=(h,skin)=>h>=7?skin:skin?skin+64*(h+1):-1-h
 let round={},frameProgram,framed,horizon=null,posePreview=null,frontTime=0,camKey='',camDir=1
 window.motion=(id,out,armor,move,held,outs,catches,shatter,sx,sy,sz,emote,emoteId,skin,gear,trail,lean,turn,stride,across,plant,brake,lift,hitX,hitY,impact,captain,name,frame,echo,echoX,echoY,title,crest,fromX,fromY,honors,armorPulse,daze)=>
  Object.assign(actors[id],{out,armor,move,held,outs,catches,shatter,sx,sy,sz,emote,emoteId,skin,gear,trail,lean,turn,stride,across,plant,brake,lift,hitX,hitY,impact,captain,name,frame,echo,echoX,echoY,title,crest,fromX,fromY,honors,armorPulse,daze})
-window.ultimateState=(id,stacks,cost,armed,ward,caster,blitz,overclock,contact,cx,cy,cz,quick,spark,jig,step)=>Object.assign(actors[id],{stacks,cost,armed,ward,caster,blitz,overclock,contact,cx,cy,cz,quick,spark,jig,step})
+window.ultimateState=(id,stacks,cost,armed,ward,caster,blitz,overclock,contact,cx,cy,cz,quick,spark,jig,step,veiled)=>Object.assign(actors[id],{stacks,cost,armed,ward,caster,blitz,overclock,contact,cx,cy,cz,quick,spark,jig,step,veiled})
 // Heist, by attacking side: bars left on the rival gate and seconds its vault stays open.
 window.heist=(a,b,c,d)=>Object.assign(round,{bars:[a,b],vault:[c,d]})
 let sea={on:false,half:12,end:34,counts:[0,0,0,0]}
 window.ships=(on,half,end,gap,blast,barrel,px,py,counts,pile)=>sea={on,half,end,gap,blast,barrel,px,py,counts,pile}
-window.flight=(id,source,attack,chain,buddy,hot,flash,ability,signature,fall,ground,ultimate,grip,gx,gy,gz,progress,settle,mist)=>Object.assign(balls[id],{source,attack,chain,buddy,hot,flash,ability,signature,fall,ground,ultimate,grip,gx,gy,gz,progress,settle,mist})
+window.flight=(id,source,attack,chain,buddy,hot,flash,ability,signature,fall,ground,ultimate,grip,gx,gy,gz,progress,settle,veiled)=>Object.assign(balls[id],{source,attack,chain,buddy,hot,flash,ability,signature,fall,ground,ultimate,grip,gx,gy,gz,progress,settle,veiled})
 window.roundState=(mode,kind,stage,viewer,now,intro,go,twist,edge,barrier,fuse,chain,crowd,groan,mvp,lab,hits,tosses,blue,red,rest,angle,cursor,paused,complete,tag,precision,extra,stars,finish,impact,strength,pickSide,pickHint,ballHint,canCall,holeX,gap,overtime)=>
  round={mode,kind,stage,viewer,now,intro,go,twist,edge,barrier,fuse,chain,crowd,groan,mvp,lab,hits,tosses,blue,red,rest,angle,cursor,paused,complete,tag,precision,extra,stars,finish,impact,strength,pickSide,pickHint,ballHint,canCall,holeX,gap,overtime}
 const ident=M.create(),tmp=M.create(),joint=M.create()
@@ -135,11 +135,11 @@ function transform(x,y,z,a=0,k=1){
  const m=M.create();M.translate(m,m,[x,y,z]);M.rotateZ(m,m,a);M.scale(m,m,[k,k,k]);return m
 }
 function paintKit(a){
- return a.skin>=32?a.skin+16:a.skin>=27?a.skin+5*Math.min(2,a.grade??(a.id!=null?a.trail:0)??0):a.skin
+ return a.skin>=EXCLUSIVE?0:a.skin>=32?a.skin+16:a.skin>=27?a.skin+5*Math.min(2,a.grade??(a.id!=null?a.trail:0)??0):a.skin
 }
 // One shader source, cut to one job each. A chip is fast when it knows what it draws and nothing may drop a point.
 // Only `rest` still asks what it draws: gates, nets, boxes, meteors, marks on the floor, ghosts, portraits and the roof of court 5.
-const jobs={rest:'-1',floor:'0',scene:'1',land:'5',body:'2\n#define PLAIN',art:'2',crowd:'2\n#define CROWD',ball:'3\n#define PLAIN',ballArt:'3',depth:'-1\n#define DEPTH'}
+const jobs={rest:'-1',floor:'0',scene:'1',land:'5',body:'2\n#define PLAIN',art:'2',crowd:'2\n#define CROWD',ball:'3\n#define PLAIN',ballArt:'3',depth:'-1\n#define DEPTH',suit:'2\n#define PLAIN\n#define WORN'}
 const uniforms={vp:'Matrix4fv',bones:'Matrix4fv',sunVP:'Matrix4fv',eye:'3fv',flesh:'3fv',tint:'3fv',badge:'3fv',runner:'3fv',feet:'4fv',rimTint:'4fv',limits:'2fv',opening:'2fv',
  power:'1fv',clock:'1fv',dim:'1fv',sunOn:'1fv',kind:'1iv',team:'1iv',theme:'1iv',lookCode:'1iv',ship:'1iv'}
 // A value is told once. Every program takes what changed since its own last draw.
@@ -153,7 +153,7 @@ function tell(name,...v){
 let level=0,material=-1,passing=false // level: 0 all triangles, 2 the fewest, 3 for shadows. passing: this is the picture for the sun
 function ready(kind,team,power,code){
  tell('kind',kind);tell('team',team);tell('power',power);tell('lookCode',code)
- const job=programs[passing?'depth':told.badge.v[2]?'rest':kind===0?'floor':kind===1&&court!==5?'scene':kind===5?'land':kind===2?team===4?'crowd':code>0?'art':'body':kind===3?code>0?'ballArt':'ball':'rest']
+ const job=programs[passing?'depth':told.badge.v[2]?'rest':kind===0?'floor':kind===1&&court!==5?'scene':kind===5?'land':kind===2?team===4?'crowd':code===WORN?'suit':code>0?'art':'body':kind===3?code>0?'ballArt':'ball':'rest']
  gl.useProgram(job.id)
  for(const u of job.uses){
   const t=told[u.name]
@@ -165,14 +165,50 @@ function ready(kind,team,power,code){
 function draw(part,m,kind,team=0,power=0,skin=0){
  tell('bones',m);ready(kind,team,power,skin)
  const s=shape(part),[from,n]=s.steps[Math.min(level,s.steps.length-1)]
- if(material!==(part.stuff||0))gl.vertexAttrib3f(5,0,material=part.stuff||0,0)
+ if(material!==(part.stuff||0))gl.vertexAttrib4f(5,0,material=part.stuff||0,0,0)
  gl.bindVertexArray(s.vao);gl.drawElements(gl.TRIANGLES,n,s.type,from)
+}
+// The exclusive skins. Each is a whole body in a file of its own (Android/tools/costumes.py), read when somebody wears it. Until it is here he is in Classic.
+const EXCLUSIVE=48,WORN=-99,suits={}
+// Gear sits on the head, where such a skin has something already. It is not drawn there, and a page shows it on Classic.
+const under=skin=>skin<EXCLUSIVE?skin:0
+function suit(h,skin){
+ if(!(skin>=EXCLUSIVE))return
+ const key=h+'-'+skin
+ if(!(key in suits)){
+  suits[key]=null
+  fetch('skin-'+key+'.bin?v=0950').then(r=>r.ok?r.arrayBuffer():Promise.reject(Error(key))).then(b=>{suits[key]=tailor(b)}).catch(()=>setTimeout(()=>delete suits[key],9000))
+ }
+ return suits[key]
+}
+// Points of 20 bytes, kept column by column. Then the lists: four levels of detail and, if he has eyes of his own, five faces. Written by lods.mjs.
+function tailor(b){
+ const [n,...counts]=new Uint32Array(b,0,10),vao=gl.createVertexArray(),lists=[],from=new Uint8Array(b),points=new Uint8Array(20*n);let at=0,o=40,last=0
+ for(const k of counts){lists.push([at*2,k]);at+=k}
+ for(const c of [0,1,2,3,4,5,8,9,10,12,13,14,16,17,19])for(let j=c;j<20*n;j+=20)points[j]=from[o++]
+ const index=Uint16Array.from({length:at},(_,i)=>last=last+from[o+i]+256*from[o+at+i]&65535)
+ gl.bindVertexArray(vao)
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,points,gl.STATIC_DRAW)
+ for(const [i,size,type,unit,start] of [[0,3,gl.HALF_FLOAT,false,0],[1,3,gl.BYTE,true,8],[2,3,gl.UNSIGNED_BYTE,true,12],[5,4,gl.UNSIGNED_BYTE,false,16]]){
+  gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,size,type,unit,20,start)
+ }
+ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,index,gl.STATIC_DRAW)
+ gl.bindVertexArray(null)
+ return {vao,steps:lists.slice(0,4).filter(l=>l[1]),faces:[null,...lists.slice(4)]}
 }
 const drawSpan=(s,first,last)=>gl.drawElements(gl.TRIANGLES,(last[0]-first[0])/(s.type===gl.UNSIGNED_INT?4:2)+last[1],s.type,first[0])
 // A hero in the pose that is in `m`. code: his paint, everywhere: also on what is no kit.
-function drawHero(h,m,kind,power,code,everywhere,face){
+function drawHero(h,m,kind,power,code,everywhere,face,worn){
  const s=wholeHero(h),spans=s.spans[Math.min(level,s.spans.length-1)],at=s.faces[face],end=at===s.bare?at:s.bare-1
- tell('bones',m);gl.bindVertexArray(s.vao)
+ tell('bones',m)
+ if(worn){
+  const [from,n]=worn.steps[Math.min(level,worn.steps.length-1)],own=worn.faces[face]
+  ready(kind,0,power,WORN);gl.bindVertexArray(worn.vao);gl.drawElements(gl.TRIANGLES,n,gl.UNSIGNED_SHORT,from)
+  if(own[1])gl.drawElements(gl.TRIANGLES,own[1],gl.UNSIGNED_SHORT,own[0])
+  else{ready(kind,0,power,-1-h);gl.bindVertexArray(s.vao);drawSpan(s,spans[at],spans[at])}
+  return
+ }
+ gl.bindVertexArray(s.vao)
  const split=code>0&&!everywhere // a Classic kit is told apart by the mark
  ready(kind,0,power,code);drawSpan(s,spans[0],spans[split?s.kit-1:end])
  if(split){ready(kind,0,power,0);drawSpan(s,spans[s.kit],spans[end])}
@@ -251,16 +287,27 @@ function athlete(a,show=false,ghost=false){
  const drawn=show||passing||inSight(x,y,z+1.7*k,3.4*k);level=detail(x,y,z+1.5*k,k)
  for(const p of parts[a.h])if(!kept&&(!(p.face>0)||p.face===face)){posePart(p,a);M.multiply(m.of[p.joint],root,joint)}
  m.at=frameCount
- if(drawn)drawHero(a.h,m.all,ghost?6:2,ghost?unit(a.echo*2.2):0,kitPaint(a.h,paintKit(a)),a.skin>=42,face)
+ if(drawn){
+  const worn=suit(a.h,a.skin)
+  if(worn)tell('runner',0,unit(a.stride||0),0)
+  drawHero(a.h,m.all,ghost?6:2,ghost?unit(a.echo*2.2):0,kitPaint(a.h,paintKit(a)),a.skin>=42&&a.skin<EXCLUSIVE,face,worn)
+ }
  for(const p of parts[a.h])if(p.head||p.palm||p.glove){
   const tmp=m.of[p.joint]
   if(p.head&&!ghost&&drawn){
-   if(wear[a.gear])draw(wear[a.gear],tmp,2)
-   const costume=wear[[22,21,20,18,15,17,16,18,16,17,12,22][a.skin-20]??(a.skin<32?a.skin+4:a.skin-8)];if(a.skin>=10&&costume)draw(costume,tmp,2)
+   if(wear[a.gear]&&!(a.skin>=EXCLUSIVE))draw(wear[a.gear],tmp,2)
+   const costume=wear[[22,21,20,18,15,17,16,18,16,17,12,22][a.skin-20]??(a.skin<32?a.skin+4:a.skin-8)];if(a.skin>=10&&a.skin<EXCLUSIVE&&costume)draw(costume,tmp,2)
   }
   if(!show&&!ghost&&!passing&&a.quick&&p.glove)fxQuick(tmp[12],tmp[13],tmp[14],a.id)
   if(!ghost&&p.palm){
-   if(show&&a.displayBall)draw(spheres[a.h],transform(tmp[12]-(a.dancing?.035:.085)*k,tmp[13]+(a.dancing?0:.068)*k,tmp[14]+(a.dancing?.48:.596)*k,(12+19*Math.sin(time*1.65))*deg,1.13*k),3,1,.2,kitPaint(a.h,ballSkin(a)))
+   if(show&&a.displayBall){
+    const at=[tmp[12]-(a.dancing?.035:.085)*k,tmp[13]+(a.dancing?0:.068)*k,tmp[14]+(a.dancing?.48:.596)*k]
+    draw(spheres[a.h],transform(...at,(12+19*Math.sin(time*1.65))*deg,1.13*k),3,1,.2,kitPaint(a.h,ballSkin(a)))
+    if(a.skin>=EXCLUSIVE&&!passing){
+     const [x,y,z]=at,seen=pageView.target?pageView:{eye:[x,y-18,z],target:at} // a flat picture is seen straight from the front
+     fxAxes(seen);aura(a.h,a.skin,at,1.13*k,true,seen.eye);fxFlush()
+    }
+   }
    else if(!show&&a.held>=0)wrists[a.id]=[tmp[12]-.035*Math.cos(a.yaw),tmp[13]-.026*Math.sin(a.yaw),tmp[14]]
   }
  }
@@ -376,6 +423,7 @@ function drawRunner(h,side,paint,power,r,phase,run,fold,trick){
  }
  tell('runner',phase,run,fold);draw(runners[h],r,3,ballTeam(side),power,kitPaint(h,paint))
 }
+const rings=[] // the balls of this picture that somebody with a skin of his own holds, or is
 function matchBall(b){
  if(b.state===3)return
  let s=b.buddy?1.15:1.21
@@ -409,12 +457,15 @@ function matchBall(b){
   draw(spheres[9],M.rotate(root,root,spin,[1,0,.11]),8,0,heat)
   return
  }
+ // Whoever holds it gives it the ring of his skin. A hero who is the ball has his own.
+ const by=actors[b.state===1?b.owner:b.state===0&&b.buddy?b.id-2:-1]
+ if(by?.skin>=EXCLUSIVE&&!passing)rings.push([by,[x,y,z],s])
  if(b.buddy){
   const i=b.id-2,p=actors[i],h=p.h,elapsed=time-lastPose[i]
   lastPose[i]=time
   const target=b.state===0?smooth(b.settle/.095):1
   const fold=tucks[i]=elapsed>.25||b.state!==1?target:Math.min(1,tucks[i]+elapsed*7)
-  const run=b.state===0?unit(Math.hypot(p.vx,p.vy)/5):0,phase=round.now*(10.2+.2*h)+i*1.45
+  const run=b.state===0?unit(Math.hypot(p.vx,p.vy)/5):0,phase=(heroLesson?time:round.now)*(10.2+.2*h)+i*1.45
   let yaw=(b.state===2?b.attack:p.side)===1?Math.PI:0
   if(b.state===0)yaw=p.yaw+deg*Math.sin(phase)*run*8
   const r=transform(x,y,z,yaw,s)
@@ -466,7 +517,9 @@ function lineup(width,height){
   athlete({...a,x:x/61,y:0,z:(3-y)/61+.23*Math.abs(Math.sin(beat*Math.PI*3)),f:Math.floor(f),g:Math.min(97,Math.floor(f)+1),w:f%1,stride:0,yaw:-x/61*.027+2*Math.PI*smooth(beat/.53),intro:true},true)
  }
 }
-function projection(eye){
+let pageView={} // of a page with a hero: where the eye is and what it looks at
+function projection(eye,target){
+ pageView={eye,target}
  gl.enable(gl.DEPTH_TEST)
  tell('vp',vp);tell('eye',eye)
  tell('theme',court);tell('clock',view==='game'?round.now??time:time)
@@ -519,7 +572,7 @@ function previewActor(ratio){
   const low=at(-.75,0),k=Math.min((room.top-room.low)/(at(0,figure.high)-low),room.wide*ratio*Math.abs(eye[1])*Math.tan(fov/2)/figure.wide)
   M.multiply(vp,[k,0,0,0, 0,k,0,0, 0,0,1,0, room.x,room.low-k*low,0,1],vp)
  }
- projection(eye)
+ projection(eye,[0,0,1.54])
  if(data.studio){
   if(data.trick){
    level=0
@@ -888,6 +941,7 @@ function render(dt){
   drawnWidth=width;drawnHeight=height
  }
  gl.viewport(0,0,width,height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+ if(lookWait.length)paintThumbs()
  if(view==='setup'&&heroLesson){renderLesson(dt,w,h,ratio,width,height);return}
  if(view==='setup'&&showcase){renderGallery(ratio);return}
  if(view==='menu'||view==='setup'&&$('#setup').matches('.quick,.rankSearch')&&!posePreview){renderHome(ratio);return}
@@ -904,7 +958,7 @@ function drawAthletes(clearance,preview=false){
  feet.fill(0);wrists.length=0
  for(const p of actors)feet.set([p.x,p.y,p.out||p.orb?0:1,p.orb?0:1],4*p.id)
  drawArena(clearance,preview,()=>{actors.forEach(p=>athlete(p));balls.forEach(matchBall)})
- ballContacts()
+ ballContacts();rings.length=0
  if(view==='game')fxBack()
  for(const p of actors){if(p.up>0)rescueTrail(p);athlete(p)}
  balls.forEach(matchBall)
@@ -934,7 +988,7 @@ function makePortraits(){
 }
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();loaded=false})
 canvas.addEventListener('webglcontextrestored',async()=>{
- FX.program=null;FX.events=[]
+ FX.program=null;FX.events=[];for(const k in suits)delete suits[k]
  courts.length=bodies.length=0;courtRequests.clear();for(const p of parts)p.length=0
  runners.length=wear.length=spheres.length=0
  try{await initScene();await loadCourt(court)}catch{location.reload()}
@@ -968,9 +1022,9 @@ async function initScene(){
 }
 // World effects in one buffer, two draw calls: behind and in front of the players. Stage.java draws the same on Android.
 // 10 floats per vertex: position, (u,v,type), colour with alpha. The types are in Stage.FXF.
-const FX={cap:2400,n:0,data:new Float32Array(2400*10),events:[],last:0,was:[],spots:[],now:0,kick:-9,shot:null}
+const FX={cap:4096,n:0,data:new Float32Array(4096*10),events:[],last:0,was:[],spots:[],now:0,kick:-9,shot:null}
 function fxInit(){
- FX.program=link(shaders.FXV,shaders.FXF);FX.vp=gl.getUniformLocation(FX.program,'vp')
+ FX.program=link(shaders.FXV,shaders.FXF);FX.vp=gl.getUniformLocation(FX.program,'vp');FX.cut=gl.getUniformLocation(FX.program,'cut')
  FX.vao=gl.createVertexArray();gl.bindVertexArray(FX.vao)
  FX.vbo=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,FX.vbo);gl.bufferData(gl.ARRAY_BUFFER,FX.data.byteLength,gl.DYNAMIC_DRAW)
  for(const [i,n,o] of [[0,3,0],[1,3,12],[2,4,24]]){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,40,o)}
@@ -978,6 +1032,13 @@ function fxInit(){
 }
 function fxV(x,y,z,u,v,t,c,a){if(FX.n>=FX.cap)return;const o=10*FX.n++,d=FX.data;d[o]=x;d[o+1]=y;d[o+2]=z;d[o+3]=u;d[o+4]=v;d[o+5]=t;d[o+6]=c[0];d[o+7]=c[1];d[o+8]=c[2];d[o+9]=a}
 let fxR=[1,0,0],fxU=[0,0,1]
+// What circles a ball of this size, drawn by SkinArt.java. It comes after the ball, which hides what is behind it.
+function aura(h,skin,[x,y,z],size,near,eye){
+ if(!FX.program)fxInit()
+ if(FX.n>FX.cap-2200)fxFlush() // SkinArt.MOST
+ paintSkin(h,skin,x,y,z,.5*size,reduced.matches?1.3:time,near,...eye)
+}
+const fxRings=eye=>{for(const [a,at,size] of rings)aura(a.h,a.skin,at,size,a.id===round.viewer||!!heroLesson,eye)}
 function fxQuad(x,y,z,A,B,t,c,a){
  for(const [u,v] of [[-1,-1],[1,-1],[-1,1],[-1,1],[1,-1],[1,1]])fxV(x+A[0]*u+B[0]*v,y+A[1]*u+B[1]*v,z+A[2]*u+B[2]*v,u,v,t,c,a)
 }
@@ -991,6 +1052,7 @@ let fxRgb=[1,1,1]
 Object.assign(window,{
  fxInk:(r,g,b)=>{fxRgb=[r,g,b]},
  fxSpot:(x,y,z,u,v,s,t,type,a)=>fxQuad(x+fxR[0]*u+fxU[0]*v,y+fxR[1]*u+fxU[1]*v,z+fxR[2]*u+fxU[2]*v,fxScale(fxR,s),fxScale(fxU,t),type,fxRgb,a),
+ fxCorner:(x,y,z,u,v,type,a)=>fxV(x,y,z,u,v,type,fxRgb,a),
  fxFloor:(x,y,s,type,a)=>flat(x,y,.05,s,type,fxRgb,a),
  fxFacet:(x,y,z,a,b,c,d,e,f,k)=>{for(const [u,v] of [[a,b],[c,d],[e,f]])fxV(x+fxR[0]*u+fxU[0]*v,y+fxR[1]*u+fxU[1]*v,z+fxR[2]*u+fxU[2]*v,0,0,4,fxRgb,k)},
  fxRise:(x,y,r,h,a)=>fxWall(x,y,r,h,fxRgb,a,0,40,.2)
@@ -1059,15 +1121,21 @@ function fxHalos(){
   fxQuad(x,y,z,fxScale(fxR,1.40*g),fxScale(fxU,1.70*g),6,c,.50*k)
  }
 }
-function fxAxes(){
- const f=[cam.target[0]-cam.eye[0],cam.target[1]-cam.eye[1],cam.target[2]-cam.eye[2]],l=Math.hypot(...f),d=fxScale(f,1/l),h=Math.hypot(d[0],d[1])
+function fxAxes({eye,target}=cam){
+ const f=[target[0]-eye[0],target[1]-eye[1],target[2]-eye[2]],l=Math.hypot(...f),d=fxScale(f,1/l),h=Math.hypot(d[0],d[1])
  fxR=[d[1]/h,-d[0]/h,0];fxU=[-d[0]*d[2]/h,-d[1]*d[2]/h,h]
 }
-function fxFlush(){
+// cloud: the puffs are one body. A first pass leaves the depth of the nearest, a second draws only those.
+function fxFlush(cloud=false){
  if(!FX.n)return
  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)
  gl.useProgram(FX.program);gl.uniformMatrix4fv(FX.vp,false,vp);gl.bindVertexArray(FX.vao);gl.bindBuffer(gl.ARRAY_BUFFER,FX.vbo)
- gl.bufferSubData(gl.ARRAY_BUFFER,0,FX.data.subarray(0,FX.n*10));gl.drawArrays(gl.TRIANGLES,0,FX.n)
+ gl.bufferSubData(gl.ARRAY_BUFFER,0,FX.data.subarray(0,FX.n*10))
+ if(cloud){
+  gl.uniform1f(FX.cut,.98);gl.depthMask(true);gl.colorMask(false,false,false,false);gl.drawArrays(gl.TRIANGLES,0,FX.n)
+  gl.colorMask(true,true,true,true);gl.depthMask(false);gl.depthFunc(gl.LEQUAL)
+ }
+ gl.uniform1f(FX.cut,0);gl.drawArrays(gl.TRIANGLES,0,FX.n);gl.depthFunc(gl.LESS)
  gl.depthMask(true);gl.disable(gl.BLEND);FX.used=FX.n;FX.n=0
 }
 function fxRevive(e){ // team pillar, opening ring and rising stars at the place of return
@@ -1212,6 +1280,7 @@ function fxBack(){
  fxHalos();fxFlush()
 }
 function fxFront(){
+ paintOrbs(true,time,...cam.eye)
  for(const e of FX.events)({hit:fxHit,catch:fxCatch,block:fxBlock,revive:fxRevive,ult:fxUlt})[e.type](e)
  if(round.kind===17)fxVault()
  for(const p of actors)if(p.captain&&!p.out&&!p.orb&&!(p.morph>0))fxCrown(p.x,p.y,(p.z||0)+2.72*tall(p),.40+.22*away(p))
@@ -1221,6 +1290,6 @@ function fxFront(){
   if(round.kind===18&&b.buddy&&b.state!==3&&actors[b.id-2].orb)fxInfected(actors[b.id-2],b)
   FX.spots[b.id]=Object.assign([b.x,b.y,b.z],{way:FX.spots[b.id]?.way})
  }
- fxFlush()
+ fxRings(cam.eye);paintOrbs(false,time,...cam.eye);fxFlush()
  FX.events.forEach(fxFlare);gl.disable(gl.DEPTH_TEST);fxFlush();gl.enable(gl.DEPTH_TEST)
 }

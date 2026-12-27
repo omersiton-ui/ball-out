@@ -97,7 +97,7 @@ const draft=(()=>{
  }
  function disconnected(){
   if(!shown()&&!fitting())return
-  entered=true;creating=false;clear();news=Words.t('The lobby disconnected.')
+  entered=true;creating=false;clear();news=Words.t('The lobby is gone. Check your internet.')
   if(panel.open)panel.close()
   if(tab==='fit')openSheet('team')
   paint()
@@ -138,7 +138,7 @@ const draft=(()=>{
   if(needsTeam(q.event))q.team=Math.max(2,q.team)
   if(q.versus)q.team=Math.max(q.team,p.members.length)
   if(q.team===team&&q.arena===arena&&q.event===event&&q.versus===versus)return
-  if(q.team>5||p.members.length>q.team*(q.versus?1:2))return notice(Words.t('Choose enough seats for everyone.'))
+  if(q.team>5||p.members.length>q.team*(q.versus?1:2))return notice(Words.t('Too small. Everybody needs a place.'))
   send('configure',q)
  }
  const action=(key,text,look='',val=0,off=false)=>'<button class="slab '+look+'" data-party="'+key+'" data-val="'+val+'"'+(off?' disabled':'')+'>'+text+'</button>'
@@ -165,7 +165,7 @@ const draft=(()=>{
   return '<section class="side'+(s?' coral':'')+'" aria-label="'+title+'"><h3>'+title+(rivals?'':' <small>'+players.filter(x=>x.joined).length+' / '+p.team+'</small>')+'</h3><div class="seats">'+
    (rivals?'<p>'+Words.format('We find another group for {0}. Your friends stay on your side.',p.team+'v'+p.team)+'</p>':
    [0,1,2,3,4].slice(0,p.team).map(i=>seat(p,slots?players.find(x=>x.slot===i):players[i],i,s)).join('')+
-   (p.owner&&!p.locked&&p.team<5?action('invite','<b>+</b>'+Words.t('ADD SEAT'),'seat add',s):''))+'</div></section>'
+   (p.owner&&!p.locked&&p.team<5?action('invite','<b>+</b>'+Words.t('ADD A PLACE'),'seat add',s):''))+'</div></section>'
  }
  function overlay(p){
   if(!screen||screen==='swap')return ''
@@ -204,26 +204,26 @@ const draft=(()=>{
   const names=list=>safe(list.map(m=>m.name).join(', ')),invited=p.members.filter(m=>!m.joined),away=joined.filter(m=>m.away&&!m.self),late=joined.filter(m=>!m.ready&&!m.away)
   if(screen==='swap')return Words.t('Tap the player to swap with.')
   if(news)return safe(news)
-  if(!p.owner&&!self()?.ready)return p.locked?Words.t('Tap READY when you are set.'):Words.t('Choose a seat, then tap READY.')
+  if(!p.owner&&!self()?.ready)return p.locked?Words.t('Tap READY when you are set.'):Words.t('Tap an empty place, then tap READY.')
   if(!p.bots&&joined.length<2)return invited.length?Words.t('Waiting for')+' '+names(invited)+'.':p.owner?Words.t('One more player is missing. Share the code or invite a friend.'):Words.t('Waiting for the host.')
   if(primary(p)==='balance')return Words.t('Both teams need a player. Move to the other side or shuffle.')
   if(late.length)return Words.t('Not ready yet:')+' '+names(late)
   if(away.some(m=>!m.ready))return Words.t('Looking at another page:')+' '+names(away)
   if(p.bots&&primary(p)==='waiting')return Words.t('Both teams need a player or a bot.')
-  return !p.owner?Words.t('You are ready. The host starts the match.'):p.versus?Words.t('Ready. We look for another group.'):p.bots?Words.t('Ready. Empty seats stay empty.'):Words.t('Ready. Bots take the empty seats.')
+  return !p.owner?Words.t('You are ready. The host starts the match.'):p.versus?Words.t('Everybody is ready. We look for another group.'):p.bots?Words.t('Everybody is ready. Empty places stay empty.'):Words.t('Everybody is ready. Bots take the empty places.')
  }
  function paint(){
   if(!shown())return
   const p=modern()
   if(!p){
    const retry=hall.ready&&hall.squads&&!creating&&fresh()
-   const reason=news||(!fresh()?Words.t('Online play is unavailable'):!hall.ready?Words.t('Connecting to the lobby'):!hall.squads?Words.t('Waiting for the lobby update'):Words.t('Opening your lobby'))
+   const reason=news||(!fresh()?Words.t('You cannot play online right now'):!hall.ready?Words.t('Connecting to the lobby'):!hall.squads?Words.t('Waiting for the lobby update'):Words.t('Opening your lobby'))
    root.innerHTML='<div class="teamMessage panel"><strong class="title">'+safe(reason)+'</strong><div>'+(retry?action('retry',Words.t('NEW LOBBY'),'gold big')+action('join',Words.t('JOIN BY CODE'),'big'):action('leave',Words.t('BACK TO HOME'),'big'))+'</div></div>'
    return
   }
   const joined=p.members.filter(x=>x.joined),count=joined.filter(x=>x.ready).length,next=primary(p),me=self()
-  const start=p.owner?{invite:Words.t('INVITE FRIENDS'),balance:Words.t('SHUFFLE TEAMS'),start:p.versus?Words.t('FIND OPPONENTS'):Words.t('START'),
-    waiting:Words.t('START')+'<small>'+(joined.length<2?Words.t('Invitation sent'):count+' / '+joined.length+' '+Words.t('ready'))+'</small>'}[next]:me?.ready?Words.t('NOT READY'):Words.t('READY')
+  const start=p.owner?{invite:Words.t('INVITE FRIENDS'),balance:Words.t('SHUFFLE TEAMS'),start:p.versus?Words.t('FIND RIVALS'):Words.t('START'),
+    waiting:Words.t('START')+'<small>'+(joined.length<2?Words.t('Invitation sent'):count+' / '+joined.length+' '+Words.t('ready'))+'</small>'}[next]:me?.ready?Words.t('YOU ARE READY'):Words.t('READY')
   const size=s=>p.bots?joined.filter(x=>x.side===s).length+[0,1,2,3,4].filter(i=>isBot(p,i,s)).length:p.team
   const active=document.activeElement,prev=active?.dataset.party,val=active?.dataset.val
   root.innerHTML='<div class="draftBoard" '+(screen&&screen!=='swap'?'inert':'')+'>'+
@@ -234,9 +234,9 @@ const draft=(()=>{
    '<p role="status">'+missing(p,joined)+'</p>'+
    '<footer>'+action('edit','<i class="headshot" data-portrait="'+me.hero+'" style="--tint:'+colors[me.hero]+'"></i><small>'+heroes[me.hero]+'</small><span class="worn">'+wornTechs(me.hero)+'</span>','chip face heroChip')+
     action('setup','<small>'+size(0)+'v'+size(1)+' &nbsp;/&nbsp; '+(p.versus?Words.t('VS ANOTHER GROUP'):Words.t('VS FRIENDS'))+'</small><span>'+modeMark(p.event)+'<b>'+cap(modes[p.event][1])+' / '+courtName(p.arena)+'</b></span>','chip rules')+
-    (p.owner?(p.versus?'':action('shuffle',p.bots?Words.t('FILL UP'):Words.t('SHUFFLE'),'',0,!!p.locked))+action('lock',lockMark+(p.locked?Words.t('UNLOCK'):Words.t('LOCK'))):
+    (p.owner?(p.versus?'':action('shuffle',p.bots?Words.t('FILL WITH BOTS'):Words.t('SHUFFLE'),'',0,!!p.locked))+action('lock',lockMark+(p.locked?Words.t('UNLOCK'):Words.t('LOCK'))):
      '<button class="slab autoReady" data-party="auto" role="switch" aria-checked="'+autoReady()+'"><i>'+tick+'</i><span>'+Words.t('AUTO READY')+'</span></button>')+
-    action('ready',start,'big '+(p.owner?next==='waiting'?'':'gold':me?.ready?'':'gold'))+'</footer></div>'+overlay(p)
+    action('ready',start,'big '+(p.owner?next==='waiting'?'':'gold':me?.ready?'aqua':'gold'))+'</footer></div>'+overlay(p)
   mountPortraits(root)
   if(keyboardMenu){
    const btn=Array.from(root.querySelectorAll('button')).find(b=>b.dataset.party===prev&&b.dataset.val===val&&!b.closest('[inert]'))
@@ -301,12 +301,12 @@ const draft=(()=>{
    case 'confirm':screen='leave';break
    case 'close':clear();break
    case 'ready':
-    if(!fresh())return notice(Words.t('Waiting for the referee.'))
+    if(!fresh())return notice(Words.t('Connecting. One moment.'))
     if(p.owner){
      switch(primary(p)){
       case 'invite':side=-1;return openFriends()
       case 'balance':return send('shuffle')
-      case 'waiting':return notice(p.members.some(m=>!m.joined)?Words.t('Waiting for a friend to accept.'):Words.t('Everyone needs to tap Ready.'))
+      case 'waiting':return notice(p.members.some(m=>!m.joined)?Words.t('Waiting for your friend to say yes.'):Words.t('Everybody has to tap READY.'))
       default:send('startParty')
      }
     }

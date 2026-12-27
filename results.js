@@ -19,7 +19,7 @@ function matchPay(){
  p.trophies=!linked&&(live.active?live.kind==='ranked':p.gain!==0)
  p.level=p.from>0&&b.level>p.from
  const rows=[[Words.t('TIME PLAYED')+' '+clockText(round.now),time],[status.won>0?Words.t('WIN'):Words.t('RESULT'),win],
-  [Words.t('TAKEDOWNS AND CATCHES'),play],[Words.t('MEDALS AND PASS'),extra]].filter(r=>r[1]>0)
+  [Words.t('HITS AND CATCHES'),play],[Words.t('MEDALS AND PASS'),extra]].filter(r=>r[1]>0)
  p.rows=rows.reduce((n,r)=>n+r[1],0)===p.coins?rows:[] // an older server sends only the sum
  const pass=catalog('pass',hero,-1)[0],total=pass[5]*100+pass[6]
  if(!linked&&passFrom>=0&&total>passFrom)p.pass={level:pass[5],xp:pass[6],gain:total-passFrom,up:pass[5]>Math.floor(passFrom/100)}
@@ -41,9 +41,9 @@ function reportHTML(p){
  const row=(name,n)=>'<div class="stat"><span>'+name+'</span><b>'+n+'</b></div>'
  const you='<section class="panel you"><h3 class="title">'+heroes[a.h]+'<small>'+Words.t('LV ')+b.level+'</small></h3><div class="heroSlot"></div>'+
   (k.mvp===0?'<i class="mvpTag">'+Words.html('MVP')+'</i>':'')+
-  '<div class="stats">'+row(Words.html('TAKEDOWNS'),a.hits)+row(Words.html('CATCHES'),a.catches)+row(Words.html('FALLS'),a.falls)+'</div>'+
+  '<div class="stats">'+row(Words.html('HITS'),a.hits)+row(Words.html('CATCHES'),a.catches)+row(Words.html('FALLS'),a.falls)+'</div>'+
   (p&&!lost&&b.upgrades?'<button class="slab upgrade" data-act="upgrade">'+Words.html('UPGRADE')+badge(true)+'</button>':'')+'</section>'
- if(!p)return you+'<section class="panel earned waiting"><h3 class="title">'+Words.html('EARNED')+'</h3><p class="line"><i class="spin"></i>'+Words.html('Waiting for the referee')+'</p></section><section class="panel extra"></section>'
+ if(!p)return you+'<section class="panel earned waiting"><h3 class="title">'+Words.html('EARNED')+'</h3><p class="line"><i class="spin"></i>'+Words.html('Counting your prizes')+'</p></section><section class="panel extra"></section>'
  const max=!b.xpTarget
  const xp='<button class="resultXP'+(p.level?' up':'')+'" data-act="level"'+(p.level?'':' tabindex="-1"')+'><span>'+heroes[p.h]+' <em>'+Words.t('LV ')+'<b>'+b.level+'</b></em></span><span class="left">'+(max?Words.t('MAX'):b.xp+' / '+b.xpTarget+Words.t(' XP'))+'</span><strong>'+(max&&!p.xp?'':'+'+p.xp+Words.t(' XP'))+'</strong>'+
   '<div class="meter two"><i style="width:'+(max?'100%':share(b.xp,b.xpTarget))+'"></i><u style="width:'+(max?'100%':p.level?'0%':share(b.xp-p.xp,b.xpTarget))+'"></u></div></button>'
@@ -57,14 +57,24 @@ function reportHTML(p){
   '<div class="payRows">'+p.rows.map(([name,n])=>'<div class="pay"><span>'+safe(name)+'</span><b>+'+n+symbol('coin')+'</b></div>').join('')+'</div>'+xp+pass+cups+'</section>'
  return you+earned+'<section class="panel extra">'+extraHTML(p)+'</section>'
 }
+// A move the rivals use and this player never has: one sentence, and a lesson of a few seconds.
+let trickRow=''
+function nextTrick(p){
+ localStorage.tried=triedMoves(+localStorage.tried||0)
+ trickRow=round.stage<0||playerBook().games<12?nextMove(+localStorage.tried,actors[0].h,p.b.games):''
+ if(!trickRow)return ''
+ const [,name,text]=trickRow.split('|')
+ return '<header><h3 class="title">'+Words.html('TRY THIS')+'</h3></header><button class="trick" data-act="trick"><b>'+safe(name)+'</b><span>'+safe(text)+'</span><i class="slab aqua">'+symbol('play')+Words.html('SHOW ME')+'</i></button>'
+}
 function extraHTML(p){
- if(p.linked)return tourStars()+'<p class="line note">'+Words.html('Practice pays gold and XP. Missions and bags count online.')+'</p>'
+ const trick=nextTrick(p)
+ if(p.linked)return trick+tourStars()+'<p class="line note">'+Words.html('Games against bots give coins and XP. Missions and bags need real players.')+'</p>'
  const bags=bagRows(p),stars=tourStars(),head=(title,n='')=>'<header><h3 class="title">'+title+'</h3>'+(n?'<b class="count">'+n+'</b>':'')+'</header>'
  const medal=catalog('award')[0],fresh=medal?.[0]==='receipt'?medal[11]:0
  const all=missionMoves(),moved=all.filter(m=>m[2]>m.old).sort((a,b)=>(b[2]>=b[3])-(a[2]>=a[3]))
- const room=clamp(Math.floor((362-(stars?165:0)-(bags.length?45+55*Math.min(3,bags.length):0)-(fresh?55:0)-(p.b.streak>=2?55:0))/64),1,4),open=all.filter(m=>m[2]<m[3]&&m[2]<=m.old).sort((a,b)=>b[2]/b[3]-a[2]/a[3])
+ const room=clamp(Math.floor((362-(stars?165:0)-(bags.length?45+55*Math.min(3,bags.length):0)-(fresh?55:0)-(p.b.streak>=2?55:0)-(trick?170:0))/64),trick&&bags.length?0:1,4),open=all.filter(m=>m[2]<m[3]&&m[2]<=m.old).sort((a,b)=>b[2]/b[3]-a[2]/a[3])
  const list=[...moved,...open].slice(0,room)
- return stars+(bags.length?head(Words.html('BAGS'),'+'+p.bags)+bags.slice(0,3).map(([name,tier,n])=>'<div class="bagRow" style="--tier:'+tones[tier]+'">'+symbol('bag')+'<span>'+safe(name)+'</span>'+(n>1?'<b>x'+n+'</b>':'')+'</div>').join(''):'')+
+ return trick+stars+(bags.length?head(Words.html('BAGS'),'+'+p.bags)+bags.slice(0,3).map(([name,tier,n])=>'<div class="bagRow" style="--tier:'+tones[tier]+'">'+symbol('bag')+'<span>'+safe(name)+'</span>'+(n>1?'<b>x'+n+'</b>':'')+'</div>').join(''):'')+
   (list.length?head(Words.html('MISSIONS'))+list.map(m=>'<div class="goal'+(m[2]>=m[3]?' done':'')+'"><span>'+safe(m[1])+'</span><b>'+(m[2]>=m[3]?'':m[2]+' / '+m[3])+'</b><div class="meter"><i data-to="'+share(m[2],m[3])+'" data-from="'+share(m.old,m[3])+'" style="width:'+share(m[2],m[3])+'"></i></div></div>').join(''):'')+
   (fresh?'<div class="bagRow medalRow" style="--tier:var(--gold)">'+symbol('trophy')+'<span>'+(fresh===1?Words.html('1 NEW MEDAL'):fresh+' '+Words.html('NEW MEDALS'))+'</span></div>':'')+
   (p.b.streak>=2?'<div class="bagRow" style="--tier:#ff9a3d">'+symbol('ultimate')+'<span>'+p.b.streak+' '+Words.html('WINS IN A ROW')+'</span></div>':'')
@@ -175,7 +185,6 @@ function showResults(rewatch=false){
  $('#result').textContent=title
  $('#roundInfo').textContent=[matchScore(k,s),cap(venues[resultCourt]),cap(modes[k.kind][1])+(solo?'':' '+half+'v'+half),clockText(k.now)].filter(Boolean).join('   /   ')
  $('#exit').textContent=Words.t('HOME')
- $('#backLobby').textContent=follow.finished?Words.t('FRIENDS'):round.stage>=0?Words.t('STAGES'):Words.t('LOBBY')
  // A won stage leads to the next one. REPLAY stays for the missing stars.
  const next=k.stage>=0&&s.won>0&&!follow.finished?tourRow(k.stage+1):null,onward=!!next?.[2]
  $('#again').hidden=!!follow.finished;$('#again').disabled=false
@@ -237,8 +246,11 @@ function statTables(k,solo){
   $('#stats').append(table)
  }
 }
+// The way back carries the name of the page it opens.
+const backName=()=>follow.finished?Words.t('FRIENDS'):round.stage>=0?Words.t('STAGES'):live.active&&live.votes?Words.t('LOBBY'):live.active&&live.kind==='ranked'?Words.t('RANKED'):Words.t('MODES')
 // live.js calls this when the rivals answer or the 18 seconds are over.
 function rematchChanged(){
+ if(view==='end')$('#backLobby').textContent=backName()
  const r=live.rematch,b=$('#again'),votes=live.active&&!follow.finished?live.votes:null
  $('#votes').hidden=!votes;b.removeAttribute('aria-pressed')
  if(view!=='end'||b.hidden||round.stage>=0)return
@@ -267,7 +279,7 @@ function postGame(again){
    connectLobby()
    const button=$(again?'#again':'#backLobby')
    button.textContent=Words.t('RECONNECTING')
-   setTimeout(()=>{if(button.textContent===Words.t('RECONNECTING'))button.textContent=again?Words.t('PLAY AGAIN'):Words.t('LOBBY')},1800)
+   setTimeout(()=>{if(button.textContent===Words.t('RECONNECTING'))rematchChanged()},1800)
    return
   }
   if(again){if(mine)mine.yes=yes;return rematchChanged()}
@@ -308,6 +320,7 @@ function resultsEvents(){
   const act=e.target.closest('[data-act]'),end=$('#end')
   if(act?.dataset.act==='level'&&matchRise&&end.matches('.ready')){matchRise.at=0;return}
   if(act?.dataset.act==='upgrade')return leaveReport('heroes/upgrade')
+  if(act?.dataset.act==='trick'){const id=parseInt(trickRow);showMenu();return void teach(id,true)}
   if(e.target.closest('#endButtons,.reportTools'))return
   if(!reel.list.length)return
   if(!end.matches('.panels'))skipSteps(clearScene);else{end.classList.add('still');skipSteps()}

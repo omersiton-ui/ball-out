@@ -8,13 +8,15 @@ const iconPaths={
  orbhop:'<path d="M12 17 24 6l12 11M7 44h34"/><circle cx="24" cy="31" r="8" fill="currentColor"/>',
  orbsmoke:'<path d="M13 35a9 9 0 1 1 2-18 11 11 0 0 1 21 1 8.5 8.5 0 0 1 0 17z" fill="currentColor"/><path d="M10 43h19"/><circle cx="40" cy="6" r="2"/>',
  orbbump:'<circle cx="24" cy="24" r="6" fill="currentColor"/><path d="m10 18-6 6 6 6m28-12 6 6-6 6M17 10l7-6 7 6M17 38l7 6 7-6"/>',
- orbanchor:'<circle cx="24" cy="9" r="6"/><path d="M24 15v27M14 21h20M6 28c4 19 32 19 36 0M3 32l3-6 6 5m24 0 6-5 3 6"/>',
+ orbdome:'<path d="M5 37a19 19 0 0 1 38 0M2 38h44"/><circle cx="24" cy="29" r="6.5" fill="currentColor"/>',
  orbmagnet:'<path d="M11 18v11a13 13 0 0 0 26 0V18M11 6v2M37 6v2" stroke-width="8" stroke-linecap="butt"/>',
- orbsling:'<circle cx="33" cy="15" r="9" fill="currentColor"/><path d="M5 12h13M8 20h8M5 37l36-8m-10-4 10 4-6 9"/>',
- orbslip:'<circle cx="39" cy="12" r="6" fill="currentColor"/><path d="M4 36C32 39 11 9 27 12M14 43h13M3 25h6"/>',
+ orbdive:'<circle cx="11" cy="24" r="9" fill="currentColor"/><path d="M44 13H33a11 11 0 0 0 0 22h10m-7-7 7 7-7 7"/>',
+ orbsprint:'<circle cx="13" cy="24" r="10" fill="currentColor"/><path d="m27 13 8 11-8 11M37 13l8 11-8 11"/>',
  gift:'<path d="M22 16C0 16 9-4 22 12v4zm4 0C48 16 39-4 26 12v4z"/><path fill="currentColor" stroke="none" d="M6 26h36l-3 18H3zm-1-8h40l-1 7H4z"/><path fill="#ffdb39" stroke="none" d="M22 18h6l-3 26h-6z"/>',
  music:'<path d="M16 35V12l23-5v23M16 19l23-5"/><ellipse cx="10" cy="36" rx="6" ry="5"/><ellipse cx="33" cy="31" rx="6" ry="5"/>',
  sound:'<path d="M4 18h8L24 8v32L12 30H4zm26-2q8 8 0 16m6-22q14 14 0 28"/>',
+ mute:'<path d="M4 18h8L24 8v32L12 30H4z"/><path d="m31 18 12 12m0-12L31 30"/>',
+ bot:'<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M21 3H27V10H37Q42 10 42 15V35Q42 40 37 40H11Q6 40 6 35V15Q6 10 11 10H21ZM14 18V26H21V18ZM27 18V26H34V18ZM15 31V35H33V31ZM1 19H4V31H1ZM44 19H47V31H44Z"/>',
  voice:'<rect x="17" y="4" width="14" height="25" rx="7"/><path d="M10 21a14 14 0 0 0 28 0M24 35v8m-8 0h16"/>',
  rumble:'<rect x="15" y="8" width="18" height="32" rx="4"/><path d="M4 19v10m5-16v22m30-22v22m5-16v10"/>',
  lab:'<circle cx="24" cy="24" r="15"/><path d="M24 3v12m0 18v12M3 24h12m18 0h12"/><circle cx="24" cy="24" r="2"/>',
@@ -64,9 +66,9 @@ function walletArt(key){
 function walletUnits(s){
  if(!/\s/.test(s))return []
  const tokens=[]
- for(const m of s.matchAll(/\b(gold|diamonds?|coins?|gems?)\b(?!\s+(?:stars?|trim|zipper|balls?|trail|league|rank|tier|medal|I{1,3}|IV|V)\b)/gi)){
+ for(const m of s.matchAll(/\b(gold|diamonds?|coins?|gems?)\b(?!\s+(?:stars?|trim|zipper|balls?|trail|league|rank|tier|medal|captain|coast|hour|leaf|lynx|rush|standard|streak|tag|I{1,3}|IV|V)\b)/gi)){
   const prior=s.slice(0,m.index)
-  if(/^(gold|diamond)$/i.test(m[0])&&(!prior.trim()&&!/^(gold trains|gold,)/i.test(s)||/\b(?:tier|division|league|rank|reach|to)\s+$/i.test(prior)))continue
+  if(/^(gold|diamond)$/i.test(m[0])&&(!prior.trim()&&!/^(gold trains|gold,)/i.test(s)||/\b(?:tier|division|league|rank|reach|to|sunken)\s+$/i.test(prior)))continue
   tokens.push({index:m.index,word:m[0],key:/^(?:d|gem)/i.test(m[0])?'diamond':'coin'})
  }
  return tokens
@@ -112,16 +114,16 @@ const cap=x=>String(x).toUpperCase()
 const playerName=()=>localStorage.nick||'Player'
 const aimGain=()=>clamp(+localStorage.aim||70,50,150)
 const skinIcon=kind=>kind===1?'coin':kind===2?'diamond':kind===6?'boost':'bag'
-let tab='match',subtab='ability',kind=clamp(+localStorage.mode||0,0,modes.length-1),tourStage=0,shopMode='shelf',goalsMode='goals',lookMode='skin',profileTab='achievements',hintHandle
+let tab='match',subtab='attributes',kind=clamp(+localStorage.mode||0,0,modes.length-1),tourStage=0,shopMode='shelf',goalsMode='goals',lookMode='skin',profileTab='achievements',hintHandle
 let saving=true,saveProblem='',working=false,bookData,cachedOffline
 function playerBook(h=hero){
- const [coins,gems,cups,tier,bags,pending,level,move,tech,passive,rule,techsFound,help,skin,gear,trail,frame,
+ const [coins,gems,cups,tier,bags,pending,level,move,tech,role,line,techsFound,help,skin,gear,trail,frame,
    games,wins,streak,record,title,wonBags,reset,stage,boss,badges,picks,next,winsAs,hits,catches,falls,earned,gain,bonus,signature,specials,gemsGained,nextLevel,localBest,xp,xpTarget,xpEarned,levelFrom,heroHits,victorySpin,upgrades]
    =catalog('home',h,0,live.active&&!!live.account?.inventory)[0]
  const current=live.active&&live.account?live.account.trophies:cups
  const best=Math.max(current,(live.active?live.account?.peak:localBest)||0)
  return {coins,gems,cups:current,tier:catalog('climb',0,current,false)[0][0],best,
-  bags,pending,level,move,tech,passive,rule,techsFound,help,skin,gear,trail,frame,games,wins,streak,record,title,wonBags,reset,stage,boss,badges,picks,next,winsAs,hits,catches,falls,earned,gain,bonus,signature,specials,gemsGained,nextLevel,xp,xpTarget,xpEarned,levelFrom,heroHits,victorySpin,upgrades}
+  bags,pending,level,move,tech,role,line,techsFound,help,skin,gear,trail,frame,games,wins,streak,record,title,wonBags,reset,stage,boss,badges,picks,next,winsAs,hits,catches,falls,earned,gain,bonus,signature,specials,gemsGained,nextLevel,xp,xpTarget,xpEarned,levelFrom,heroHits,victorySpin,upgrades}
 }
 // Same 2-bit fields and defaults as the referee. This preference stays on this device.
 const ultLab={open:false,taps:0,last:0,unlocked:false,active:false,code:0}
@@ -141,7 +143,6 @@ function localInit(){
  ultLab.unlocked=localStorage.ultLab==='yes'
  ultLab.code=Number(localStorage.ultRules)||0
  applyUltRules(ultLab.unlocked&&localStorage.ultTesting==='yes')
- restoreBuilds(localStorage.ballOutBuilds||'')
  cachedOffline=localStorage.ballOut9||''
  if((!cachedOffline&&localStorage.ballOut9Previous)||!restore(cachedOffline,-new Date().getTimezoneOffset(),false)){
   const prior=localStorage.ballOut9Previous||localStorage.ballOut9Backup
@@ -149,7 +150,7 @@ function localInit(){
    if(prior&&restore(prior,-new Date().getTimezoneOffset(),false)){
     localStorage.ballOut9Unreadable=cachedOffline
     localStorage.ballOut9=cachedOffline=prior
-    tip(Words.t('Practice restored from the last backup.'))
+    tip(Words.t('We brought back your last saved game.'))
    }else{saving=false;saveProblem='unreadable'}
   }catch{saving=false;saveProblem='blocked'}
  }
@@ -167,7 +168,7 @@ function syncPractice(){
  const mine=!!uid&&!live.familyId&&saving!==false&&(localStorage.tourOwner||=uid)===uid
  if(career(uid,uid?localStorage.getItem('tour:'+uid)||'':'',mine)){
   practiceOwner=uid;copyRevision=uid?live.account.revision:-1
- }else tip(Words.t('Could not load World Tour. Your previous save is protected.'))
+ }else tip(Words.t('World Tour does not open. What you saved is safe.'))
 }
 // World Tour belongs to the account.
 let nextTour=0
@@ -229,7 +230,7 @@ function saveLocal(){
     localStorage.setItem(key,(prev?prev+',':'')+((credit-1)%14>6?'1':'0')+((credit-1)%7)+((credit-1)/14|0)+randomKey())
     settlePractice()
    }
-  }catch{tip(Words.t('Storage unavailable. Check your connection.'))}
+  }catch{tip(Words.t('We could not save this. Your device may be full.'))}
   return
  }
  if(!saving)return
@@ -248,7 +249,7 @@ function tip(message){
  clearTimeout(hintHandle);$('#tip').textContent=message;moneyWords($('#tip'))
  hintHandle=setTimeout(()=>$('#tip').textContent='',3400)
 }
-function ask(title,text,yes=Words.t('CONFIRM')){
+function ask(title,text,yes=Words.t('YES')){
  const dialog=$('#question')
  dialog.querySelector('h2').textContent=title;dialog.querySelector('p').textContent=text
  dialog.querySelector('[value=yes]').textContent=yes;moneyWords(dialog);dialog.returnValue=''
@@ -261,13 +262,14 @@ function paintCharacter(b,heroId=hero){
  all('.name').forEach(el=>el.textContent=heroes[heroId])
  $('.skill').textContent=techniques[heroId][b.move]
  $('#heroLevel').textContent=Words.t('LV ')+b.level
- $('#passive').textContent=Words.t('PASSIVE   /   ')+cap(b.passive)
- $('#passiveHelp').textContent=b.rule
+ $('#heroRole').textContent=cap(b.role)
+ $('#heroLine').textContent=b.line
  const skinName=catalog('look',heroId,0,live.active&&!!live.account?.inventory).find(r=>r[0]==='skin'&&r[1]===b.skin)?.[2]||Words.t('Classic')
  $('#characterName').setAttribute('aria-label',Words.t('EDIT')+' '+heroes[heroId]+', '+techniques[heroId][b.move]+', '+skinName)
  $('#kitAbility').innerHTML=symbol(skillIcons[b.move])+'<b>'+techniques[heroId][b.move]+'</b><small>'+cap(b.boss>=0&&courses[b.boss][5]===heroId?Words.t('Boss'):skinName)+'</small>'
  let gear=b.gear,skin=b.skin
  if(b.boss>=0&&courses[b.boss][5]===heroId){gear=5+b.boss;skin=6+b.boss%3}
+ if(gl)suit(heroId,skin) // on its way before a match asks for it
  Object.assign(gearPreview,{h:heroId,skin,gear,trail:b.trail,signature:catalog('mastery',heroId,0,live.active&&!!live.account)[0][2]>=100})
 }
 function updateWallet(){paintMoney();paintCharacter(bookData)}
@@ -292,8 +294,6 @@ const slab=(cmd,id,label,look='',off=false,active=null)=>button(cmd,id,label+(ty
 const badge=n=>n===true?'<i class="badge up" role="img" aria-label="'+Words.html('Upgrade ready')+'"></i>':n==='new'?'<i class="badge new" role="img" aria-label="'+Words.html('New')+'"></i>':n?'<i class="badge">'+(n>99?'99+':n)+'</i>':''
 const priceName=(n,gems)=>safe(gems?n===1?Words.t('1 diamond'):Words.format('{0} diamonds',n):Words.format('{0} coins',n))
 const price=(n,gems=false,tiny=false)=>'<span class="price" role="img" aria-label="'+priceName(n,gems)+'">'+symbol(gems?'diamond':'coin')+n.toLocaleString('en-US',tiny?{notation:'compact'}:{})+'</span>'
-// What a page shows in place of BUY when the wallet is short. HOW TO EARN opens MISSIONS.
-const needMore=(n,gems=false)=>'<div class="tabRow">'+slab('none',0,Words.t('NEED')+' '+price(n,gems)+' '+Words.t('MORE'),'big',true)+slab('visit','rewards/missions',Words.t('HOW TO EARN'))+'</div>'
 const option=(key,title,disabled=false)=>'<option value="'+key+'" '+(disabled?'disabled':'')+'>'+safe(title)+'</option>'
 const heading=(a,b='')=>'<h2>'+cap(a)+' <em>'+cap(b)+'</em></h2>'
 const strip=content=>'<div class="strip">'+content+'</div>'
@@ -301,10 +301,10 @@ const selectors=(options,selected)=>'<div class="tabRow">'+options.map(([k,t])=>
 const primary=(cmd,id,label,inactive=false)=>button(cmd,id,label,null,inactive,'primary slab gold big')
 const helper=text=>'<p class="helper">'+text+'</p>'
 const grid=items=>'<div class="list">'+items.join('')+'</div>'
-const loginPrompt=()=>!live.loading&&!live.app?primary('connect',0,Words.t('RETRY')):live.loading?heading(Words.t('Connecting…')):
+const loginPrompt=()=>!live.loading&&!live.app?primary('connect',0,Words.t('TRY AGAIN')):live.loading?heading(Words.t('Connecting…')):
  ('<button type="button" class="googleSign" data-do="google">'+Words.html('Sign in with Google')+'</button>')+
  ('<form id="login" novalidate><label>'+Words.html('EMAIL')+'<input name="email" type="email" autocomplete="email" maxlength="254" placeholder="name@example.com" required></label>')+
- ('<label>'+Words.html('PASSWORD')+'<input name="password" type="password" autocomplete="current-password" minlength="6" maxlength="128" placeholder="'+Words.html('Your password')+'" required><button type="button" class="slab" data-do="peek">'+Words.html('SHOW')+'</button></label>')+
+ ('<label>'+Words.html('PASSWORD')+'<input name="password" type="password" autocomplete="current-password" minlength="6" maxlength="128" required><button type="button" class="slab" data-do="peek">'+Words.html('SHOW')+'</button></label>')+
  ('<div class="strip"><button type="submit" class="primary slab gold" value="sign">'+Words.html('SIGN IN')+'</button><button type="submit" class="slab" value="new">'+Words.html('CREATE ACCOUNT')+'</button></div></form>')
 function rewardTag(n,gems=false){
  const kind=gems?'diamond':'coin'
@@ -328,9 +328,9 @@ function ultLabSheet(){
     '<strong style="color:'+colors[i]+'">'+name+'</strong><span>'+safe(ult)+'</span>'+
     [1,2,3].map(n=>button('ultCost',i*4+n,n,selected===n)).join('')+'</div>'
  }).join('')
- return ('<div class="ultEditor"><div><b>'+Words.html('TAKEDOWNS OR CATCHES')+'</b>')+
+ return ('<div class="ultEditor"><div><b>'+Words.html('HITS OR CATCHES')+'</b>')+
   button('ultToggle',0,ultLab.active?Words.t('TESTING ON'):Words.t('TESTING OFF'),ultLab.active)+'</div>'+
-  rows+helper(Words.t('Practice and private matches only. Match settings with friends. No rewards.'))+
+  rows+helper(Words.t('Only against bots and in games with friends. No prizes.'))+
   strip(button('ultReset',0,Words.t('RESET DEFAULTS'))+primary('ultDone',0,Words.t('DONE')))+'</div>'
 }
 // Which wallet and locker the pages show. It never opens a page.
@@ -365,14 +365,15 @@ function slideIn(sheet){
  shownPage=key;shownRank=rank
  if(reduced.matches||document.hidden)return
  const parts=sheet.children.length===1?sheet.firstElementChild.children:sheet.children
- let i=0
+ let i=0,last
  for(const el of parts){
   if(same&&el.querySelector('[aria-pressed]')&&!i&&el!==parts[parts.length-1])continue
-  el.animate?.([{opacity:0,translate:side?side*22+'px 0':'0 10px'},{opacity:1,translate:'0 0'}],{duration:200,delay:Math.min(i++,5)*32,easing:'cubic-bezier(.2,.9,.3,1)',fill:'backwards'})
+  last=el.animate?.([{opacity:0,translate:side?side*22+'px 0':'0 10px'},{opacity:1,translate:'0 0'}],{duration:200,delay:Math.min(i++,5)*32,easing:'cubic-bezier(.2,.9,.3,1)',fill:'backwards'})
  }
+ if(last)last.onfinish=paintRail // a slow phone comes to rest later than the timer of openSheet
 }
 // Phones hide the bar of a list until a finger moves it. Ours stands at the edge of every list that goes on, as on Android.
-const rail=document.createElement('i'),lists='#sheet,#sheet :is(.heroMenu,.lookGrid,.techGrid,.levelStats,.trainGrid,.shelf,.about,.talents,.guidePage,.modeWall,.explain,.medals,.profileScroll,.frames,.rivals,.inventory,.ladder)'
+const rail=document.createElement('i'),lists='#sheet,#sheet :is(.heroMenu,.lookGrid,.techList,.moveCards,.levelStats,.trainGrid,.shelf,.guidePage,.modeWall,.explain,.medals,.profileScroll,.frames,.inventory,.ladder)'
 rail.id='rail';rail.hidden=true;rail.setAttribute('aria-hidden','true');$('#setup').append(rail)
 function paintRail(){
  const el=view==='setup'&&[...document.querySelectorAll(lists)].find(e=>e.scrollHeight-e.clientHeight>6&&/auto|scroll/.test(getComputedStyle(e).overflowY))
@@ -398,7 +399,7 @@ function openSheet(page=tab){
  $('#setup').classList.toggle('ultPage',ultLab.open)
  if(page==='match'&&!live.queue) courtForMode()
  if(page!=='profile')guest=null
- if(old!==page){previewLevel=0;roomEpoch++;screenAt=performance.now();trialFrame=-1;$('#tip').textContent=''}
+ if(old!==page){previewLevel=0;roomEpoch++;tryOn=null;screenAt=performance.now();trialFrame=-1;$('#tip').textContent=''}
  tab=page
  paintNav(page)
  updateWallet()
@@ -485,16 +486,21 @@ async function changeBook(command,id,callback,person=hero){
  }finally{working=false;$('#setup').classList.remove('saving');queueMicrotask(showInvitation)}
 }
 function guideSheet(){
- return '<p class="line">'+Words.html('Pick a lesson. Try it on the court.')+'</p><div class="guidePage">'+
-  drillList().split('|').map((name,i)=>slab('drill',i,'<i>'+(i+1)+'</i><span>'+name+'</span>',i?'':'gold')).join('')+'</div>'
+ // Three short courses. The gold one starts at the beginning, every step can be done alone.
+ const rows=catalog('lessons'),notes=[Words.t('What you need in your first match.'),Words.t('Tricks for your throws and catches.'),Words.t('You were hit? This is how you play on.')]
+ return '<div class="guidePage">'+notes.map((note,k)=>{
+  const list=rows.filter(r=>r[0]===k)
+  return '<section class="course"><header><h3 class="title">'+list[0][1]+'</h3><p class="line">'+note+'</p></header>'+slab('course',list[0][2],symbol('play')+Words.t('START'),k?'aqua':'gold')+
+   '<div class="steps">'+list.map(([,,id,name],i)=>slab('drill',id,'<i>'+(i+1)+'</i><span>'+name+'</span>')).join('')+'</div></section>'}).join('')+'</div>'
 }
-actions.drill=id=>{teach(id)}
+actions.drill=id=>{teach(id,true)}
+actions.course=id=>{teach(id)}
 function roomEvents(){
  navEvents()
- $('#passiveDemo').onclick=()=>{
-  if(tab==='fit')return fitLesson(2)
+ $('#heroDemo').onclick=()=>{
+  if(tab==='fit')return fitLesson(0)
   const h=tab==='tour'?tourRoute()[0][2]:hero,b=playerBook(h)
-  playLesson(2,h,b.move,b.skin,b.gear,b.level)
+  playLesson(0,h,b.move,b.skin,b.gear,b.level)
  }
  $('#characterName').onclick=startFit
  $('#lockerLevel').onclick=$('#editLevel').onclick=toggleGrowth
@@ -566,15 +572,6 @@ function roomEvents(){
     return
    }
    case 'previewFrame':trialFrame=id;return openSheet('profile')
-   case 'rival':{
-    if(live.active||id<0||id>=courses.length||!courses[id])return
-    const h=courses[id][5],target=bookData.boss===id?-1:id
-    if(!catalog('courses')[id][6])return tip(Words.t('Beat this rival in World Tour to unlock them.'))
-    return changeBook('boss',target,()=>{
-     if(target!==-1){hero=h;localStorage.hero=h}
-     openSheet('profile')
-    },h)
-   }
    case 'frame':{
     const row=catalog('look').find(r=>r[0]==='frame'&&r[1]===id)
     if(!row[3]&&!await spend(row[2],Words.t('Buy this frame?'),Words.t('BUY'),row[5]))return
