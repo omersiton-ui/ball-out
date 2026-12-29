@@ -71,7 +71,8 @@ window.labBadge=(x,y,name,color)=>{
  const g=brush
  g.save();g.font='17px Sport';g.textBaseline='middle';g.textAlign='center'
  const dx=g.measureText(name).width/2+12
- g.translate(x,y);g.transform(1,0,-.17,1,0,0)
+ const k=Math.max(1,11.5/(17*Math.min(innerWidth/1190,innerHeight/720))) // on a small phone the plate grows, so that its letters stay readable
+ g.translate(x,y);g.scale(k,k);g.transform(1,0,-.17,1,0,0)
  g.fillStyle='#0a1433';g.fillRect(-dx-3,-15,2*dx+6,30)
  g.fillStyle=labColor(color);g.fillRect(-dx,-12,2*dx,24)
  g.fillStyle='#0a1433';g.fillText(name,0,1);g.restore()
@@ -168,6 +169,8 @@ gallery.onclick=async e=>{
  const el=e.target.closest('button'),s=showcase
  if(!s||!el||working)return
  const k=el.dataset.ui
+ if(k==='prev'||k==='next')return // the finger going up has turned it already
+ fx(14)
  if(k==='close')return hideGallery()
  if(k==='bags'){hideGallery();return visit('rewards/bags')}
  if(k==='featured'&&ageBand==='adult'&&!s.draft){
@@ -212,7 +215,7 @@ gallery.onclick=async e=>{
   el.disabled=true;el.textContent=Words.t('SAVING')
   const ok=await changeBook('skin',wearCode('skin',s.index),()=>{},s.h)
   if(showcase!==s)return
-  if(ok){fx(15);hideGallery();openSheet('kit')}
+  if(ok){hideGallery();openSheet('kit')}
   else{refreshGallery();$('#gallery output').textContent=Words.t('Not saved. Check your internet and try again.')}
   return
  }
@@ -271,15 +274,18 @@ function paintThumbs(){
   const el=lookWait.shift(),key=el.dataset.look
   if(!el.isConnected)continue
   if(lookArt.has(key)){el.replaceChildren(lookCopy(lookArt.get(key)));continue}
-  const [h,skin,gear]=key.split('/').map(Number),art=document.createElement('canvas')
+  const [h,skin,gear]=key.split('/').map(Number),art=document.createElement('canvas'),k=figure.high(h)/3.38 // YETI and TALI are taller
   if(suit(h,skin)===null){lookWait.push(el);continue} // its model is still on the way
   n++
   art.width=art.height=LOOK
   gl.viewport(0,0,LOOK,LOOK);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
-  vp=M.ortho(M.create(),-1.32,1.32,-1.32,1.32,.1,60)
-  M.multiply(vp,vp,M.lookAt(M.create(),[0,-18,1.93],[0,0,1.93],[0,0,1]));projection([0,-18,1.93])
+  vp=M.ortho(M.create(),-1.32*k,1.32*k,-1.32*k,1.32*k,.1,60)
+  M.multiply(vp,vp,M.lookAt(M.create(),[0,-18,1.93*k],[0,0,1.93*k],[0,0,1]));projection([0,-18,1.93*k])
   athlete({h,skin,gear,x:0,y:0,z:0,yaw:.3,stride:0,f:98,g:98,w:0,intro:true},true)
-  art.getContext('2d').drawImage(canvas,0,canvas.height-LOOK,LOOK,LOOK,0,0,LOOK,LOOK)
+  const pen=art.getContext('2d'),soft=pen.createLinearGradient(0,0,LOOK,0) // a harp or a wing that is wider than the picture fades out at its sides
+  pen.drawImage(canvas,0,canvas.height-LOOK,LOOK,LOOK,0,0,LOOK,LOOK)
+  for(const [at,alpha] of [[0,0],[.08,1],[.92,1],[1,0]])soft.addColorStop(at,`rgba(0,0,0,${alpha})`)
+  pen.globalCompositeOperation='destination-in';pen.fillStyle=soft;pen.fillRect(0,0,LOOK,LOOK)
   lookArt.set(key,art);el.replaceChildren(art)
  }
  gl.viewport(0,0,drawnWidth,drawnHeight);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
@@ -291,14 +297,14 @@ const cheer=much=>{glad={at:time,much}}
 // size while switching heroes. The locker uses the normal court camera instead.
 function collectionActor(ratio,shop){
  const data=tryOn?{...gearPreview,...tryOn}:gearPreview,h=data.h,since=reduced.matches?9:time-glad.at,happy=since<1.25&&glad.much>=1
- const cycle=happy?32:48,base=happy?315:98,t=happy?since*24%32:frontTime*(h===3?14:h===4?22:18)%48,f=Math.floor(t)
+ const cycle=happy?32:48,base=happy?315:98,t=happy?since*24%32:frontTime*(h===3||h===8?14:h===4||h>9?22:18)%48,f=Math.floor(t)
  const hop=since<.42?.28*glad.much**.5*Math.sin(Math.PI*since/.42):0,spin=glad.much>1?2*Math.PI*smooth(since/.8):0
  const room=heroRoom()||{x:-.558,top:.5,low:-.6,wide:.8}
  let x,y=-4.65,k=1
  const figures=()=>athlete({...data,x,y,z:.016+hop,runwayScale:k,yaw:.23+.16*Math.sin(time*.86)+heroTurn+spin,stride:0,
    f:base+f,g:base+(f+1)%cycle,w:t-f,displayBall:!happy},true)
  if(shop){
-  const half=Math.max((figure.high+.5)*2/(room.top-room.low),figure.wide*2/(room.wide*ratio))/2,center=-room.low*half-.5
+  const half=Math.max((figure.high(h)+.5)*2/(room.top-room.low),figure.wide*2/(room.wide*ratio))/2,center=-room.low*half-.5
   showroomLights(data.tint,13,[room.x,-center/half,3.43/half])
   vp=M.ortho(M.create(),-half*ratio,half*ratio,-half,half,.1,60)
   const eye=[0,-18,center]
@@ -312,7 +318,7 @@ function collectionActor(ratio,shop){
   // The court stays. The hero steps to the spot of the floor under his room and grows until the hat reaches its top.
   const tan=Math.tan(lens/2),tilt=Math.atan(1.09/7.14),away=clamp(eye[2]/Math.tan(tilt-Math.atan((room.low+.05)*tan)),3,9)
   const deep=away*Math.cos(tilt)+1.3*Math.sin(tilt)
-  k=Math.min((eye[2]+away*Math.tan(Math.atan(room.top*tan)-tilt))/figure.high,room.wide*ratio*tan*deep/figure.wide)
+  k=Math.min((eye[2]+away*Math.tan(Math.atan(room.top*tan)-tilt))/figure.high(h),room.wide*ratio*tan*deep/figure.wide)
   y=eye[1]+away;x=deep*tan*ratio*room.x
   feet.fill(0);feet.set([x,y,1,1])
   tell('limits',court===5?16:12,12)
@@ -327,7 +333,7 @@ function renderGallery(ratio){
  vp=M.ortho(M.create(),-half*ratio,half*ratio,-half,half,.1,60)
  const eye=[0,-18,1.34]
  M.multiply(vp,vp,M.lookAt(M.create(),eye,[0,0,1.34],[0,0,1]));projection(eye)
- const t=frontTime*(s.h===3?14:s.h===4?22:18)%48,f=Math.floor(t)
+ const t=frontTime*(s.h===3||s.h===8?14:s.h===4||s.h>9?22:18)%48,f=Math.floor(t)
  const shift=s.shift*(s.pointer?1:(1-unit((performance.now()-s.entered)/210))**2)
  if(s.grid){
   // The same places as in SkinGallery.java, where the words stand under the feet at 462 of 720.
@@ -359,12 +365,12 @@ function identityActor(w,h){
   const ctx=surface.getContext('2d')
   ctx.clearRect(0,0,456,470);drawTrim(n,228,460,2,ctx)
  }
- const k=207/122,eye=[0,-18,0]
+ const who=guest?guest.hero:hero,k=(figure.high(who)+.11)/2,eye=[0,-18,0] // the window is as high as the hero with the highest hat in every pose
  vp=M.ortho(M.create(),-k*w/h,k*w/h,-k,k,.1,60)
  M.multiply(vp,vp,M.lookAt(M.create(),eye,[0,0,0],[0,0,1]))
  projection(eye)
  const t=57+40*(.5-.5*Math.cos(frontTime*1.7)),f=Math.floor(t)
- athlete({...gearPreview,...(guest?{skin:guest.skin,gear:guest.gear}:{}),h:guest?guest.hero:hero,x:0,y:0,z:.05-k,side:1,f,g:Math.min(f+1,97),w:t-f,stride:0,yaw:.12,intro:true},true)
+ athlete({...gearPreview,...(guest?{skin:guest.skin,gear:guest.gear}:{}),h:who,x:0,y:0,z:.05-k,side:1,f,g:Math.min(f+1,97),w:t-f,stride:0,yaw:.12,intro:true},true)
 }
 const medalColors=['#71e8ff','#ff96ce','#ffcb4b','#77e9b9','#ff9062','#adacff','#ffe7ac','#ff75bd']
 function medalMark(won,id=0){
@@ -469,7 +475,7 @@ function recordBoard(wins,games,rows){
 function heroRecord(counts){
  const most=Math.max(1,...counts)
  return ('<div class="heroRecord"><strong>'+Words.html('WINS BY HERO')+'</strong>')+counts.map((n,i)=>
-  '<div style="--tint:'+medalColors[i]+';--wins:'+100*n/most+'%" aria-label="'+heroes[i]+' '+n+' wins"><i class="headshot" data-portrait="'+i+'"></i>'+n+(n>=1000?'+':'')+'</div>').join('')+'</div>'
+  '<div style="--tint:'+colors[i]+';--wins:'+100*n/most+'%" aria-label="'+heroes[i]+' '+n+' wins"><i class="headshot" data-portrait="'+i+'"></i>'+n+(n>=1000?'+':'')+'</div>').join('')+'</div>'
 }
 function heroProgress(roster){
  return ('<div class="rosterXP"><strong>'+Words.html('HERO PROGRESS')+'</strong>')+roster.map(({level,xp,xpTarget},i)=>
@@ -503,7 +509,7 @@ function frameSheet(b,id){
   slab('frame',id,worn?Words.t('IN USE'):has?Words.t('USE'):!cost?safe(goal):missing>0?Words.t('NEED')+' '+priceTag(missing)+' '+Words.t('MORE'):Words.t('BUY AND USE ')+priceTag(cost),'gold big wide',worn||!has&&(!cost||missing>0))+
   helper(Words.t('Choose a frame to see it on your card.'))
 }
-const faceGoals=[-1,13,16,18,17,19,21],lobbyGoals=[-1,14,20]
+const faceGoals=[-1,13,16,18,17,19,21,18,14,20,12,15],lobbyGoals=[-1,14,20] // the faces: Road.PORTRAIT
 function earnedStyle(id,medals){
  return id===-1||!!medals[id]&&medals[id][2]>=medals[id][3]
 }
@@ -516,7 +522,7 @@ function personalCrest(b){
  const face=Number(localStorage.ballFace??-1)
  if(face===-2&&/^data:image\/png;base64,[a-zA-Z0-9+/=]+$/.test(localStorage.localPortrait))
   return '<img alt="" src="'+localStorage.localPortrait+'">'
- if(face>=0&&face<7&&earnedStyle(faceGoals[face],catalog('achievements')))return localHead(face)
+ if(face>=0&&face<heroes.length&&earnedStyle(faceGoals[face],catalog('achievements')))return localHead(face)
  return rankFor(b.cups).art
 }
 function editIdentity(){
@@ -557,6 +563,7 @@ function editIdentity(){
   $('#identityDone').onclick=()=>picker.close()
   mountPortraits(picker);applyTheme()
  }
+ picker.onclick=e=>{if(e.target.closest('button'))clickSound()}
  show();picker.onclose=()=>{openSheet('profile');homeWallet()};picker.showModal()
 }
 $('#sheet').addEventListener('click',e=>{

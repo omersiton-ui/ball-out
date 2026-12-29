@@ -25,7 +25,10 @@ function passTrack(){
  }
  el.onscroll()
 }
-addEventListener('wheel',e=>{const el=e.target.closest?.('.passTrack,.levelRoad');if(el&&!e.deltaX)el.scrollLeft+=e.deltaY},{passive:true})
+// The lists that go sideways. Chrome takes a finger that pulls one further than its end for "back" and leaves the page, so only the ways that are open can be pulled.
+const sideways='.passTrack,.levelRoad,#lockerPicks'
+addEventListener('scroll',({target:el})=>{if(el.matches?.(sideways))el.style.touchAction=el.scrollLeft<1?'':el.scrollLeft>el.scrollWidth-el.clientWidth-1?'pan-left':'pan-x'},true)
+addEventListener('wheel',e=>{const el=e.target.closest?.(sideways);if(el&&!e.deltaX)el.scrollLeft+=e.deltaY},{passive:true})
 function passSheet(){
  const [[s,name,range,period,active,level,xp,paid,price1,event,goal,venue,look,ball,tail,track,tint],...list]=catalog('pass',hero,selectedSeason)
  selectedSeason=s;seasonTrack=track
@@ -45,7 +48,7 @@ function passSheet(){
   '<div class="passLanes"><b></b><strong>'+Words.t('FREE')+'</strong><strong>'+Words.t('PREMIUM')+(paid?'':symbol('lock'))+'</strong>'+
   '<div class="passTrack" tabindex="0" aria-label="'+Words.html('Levels')+'" data-level="'+level+'">'+rows.map(([n])=>'<b class="'+(n===level+1?'here':'')+'">'+n+'</b>').join('')+lane(false)+lane(true)+'</div></div>'+
   '<div class="passFoot">'+slab('passJump',0,Words.t('LEVEL 100'))+
-  '<p class="line"><b>'+safe(event)+' +30 XP</b> '+safe(goal)+Words.t(' on ')+safe(venue)+'.<br>'+Words.html('A match gives 25 XP, a win 15 more. Prizes arrive by themselves.')+'</p></div></section>'
+  '<p class="line"><b>'+safe(event)+' +30 XP</b> '+safe(goal)+Words.t(' on ')+safe(venue)+'.<br>'+Words.html('A match gives 25 XP or more, a win 40 or more. Prizes arrive by themselves.')+'</p></div></section>'
 }
 function prestigeSheet(){
  const rows=catalog('prestige'),[id,name,lv,rank,wins,total]=rows[prestigeHero<0?hero:prestigeHero]
@@ -54,7 +57,7 @@ function prestigeSheet(){
   '<p class="line">'+(rank===10?Words.t('Prestige complete'):wins+Words.t(' / 20 wins to Prestige ')+(rank+1))+'</p></div></div>'+
   '<div class="passSteps">'+[[1,Words.t('Apex kit'),'star'],[3,Words.t('Lucky star'),'star'],[5,Words.t('Gold trim'),'trophy'],[7,Words.t('Wings'),'star'],[10,Words.t('Prism trim'),'trophy']].map(([step,label,icon])=>
    '<span class="passTile'+(rank>=step?' earned':'')+'"><small>P'+step+'</small>'+symbol(icon)+'<b>'+label+'</b>'+(rank>=step?'<i class="done"></i>':'')+'</span>').join('')+'</div>'+
-  '<p class="line">'+Words.html('Prestige is only for looks.')+' '+Words.html('Legendary skins get better after 25 and 100 wins with a hero.')+' '+Words.html('Your wins with')+' '+name+': <b>'+total+'</b><br>'+
+  '<p class="line">'+Words.html('Prestige is only for looks.')+' '+Words.html('BALL PASS level 100 skins get better after 10 and 40 wins with a hero.')+' '+Words.html('Your wins with')+' '+name+': <b>'+total+'</b><br>'+
   Words.html('Fireball')+' <b>'+Math.min(500,playerBook(id).heroHits)+' / 500</b> '+Words.html('hits. Streak trail: 3 wins in a row. Victory spin: 10,000 games.')+'</p></section>'
 }
 // The bars of a mission row start where the player saw them last.

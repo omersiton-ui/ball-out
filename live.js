@@ -14,7 +14,7 @@ const giveTime=ms=>new Promise(ok=>setTimeout(ok,ms))
 function loadSDK(part){
  return new Promise((resolve,reject)=>{
   const script=document.createElement('script')
-  script.src='firebase-'+part+'-compat.js?v=0950'
+  script.src='firebase-'+part+'-compat.js?v=0951'
   script.onload=resolve;script.onerror=reject
   document.head.append(script)
  })
@@ -32,16 +32,25 @@ function onlineNote(){
  if(live.referee?.version&&live.referee.version!==4)return Words.t('There is a new version. Load this page again.')
  if(!fresh())return Words.t('No connection yet. You can play with bots.')
  if(live.busy&&!live.pending?.preview||!live.account?.inventory)return Words.t('Loading your things…')
- return live.account.name+Words.t('   /   Season ')+live.account.season+'   /   '+(live.account.tier||rankFor(live.account.trophies).name||Words.t('Unranked'))
+ return barred()||live.account.name+Words.t('   /   Season ')+live.account.season+'   /   '+(live.account.tier||rankFor(live.account.trophies).name||Words.t('Unranked'))
 }
-function matchUnavailable(){return !loaded||!fresh()||!live.account?.inventory||live.busy||live.kind==='ranked'&&(!hall.ready||!hall.autoRanked)}
+function matchUnavailable(){return !loaded||!fresh()||!live.account?.inventory||live.busy||live.kind==='ranked'&&(!hall.ready||!hall.autoRanked)||!!barred()}
+/** Why this hero cannot play with others now. Empty: it can. The queue without the lobby takes the first seven. */
+function barred(h=hero){
+ return h<(hall.ready?hall.heroes:7)?'':hall.ready||hall.blocked?Words.format('{0} cannot play online yet. Choose another hero.',heroes[h]):Words.t('Connecting to the lobby…')
+}
+// How many heroes the account server keeps. An older one does not say it and refuses every command with a later hero.
+const stored=()=>Math.min(heroes.length,(live.familyId?live.account:live.referee)?.heroes||7)
+// Whether a command is about its one hero. The others are about the whole account and carry the hero for nothing.
+const personal=(command,item)=>!/^(sync|open|take|portrait|title|frame|receipt|dance|danceBuy|ballPass|showcase|tour|tourRevive|tourVideo|linkPractice)$/.test(command)&&
+ !((command==='gear'||command==='shop')&&item>63)&&!(command==='shelf'&&item===127)
 function liveChanged(force=false){
  if(hall.invites.length)queueMicrotask(showInvitation)
  if(view==='menu'){if(force)refreshMenu();return}
  if(!live.active||view!=='setup')return
  if(force&&(!document.activeElement?.matches('input,select')||!$('#login')&&document.activeElement?.id!=='group'&&document.activeElement?.id!=='nickname')&&!live.queue)openSheet(tab)
  const el=document.querySelector('#connection')
- if(el){el.textContent=onlineNote();el.classList.toggle('online',fresh())}
+ if(el){el.textContent=onlineNote();el.classList.toggle('online',fresh()&&!barred())} // online hides the line
  const go=document.querySelector('#find')
  if(go)go.disabled=matchUnavailable()
  if(live.account?.inventory)updateWallet()
@@ -56,7 +65,7 @@ async function initLive(){
  if(live.app||live.loading)return
  live.loading=true;live.error=''
  try{
-  const config=await fetch('court-config.json?v=0950',{cache:'no-store'}).then(r=>r.json())
+  const config=await fetch('court-config.json?v=0951',{cache:'no-store'}).then(r=>r.json())
   if(!config.databaseURL)throw Error('There are no online matches in this version.')
   if(!globalThis.firebase)await loadSDK('app')
   await Promise.all(['auth','database'].map(part=>firebase[part]?null:loadSDK(part)))
@@ -78,7 +87,7 @@ async function initLive(){
     watch('.info/connected',x=>{live.ready=!!x;refresh()})
     watch('referee',x=>{
      const old=picks()
-     live.referee=x
+     live.referee=x;serverHeroes(stored())
      const now=picks()
      if(casualEvent&&casualEvent!==playground&&casualEvent!==deathmatch&&casualEvent!==lastChance&&casualEvent!==now.rotation&&casualEvent!==now.favorite&&!live.queue){
       casualEvent=0
@@ -149,8 +158,13 @@ async function signOut(){
  tab='match';liveChanged(true)
 }
 async function liveAction(command,item,person=hero,paint=null,receipt=null,catalog=null){
+ if(!live.familyId&&(live.queue||live.busy||!fresh()||!live.user))throw Error('Wait for the locker to connect.')
+ if(person>=stored()){
+  if(personal(command,item))throw Error(Words.format('{0} cannot play online yet. Choose another hero.',heroes[person]))
+  person=0
+ }
+ if(command==='emoteCopy')item&=(1<<stored())-1
  if(live.familyId)return families.update(command,item,person,receipt,undefined,catalog)
- if(live.queue||live.busy||!fresh()||!live.user)throw Error('Wait for the locker to connect.')
  const uid=live.user.uid,nonce=receipt||randomKey(),generation=live.generation,revision=live.account?.revision||0
  const job=live.pending={nonce};live.busy=true;live.error=''
  try{
@@ -167,7 +181,7 @@ async function liveAction(command,item,person=hero,paint=null,receipt=null,catal
   if(job.preview&&live.account?.revision!==revision)throw Error("Locker changed. Check your upgrade.")
   // Firebase can leave set() pending indefinitely if the socket drops.
   // Wait for the nonce-matched referee response and inventory revision.
-  path.set({nonce,nick:playerName(),command,hero:person,item,revision,stamp:stamp(),.../^(level|train|path|mix)/.test(command)&&{prices:2},...catalog&&{catalog}})
+  path.set({nonce,nick:playerName(),command,hero:person,item,revision,stamp:stamp(),.../^(level|train|path|mix)/.test(command)&&{prices:2},...stored()>7&&{heroes:stored()},...catalog&&{catalog}})
    .catch(()=>{job.failed=true})
   while(generation===live.generation&&Date.now()<until){
    if(job.failed)throw Error('Could not submit. Please try again.')
@@ -212,12 +226,12 @@ function findGuest(){
    if(p.type==='timeout')return fail(Words.t('No rivals found. Try again.'))
    if(p.type==='seat'&&!live.slot){
     const setup=receive(atob(p.hello),aimGain(),false)
-    if(setup<0)throw Error('version')
+    if(setup<0)return fail(Words.t('There is a new version. Load this page again.'))
     live.slot='guest';key=p.line
     liveQueueNote(Words.t('OPENING COURT'))
     await loadCourt(setup%100)
     if(!current())return
-    court=setup%100;hero=Math.floor(setup/100)%10
+    court=setup%100;hero=Math.floor(setup/100)
     enterGame()
    }else if(p.type==='frame'&&live.slot){
     secondLine(ws,key,take)
@@ -230,13 +244,13 @@ function findGuest(){
  ws.onclose=e=>{
   ws.second?.close()
   if(current()&&!search.done&&version>=3&&e.code===4000&&e.reason==='invalid quick play request'){
-   if(version===3&&search.hero===6)return fail(Words.t('Flux cannot play online yet. Choose another hero.'))
+   if(version===7&&search.hero>6||version===3&&search.hero===6)return fail(Words.format('{0} cannot play online yet. Choose another hero.',heroes[search.hero]))
    return connectGuest(version-1)
   }
   fail(Words.t('The match stopped. Check your internet and try again.'))
  }
  }
- connectGuest(6)
+ connectGuest(7)
 }
 function leaveQueue(forfeit=false){
  const prev=live.queue,session=live.slot,over=!!session&&status.over
@@ -349,8 +363,8 @@ function openSearch(fields){
   liveQueueNote(Words.t('OPENING COURT'))
   try{
    const setup=receive(atob(q.hello),aimGain(),q.ranked)
-   if(setup<0)throw Error('version')
-   const venue=setup%100,chosen=Math.floor(setup/100)%10
+   if(setup<0)return error(Words.t('There is a new version. Load this page again.'))
+   const venue=setup%100,chosen=Math.floor(setup/100)
    if(!q.ranked&&!party&&search.group==='PUBLIC'&&modes[search.event])rememberMode(search.event)
    const loading=loadCourt(venue)
    let buffered=false
@@ -394,6 +408,7 @@ function openSearch(fields){
 async function findMatch(party=null,{any=0,back=null}={}){
  if(live.familyId)return
  if(!loaded||awardActive||live.queue||!fresh()||live.busy||!live.account?.inventory)return
+ if(!party&&!back&&barred())return view==='menu'?menuRoom('match'):openSheet('match') // the page says why
  if(!party&&!back&&hall.room?.modern&&!await leaveLobby())return
  unlock()
  if(back)live.kind=back.ranked?'ranked':'casual'
@@ -404,7 +419,7 @@ async function findMatch(party=null,{any=0,back=null}={}){
  const team=back?.team||(ranked?rankedTeam():Number(localStorage.size||3))
  const group=party?.group||(live.kind==='private'?live.group:'PUBLIC')
  if(live.kind==='private'&&!/^[A-HJ-NP-Z2-9]{6}$/.test(group))return tip(Words.t('Type the 6 letters and numbers from your friend.'))
- const person=hero,book=playerBook(),uid=live.user.uid
+ const person=barred()?0:hero,book=playerBook(),uid=live.user.uid // only the way back to a running match gets here without, and its hero stays what it was
  const event=party?party.event:live.kind==='casual'&&!any&&!back?casualEvent:0
  const offered=picks()
  if(event&&!party&&(!offersEvents()||event!==offered.rotation&&event!==offered.favorite&&event!==playground&&event!==deathmatch&&event!==lastChance||team===1&&needsTeam(event))){
@@ -429,7 +444,7 @@ async function findMatch(party=null,{any=0,back=null}={}){
    if(event)entry.event=event
    if(any)entry.any=1
    if(party)entry.squad=party.squad
-   if(!ranked&&group!=='PUBLIC'&&!party?.versus&&ultLab.active)entry.testCosts=ultLab.code
+   if(!ranked&&group!=='PUBLIC'&&!party?.versus&&ultLab.active)entry.testCosts=ultLab.code&4**hall.heroes-1 // two bits for each hero the lobby knows
    if(!sendLobby('queue',{...entry,stream:1,preset:oldPreset}))throw Error('The lobby does not open')
   }else{
    if(automatic||event||party||back||group!=='PUBLIC'&&ultLab.active)throw Error('The lobby does not open')

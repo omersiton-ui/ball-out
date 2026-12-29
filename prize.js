@@ -610,7 +610,6 @@ async function collectAward(equip,again=false,skip=false){
   const money=type<3&&cmd==='take'
   if(cmd==='take'&&tab==='bag')nextBag() // the next bag stands ready below while the coins fly
   if(money){fx(57);flyMoney(type===1?'coin':'diamond',value,popup.querySelector('.revealCard'))}
-  else fx(equip?15:14)
   if(!reduced.matches&&$('.rewardHero'))$('.rewardHero').animate([{opacity:1},{transform:'translateX(-22vw)',opacity:0}],{duration:220,fill:'both'})
   if(!reduced.matches){
    popup.animate([{},{background:'#070c2400'}],{duration:money?620:240,fill:'forwards'})

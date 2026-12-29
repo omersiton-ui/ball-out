@@ -14,7 +14,7 @@ const draft=(()=>{
  function request(){
   if(creating||entered||hall.expect||!fresh()||!hall.ready||!hall.squads||live.busy||hall.room||!shown())return
   const id=playsOnline(playMode())?playMode():0
-  creating=sendLobby('createParty',{hero,team:teamFor(id),arena:courtFor(id),event:id})
+  news='';creating=sendLobby('createParty',{hero,team:teamFor(id),arena:courtFor(id),event:id})
  }
  function open(){
   if(!modern())request()
@@ -218,7 +218,7 @@ const draft=(()=>{
   if(!p){
    const retry=hall.ready&&hall.squads&&!creating&&fresh()
    const reason=news||(!fresh()?Words.t('You cannot play online right now'):!hall.ready?Words.t('Connecting to the lobby'):!hall.squads?Words.t('Waiting for the lobby update'):Words.t('Opening your lobby'))
-   root.innerHTML='<div class="teamMessage panel"><strong class="title">'+safe(reason)+'</strong><div>'+(retry?action('retry',Words.t('NEW LOBBY'),'gold big')+action('join',Words.t('JOIN BY CODE'),'big'):action('leave',Words.t('BACK TO HOME'),'big'))+'</div></div>'
+   root.innerHTML='<div class="teamMessage panel"><strong class="title">'+safe(reason)+'</strong><div>'+(retry?(barred()?action('edit',Words.t('EDIT HERO'),'gold big'):action('retry',Words.t('NEW LOBBY'),'gold big'))+action('join',Words.t('JOIN BY CODE'),'big'):action('leave',Words.t('BACK TO HOME'),'big'))+'</div></div>'
    return
   }
   const joined=p.members.filter(x=>x.joined),count=joined.filter(x=>x.ready).length,next=primary(p),me=self()
@@ -260,6 +260,7 @@ const draft=(()=>{
   if(key==='join')return playerEntry(true)
   if(key==='leave')return leave()
   if(key==='retry'){entered=false;request();paint();return}
+  if(key==='edit'&&!p)return startFit()
   if(!p)return
   if(p.locked&&['shuffle','place','setup','inviteAny','invite','teams','friends','move'].includes(key))return notice(Words.t('Lobby locked'))
   switch(key){

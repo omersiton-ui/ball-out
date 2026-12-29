@@ -37,7 +37,7 @@ body[data-view=end]:not(.showingLevel):has(#end:is(.table,.plain)) #stage{visibi
 #end .stat{display:flex;flex-direction:column-reverse;align-items:center;gap:calc(4*var(--px));color:var(--pale);font:400 var(--t1)/1 Sport,sans-serif}
 #end .stat b{font:400 var(--t4)/1 Sport,sans-serif;color:var(--white)}
 /* Above the head of the own hero. */
-#end .mvpTag{position:absolute;left:50%;top:calc(-22*var(--px));z-index:7;padding:.3em .8em;background:var(--gold);color:var(--ink);font:400 var(--t4)/1 Sport,sans-serif;transform:translateX(-50%) skewX(-8deg);box-shadow:0 calc(4*var(--px)) 0 #a86a00}
+#end .mvpTag{position:absolute;left:53%;top:calc(-22*var(--px));z-index:7;padding:.3em .8em;background:var(--gold);color:var(--ink);font:400 var(--t4)/1 Sport,sans-serif;transform:translateX(-50%) skewX(-8deg);box-shadow:0 calc(4*var(--px)) 0 #a86a00}
 /* Under the picture: the hero dances and would cover it. */
 #end .you .upgrade{flex:none;order:1;min-height:var(--tap);padding:0 .7em;font-size:var(--t2);--a:#6bf09a;--b:#35c768;--lip:#1b7a3d;--text:var(--ink)}
 #end .you .upgrade .badge{display:none}
@@ -342,7 +342,7 @@ body[data-view=setup]:has(#sheet[data-page=missions]):not(.fitting,.showingLevel
 .passPage .passLanes,.passTrack{grid-template-rows:calc(1.2*var(--t2)) minmax(0,1fr) minmax(0,1fr);gap:calc(7*var(--px)) calc(8*var(--px))}
 #sheet .passPage .passLanes{flex:1;min-height:0;display:grid;grid-template-columns:auto minmax(0,1fr);grid-auto-flow:column;font-size:var(--t2);align-items:stretch}
 /* The next column is always cut a little: there is more to the right. */
-.passTrack{grid-row:1/4;min-height:0;display:grid;grid-template-columns:repeat(100,calc((100% - 72*var(--px))/9.6));overflow:auto hidden;overscroll-behavior:contain;touch-action:pan-x;scrollbar-width:none;padding-inline:calc(6*var(--px))}
+.passTrack{grid-row:1/4;min-height:0;display:grid;grid-template-columns:repeat(100,calc((100% - 72*var(--px))/9.6));overflow:auto hidden;overscroll-behavior:contain;touch-action:pan-x;touch-action:pan-right;scrollbar-width:none;padding-inline:calc(6*var(--px))}
 .passTrack>b{font:400 var(--t2)/1.2 Sport,sans-serif;color:var(--pale);text-align:center}
 .passTrack>b.here{color:var(--ink);background:var(--gold);transform:skewX(-8deg)}
 .passPage .passLanes strong{display:grid;justify-items:center;align-content:center;gap:.3em;padding-right:calc(10*var(--px));font:400 var(--t2)/1 Sport,sans-serif;color:var(--white)}

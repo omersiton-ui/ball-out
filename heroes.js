@@ -37,7 +37,6 @@ async function saveFit(){
  if(back==='tour')return openSheet(back)
  hero=id
  localStorage.hero=hero;localStorage.court=court
- fx(15)
  openSheet(back)
 }
 function choose(delta){
@@ -47,15 +46,20 @@ function choose(delta){
   return pickFit((fit.id+delta+count)%count)
  }
  if(live.queue||working||zipBusy)return
- hero=(hero+delta+7)%7
+ hero=(hero+delta+heroes.length)%heroes.length
  const next=playerBook()
  if(delta){frontTime=0;fx(14)}
  localStorage.hero=hero;localStorage.court=court
  paintCharacter(next)
  if(view==='setup')openSheet(tab)
 }
-// The left column of HEROES, SHOP and EDIT HERO: seven faces, the hero, one box of text.
+// The left column of HEROES, SHOP and EDIT HERO: a row of faces, the hero, one box of text.
 let heroTurn=0,tryOn=null
+// The row is wider than its place. The chosen face comes into sight with half a neighbour beside it and no further, so a tap never takes the row away from the finger.
+function showFace(glide){
+ const list=$('#lockerPicks'),on=list.querySelector('[aria-pressed=true]'),x=on.offsetLeft-list.offsetLeft,w=on.offsetWidth
+ list.scrollTo({left:clamp(list.scrollLeft,x+1.5*w-list.clientWidth,x-.5*w),behavior:glide&&!reduced.matches?'smooth':'instant'})
+}
 function heroColumn(who,off=false){
  const list=$('#lockerPicks')
  if(!list.childElementCount){
@@ -69,6 +73,9 @@ function heroColumn(who,off=false){
    else choose(id-hero)
    $('#sheet').scrollTop=0
   }
+  // An arrow at an end says that there are more.
+  list.onscroll=()=>{const rest=list.scrollWidth-list.clientWidth;$('.character').dataset.more=(list.scrollLeft>9?'<':'')+(list.scrollLeft<rest-9?'>':'')}
+  new ResizeObserver(()=>{showFace();list.onscroll()}).observe(list) // the page opens, or the window changes
   const room=$('.character .heroSpace')
   let from=null
   room.onpointerdown=e=>{from=e.clientX;room.setPointerCapture(e.pointerId)}
@@ -82,6 +89,8 @@ function heroColumn(who,off=false){
   if(mark!==+(btn.querySelector('.badge')?.textContent||0)){btn.querySelector('.badge')?.remove();if(mark)btn.insertAdjacentHTML('beforeend','<i class="badge up" role="img" aria-label="'+mark+' '+Words.html('Upgrade ready')+'">'+mark+'</i>')}
  }
  mountPortraits(list);$('.character .heroSpace').replaceChildren()
+ const at=roomEpoch+'/'+who
+ if(list.dataset.at!==at){list.dataset.at=at;queueMicrotask(()=>showFace(true))}
 }
 function lockerControls(b,empty){
  syncEmoteButton(empty);heroColumn(hero,empty)
@@ -185,7 +194,7 @@ let heroTop=0,heroPart='' // where the list stands, and the part that a link ask
 // This device can dress a hero as a beaten rival: then neither skin nor gear of the hero shows.
 const asRival=who=>{const b=playerBook(who);return !live.active&&b.boss>=0&&courses[b.boss][5]===who}
 const wornSkin=who=>tab==='fit'?fit.skin:asRival(who)?-1:playerBook(who).skin
-const wornLook=(r,who)=>tab==='fit'&&r[0]==='skin'?fit.skin===r[1]:r[4]&&!(tab!=='fit'&&['skin','gear'].includes(r[0])&&asRival(who))
+const wornLook=(r,who)=>tab==='fit'&&r[0]==='skin'?fit.skin===r[1]:r[0]==='boss'&&r[1]<0?!asRival(who):r[4]&&!(tab!=='fit'&&['skin','gear'].includes(r[0])&&asRival(who))
 // First the role, a line about the hero, what rivals can do and the number of the ball ability. Then [kind, group, name, what, when, how, how often]
 // for the ability, the ultimate, as a ball and what is always on. The kinds are those of the lesson on the court.
 const chargeNeed=who=>lessonRules()?(ultLab.code>>(who*2))&3:catalog('attributes',who)[0][1]
@@ -356,7 +365,7 @@ function techSheet(){
 }
 actions.techSlot=id=>{techSlot=id;$('#sheet .techList')?.remove();return true}
 // What the player has is put on with a tap, and off with the next one.
-actions.wearTech=code=>code<0?tip(Words.t('You find these moves in bags.')):changeBook('tech',code,()=>{fx(15);cheer(1);openSheet()},buildHero())
+actions.wearTech=code=>code<0?tip(Words.t('You find these moves in bags.')):changeBook('tech',code,()=>{cheer(1);openSheet()},buildHero())
 actions.path=async id=>{
  const who=hero
  let purchase='path'
@@ -366,7 +375,7 @@ actions.path=async id=>{
   purchase=await upgradeCommand('path',row[6],who,cap(row[1]))
   if(!purchase||hero!==who)return
  }
- return changeBook(purchase,id,()=>{fx(id>2?24:15);if(id>2)cheer(1);openSheet()},who)
+ return changeBook(purchase,id,()=>{if(id>2){fx(24);cheer(1)}openSheet()},who)
 }
 
 // LOOK: the hero on the stage wears what is tapped. Nothing is saved before EQUIP or BUY.
@@ -386,10 +395,10 @@ function suitText(r,on,draft=false){
 // The page of the hero and the SHOP show the same tile.
 const suitTile=(cmd,key,r,who,b,picked,on,draft)=>button(cmd,key,lookThumb('skin',r[1],who,b)+suitText(r,on,draft),picked,false,'slab lookTile suit')
 // The parts of the page: the skins that only this hero has, then what is left of the ones that everybody had, and the other lists.
-const lookParts=()=>[['skin','',r=>r[13]>=0||!r[1]],['skin',Words.t('OLD SKINS'),r=>r[13]<0&&r[1]],['gear',Words.t('GEAR'),()=>true],['trail',Words.t('TRAILS'),()=>true],...live.active||tab==='fit'?[]:[['boss',Words.t('RIVALS'),()=>true]]]
+const lookParts=rows=>[['skin','',r=>r[13]>=0||!r[1]],['skin',Words.t('OLD SKINS'),r=>r[13]<0&&r[1]],['gear',Words.t('GEAR'),()=>true],['trail',Words.t('TRAILS'),()=>true],...live.active||tab==='fit'||rows.filter(r=>r[0]==='boss').length<2?[]:[['boss',Words.t('RIVALS'),()=>true]]]
 // Everything this hero can wear, in one list. What is owned is worn with the tap.
 function lookSheet(b,who){
- const parts=lookParts(),rows=catalog('look',who),on=r=>wornLook(r,who)
+ const rows=catalog('look',who),parts=lookParts(rows),on=r=>wornLook(r,who)
  if(!parts.some(k=>k[0]===lookMode))lookMode='skin'
  const all=rows.filter(r=>r[0]===lookMode)
  if(lookFor!==who||!all.some(r=>r[1]===lookPick))lookPick=(all.find(on)||all[0])[1]
@@ -435,7 +444,7 @@ actions.wear=id=>{
 }
 async function dress(cmd,id,who){
  if((cmd==='skin'||cmd==='gear')&&asRival(who)&&!await changeBook('boss',-1,()=>{},who))return
- return changeBook(cmd,wearCode(cmd,id),()=>{fx(15);cheer(1);openSheet()},who)
+ return changeBook(cmd,wearCode(cmd,id),()=>{cheer(1);openSheet()},who)
 }
 actions.buySkin=id=>{
  const who=hero,row=catalog('look',who).find(r=>r[0]==='skin'&&r[1]===id)

@@ -112,7 +112,7 @@ async function buyListing(token){
  const was=playerBook(who),plain=!was[q.type===9?'gear':q.type===8?'trail':'skin']
  return changeBook(q.owned?q.equip:q.cmd,q.owned?wearCode(q.equip,q.id):q.idx,()=>{
   if(!q.owned)return boughtLook(q.equip,q.id,cap(q.name),who,plain,was)
-  fx(15);cheer(1);openSheet()
+  cheer(1);openSheet()
   tip(q.name+Words.t(' is now on ')+heroes[who]+'.')
  },who)
 }

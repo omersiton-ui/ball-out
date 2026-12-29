@@ -94,9 +94,9 @@
 #picker .against .slab[data-pick="5"]{grid-column:span 4}
 #picker .against:has([data-pick="6"]) .slab:is([data-pick="5"],[data-pick="6"]){grid-column:span 2}
 /* The bots: how hard they play, their places, the heroes to put on them. */
-#picker:has(.cast){width:min(94vw,calc(1240*var(--px)))}
+#picker:has(.cast){width:min(94vw,calc(1240*var(--px)));max-height:94dvh}
 #picker .cast{gap:calc(12*var(--px))}
-#picker .cast :is(.levels,.faces,section){display:flex;gap:calc(8*var(--px))}
+#picker .cast :is(.levels,section){display:flex;gap:calc(8*var(--px))}
 #picker .cast .slab{flex:1 1 0;min-width:0;padding:.45em .2em;font-size:var(--t2)}
 #picker .cast .headshot{width:calc(62*var(--px));height:calc(62*var(--px));border-width:max(2px,calc(4*var(--px)))}
 #picker .cast .levels .slab{padding-inline:1.1em;text-wrap:balance}
@@ -105,6 +105,11 @@
 #picker .cast h3{position:absolute;top:0;left:.3em;margin:0;font:400 var(--t1)/1 Sport,sans-serif;color:#ff8590}
 #picker .cast .blue h3{color:var(--aqua)}
 #picker .cast .line{margin:0}
+/* RANDOM, then two rows of six. Each face stands beside its name: all twelve are in sight without scrolling. */
+#picker .cast .faces{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:calc(8*var(--px))}
+#picker .cast .faces .slab{flex-direction:row;gap:.4em;min-height:var(--tap)}
+#picker .cast .faces>:first-child{grid-row:span 2;flex-direction:column}
+@media(max-height:360px){#picker:has(.cast){max-height:97dvh;padding-block:calc(14*var(--px))}#picker:has(.cast) header{margin-bottom:calc(8*var(--px))}#picker .cast{gap:calc(8*var(--px))}}
 .headshot.any{--tint:var(--pale);display:grid;place-items:center;font:400 var(--t3)/1 Sport,sans-serif;color:var(--pale)}
 .chip small .headshot{display:inline-block;width:1.8em;height:1.8em;margin:-.5em 0 -.5em .3em;vertical-align:middle;border-width:max(1px,calc(3*var(--px)))}
 

@@ -1,12 +1,13 @@
 const $=s=>document.querySelector(s),all=s=>document.querySelectorAll(s)
-const skillIcons=['curve','sling','decoy','boost','parry','dash','switch']
-const orbIcons=['hop','smoke','bump','dome','magnet','dive','sprint']
-const heroes=['ZOE','KAI','RIN','MAX','LUNA','LEO','FLUX'],skills=[Words.t('CURVE'),Words.t('SLING'),Words.t('DECOY'),Words.t('BOOST'),Words.t('PARRY'),Words.t('DASH'),Words.t('SWITCH')]
+const skillIcons=['curve','sling','decoy','boost','parry','dash','switch','yoyo','freeze','vanish','echo','jump']
+const orbIcons=['hop','smoke','bump','dome','magnet','dive','sprint','tie','snow','boo','dance','bounce']
+const heroes=['ZOE','KAI','RIN','MAX','LUNA','LEO','FLUX','NANA','YETI','WISP','REMI','TALI'],skills=[Words.t('CURVE'),Words.t('SLING'),Words.t('DECOY'),Words.t('BOOST'),Words.t('PARRY'),Words.t('DASH'),Words.t('SWITCH')]
 const {mat4:M,vec4:V}=glMatrix
 // The game, effects and hit targets use the same visible rectangle on a phone.
 const touchScreen=navigator.maxTouchPoints>0||'ontouchstart' in window||matchMedia('(pointer:coarse)').matches||/iPhone|iPod/.test(navigator.userAgent)
 const phoneScreen=()=>touchScreen&&Math.min(innerWidth,innerHeight)<=560
 const stage=$('#stage'),canvas=$('#scene'),gl=canvas.getContext('webgl2',{alpha:true,antialias:true})
+const DECOY=32,NEUTRAL=33,ROCK=34 // a ball that is no hero: the copy of Rin, the ball of the match, the meteor. As in Bridge.java
 const actors=[],balls=[],guide=[],parts=heroes.map(()=>[]),spheres=[],courts=[]
 let status={},court=0,hero=1,view='home',time=0,cam,vp,fan,ground,gatePost,gateKind,breachKind,meteorKind,fire,sky,heaven,loaded=false
 window.actor=(id,h,x,y,z,yaw,f,g,w,side,shield,power,orb,morph,up,hits,falls,vx,vy,gone,aim)=>actors[id]={id,h,x,y,z,yaw,f,g,w,side,shield,power,orb,morph,up,hits,falls,vx,vy,gone,aim}
@@ -63,28 +64,47 @@ function assemble(list,mark){
 // The lists with fewer triangles of lods.mjs, three for every model of players.bin, runners.bin and fans.bin.
 let fewer
 async function readFewer(){
- const r=await fetch('lods.bin?v=0950');if(!r.ok)throw Error('lods.bin')
+ const r=await fetch('lods.bin?v=0951');if(!r.ok)throw Error('lods.bin')
  const b=await r.arrayBuffer(),v=new DataView(b),lists=[]
  for(let o=0;o<b.byteLength;){const n=v.getUint32(o,true);lists.push(new Uint16Array(b.slice(o+4,o+4+2*n)));o+=4+2*n}
  return i=>lists.slice(3*i,3*i+3||undefined)
 }
 async function read(file,rig=false){
- const r=await fetch(file+'?v=0950');if(!r.ok)throw Error(file)
+ const r=await fetch(file+'?v=0951');if(!r.ok)throw Error(file)
  const b=await r.arrayBuffer(),few=rig===true||rig==='runners'||rig==='fans'?await fewer:null,v=new DataView(b);let offset=0
  function int(){let n=v.getUint32(offset,true);offset+=4;return n}
  function bytes(n){let p=offset;offset+=n;return b.slice(p,offset)}
  function model(){let n=int(),k=int();return {points:new Float32Array(bytes(n*36)),lists:[new Uint16Array(bytes(k*2))]}}
  const whole=p=>Object.assign(mesh(p.points,...p.lists),rig?p:{})
- if(!rig)return whole(model())
+ if(!rig){ // a court. Its second list is without what stands right behind my own back line: seen from behind, that would hide the play. As Shapes.open
+  const p=model(),[all]=p.lists,line=file==='court5.bin'?-42:-34.3
+  p.lists.push(all.filter((_,i)=>[0,1,2].some(k=>{const j=9*all[i-i%3+k];return p.points[j+1]>line||Math.abs(p.points[j])>12.8})))
+  return whole(p)
+ }
  if(rig==='fans'){const p=model();p.lists.push(...few(-1));return whole(p)}
  if(rig==='runners'){
-  const [wing,foot]=[7,8].map(j=>({j})),all=Array.from({length:9},(_,j)=>{const p=model();p.lists.push(...few(j-10));return p})
-  // Torso, both arms, both feet. The numbers are the limbs of the vertex shader.
-  for(let j=0;j<7;j++)runners.push(assemble([all[j],all[wing.j],all[wing.j],all[foot.j],all[foot.j]],(p,i)=>[0,0,[1,3,4,5,6][i]]))
+  const all=Array.from({length:9},(_,j)=>{const p=model();p.lists.push(...few(j-10));return p})
+  limbs=all.slice(7);for(let j=0;j<7;j++)runners[j]=runnerOf(all[j])
   return
  }
- if(rig==='meteor'){spheres[9]=whole(model());fire=whole(model());return}
+ if(rig==='meteor'){spheres[ROCK]=whole(model());fire=whole(model());return}
  if(rig==='wear'){const n=int();for(let i=1;i<=n;i++)wear[i]=whole(model());return}
+ if(rig==='rigs'){
+  const n=int(),frames=int(),joints=int(),q=new Int16Array(bytes(24*n*frames*joints));let o=0
+  for(let h=7;h<7+n;h++){
+   const list=RIG.map(name=>{
+    const anim=new Float32Array(16*frames)
+    for(let f=0;f<frames;f++,o+=12){for(let j=0;j<12;j++)anim[16*f+j+(j/3|0)]=q[o+j]/(j<9?16384:8192);anim[16*f+15]=1}
+    return {name:heroes[h]+' / '+name,anim,kit:/^(kit|sneaker|thigh|upper)/.test(name),head:name==='head',palm:name==='glove.L',glove:name.startsWith('glove'),face:0}
+   })
+   list.sort((a,b)=>(a.kit?0:1)-(b.kit?0:1));list.forEach((p,i)=>p.joint=i);rigs[h]=list
+  }
+  return
+ }
+ if(rig>6){ // ball-H.bin: the model and its smaller lists. WISP has no feet
+  const p=model();p.stuff=6;for(let i=0;i<3;i++)p.lists.push(new Uint16Array(bytes(2*int())))
+  spheres[rig]=whole(p);runners[rig]=runnerOf(p,rig!==9);return
+ }
  let total=int(),poses=int()
  for(let i=0;i<total;i++){
   const name=new TextDecoder().decode(bytes(int())),part=model(),h=heroes.indexOf(name.split(' /')[0])
@@ -93,11 +113,11 @@ async function read(file,rig=false){
   part.face=['','expression','entrance','focus','loss','blink'].indexOf(name.split(' / ')[1])
   part.stuff=/ball/i.test(name)?6:part.face>0?3:/forearm|glove/.test(name)?4:/sneaker/.test(name)?5:/head|braid/.test(name)?2:1
   if(name.endsWith('forearm.L'))flesh[h]=[...part.points.subarray(6,9)]
-  if(name==='Match ball')spheres[8]=whole(part)
-  else if(name==='Rin / afterimage')spheres[7]=whole(part)
+  if(name==='Match ball')spheres[NEUTRAL]=whole(part)
+  else if(name==='Rin / afterimage')spheres[DECOY]=whole(part)
   else if(h>=0){if(name.endsWith('ball form'))spheres[h]=whole(part);else parts[h].push(part)}
  }
- parts.forEach((list,h)=>{
+ parts.slice(0,7).forEach((list,h)=>{
   // What wears the kit, then the rest, then the faces, of which one is drawn. They share the last joint.
   list.sort((a,b)=>(a.face>0?2:a.kit?0:1)-(b.face>0?2:b.kit?0:1))
   const body=list.filter(p=>!(p.face>0));list.forEach((p,i)=>p.joint=Math.min(i,body.length))
@@ -105,6 +125,26 @@ async function read(file,rig=false){
  })
 }
 const bodies=[]
+// The heroes from NANA on come after the first picture, each in files of his own: the poses of all five in rigs.bin, his body in Classic, his ball.
+// Until body and poses are here he has those of somebody of the same build in `parts` and `bodies`. The joints as they lie in rigs.bin:
+const RIG=['kit','head','upper arm.L','forearm.L','thigh.L','calf.L','glove.L','sneaker.L','upper arm.R','forearm.R','thigh.R','calf.R','glove.R','sneaker.R','expression']
+const STAND_IN={7:2,8:3,9:5,10:1,11:6},FLESH={7:[.969,.784,.643],10:[.486,.290,.204],11:[.663,.400,.239]} // fur and a ghost have no skin
+const rigs=[],asked=new Set();let limbs=[],coming
+// Torso, both arms, both feet. The numbers are the limbs of the vertex shader.
+const runnerOf=(torso,feet=true)=>assemble([torso,limbs[0],limbs[0],...feet?[limbs[1],limbs[1]]:[]],(p,i)=>[0,0,[1,3,4,5,6][i]])
+function standIn(){for(const h in STAND_IN)for(const list of [parts,bodies,spheres,runners,flesh])list[h]=list[STAND_IN[h]]}
+function bring(h){
+ for(const [file,rig] of [['rigs.bin','rigs'],['ball-'+h+'.bin',+h]])if(!asked.has(file)&&(loaded||rig==='rigs')){ // later() names him by a string. The ball needs what initScene brings
+  asked.add(file);read(file,rig).catch(()=>setTimeout(()=>asked.delete(file),9000))
+ }
+}
+// While nobody plays they come one after the other, the own hero first. A weak device, or one that saves data, takes only its own.
+function later(){
+ clearTimeout(coming)
+ const few=lightDevice||navigator.connection?.saveData,h=loaded&&view!=='game'&&!document.hidden&&[hero,...few?[]:Object.keys(STAND_IN)].find(h=>h>6&&!(h+'-0' in suits&&asked.has('rigs.bin')&&asked.has('ball-'+h+'.bin')))
+ if(h)suit(h,0)
+ coming=setTimeout(later,3000)
+}
 // One pose: every joint of a hero, for the chip and one by one. The heroes of a match keep theirs for a frame, by id.
 const pose16=()=>{const all=new Float32Array(16*16);return {all,of:Array.from({length:16},(_,i)=>all.subarray(16*i,16*i+16)),at:-1}}
 const spare=pose16(),poses=[]
@@ -118,16 +158,17 @@ function ballSkin(p){
  return p?.skin?paintKit(p):p?.signature||(p?.honors&1)?9:0
 }
 const ballTeam=side=>side===1?1:side===-1?2:0
-const kitPaint=(h,skin)=>h>=7?skin:skin?skin+64*(h+1):-1-h
+const kitPaint=(h,skin)=>h>=DECOY?skin:skin?skin+64*(h+1):-1-h
 let round={},frameProgram,framed,horizon=null,posePreview=null,frontTime=0,camKey='',camDir=1
 window.motion=(id,out,armor,move,held,outs,catches,shatter,sx,sy,sz,emote,emoteId,skin,gear,trail,lean,turn,stride,across,plant,brake,lift,hitX,hitY,impact,captain,name,frame,echo,echoX,echoY,title,crest,fromX,fromY,honors,armorPulse,daze)=>
  Object.assign(actors[id],{out,armor,move,held,outs,catches,shatter,sx,sy,sz,emote,emoteId,skin,gear,trail,lean,turn,stride,across,plant,brake,lift,hitX,hitY,impact,captain,name,frame,echo,echoX,echoY,title,crest,fromX,fromY,honors,armorPulse,daze})
-window.ultimateState=(id,stacks,cost,armed,ward,caster,blitz,overclock,contact,cx,cy,cz,quick,spark,jig,step,veiled)=>Object.assign(actors[id],{stacks,cost,armed,ward,caster,blitz,overclock,contact,cx,cy,cz,quick,spark,jig,step,veiled})
+// veiled: nothing may give him away. veil: how his body looks, up to 1 half see-through, 2 not at all. state: the bits of Bridge.state. floor: how high the ground under him is.
+window.ultimateState=(id,stacks,cost,armed,ward,caster,blitz,overclock,contact,cx,cy,cz,quick,spark,jig,step,veiled,veil,state,floor)=>Object.assign(actors[id],{stacks,cost,armed,ward,caster,blitz,overclock,contact,cx,cy,cz,quick,spark,jig,step,veiled,veil,state,floor})
 // Heist, by attacking side: bars left on the rival gate and seconds its vault stays open.
 window.heist=(a,b,c,d)=>Object.assign(round,{bars:[a,b],vault:[c,d]})
 let sea={on:false,half:12,end:34,counts:[0,0,0,0]}
 window.ships=(on,half,end,gap,blast,barrel,px,py,counts,pile)=>sea={on,half,end,gap,blast,barrel,px,py,counts,pile}
-window.flight=(id,source,attack,chain,buddy,hot,flash,ability,signature,fall,ground,ultimate,grip,gx,gy,gz,progress,settle,veiled)=>Object.assign(balls[id],{source,attack,chain,buddy,hot,flash,ability,signature,fall,ground,ultimate,grip,gx,gy,gz,progress,settle,veiled})
+window.flight=(id,source,attack,chain,buddy,hot,flash,ability,signature,fall,ground,ultimate,grip,gx,gy,gz,progress,settle,veiled,mark,take,bulk)=>Object.assign(balls[id],{source,attack,chain,buddy,hot,flash,ability,signature,fall,ground,ultimate,grip,gx,gy,gz,progress,settle,veiled,mark,take,bulk})
 window.roundState=(mode,kind,stage,viewer,now,intro,go,twist,edge,barrier,fuse,chain,crowd,groan,mvp,lab,hits,tosses,blue,red,rest,angle,cursor,paused,complete,tag,precision,extra,stars,finish,impact,strength,pickSide,pickHint,ballHint,canCall,holeX,gap,overtime)=>
  round={mode,kind,stage,viewer,now,intro,go,twist,edge,barrier,fuse,chain,crowd,groan,mvp,lab,hits,tosses,blue,red,rest,angle,cursor,paused,complete,tag,precision,extra,stars,finish,impact,strength,pickSide,pickHint,ballHint,canCall,holeX,gap,overtime}
 const ident=M.create(),tmp=M.create(),joint=M.create()
@@ -139,7 +180,7 @@ function paintKit(a){
 }
 // One shader source, cut to one job each. A chip is fast when it knows what it draws and nothing may drop a point.
 // Only `rest` still asks what it draws: gates, nets, boxes, meteors, marks on the floor, ghosts, portraits and the roof of court 5.
-const jobs={rest:'-1',floor:'0',scene:'1',land:'5',body:'2\n#define PLAIN',art:'2',crowd:'2\n#define CROWD',ball:'3\n#define PLAIN',ballArt:'3',depth:'-1\n#define DEPTH',suit:'2\n#define PLAIN\n#define WORN'}
+const jobs={rest:'-1',floor:'0',scene:'1',land:'5',body:'2\n#define PLAIN',art:'2\n#define WORN',crowd:'2\n#define CROWD',ball:'3\n#define PLAIN',ballArt:'3',depth:'-1\n#define DEPTH',suit:'2\n#define PLAIN\n#define WORN'}
 const uniforms={vp:'Matrix4fv',bones:'Matrix4fv',sunVP:'Matrix4fv',eye:'3fv',flesh:'3fv',tint:'3fv',badge:'3fv',runner:'3fv',feet:'4fv',rimTint:'4fv',limits:'2fv',opening:'2fv',
  power:'1fv',clock:'1fv',dim:'1fv',sunOn:'1fv',kind:'1iv',team:'1iv',theme:'1iv',lookCode:'1iv',ship:'1iv'}
 // A value is told once. Every program takes what changed since its own last draw.
@@ -150,10 +191,10 @@ function tell(name,...v){
  else if(v.length===t.v.length&&v.every((x,i)=>x===t.v[i]))return
  t.v=v;t.n++
 }
-let level=0,material=-1,passing=false // level: 0 all triangles, 2 the fewest, 3 for shadows. passing: this is the picture for the sun
+let level=0,material=-1,passing=false,glass=false // level: 0 all triangles, 2 the fewest, 3 for shadows. passing: this is the picture for the sun. glass: whoever is half see-through
 function ready(kind,team,power,code){
  tell('kind',kind);tell('team',team);tell('power',power);tell('lookCode',code)
- const job=programs[passing?'depth':told.badge.v[2]?'rest':kind===0?'floor':kind===1&&court!==5?'scene':kind===5?'land':kind===2?team===4?'crowd':code===WORN?'suit':code>0?'art':'body':kind===3?code>0?'ballArt':'ball':'rest']
+ const job=programs[passing?'depth':told.badge.v[2]?'rest':kind===0?'floor':kind===1&&court!==5?'scene':kind===5?'land':kind===2?team===4?'crowd':code<-7?'suit':code>0?'art':'body':kind===3?code>0?'ballArt':'ball':'rest']
  gl.useProgram(job.id)
  for(const u of job.uses){
   const t=told[u.name]
@@ -168,18 +209,20 @@ function draw(part,m,kind,team=0,power=0,skin=0){
  if(material!==(part.stuff||0))gl.vertexAttrib4f(5,0,material=part.stuff||0,0,0)
  gl.bindVertexArray(s.vao);gl.drawElements(gl.TRIANGLES,n,s.type,from)
 }
-// The exclusive skins. Each is a whole body in a file of its own (Android/tools/costumes.py), read when somebody wears it. Until it is here he is in Classic.
+// The exclusive skins, and the Classic of the heroes from NANA on. Each is a whole body in a file of its own (Android/tools/costumes.py), read when somebody wears it. Until it is here he is in Classic.
+// Null: it is on the way. Nothing: he needs none.
 const EXCLUSIVE=48,WORN=-99,suits={}
 // Gear sits on the head, where such a skin has something already. It is not drawn there, and a page shows it on Classic.
 const under=skin=>skin<EXCLUSIVE?skin:0
 function suit(h,skin){
- if(!(skin>=EXCLUSIVE))return
+ if(h>6){bring(h);if(!(skin>=EXCLUSIVE))skin=0} // a look of the shop is only paint
+ else if(!(skin>=EXCLUSIVE))return
  const key=h+'-'+skin
  if(!(key in suits)){
   suits[key]=null
-  fetch('skin-'+key+'.bin?v=0950').then(r=>r.ok?r.arrayBuffer():Promise.reject(Error(key))).then(b=>{suits[key]=tailor(b)}).catch(()=>setTimeout(()=>delete suits[key],9000))
+  fetch('skin-'+key+'.bin?v=0951').then(r=>r.ok?r.arrayBuffer():Promise.reject(Error(key))).then(b=>{suits[key]=tailor(b)}).catch(()=>setTimeout(()=>delete suits[key],9000))
  }
- return suits[key]
+ return h>6&&!rigs[h]?null:suits[key]
 }
 // Points of 20 bytes, kept column by column. Then the lists: four levels of detail and, if he has eyes of his own, five faces. Written by lods.mjs.
 function tailor(b){
@@ -199,16 +242,15 @@ function tailor(b){
 const drawSpan=(s,first,last)=>gl.drawElements(gl.TRIANGLES,(last[0]-first[0])/(s.type===gl.UNSIGNED_INT?4:2)+last[1],s.type,first[0])
 // A hero in the pose that is in `m`. code: his paint, everywhere: also on what is no kit.
 function drawHero(h,m,kind,power,code,everywhere,face,worn){
- const s=wholeHero(h),spans=s.spans[Math.min(level,s.spans.length-1)],at=s.faces[face],end=at===s.bare?at:s.bare-1
  tell('bones',m)
  if(worn){
   const [from,n]=worn.steps[Math.min(level,worn.steps.length-1)],own=worn.faces[face]
-  ready(kind,0,power,WORN);gl.bindVertexArray(worn.vao);gl.drawElements(gl.TRIANGLES,n,gl.UNSIGNED_SHORT,from)
-  if(own[1])gl.drawElements(gl.TRIANGLES,own[1],gl.UNSIGNED_SHORT,own[0])
-  else{ready(kind,0,power,-1-h);gl.bindVertexArray(s.vao);drawSpan(s,spans[at],spans[at])}
-  return
+  ready(kind,0,power,code);gl.bindVertexArray(worn.vao);gl.drawElements(gl.TRIANGLES,n,gl.UNSIGNED_SHORT,from)
+  if(own[1]){gl.drawElements(gl.TRIANGLES,own[1],gl.UNSIGNED_SHORT,own[0]);return}
  }
+ const s=wholeHero(h),spans=s.spans[Math.min(level,s.spans.length-1)],at=s.faces[face],end=at===s.bare?at:s.bare-1
  gl.bindVertexArray(s.vao)
+ if(worn){ready(kind,0,power,-1-h);drawSpan(s,spans[at],spans[at]);return}
  const split=code>0&&!everywhere // a Classic kit is told apart by the mark
  ready(kind,0,power,code);drawSpan(s,spans[0],spans[split?s.kit-1:end])
  if(split){ready(kind,0,power,0);drawSpan(s,spans[s.kit],spans[end])}
@@ -246,11 +288,29 @@ const rival=a=>soloMode(round.kind)?a.id!==0:a.side!==1
 // 0 beside the camera, 1 at the far end of the court
 const away=a=>unit((Math.hypot(a.x-cam.eye[0],a.y-cam.eye[1])-14)/48)
 const tall=a=>1+.25*away(a)
-const heroLight=[[.15,.9,.95],[1,.74,.16],[1,.28,.66],[1,.47,.12],[.68,.42,1],[.72,.94,1],[.25,1,.75]]
+const heroLight=[[.15,.9,.95],[1,.74,.16],[1,.28,.66],[1,.47,.12],[.68,.42,1],[.72,.94,1],[.25,1,.75],[1,.6,.52],[.5,.7,1],[.45,1,.38],[.88,.35,1],[.8,1,.18]]
 let frameCount=0
+const clear=[] // by player, 0 to 1
+const inWay=a=>view==='game'&&clear[a.id]||0
+const sheer=a=>a.veil>0&&a.veil<2||inWay(a)>0 // one can see through him
+// A teammate between the lens and my hero turns half see-through: nobody can dodge with a hero they cannot see. Never a rival, that would say GHOST TIME. As Stage.camera.
+function clearWay(dt){
+ const me=actors[round.viewer]||actors[0],[ex,ey]=cam.eye,dx=cam.subject[0]-ex,dy=cam.subject[1]-ey,l=Math.hypot(dx,dy)||1
+ for(const a of actors){
+  const x=a.x-ex,y=a.y-ey,t=(x*dx+y*dy)/l
+  const on=round.mode<3&&a!==me&&a.side===me.side&&!soloMode(round.kind)&&t>0&&t<l+.1&&Math.abs(x*dy-y*dx)/l<.95
+  clear[a.id]=clamp((clear[a.id]||0)+(on?7:-7)*dt,0,1)
+ }
+}
+// The middle of the head of a hero who stands.
+const headOf=h=>rigs[h]?.find(p=>p.head).anim[14]??1.93
+// Where the place over his head begins, for his name and his sticker, as Stage.top: over the hair of YETI, WISP and TALI.
+const overHead=h=>({8:3.19,9:3.12,11:3.47})[h]||3.10
 function athlete(a,show=false,ghost=false){
- if(a.out||a.orb&&a.morph<=0)return
- tell('flesh',flesh[a.h])
+ if(a.out||a.orb&&a.morph<=0||a.veil>1&&!passing)return // of a rival who vanished only the shadow stays
+ const own=suit(a.h,a.skin),worn=own||rigs[a.h]&&suits[a.h+'-0'],joints=worn&&rigs[a.h]||parts[a.h]
+ if(show&&view==='setup'&&a.h>6&&!worn)return // on a page nobody stands in for him
+ tell('flesh',worn&&a.h>6?FLESH[a.h]||[-1,-1,-1]:flesh[a.h])
  let {x,y,z,yaw}=a,k=a.runwayScale||1,squash=1,pitch=0,tilt=0
  z+=.018*Math.sin(time*4.78+(a.id||0))
  if(!show){
@@ -283,22 +343,21 @@ function athlete(a,show=false,ghost=false){
  if(a.jig>0)danceJig(a.h,a.emoteId,a.step)
  const face=a.face?a.face:a.jig>0||a.studio||a.intro||show&&a.f>=104&&a.f<123||a.f>=315&&a.f<347||a.f>=379?2:a.f>=347?4:a.morph>0||a.f>=242&&a.f<289?3:(time+a.h*.48)%3.75<.09?5:1
  // The picture for the sun was just made of the same pose.
- const own=!show&&!ghost,m=own?poses[a.id]??=pose16():spare,kept=own&&m.at===frameCount
- const drawn=show||passing||inSight(x,y,z+1.7*k,3.4*k);level=detail(x,y,z+1.5*k,k)
- for(const p of parts[a.h])if(!kept&&(!(p.face>0)||p.face===face)){posePart(p,a);M.multiply(m.of[p.joint],root,joint)}
+ const live=!show&&!ghost,m=live?poses[a.id]??=pose16():spare,kept=live&&m.at===frameCount
+ const drawn=show||passing||(ghost||glass===sheer(a))&&inSight(x,y,z+1.7*k,3.4*k);level=detail(x,y,z+1.5*k,k)
+ for(const p of joints)if(!kept&&(!(p.face>0)||p.face===face)){posePart(p,a);M.multiply(m.of[p.joint],root,joint)}
  m.at=frameCount
  if(drawn){
-  const worn=suit(a.h,a.skin)
   if(worn)tell('runner',0,unit(a.stride||0),0)
-  drawHero(a.h,m.all,ghost?6:2,ghost?unit(a.echo*2.2):0,kitPaint(a.h,paintKit(a)),a.skin>=42&&a.skin<EXCLUSIVE,face,worn)
+  drawHero(a.h,m.all,ghost?6:2,ghost?unit(a.echo*2.2):0,own&&a.skin>=EXCLUSIVE?WORN:kitPaint(a.h,paintKit(a)),a.skin>=42&&a.skin<EXCLUSIVE,face,worn)
  }
- for(const p of parts[a.h])if(p.head||p.palm||p.glove){
+ for(const p of joints)if(p.head||p.palm||p.glove){
   const tmp=m.of[p.joint]
   if(p.head&&!ghost&&drawn){
    if(wear[a.gear]&&!(a.skin>=EXCLUSIVE))draw(wear[a.gear],tmp,2)
    const costume=wear[[22,21,20,18,15,17,16,18,16,17,12,22][a.skin-20]??(a.skin<32?a.skin+4:a.skin-8)];if(a.skin>=10&&a.skin<EXCLUSIVE&&costume)draw(costume,tmp,2)
   }
-  if(!show&&!ghost&&!passing&&a.quick&&p.glove)fxQuick(tmp[12],tmp[13],tmp[14],a.id)
+  if(!show&&!ghost&&!passing&&!glass&&a.quick&&p.glove)fxQuick(tmp[12],tmp[13],tmp[14],a.id)
   if(!ghost&&p.palm){
    if(show&&a.displayBall){
     const at=[tmp[12]-(a.dancing?.035:.085)*k,tmp[13]+(a.dancing?0:.068)*k,tmp[14]+(a.dancing?.48:.596)*k]
@@ -381,23 +440,27 @@ function rescueTrail(p){
 function ballContacts(){
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)
  const base=M.create()
- if(view==='game'&&cam)for(const p of actors){
-  if(p.gone||p.out||p.orb||p.morph>0)continue
-  const self=p.id===round.viewer,foe=rival(p),r=self?.82:.98*(1+.5*away(p))
-  base[0]=r/12;base[5]=r/34;base[12]=p.x;base[13]=p.y;base[14]=(p.z||0)+.018
+ const ring=(x,y,z,r,self,foe,strength)=>{
+  base[0]=r/12;base[5]=r/34;base[12]=x;base[13]=y;base[14]=z+.018
   tell('rimTint',...(self?[.34,1,.6,.7]:foe?[1,.22,.34,.95]:[.18,.62,1,.95]))
-  draw(ground,base,14,foe?2:1,1)
+  draw(ground,base,14,foe&&!self?2:1,strength)
  }
- tell('rimTint',0,0,0,0)
+ if(view==='game'&&cam)for(const p of actors){
+  if(p.gone||p.out||p.orb||p.morph>0||p.veil>1)continue
+  const self=p.id===round.viewer
+  ring(p.x,p.y,p.floor||0,self?.82:.98*(1+.5*away(p)),self,rival(p),1)
+ }
  for(const b of balls){
   if(!b||b.state!==0&&b.state!==2||b.fall>0)continue
   const z=b.ground||0,lift=Math.max(0,b.z-z-.41)
   if(lift>=6)continue
   const strength=(1-.48*unit(lift/2.5))*(1-unit((lift-3)/3))*(b.buddy?unit(1-(actors[b.id-2]?.morph||0)/.62):1)
-  const r=(b.buddy?.81:.68)+.15*Math.min(lift,3)
+  const r=Math.max((b.buddy?.81:.68)+.15*Math.min(lift,3),1.5*(b.bulk||0))
   base[0]=r/12;base[5]=1.32*r/34;base[12]=b.x;base[13]=b.y;base[14]=z+.012
   draw(ground,base,12,0,strength)
+  if(b.state===0&&b.buddy&&!b.bulk&&round.kind!==18&&view==='game'&&!b.veiled)ring(b.x,b.y,z,1.12,b.id-2===round.viewer,b.side<0,strength)
  }
+ tell('rimTint',0,0,0,0)
  const self=actors[0],ball=balls[2],{mx,my}=globalThis.runnerLens||{}
  const length=Math.hypot(mx,my)
  if(round.mode===1&&round.viewer===0&&self?.orb&&!self.out&&self.morph<=0&&ball?.state===0&&ball.settle<=0&&length>.05){
@@ -425,7 +488,7 @@ function drawRunner(h,side,paint,power,r,phase,run,fold,trick){
 }
 const rings=[] // the balls of this picture that somebody with a skin of his own holds, or is
 function matchBall(b){
- if(b.state===3)return
+ if(b.state===3||b.state===1&&actors[b.owner]?.veil>1&&!passing)return
  let s=b.buddy?1.15:1.21
  let {x,y,z,spin}=b
  if(b.state===1){
@@ -445,7 +508,11 @@ function matchBall(b){
   z+=(.41+.4*Math.abs(Math.sin(Math.PI*u*1.8)))*(1-u);spin-=4.8*(1-u)**2
  }
  b.pin=b.state===1?[x,y,z]:null;level=detail(x,y,z,s)
- if((round.kind===meteorKind||sea.on)&&!b.buddy&&b.h===8&&b.id<72){
+ if(b.bulk>0&&b.state===0){ // SNOWBALL: a giant without hands and feet, turned by the way it has rolled. OrbArt.java puts the snow on it
+  const p=actors[b.id-2],k=b.bulk/.45,root=transform(x,y,(b.ground||0)+b.bulk,p.yaw,k);level=detail(x,y,b.bulk,k)
+  draw(spheres[b.h],M.rotateX(root,root,.34*spin),3,ballTeam(b.side),0,kitPaint(b.h,ballSkin(p)));return
+ }
+ if((round.kind===meteorKind||sea.on)&&!b.buddy&&b.h===NEUTRAL&&b.id<72){
   if(b.fall>0){
    const radius=.66+.61*b.fall,ring=transform(x,y,b.ground+.06)
    draw(ground,M.scale(ring,ring,[radius/12,radius/34,1]),10)
@@ -454,7 +521,7 @@ function matchBall(b){
   }
   const heat=b.state===1?actors[b.owner].power:b.state===2?b.power:b.fall>0?1:.18
   const root=transform(x,y,z,53*b.id*deg,s)
-  draw(spheres[9],M.rotate(root,root,spin,[1,0,.11]),8,0,heat)
+  draw(spheres[ROCK],M.rotate(root,root,spin,[1,0,.11]),8,0,heat)
   return
  }
  // Whoever holds it gives it the ring of his skin. A hero who is the ball has his own.
@@ -477,7 +544,7 @@ function matchBall(b){
  }
  const root=transform(x,y,z,b.side===1?Math.PI:0,s)
  M.rotate(root,root,spin,[1,0,.11])
- draw(spheres[b.h],root,3,b.h<7?ballTeam(b.side):0,Math.max(b.power,.17*(b.chain||0)),kitPaint(b.h,ballSkin(actors[b.buddy?b.id-2:b.state===1?b.owner:b.state===2?b.source:-1])))
+ draw(spheres[b.h],root,3,b.h<DECOY?ballTeam(b.side):0,Math.max(b.power,.17*(b.chain||0)),kitPaint(b.h,ballSkin(actors[b.buddy?b.id-2:b.state===1?b.owner:b.state===2?b.source:-1])))
 }
 function lineup(width,height){
  gl.enable(gl.SCISSOR_TEST)
@@ -535,8 +602,8 @@ function heroRoom(){
  const r=box.getBoundingClientRect(),s=stage.getBoundingClientRect()
  return {x:(r.left+r.right-2*s.left)/s.width-1,top:1-2*(r.top-s.top)/s.height,low:1-2*(r.bottom-s.top)/s.height,wide:2*r.width/s.width}
 }
-// Hero with hat, from the floor to the highest accessory, and the width with the ball in the hand.
-const figure={high:3.38,wide:3.6}
+// Hero with hat, from the floor to the highest accessory, and the width with the ball in the hand. YETI and TALI are taller.
+const figure={high:h=>h===8||h===11?3.66:3.38,wide:3.6}
 // The finale: the whole team in a row on the court of the match, the lens in front of it. Same places and same clock as Stage.team on Android.
 const FINALE=7.2,finale=()=>view==='end'&&!!posePreview?.team
 function ceremony(ratio){
@@ -560,7 +627,7 @@ function ceremony(ratio){
 function previewActor(ratio){
  if(finale())return ceremony(ratio)
  const data=posePreview||gearPreview,h=data.h<0?hero:data.h
- const t=data.rise?data.phase:(frontTime*(h===3?14:h===4?22:18))%(data.podium?32:48)
+ const t=data.rise?data.phase:(frontTime*(h===3||h===8?14:h===4||h>9?22:18))%(data.podium?32:48)
  const f=Math.floor(t),eye=[0,data.studio?-7.36:data.rise?-7.05:view==='setup'&&!posePreview?-5.25:-6.3,1.95]
  const podium=data.podium
  const fov=(ratio<.85?48:41)*deg
@@ -569,7 +636,7 @@ function previewActor(ratio){
  const room=heroRoom()
  if(room){ // zoom and move the finished picture, so the ring stands on the floor of the room and the hat ends below its top
   const at=(y,z)=>{const p=V.transformMat4([],[0,y,z,1],vp);return p[1]/p[3]}
-  const low=at(-.75,0),k=Math.min((room.top-room.low)/(at(0,figure.high)-low),room.wide*ratio*Math.abs(eye[1])*Math.tan(fov/2)/figure.wide)
+  const low=at(-.75,0),k=Math.min((room.top-room.low)/(at(0,figure.high(h))-low),room.wide*ratio*Math.abs(eye[1])*Math.tan(fov/2)/figure.wide)
   M.multiply(vp,[k,0,0,0, 0,k,0,0, 0,0,1,0, room.x,room.low-k*low,0,1],vp)
  }
  projection(eye,[0,0,1.54])
@@ -594,6 +661,7 @@ function previewActor(ratio){
  const leap=data.veteran?.55*Math.sin(Math.PI*unit(frontTime/1.24)):0
  athlete({...data,h,x:0,y:0,z:data.rise?data.riseZ:data.veteran?leap:.3*Math.abs(Math.sin(beat*4)),yaw:data.rise?data.yaw:-.1+.14*Math.sin(frontTime*.93)+Math.PI*(data.veteran?4*smooth(frontTime/1.24):2*smooth(beat/.83)),stride:0,f:f%cycle+base,g:base+(f+1)%cycle,w:t-f,displayBall:!podium},true)
 }
+let grown=0 // how much larger than a ball the snowball is that the viewer rides, eased
 function camera(dt,ratio){
  const a=actors[round.viewer]||actors[0],b=balls[a.id+2],onBall=a.orb&&!a.out&&b&&b.state!==3&&a.morph<.62*.62
  const {end,half}=sea
@@ -602,18 +670,21 @@ function camera(dt,ratio){
  // Interpolating to a carrier facing the other way would cross through the ball.
  let dir=grounded?globalThis.runnerLens.forward:flying?b.attack:onBall&&b.state===1?actors[b.owner]?.side||1:a.side
  let eye,target,fov=46,subject=onBall?[b.x,b.y,b.z]:[a.x,a.y,a.z+1.3]
+ // A JUMP of TALI: the lens goes a third of the way with her, so the picture shows that she flies.
+ const high=a.h===11?mix(a.floor||0,a.z,reduced.matches?0:.35):a.z
+ grown=mix(grounded?Math.max(0,(b.bulk||0)-.48):0,grown,Math.exp(-dt*6))
  if(round.angle===2){
   const distance=Math.max(end*1.84,half*3.2/ratio)
   eye=[0,-end*.42,distance];target=[0,-end*.065,0];fov=70
  }else if(round.angle===1){
   eye=[half+10,clamp(subject[1]-7,-end+4,end-4),10];target=[subject[0]*.6,subject[1],1.1];fov=56
  }else if(soloMode(round.kind)&&!onBall){
-  eye=[a.x*.70,a.y-11,13+a.z];target=[a.x*.70,a.y+3,.5+a.z*.8];fov=62
+  eye=[a.x*.70,a.y-11,13+high];target=[a.x*.70,a.y+3,.5+high*.8];fov=62
  }else if(grounded){
   const {back,up,look,fov:lens,forward}=globalThis.runnerLens
   const entry=forward===a.side?globalThis.runnerLens.entry:1
   const floor=b.ground||0
-  eye=[mix(a.x*.94+1.67*a.side,b.x,entry),mix(a.y-8.9*a.side,b.y-back*forward,entry),floor+mix(4.60,.49+up,entry)]
+  eye=[mix(a.x*.94+1.67*a.side,b.x,entry),mix(a.y-8.9*a.side,b.y-(back+1.5*grown)*forward,entry),floor+mix(4.60,.49+up+2.1*grown,entry)] // over a giant snowball
   target=[mix(a.x*.70,b.x,entry),mix(a.y+10*a.side,b.y+look*forward,entry),floor+mix(1.10,.59,entry)]
   fov=mix(38,lens,entry)
  }else if(onBall){
@@ -624,8 +695,8 @@ function camera(dt,ratio){
   const sn=Math.sin(turn),cs=Math.cos(turn),side=a.side
   const dx=-a.x*.06+1.67*side,lx=-a.x*.30
   const aim=smooth(a.power)
-  eye=[a.x+dx*cs-8.9*sn,a.y-(8.9*cs+dx*sn)*side,4.60+a.z]
-  target=[a.x+lx*cs+10*sn,a.y+(10*cs-lx*sn)*side,1.10-.30*aim+a.z*.8];fov=38-4.1*aim
+  eye=[a.x+dx*cs-8.9*sn,a.y-(8.9*cs+dx*sn)*side,4.60+high]
+  target=[a.x+lx*cs+10*sn,a.y+(10*cs-lx*sn)*side,1.10-.30*aim+high*.8];fov=38-4.1*aim
  }
  if(round.mode===8){
   const fly=smooth((status.countdown-.65)/1.35)
@@ -679,7 +750,9 @@ function camera(dt,ratio){
  // From high above, in the countdown, a cut right at the player would leave a hole in the ground and half a stand.
  const near=round.mode===8?1-.19*smooth((eye[2]-subject[2]-5)/7):1
  cam.fanNear=Math.max(4.4,near*(depth+.75))
- return round.angle===2||soloMode(round.kind)&&!onBall&&court!==5?0:Math.max(.8,near*(depth-(onBall?.32:.65)))
+ // Over the court, or behind my own line where the stand is left out, nothing can hide the play: then the benches at the sides stay whole beside the hero.
+ const free=court!==5&&round.mode!==8&&Math.abs(eye[0])<sea.half+.8&&eye[1]<sea.end?3:0
+ return round.angle===2||soloMode(round.kind)&&!onBall&&court!==5?0:Math.max(.8,near*(depth-(onBall?.32:.65))-free)
 }
 // The Android six-pass loop lives apart from the live actors, inputs, stats and replay.
 const rallyPlayers=[],pass={},courtRequests=new Map()
@@ -693,6 +766,7 @@ function loadCourt(id){
 window.rallyBall=(x,y,z,spin)=>Object.assign(pass,{x,y,z,spin})
 window.rallyPlayer=(id,x,y,yaw,t,cycle,stride,lean,turn)=>{
  const p=rallyPlayers[id]??={id,h:id,z:0,side:id<3?1:-1,held:-1,skin:0,gear:0,lift:0,plant:0,brake:0}
+ const own=hero<7||suits[hero+'-0']&&spheres[hero]!==spheres[STAND_IN[hero]]?hero:1;p.h=id===1?own:id===own?1:id // the chosen hero plays in the place of KAI
  let f=0,g=0,w=0,run=0
  // Catch, gather, wind-up, release and follow through use the same keys as Stage.
  if(t>5.78){g=20;w=smooth((t-5.78)/.22)}
@@ -755,7 +829,7 @@ function castShadows(half,end,floor,figures){
  gl.bindTexture(gl.TEXTURE_2D,noDepth);gl.bindFramebuffer(gl.FRAMEBUFFER,sunFrame)
  gl.viewport(0,0,size,size);gl.colorMask(false,false,false,false);gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,3)
  tell('vp',sun)
- figures();if(floor)draw(courts[court],floor,1)
+ figures();level=0;if(floor)draw(courts[court],floor,1)
  gl.disable(gl.POLYGON_OFFSET_FILL);gl.colorMask(true,true,true,true);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,drawnWidth,drawnHeight)
  gl.bindTexture(gl.TEXTURE_2D,sunDepth);tell('sunVP',sun);tell('sunOn',1);tell('vp',vp)
 }
@@ -770,7 +844,8 @@ function drawArena(clearance,home=false,figures=null){
  if(figures&&pic.shadows==='real'&&!savePass)castShadows(home?12:sea.half,home?34:sea.end,!ocean&&courts[court]&&(court===5?ident:floor),figures)
  passing=false
  // From the front to the back: a point that is hidden is never painted. The floor and the sky are the most work.
- if(!ocean&&courts[court]){cut(clearance);draw(courts[court],court===5?ident:floor,1);cut(0)}
+ const eye=heroLesson?heroLesson.eye:home?sideline:cam?.eye
+ if(!ocean&&courts[court]){cut(clearance);level=!home&&round.mode!==8&&eye[1]<-sea.end-.6?1:0;draw(courts[court],court===5?ident:floor,1);level=0;cut(0)}
  if(!home&&round.kind===breachKind){
   tell('opening',round.holeX,round.gap)
   draw(gatePost,wallTransforms[2*sea.half],7)
@@ -778,15 +853,14 @@ function drawArena(clearance,home=false,figures=null){
  if(!home&&(round.kind===gateKind||round.kind===17))for(const goal of goalTransforms[sea.end])draw(gatePost,round.kind===17?M.scale(M.create(),goal,[(VAULT+.32)/1.72,1,1]):goal,4)
  if(!home&&round.kind===17)drawBars()
  if(ocean)drawShips()
- const eye=heroLesson?heroLesson.eye:home?sideline:cam?.eye
  const near=heroLesson?Math.max(4.4,clearance+.75):home?10:cam.fanNear
  drawCrowd(home?0:round.crowd,home?0:round.groan,eye,home,near)
  draw(ground,floor,0)
  if(home){
   const base=transform(0,0,-1.65)
   M.scale(base,base,[28,14,1]);draw(ground,base,5)
- }else if(court===0||court===4)draw(ground,transform(0,0,-.07,0,16),5)
- if(ocean){const water=transform(0,0,-.55);cut(clearance);draw(ground,M.scale(water,water,[14,5,1]),0);cut(0)} // open sea instead of the beach
+ }else if(court<5&&!ocean)draw(ground,transform(0,0,court%4?-.35:-.07,0,court%4?3:16),5) // the ground goes on behind the court. As Stage.
+ if(ocean){const water=transform(0,0,-.55);draw(ground,M.scale(water,water,[14,5,1]),0)} // open sea instead of the beach
  if(horizon)drawSky()
 }
 // Heist: three steel bars per gate. A cracked one leaves its two stumps, an open vault has none.
@@ -821,7 +895,7 @@ function barrel(x,y,full){
  box(x,y,1.36,1.4*R,1.4*R,.03,.09,.05,.03)
  if(full)for(let i=0;i<4;i++){
   const a=i*Math.PI/2+.6,u=i===3?0:.38
-  draw(spheres[9],transform(x+u*Math.cos(a),y+u*Math.sin(a),i===3?1.78:1.5,0,.4),8,0,.18)
+  draw(spheres[ROCK],transform(x+u*Math.cos(a),y+u*Math.sin(a),i===3?1.78:1.5,0,.4),8,0,.18)
  }
 }
 function drawShips(){
@@ -866,7 +940,7 @@ function renderHome(ratio){
  homeRally(reduced.matches?1.36:time)
  feet.fill(0)
  for(const p of rallyPlayers)feet.set([p.x,p.y,1,1],4*p.id)
- const figures=()=>{for(const p of rallyPlayers)athlete(p);level=detail(pass.x,pass.y,pass.z);draw(spheres[8],transform(pass.x,pass.y,pass.z,pass.spin,1.18),3,0,.55)}
+ const figures=()=>{for(const p of rallyPlayers)athlete(p);level=detail(pass.x,pass.y,pass.z);draw(spheres[NEUTRAL],transform(pass.x,pass.y,pass.z,pass.spin,1.18),3,0,.55)}
  drawArena(0,true,figures);figures()
 }
 // WebKit can lose the composited image if the drawing buffer is reallocated
@@ -952,7 +1026,8 @@ function render(dt){
  if(view!=='game'&&view!=='break'){previewActor(ratio);return}
  if(!actors.length)return
  if(round.mode===8&&status.countdown>2){lineup(width,height);return}
- fxWatch();drawAthletes(camera(dt,ratio))
+ const clearance=camera(dt,ratio);clearWay(dt)
+ fxWatch();drawAthletes(clearance)
 }
 function drawAthletes(clearance,preview=false){
  feet.fill(0);wrists.length=0
@@ -966,6 +1041,17 @@ function drawAthletes(clearance,preview=false){
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)
   athlete({...p,x:p.echoX,y:p.echoY},false,true)
   gl.depthMask(true);gl.disable(gl.BLEND)
+ }
+ // Half see-through: first only the depth of the body, so that nothing inside it shows, then its nearest points over the picture.
+ const thin=actors.filter(sheer)
+ if(thin.length){
+  glass=true;gl.enable(gl.BLEND);gl.blendFunc(gl.CONSTANT_ALPHA,gl.ONE_MINUS_CONSTANT_ALPHA)
+  for(const p of thin){
+   gl.colorMask(false,false,false,false);athlete(p);gl.colorMask(true,true,true,true)
+   // VANISH is thinner than Ghost Time, and the end of that one flickers. As Stage.solid.
+   gl.blendColor(0,0,0,Math.min(mix(1,.5,inWay(p)),mix(1,p.state&4?.42:.55+(p.blitz<1.5&&!quietFlashes()?.14*Math.sin(p.blitz*14):0),p.veil)));gl.depthFunc(gl.LEQUAL);athlete(p);gl.depthFunc(gl.LESS)
+  }
+  gl.disable(gl.BLEND);glass=false
  }
  if(view==='game')fxFront()
 }
@@ -985,10 +1071,12 @@ function makePortraits(){
   const icon=document.createElement('canvas')
   icon.width=icon.height=96;icon.getContext('2d').drawImage(canvas,0,canvas.height-96,96,96,0,0,96,96);avatars[h]=icon
  }
+ // The models of the others are not here yet. Android has the same pictures.
+ for(let h=7;h<heroes.length;h++){const face=new Image();const ask=()=>face.src='athlete_'+h+'.png?v=0951';face.onload=()=>{avatars[h]=face;mountPortraits()};face.onerror=()=>setTimeout(ask,9000);ask()}
 }
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();loaded=false})
 canvas.addEventListener('webglcontextrestored',async()=>{
- FX.program=null;FX.events=[];for(const k in suits)delete suits[k]
+ FX.program=null;FX.events=[];for(const k in suits)delete suits[k];asked.clear();rigs.length=0
  courts.length=bodies.length=0;courtRequests.clear();for(const p of parts)p.length=0
  runners.length=wear.length=spheres.length=0
  try{await initScene();await loadCourt(court)}catch{location.reload()}
@@ -1018,7 +1106,7 @@ async function initScene(){
  ground=mesh(new Float32Array([[-12,-34],[12,-34],[-12,34],[12,34]].flatMap(p=>[...p,0,0,0,1,1,1,1])),new Uint16Array([0,1,2,1,3,2]))
  prepareGates()
  const results=await Promise.all([read('fans.bin','fans'),read('players.bin',true),read('gear.bin','wear'),read('meteor.bin','meteor'),read('runners.bin','runners')])
- fan=results[0];seatCrowd();makePortraits();loaded=true
+ fan=results[0];seatCrowd();standIn();makePortraits();loaded=true;later()
 }
 // World effects in one buffer, two draw calls: behind and in front of the players. Stage.java draws the same on Android.
 // 10 floats per vertex: position, (u,v,type), colour with alpha. The types are in Stage.FXF.
@@ -1030,7 +1118,7 @@ function fxInit(){
  for(const [i,n,o] of [[0,3,0],[1,3,12],[2,4,24]]){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,40,o)}
  gl.bindVertexArray(null)
 }
-function fxV(x,y,z,u,v,t,c,a){if(FX.n>=FX.cap)return;const o=10*FX.n++,d=FX.data;d[o]=x;d[o+1]=y;d[o+2]=z;d[o+3]=u;d[o+4]=v;d[o+5]=t;d[o+6]=c[0];d[o+7]=c[1];d[o+8]=c[2];d[o+9]=a}
+function fxV(x,y,z,u,v,t,c,a){if(FX.n>FX.cap-3&&FX.n%3===0)fxFlush();const o=10*FX.n++,d=FX.data;d[o]=x;d[o+1]=y;d[o+2]=z;d[o+3]=u;d[o+4]=v;d[o+5]=t;d[o+6]=c[0];d[o+7]=c[1];d[o+8]=c[2];d[o+9]=a}
 let fxR=[1,0,0],fxU=[0,0,1]
 // What circles a ball of this size, drawn by SkinArt.java. It comes after the ball, which hides what is behind it.
 function aura(h,skin,[x,y,z],size,near,eye){
@@ -1242,7 +1330,7 @@ function fxWatch(){
  }
  if(steady&&round.impact>FX.last+.01){
   if(fxOwns(color)&&!(struck&&fxKind[color]==='hit'))strike(fxKind[color]==='catch'&&actors.some(parried)?'block':fxKind[color],cue.x,cue.y,cue.z)
-  if(fxKind[color]==='hit'&&FX.was[round.viewer]?.hits<actors[round.viewer].hits)FX.kick=time
+  if((struck||fxKind[color]==='hit')&&FX.was[round.viewer]?.hits<actors[round.viewer].hits)FX.kick=time
  }
  // The round is decided: look at the last hit for a moment, then glide back behind the player.
  if(round.mode!==16)FX.shot=null
@@ -1283,7 +1371,7 @@ function fxFront(){
  paintOrbs(true,time,...cam.eye)
  for(const e of FX.events)({hit:fxHit,catch:fxCatch,block:fxBlock,revive:fxRevive,ult:fxUlt})[e.type](e)
  if(round.kind===17)fxVault()
- for(const p of actors)if(p.captain&&!p.out&&!p.orb&&!(p.morph>0))fxCrown(p.x,p.y,(p.z||0)+2.72*tall(p),.40+.22*away(p))
+ for(const p of actors)if(p.captain&&!p.out&&!p.orb&&!(p.morph>0)&&!(p.veil>1))fxCrown(p.x,p.y,(p.z||0)+(headOf(p.h)+.79)*tall(p),.40+.22*away(p))
  for(const p of actors){const left=guard(p);if(left>0)fxShield(p,left)}
  for(const b of balls)if(b){
   if(b.state===2&&b.ability===3&&!quietFlashes())fxHeat(b)

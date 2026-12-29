@@ -55,7 +55,7 @@ function modeMark(id){
 }
 // The small drawing beside one step of an explanation (ModeArt.ICON).
 const pict=(n,tint)=>'<i class="pict" style="--c:'+tint+'" aria-hidden="true"><svg viewBox="-3 -3 54 54" stroke="#10132e" stroke-linejoin="round" stroke-linecap="round"><path stroke-width="3" fill="#fffaea" d="'+(icons[n]?.[0]||'')+'"/><path stroke-width="3.4" fill="none" d="'+(icons[n]?.[1]||'')+'"/></svg></i>'
-const modePic=id=>'<i class="modePic" style="--mode:'+modes[id][4]+';background-image:url(modes/'+id+'.webp?v=0950)">'+modeMark(id)+'</i>'
+const modePic=id=>'<i class="modePic" style="--mode:'+modes[id][4]+';background-image:url(modes/'+id+'.webp?v=0951)">'+modeMark(id)+'</i>'
 const lockMark='<svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" d="M7 11V8a5 5 0 0 1 10 0v3"/><path fill="currentColor" d="M4 11H20V22H4Z"/></svg>'
 const steps=(list,ids,tint)=>'<ol class="steps">'+list.map((text,i)=>'<li>'+pict(ids[i],tint)+'<span>'+safe(text)+'</span></li>').join('')+'</ol>'
 // Picture, goal, three steps, tip and how it ends: the same panel on the page and in a search.
@@ -71,7 +71,7 @@ const botHelp=[Words.t('Slow and friendly.'),Words.t('A fair match.'),Words.t('T
 const offlineDifficulty=()=>['0','1','2','3'].includes(localStorage.botDifficulty)?+localStorage.botDifficulty:4
 // One window for every list of choices. rows: [value,label,small line,reason it is off,style]. Resolves to the value, or null after Back.
 // How a court looks.
-const courtPic=c=>'<i class="modePic" style="--mode:#24326b;background-image:url(modes/court'+c+'.webp?v=0950)"></i>'
+const courtPic=c=>'<i class="modePic" style="--mode:#24326b;background-image:url(modes/court'+c+'.webp?v=0951)"></i>'
 function pickWindow(title,content,tap){
  let w=$('#picker')
  if(!w){document.body.insertAdjacentHTML('beforeend','<dialog id="picker" class="dialog"></dialog>');w=$('#picker');w.autofocus=true}
@@ -91,8 +91,8 @@ function pickOne(title,note,rows,now,look=''){
  return pickWindow(title,(note?'<p class="line">'+note+'</p>':'')+
   '<div class="'+look+'">'+rows.map(([v,label,small='',off='',style=''])=>'<button class="slab'+(look==='pics'?' modeTile':'')+'" data-pick="'+v+'" style="'+style+'" aria-pressed="'+(v===now)+'"'+(off?' disabled':'')+'><b>'+(off?lockMark:'')+label+'</b>'+(off||small?'<small>'+safe(off||small)+'</small>':'')+'</button>').join('')+'</div>')
 }
-// The heroes of the bots, as Match.cast keeps them: five of the own team, five rivals. '-' is somebody else every time.
-const botCast=()=>/^[0-6-]{10}$/.test(localStorage.botCast||'')?[...localStorage.botCast]:[...'----------']
+// The heroes of the bots, as Match.cast keeps them: five of the own team, five rivals, one character each (0 to 9, a, b). '-' is somebody else every time.
+const botCast=()=>/^[0-9ab-]{10}$/.test(localStorage.botCast||'')?[...localStorage.botCast]:[...'----------']
 // Where everyone plays alone the others are rivals too.
 function botSeats(id){
  const n=teamFor(id),rivals=[],mates=[]
@@ -100,19 +100,19 @@ function botSeats(id){
  for(let i=1;i<n;i++)(soloMode(id)?rivals:mates).push(i)
  return [rivals,mates]
 }
-const mug=h=>h==='-'?'<i class="headshot any">?</i>':'<i class="headshot" data-portrait="'+h+'" style="--tint:'+colors[h]+'"></i>'
+const mug=c=>{const h=parseInt(c,36);return isNaN(h)?'<i class="headshot any">?</i>':'<i class="headshot" data-portrait="'+h+'" style="--tint:'+colors[h]+'"></i>'}
 /** How hard the bots play and who they are. The marked place gets the next hero that is tapped. */
 function botRoom(id){
  const [rivals,mates]=botSeats(id),seats=[...rivals,...mates]
  let seat=seats[0]
  const key=(what,v,on,label)=>'<button class="slab" data-'+what+'="'+v+'" aria-pressed="'+on+'">'+label+'</button>'
- const hero=h=>mug(h)+'<b>'+(h==='-'?Words.html('RANDOM'):heroes[h])+'</b>'
+ const hero=c=>mug(c)+'<b>'+(c==='-'?Words.html('RANDOM'):heroes[parseInt(c,36)])+'</b>'
  const side=(title,list,look,cast)=>list.length?'<section class="'+look+'" style="--n:'+list.length+'"><h3>'+title+'</h3>'+list.map(i=>key('seat',i,i===seat,hero(cast[i]))).join('')+'</section>':''
  const page=()=>{
   const cast=botCast(),level=offlineDifficulty()
   return '<div class="levels">'+[4,0,1,2,3].map(i=>key('level',i,i===level,'<b>'+botLevels[i]+'</b><small>'+botHelp[i]+'</small>')).join('')+'</div>'+
    '<div class="seats">'+side(Words.html('RIVALS'),rivals,'red',cast)+side(Words.html('TEAMMATES'),mates,'blue',cast)+'</div>'+
-   '<p class="line">'+Words.html('Tap a place, then a hero.')+'</p><div class="faces">'+[...'-0123456'].map(h=>key('hero',h,cast[seat]===h,hero(h))).join('')+'</div>'
+   '<p class="line">'+Words.html('Tap a place, then a hero.')+'</p><div class="faces">'+['-',...heroes.map((_,h)=>h.toString(36))].map(c=>key('hero',c,cast[seat]===c,hero(c))).join('')+'</div>'
  }
  const done=pickWindow(Words.t('BOTS'),'<div class="cast">'+page()+'</div>',tap=>{
   const [what,v]=Object.entries(tap)[0]
@@ -282,7 +282,7 @@ function tourSheet(){
  }
  const end=modeGuide(0,n,id).end
  $('#setup').classList.add('quick');queueMicrotask(()=>mountPortraits())
- return '<div class="playPage tourPage" style="--world:'+rgb(courses[w][8])+'"><i class="scenery" style="background-image:url(modes/court'+w+'.webp?v=0950)"></i><div class="worlds" role="group" aria-label="'+Words.html('World')+'">'+worlds.map(([start,name,total,crest],i)=>
+ return '<div class="playPage tourPage" style="--world:'+rgb(courses[w][8])+'"><i class="scenery" style="background-image:url(modes/court'+w+'.webp?v=0951)"></i><div class="worlds" role="group" aria-label="'+Words.html('World')+'">'+worlds.map(([start,name,total,crest],i)=>
    '<span style="--tint:'+rgb(courses[i][8])+'">'+slab('world',i,face(courses[i][5],rgb(courses[i][8]))+'<b>'+(i+1)+'</b><small>'+total+' \u2605</small>'+(crest?'<i class="badge" role="img" aria-label="'+Words.html('Nightmare crest')+'">\u2605</i>':''),'world',false,i===w)+'</span>').join('')+'</div>'+
   '<div class="routeTop"><h2 class="title"><em>'+(w+1)+'</em> '+cap(worlds[w][1])+' <small>'+worlds[w][2]+' / 45 \u2605</small></h2>'+
   (id===current?'':slab('stage',current,Words.t('NEXT STAGE')))+slab('stage',alternate,night?Words.t('NORMAL'):Words.t('NIGHTMARE'),night?'red':'',unlocked?'':Words.t('Win 9-15 first'),night)+'</div>'+

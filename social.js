@@ -1,6 +1,6 @@
 // One lobby for the browser and Android. Only public player names reach this UI.
 const hall={
- socket:null,ready:false,blocked:false,retry:0,expect:false,edition:0,timer:null,squads:false,events:0,version:0,menuOnline:false,practice:localStorage.practice==='yes',
+ socket:null,ready:false,blocked:false,retry:0,expect:false,edition:0,timer:null,squads:false,events:0,version:0,heroes:7,menuOnline:false,practice:localStorage.practice==='yes',
  friends:[],requests:[],sent:[],invites:[],hushed:new Set(),room:null,seated:null,pending:false,friendsFromHome:false,legacy:null,approved:'',starting:'',
  hits:[],query:'',debounce:0,note:'',lookup:false,
  link:location.hash.match(/^#friend=([A-Za-z0-9_-]{1,12})$/)?.[1]||''
@@ -29,7 +29,7 @@ async function checkCourt(force=false){
  if(view!=='menu'||checkingPulse||!force&&Date.now()-pulseAt<16000)return
  checkingPulse=true;pulseAt=Date.now()
  try{
-  const conf=await fetch('court-config.json?v=0950',{cache:'no-store'}).then(r=>r.json())
+  const conf=await fetch('court-config.json?v=0951',{cache:'no-store'}).then(r=>r.json())
   if(!conf.databaseURL)throw Error()
   const read=k=>fetch(conf.databaseURL.replace(/\/$/,'')+'/referee/'+k+'.json',{cache:'no-store'}).then(r=>r.json())
   const [version,last]=await Promise.all([read('version'),read('stamp')])
@@ -50,6 +50,8 @@ function stopSocial(){
 }
 function sendLobby(type,data={},ws=hall.socket){
  if(!hall.ready||ws?.readyState!==WebSocket.OPEN)return false
+ const no=barred(data.hero||0)
+ if(no){queueMicrotask(()=>onLobby({type:'note',note:no}));return true} // answered here as the lobby would, after the caller has noted that it waits
  ws.send(JSON.stringify({...data,type}))
  return true
 }
@@ -70,20 +72,22 @@ function nextLine(ws){
  const [a,b]=ws.turn?[ws,two]:[two,ws]
  return a.bufferedAmount>b.bufferedAmount?b:a
 }
+// A hero this page has no picture and no rules for, from a newer lobby or a broken message: the first one stands in.
+const knownHero=(key,v)=>(key==='hero'||key==='avatar')&&!(Number.isInteger(v)&&heroes[v])?0:v
 function connectLobby(){
  if(!live.user||hall.socket||hall.blocked||document.hidden||!live.user.getIdToken)return
  const user=live.user,ws=hall.socket=new WebSocket(lobbyURL)
  ws.onopen=async()=>{
   try{
    const token=await user.getIdToken()
-   if(hall.socket===ws&&user===live.user)ws.send(JSON.stringify({type:'hello',token,squads:1,edition:94,growth:1,scaled:1,race:1,split:1,deep:1,runners:1,rounds:1,clock:1,tech:1,votes:1}))
+   if(hall.socket===ws&&user===live.user)ws.send(JSON.stringify({type:'hello',token,squads:1,edition:94,growth:1,scaled:1,race:1,split:1,deep:1,runners:1,rounds:1,clock:1,tech:1,votes:1,heroes:heroes.length}))
   }catch{ws.close()}
  }
  let key=''
  const take=event=>{
   if(ws!==hall.socket||user!==live.user)return
   let msg
-  try{msg=JSON.parse(event.data)}catch{return}
+  try{msg=JSON.parse(event.data,knownHero)}catch{return}
   if(msg.type==='welcome')key=msg.line
   else if(msg.type==='frame'&&live.slot)secondLine(ws,key,take)
   onLobby(msg)
@@ -111,7 +115,7 @@ function onLobby(msg){
  case 'welcome':
   if(msg.version!==4){hall.blocked=true;hall.socket?.close();return}
   hall.autoRanked=msg.autoRanked===1
-  hall.resumes=msg.rounds===1;hall.edition=msg.edition||0;hall.squads=msg.squads===1;hall.ready=true;hall.version=msg.social||1;hall.events=msg.events||0;hall.retry=0
+  hall.resumes=msg.rounds===1;hall.edition=msg.edition||0;hall.squads=msg.squads===1;hall.ready=true;hall.version=msg.social||1;hall.events=msg.events||0;hall.heroes=msg.heroes||7;hall.retry=0
   if(!hall.events)casualEvent=0
   hall.seated=null;closeNotice('seated') // the referee names the seat again right after this, if there still is one
   live.queue?.resume?.()
@@ -577,7 +581,8 @@ function guestSheet(){
  const plate='<div class="namePlate"><div class="slab"><b>'+safe(guest.name)+'</b></div></div>'
  if(!d)return card(0,plate+buttons(''))+'<p class="guestNote" role="status">'+safe(guest.note)+'</p>'
  const cups=+d.trophies||0,peak=rankFor(Math.max(cups,+d.peak||0)),wins=+d.wins||0,games=+d.played||0,mask=+d.achievements||0
- const title=catalog('look').find(r=>r[0]==='title'&&r[1]===(d.look>>>21&15)-1)?.[2]||Words.t('Rookie')
+ const more=d.flair>>>12&7,place=more?15+more:d.look>>>21&15 // Net.title plus one: the list starts with the title of a beginner
+ const title=place&&catalog('look').find(r=>r[0]==='title'&&r[1]===place)?.[2]||Words.t('Rookie')
  const here=hall.room?.members?.some(m=>m.name===d.name)
  const left=card(guest.frame,'<strong>'+heroes[guest.hero]+'</strong><span class="bestTrim" style="--best:'+peak.tint+'">'+Words.html('BEST /')+' '+cap(peak.name)+'</span>'+plate+
   '<b>'+safe(title)+'</b><strong>'+wins+(wins===1?Words.t(' WIN'):Words.t(' WINS'))+' \u00a0 / \u00a0 '+Words.t('STREAK')+' '+(+d.streak||0)+'</strong>'+
@@ -681,12 +686,13 @@ async function startViewing(msg){
  if(follow.nonce!==msg.nonce||!msg.nonce||!panel.open||view!=='setup'||live.queue)return
  try{
   const setup=receive(atob(msg.hello),aimGain(),msg.ranked)
-  if(setup<0||!watchMatch())throw Error('view')
+  if(setup<0)return endViewing(false,Words.t('There is a new version. Load this page again.'))
+  if(!watchMatch())throw Error('view')
   follow.active=true;follow.last=Date.now();follow.prior={hero,court}
   hall.friendsFromHome=false;panel.close()
   await loadCourt(setup%100)
   if(msg.nonce!==follow.nonce)return
-  court=setup%100;hero=Math.floor(setup/100)%10
+  court=setup%100;hero=Math.floor(setup/100)
   enterGame()
  }catch{endViewing(false,Words.t('Could not open this match.'))}
 }

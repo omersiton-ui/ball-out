@@ -100,12 +100,12 @@ function showPayout(){
  if(late&&end.classList.contains('panels')){box.querySelectorAll('.panel').forEach(x=>x.classList.add('in'));end.classList.add('playing');moreSteps(earnedSteps(p))}
 }
 // The 3D stage is a layer of its own: large beside the banner, then it shrinks into the empty box of the first panel.
-// In a square of height h the feet stand at .93 and the figure is .58 high.
+// In a square of height h the feet stand at .93 and the figure is .58 high. up: how far the panel still has to rise.
 function placeHero(){
  const slot=$('#payout .heroSlot');if(!slot)return
- const r=slot.getBoundingClientRect(),tall=.72*innerHeight,h=tall/.58,x=.2*innerWidth,y=.9*innerHeight,s=document.body.style
+ const r=slot.getBoundingClientRect(),up=parseFloat(getComputedStyle(slot.parentNode).translate.split(' ')[1])||0,tall=.72*innerHeight,h=tall/.58,x=.2*innerWidth,y=.9*innerHeight,s=document.body.style
  s.setProperty('--hx',x-h*.45+'px');s.setProperty('--hy',y-h*.93+'px');s.setProperty('--hw',h*.9+'px');s.setProperty('--hh',h+'px')
- s.setProperty('--seat','translate('+(r.left+r.width/2-x)+'px,'+(r.bottom-.12*r.height-y)+'px) scale('+.76*r.height/tall+')')
+ s.setProperty('--seat','translate('+(r.left+r.width/2-x)+'px,'+(r.bottom-up+.06*r.height-y)+'px) scale('+.76*r.height/tall+')')
 }
 addEventListener('resize',()=>{if(view==='end')placeHero()})
 // A new division gets its card before Home.

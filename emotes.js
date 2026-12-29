@@ -99,7 +99,7 @@ async function chooseEmote(key){
  const [id,n,rev,cmd,arg,skin,gear,feedback]=info.split('|')
  const previewTrick=key>0&&+n>=17&&+n<22&&s.rev!==rev
  if(s.rev!==rev){s.rev=rev;s.start=performance.now()}
- posePreview={h:+id,skin:+skin,gear:+gear,studio:true,rig:+n<0||+n>=25,dancing:+n>=12&&+n<17||+n>=25,f:0,g:0,w:0}
+ posePreview={h:+id,skin:+skin,gear:+gear,studio:true,rig:+n<0||+n>=25&&+n<29,dancing:+n>=12&&+n<17||+n>=25&&+n<29,f:0,g:0,w:0}
  studioPanel.querySelector('output').textContent=feedback||''
  s.busy=!!cmd;s.dirty=true
  drawEmotes(performance.now());render(0)

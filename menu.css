@@ -2,7 +2,7 @@
 #stage{overflow:hidden}
 #scene{top:auto;bottom:0;right:auto;left:0}
 body[data-view=menu] #stage{position:fixed;inset:0;width:100%;height:100dvh;background:#162747}
-body[data-view=menu] #stage:not(.live){background:#182341 url(rally.webp?v=0950) center/cover no-repeat}
+body[data-view=menu] #stage:not(.live){background:#182341 url(rally.webp?v=0951) center/cover no-repeat}
 body[data-view=menu] #stage.live{background:none}
 #menu{
  --top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px);
@@ -463,7 +463,7 @@ body[data-view=setup]:has(.playerPage):not(.fitting) #stage{inset:22dvh auto aut
 #setup.playerPage #sheet:has(.heroRecord){gap:.7dvh;padding-bottom:1dvh}
 #setup.playerPage .recordBoard{min-height:0;height:24dvh;gap:.33em;font-size:1em}
 #setup.playerPage .recordBoard b{width:5.5em}
-.heroRecord{display:grid;grid-template-columns:repeat(7,1fr);gap:.34em;width:100%;font:1.04em Sport;text-align:center}
+.heroRecord{display:grid;grid-template-columns:repeat(6,1fr);gap:.34em;width:100%;font:1.04em Sport;text-align:center}
 .heroRecord strong{grid-column:1/-1;font:1em Sport;color:var(--pale)}
 .heroRecord>div{display:grid;place-items:center;align-content:center;gap:.34em;height:12dvh;background:#101733;clip-path:var(--cut);position:relative}
 .heroRecord>div:after{content:"";position:absolute;bottom:0;width:80%;height:.28em;background:linear-gradient(90deg,var(--tint) var(--wins),#394978 var(--wins))}
@@ -490,7 +490,7 @@ body[data-view=setup]:has(.playerPage):not(.fitting) #stage{inset:22dvh auto aut
 
 
 
-/* Match the store's six-window daily rotation and independent seven-hero fitting model. */
+/* Match the store's six-window daily rotation and independent fitting model. */
 #setup.marketPage .character,body[data-view=setup]:has(.marketPage,.lockerPage):before,body[data-view=setup]:has(.marketPage,.lockerPage):after{display:none}
 body[data-view=setup]:has(.marketPage,.lockerPage):not(.fitting) #stage{inset:0;width:100vw;height:100dvh}
 #setup.marketPage #book{inset:12.7dvh var(--safe) 3.2dvh 43%}
@@ -679,8 +679,9 @@ body.showingLevel #end,body.showingLevel #setup{visibility:hidden}
 #identityPicker :is(header,section,footer){display:flex;align-items:center;justify-content:space-around;margin:2dvh 0;gap:.3em}
 #identityPicker button{font:inherit;color:white;background:#273a64;clip-path:var(--cut);padding:.6em 1em}
 #identityPicker header i{width:12dvh;height:12dvh}
-#identityPicker section button{flex:1;padding:.5em .2em}
-#identityPicker .headshot{display:block;margin:auto auto .25em;width:10dvh;height:10dvh}
+#identityPicker section{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+#identityPicker section button{display:flex;align-items:center;justify-content:center;gap:.4em;padding:.4em .2em}
+#identityPicker .headshot{display:block;flex:none;width:10dvh;height:10dvh}
 #identityPicker #choosePhoto,#identityPicker [aria-pressed=true]{color:#091636;background:#31e5f7}
 #identityPicker #identityDone{color:#091636;background:#ffda36;min-width:28%}
 #identityPicker p{font:2.8dvh Body;color:#a6f8ff}

@@ -186,6 +186,8 @@ async function resetSave(){
  location.reload()
 }
 // Press feedback for every slab: down at once with its sound, the action on release, nothing when the finger leaves.
+// pressTone: this tap has sounded, so fx() keeps quiet when the action asks for the same sound again.
+// One tap, one sound: putting on what the player has is silent. A purchase, an upgrade and a gift have a sound of their own.
 let pressed=null,pressTone=false
 const pressKeys=['do','id','go','pick','index','ui']
 // The key comes back up after the action, also when the action has drawn the page again: then its twin on the new page does.
@@ -194,22 +196,23 @@ function comeUp(el){
  const twin=el.isConnected?el:el.dataset.do||el.dataset.go||el.dataset.pick||el.dataset.ui?$(el.tagName+pressKeys.filter(k=>el.dataset[k]!==undefined).map(k=>'[data-'+k+'="'+CSS.escape(el.dataset[k])+'"]').join('')):null
  twin?.animate?.([{translate:'0 3px',scale:.97},{translate:'0 0',scale:1}],{duration:190,easing:'cubic-bezier(.2,.9,.3,1)'})
 }
-const clickSound=()=>{if(!pressTone)fx(14)}
+const clickSound=()=>fx(14)
 function pressEvents(){
- const up=()=>{pressed?.classList.remove('down');pressed=null}
+ const up=e=>{pressed?.classList.remove('down');pressed=null;if(e?.type!=='pointerup')pressTone=false}
  document.addEventListener('pointerdown',e=>{
-  up();pressTone=false
+  up()
   const el=e.target.closest?.('.slab,button,summary')
+  if(el?.closest('#pause,#spectator,#transport,#pausePanel,#momentMenu')&&!el.disabled&&e.isPrimary&&!e.button)clickSound() // of what lies over a match only the pads are silent
   if(!el||el.disabled||!e.isPrimary||e.button||el.closest('#game')||el.id==='zipper')return
   pressed=el;el.classList.add('down')
-  if(el.classList.contains('slab')){pressTone=true;fx(14)}
+  if(el.classList.contains('slab')){fx(14);pressTone=true}
  },true)
  document.addEventListener('pointermove',e=>{
   if(!pressed)return
   const r=pressed.getBoundingClientRect()
   if(e.clientX<r.left-8||e.clientX>r.right+8||e.clientY<r.top-8||e.clientY>r.bottom+8)up()
  },{passive:true})
- for(const type of ['pointerup','pointercancel','blur'])addEventListener(type,up,true)
+ for(const type of ['pointerup','pointercancel','blur'])addEventListener(type,up,type!=='blur') // of the window only: every tap takes the focus from another key
  // A second tap on the same spot right after a page change belongs to the page before. The time of the tap itself counts: a slow
  // phone delivers it late.
  let spotX=-99,spotY=-99
@@ -217,7 +220,7 @@ function pressEvents(){
   if(!e.isTrusted||!e.detail){pressTone=false;return}
   const again=e.timeStamp-screenAt<300&&Math.hypot(e.clientX-spotX,e.clientY-spotY)<40
   spotX=e.clientX;spotY=e.clientY
-  if(again){e.stopImmediatePropagation();e.preventDefault();return}
+  if(again){pressTone=false;e.stopImmediatePropagation();e.preventDefault();return}
   const el=e.target.closest?.('.slab,button,summary')
   if(el&&!el.closest('#game')&&el.id!=='zipper')setTimeout(comeUp,0,el)
  },true)
@@ -536,7 +539,7 @@ function bindMenu(){
  })
  for(const [id,icon] of [['#homeSettings',symbol('gear')],['#homeFriends',sectionIcon('friends')]])$(id).insertAdjacentHTML('afterbegin',icon)
  paintSound()
- $('#homeSound').onclick=()=>{$('#sound').click();if(enabled)fx(14)}
+ $('#homeSound').onclick=()=>{$('#sound').click();if(enabled){pressTone=false;fx(14)}}
  $('#homeHelp').onclick=()=>{unlock();clickSound();askHelp()}
  $('#homeSign').onclick=()=>{unlock();clickSound();signInFrom()}
  pressEvents()

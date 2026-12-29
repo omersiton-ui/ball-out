@@ -312,7 +312,7 @@ body[data-view=end] #stage{inset:8dvh auto auto 0;width:31%;height:80dvh;z-index
  body[data-view=home] .select{left:77%;bottom:4%;font-size:6dvh}
  body[data-view=home] .select div{width:25dvh}
  body[data-view=home] .select button{font-size:8dvh}
- body[data-view=home] .select small{font-size:max(11px,3.55dvh)}
+ body[data-view=home] .select small{font-size:max(11px,3.55dvh);margin-top:.2em}
 }
 
 /* The strength of the touch buttons is a setting of the player. */
@@ -446,6 +446,7 @@ body[data-view=end] #stage{inset:8dvh auto auto 0;width:31%;height:80dvh;z-index
 #game #notice{top:calc(130*var(--h));font:max(12px,calc(25*var(--h)))/1.15 Sport;padding:calc(6*var(--h)) calc(26*var(--h)) calc(7*var(--h));pointer-events:none;max-width:84vw;box-sizing:border-box}
 #game #notice.words{font-family:Body;white-space:normal;text-align:center;width:max-content;max-width:min(calc(760*var(--h)),84vw)}
 #game #notice.under{top:calc(286*var(--h))}
+#game #notice.alone{top:calc(92*var(--h))}
 #game #count{top:calc(232*var(--h));font-size:calc(64*var(--h));height:calc(88*var(--h));width:calc(112*var(--h));pointer-events:none;filter:drop-shadow(0 3px #050e2b)}
 #game #count.word{width:max-content;padding:0 calc(46*var(--h))}
 

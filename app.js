@@ -19,7 +19,8 @@ function unlock(){
    buf.forEach((b,i)=>{const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=true;s.connect(g).connect(volumes.music);g.gain.value=0;levels[i+1]=g.gain;s.start(when)})
    levels.forEach((g,i)=>g.setTargetAtTime(i===track?.32:0,ctx.currentTime,.08))
   }).catch(console.warn)
-  for(let i=0;i<69;i++)decode('fx'+i+'.wav?v=0950').then(b=>samples[i]=b).catch(console.warn)
+  const sound=i=>decode('fx'+i+'.wav?v=0951').then(b=>samples[i]=b).catch(console.warn)
+  Promise.all(Array.from({length:69},(_,i)=>sound(i))).then(()=>{for(let i=69;i<79;i++)sound(i)}) // those of the heroes from NANA on come after all others
  }
  ctx.resume()
 }
@@ -77,7 +78,7 @@ function music(){
 function soundLabel(){$('#sound').textContent=enabled?Words.t('Sound on'):Words.t('Sound off');paintSound()}
 soundLabel();$('#sound').onclick=()=>{enabled=!enabled;localStorage.sound=enabled?'yes':'no';soundLabel();if(enabled)unlock();else ctx?.suspend();music()}
 window.fx=(id,pitch=1)=>{
- if(!enabled||!ctx||paused||document.hidden||turn.open)return
+ if(!enabled||!ctx||paused&&id!==14||document.hidden||turn.open||id===14&&pressTone)return
  if(id===2)id=[2,26,27][impact++%3]
  if(!samples[id])return
  let t=ctx.currentTime,voice=id>=28&&id<=34||id>=61&&id<=63
@@ -88,7 +89,7 @@ window.fx=(id,pitch=1)=>{
  s.buffer=samples[id];s.playbackRate.value=pitch;g.gain.value=voice?.71:id===35?.3:id===12||id===13?.24:.46
  s.connect(g).connect(volumes[voice?'voice':'effects'])
  if(voice){t=Math.max(t,voiceEnd);voiceEnd=t+s.buffer.duration+.12}
- if(id>=64){
+ if(id>=64&&id<69){ // the tricks, one at a time
   if(trickSound)trickSound.stop()
   trickSound=s;g.gain.value=.36
   s.onended=()=>{if(trickSound===s)trickSound=null}
@@ -196,7 +197,7 @@ function enterGame(){
  paused=played=resultsOpen=false;running=true;posePreview=null
  $('#end').classList.remove('celebrate')
  hints(drill||retryOrigin||follow.active||round.mode===17?-1:+(localStorage[hintKey()]||0));hintAt=-9
- frame(0);viewAs('game');placePads();last=performance.now()
+ frame(0);for(const a of actors)suit(a.h,a.skin);viewAs('game');placePads();last=performance.now()
  earnedEffects=live.queue?.guest||live.queue?.spectator?null:playerBook(actors[0]?.h??hero)
  const q=live.queue
  if(q&&live.slot){
@@ -329,7 +330,8 @@ function filmEvents(){
  $('#watchBar').onclick=()=>endViewing()
 }
 function loop(t){
- if(pic.rate&&t-last<1000/pic.rate-3){requestAnimationFrame(loop);return}
+ requestAnimationFrame(loop) // first: a mistake in one picture must not stop the page
+ if(pic.rate&&t-last<1000/pic.rate-3)return
  countRate(t)
  const dt=clamp((t-last)/1000,0,.1);last=t
  // Live rooms keep receiving authoritative time. Practice and replays wait for landscape.
@@ -344,7 +346,7 @@ function loop(t){
   if(emoteStudio){drawEmotes(t);render(reduced.matches?0:dt)}
   else if(rise){paintTicket(t);render(reduced.matches?0:dt)}
   else if(view==='game'&&running&&!editing){
-   if(follow.active&&Date.now()-follow.last>12000){endViewing(false,Words.t('The picture stopped. Check your internet.'));requestAnimationFrame(loop);return}
+   if(follow.active&&Date.now()-follow.last>12000){endViewing(false,Words.t('The picture stopped. Check your internet.'));return}
    let steps=0
    if(live.queue?.inputTimer!=null)seatTick(live.queue)
    else{
@@ -367,7 +369,6 @@ function loop(t){
    render(reduced.matches&&!heroLesson?0:dt);$('#stage').classList.add('live')
   }else pen.clearRect(0,0,effects.width,effects.height)
  }
- requestAnimationFrame(loop)
 }
 let filmDatabase,filmReady,filmLocalOnly=false
 function filmDB(){
@@ -497,7 +498,7 @@ let filmIndex=0,filmTab='match'
 function startRoom(){
  filmReady=restoreFilms()
  localInit();roomEvents();bindControls();filmEvents();resultsEvents()
- hero=clamp(Math.floor(+localStorage.hero||0),0,6);if(localStorage.hero==null)hero=1
+ hero=clamp(Math.floor(+localStorage.hero||0),0,heroes.length-1);if(localStorage.hero==null)hero=1
  court=clamp(Math.floor(+localStorage.court||0),0,8)
  choose(0)
  for(const n of [-1,1])$(n<0?'.select .prev':'.select .next').onclick=()=>choose(n)
@@ -530,13 +531,18 @@ const drills={
  ['parry',Words.t('Luna / Parry'),Words.t('Tap PARRY (Q) just before the ball hits you. Throws bounce off while the ring is on. Then it needs a moment to come back.')],
  ['dash',Words.t('Leo / Dash'),Words.t('Swipe on the open space on the right, or press Shift while you run. Leo dashes farther than everyone else. You still have to get out of the way of the ball.')],
  ['phase',Words.t('Flux / Switch'),Words.t('Tap SWITCH (Q) and throw an S. Turn it with the left stick. You charge 8% faster too. Walls still stop the ball.')],
- ['ultimate',Words.t('Charge an ultimate'),Words.t('Hit rivals and catch balls to fill the marks over your hero. When they are full, swipe up from your ability or press R. That is your strongest move. Every hero has their own.')]],
+ ['yoyo',Words.t('Nana / Yo-yo'),Words.t('Tap YO-YO (Q) and throw. The ball hangs on a thread and flies back to your hands. A rival can catch it on the way back.')],
+ ['freeze',Words.t('Yeti / Freeze'),Words.t('Tap FREEZE (Q) and throw close to a rival. When the ball just misses, their feet freeze for a moment. They can still catch, but they cannot run away.')],
+ ['vanish',Words.t('Wisp / Vanish'),Words.t('Tap VANISH (Q), with or without a ball. For 3 seconds rivals only see your shadow. A throw or a catch shows you again.')],
+ ['echo',Words.t('Remi / Echo'),Words.t('Tap ECHO (Q), throw and run. The same throw flies again a moment later, from your new place. If a rival catches the first ball, there is no second one.')],
+ ['jump',Words.t('Tali / Jump'),Words.t('Tap JUMP (Q) just before the ball gets to you. It flies under you. Hold THROW (Space) in the air and you charge twice as fast.')],
+ ['ultimate',Words.t('Charge an ultimate'),Words.t('Hit rivals and catch balls to fill the bars over your head. When they are full, swipe up from your ability or press R. That is your strongest move. Every hero has their own.')]],
  'Play as the ball':[
  ['roll',Words.t('Run home'),Words.t('You were hit? Now you are a ball. Roll home with the left stick (WASD). Tap FLIP VIEW (V) to look behind you. It turns red when a rival gets close. Tap your ball move (Q) to help your team.')],
  ['push',Words.t('Push another player'),Words.t('Run into the side or the back of another ball and keep going. That way you push it out of reach.')],
  ['out',Words.t('Stay out of their hands'),Words.t('If a rival picks you up, or catches you in the air, you are out for good. Keep moving. When you are out, tap the sides of the bar (Tab) to watch your teammates.')],
  ['rescue',Words.t('Get back in play'),Words.t('A teammate carries you? Tap THROW (F) to ask for a throw. Steer in the air with the left stick or A and D. Hit a rival and you are a player again.')],
- ['extra',Words.t('Win in extra time'),Words.t('Is it a tie when the time is up? Then there is extra time. The first hit wins the round.')]],
+ ['extra',Words.t('Win in overtime'),Words.t('Is it a tie when the time is up? Then there is overtime. The first hit wins the round.')]],
  Reactions:[
  ['dance',Words.t('Choose a dance'),Words.t('Open HEROES and tap EMOTES. Choose a dance and a place for it. In a match stand still, hold EMOTE, drag to the dance and let go. On a keyboard hold F and press 1 to 5.')],
  ['tricks',Words.t('Ball tricks'),Words.t('You can do tricks as a ball too. Stay on the ground, hold TRICKS, drag to one and let go. On a keyboard hold G and press 1 to 5. Big Cheer is free.')]]
@@ -547,8 +553,8 @@ function lesson(group,index){
  $('#lesson').textContent=copy
  all('.chapters button').forEach((el,i)=>el.setAttribute('aria-pressed',i===index))
  clip.setAttribute('aria-label',label)
- clip.src='lessons/'+file+'.mp4?v=0950'
- clip.poster='lessons/'+file+'.webp?v=0950'
+ clip.src='lessons/'+file+'.mp4?v=0951'
+ clip.poster='lessons/'+file+'.webp?v=0951'
  if(!reduced.matches&&view==='home'&&clip.getBoundingClientRect().top<innerHeight)clip.play().catch(()=>{})
 }
 function category(group){
@@ -585,6 +591,7 @@ if('serviceWorker' in navigator){
  const installed=!!sw.controller
  sw.addEventListener('controllerchange',()=>{
   if(installed&&document.body.dataset.view==='home')location.reload()
+  else for(const f of [...asked,...Object.keys(suits).map(k=>'skin-'+k+'.bin'),...Object.keys(STAND_IN).map(h=>'athlete_'+h+'.png')])fetch(f+'?v=0951') // the worker keeps what came before it
  },{once:true})
  sw.register('./sw.js',{updateViaCache:'none'}).catch(console.warn)
 }

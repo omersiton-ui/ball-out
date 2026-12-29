@@ -113,7 +113,7 @@ function tipTick(){
  tipLayer.hidden=!step?.box
  if(!step?.box)return
  run.step=step
- if(run.shown!==step.key){run.shown=step.key;paintTip(step);fx(14,1.1)}
+ if(run.shown!==step.key){run.shown=step.key;paintTip(step)}
  placeTip(step)
 }
 function paintTip(step){

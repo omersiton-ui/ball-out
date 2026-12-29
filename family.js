@@ -174,11 +174,12 @@ const families=(()=>{
   if(!device||live.user||first&&view!=='menu'||live.busy)throw Error(error())
   live.busy=true
   try{
-   const r=await rpc('play',{...device,command,item,hero:person,revision:live.account?.revision||0,nonce:receipt||randomKey(),prices:2,...catalog&&{catalog}})
+   const r=await rpc('play',{...device,command,item,hero:person,revision:live.account?.revision||0,nonce:receipt||randomKey(),prices:2,...stored()>7&&{heroes:stored()},...catalog&&{catalog}})
    if(live.user||first&&(!dialog.open||page!==seq||view!=='menu')||!first&&device!==session)return false
    if(!r.inventory||r.revision<(live.account?.revision||0)||!first&&!safeUpdate(r.inventory)||!restore(r.inventory,0,true))throw Error(error())
    session=device;live.familyId=device.id
-   live.account={name:r.name,revision:r.revision,inventory:r.inventory,practiceLinked:true,trophies:100,peak:100}
+   live.account={name:r.name,revision:r.revision,inventory:r.inventory,heroes:r.heroes,practiceLinked:true,trophies:100,peak:100}
+   serverHeroes(stored())
    if(first){try{localStorage.setItem('ballOutFamily',JSON.stringify(device))}catch{}}
    syncPractice()
    if(view==='menu')refreshMenu()

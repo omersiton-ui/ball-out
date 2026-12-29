@@ -12,6 +12,11 @@ const iconPaths={
  orbmagnet:'<path d="M11 18v11a13 13 0 0 0 26 0V18M11 6v2M37 6v2" stroke-width="8" stroke-linecap="butt"/>',
  orbdive:'<circle cx="11" cy="24" r="9" fill="currentColor"/><path d="M44 13H33a11 11 0 0 0 0 22h10m-7-7 7 7-7 7"/>',
  orbsprint:'<circle cx="13" cy="24" r="10" fill="currentColor"/><path d="m27 13 8 11-8 11M37 13l8 11-8 11"/>',
+ orbtie:'<path d="M24 18.5C12 1 1.5 8.5 4 18.5s12.5 8.5 20 0C36 1 46.5 8.5 44 18.5s-12.5 8.5-20 0M22 23Q19 33 10 42m16-19q3 10 12 19"/><circle cx="24" cy="19.5" r="5.2" fill="currentColor" stroke="none"/>',
+ orbsnow:'<path fill="currentColor" stroke="none" d="M28 2.5A4.2 4.2 0 0 1 35.2 4.4A4.2 4.2 0 0 1 40.6 9.7A4.2 4.2 0 0 1 42.5 17A4.2 4.2 0 0 1 40.6 24.2A4.2 4.2 0 0 1 35.2 29.6A4.2 4.2 0 0 1 28 31.5A4.2 4.2 0 0 1 20.8 29.6A4.2 4.2 0 0 1 15.4 24.3A4.2 4.2 0 0 1 13.5 17A4.2 4.2 0 0 1 15.4 9.7A4.2 4.2 0 0 1 20.7 4.4A4.2 4.2 0 0 1 28 2.5Z"/><path d="m3 26 40 19"/><path d="M5 15.5h0" stroke-width="5.4"/><path d="M10.5 7h0"/>',
+ orbboo:'<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M11 45V30L1.5 21.5l4.7-6.3L12.5 19a12.5 13 0 0 1 23 0l6.3-3.8 4.7 6.3L37 30v15l-4.5-4-4.2 4-4.3-4-4.3 4-4.2-4ZM16.5 17.5V21a2.6 2.6 0 0 0 5 0v-3.5a2.6 2.6 0 0 0-5 0ZM26.5 17.5V21a2.6 2.6 0 0 0 5 0v-3.5a2.6 2.6 0 0 0-5 0ZM24 26.5a4.5 5 0 1 0 .1 0Z"/>',
+ orbdance:'<path d="M20 35V12l15-4v23M4.6 13q5 5 0 10t0 10M43.4 13q-5 5 0 10t0 10"/><path d="m20 13.5 15-4" stroke-width="7.5"/><circle cx="15.5" cy="36" r="6" fill="currentColor" stroke="none"/><circle cx="30.5" cy="32" r="6" fill="currentColor" stroke="none"/>',
+ orbbounce:'<circle cx="37" cy="12" r="9" fill="currentColor" stroke="none"/><path d="M2.5 40C4 21 15.5 21 17.5 40 19 28 22 20.5 27 17M10 45.5h15"/>',
  gift:'<path d="M22 16C0 16 9-4 22 12v4zm4 0C48 16 39-4 26 12v4z"/><path fill="currentColor" stroke="none" d="M6 26h36l-3 18H3zm-1-8h40l-1 7H4z"/><path fill="#ffdb39" stroke="none" d="M22 18h6l-3 26h-6z"/>',
  music:'<path d="M16 35V12l23-5v23M16 19l23-5"/><ellipse cx="10" cy="36" rx="6" ry="5"/><ellipse cx="33" cy="31" rx="6" ry="5"/>',
  sound:'<path d="M4 18h8L24 8v32L12 30H4zm26-2q8 8 0 16m6-22q14 14 0 28"/>',
@@ -40,6 +45,11 @@ const iconPaths={
  parry:'<path d="M24 5 8 12q0 22 16 29 16-8 16-29Z" fill="currentColor"/>',
  dash:'<path d="M8 11l12 13L8 37m16-26 13 13-13 13"/>',
  switch:'<path d="M10 39c31 2 36-16 14-16S13 6 36 8M28 3l9 5-6 8"/>',
+ yoyo:'<circle cx="16.5" cy="33" r="10.5" stroke-width="5"/><circle cx="16.5" cy="33" r="3.6" fill="currentColor" stroke="none"/><circle cx="16.5" cy="7" r="3.7"/><path d="M16.5 20v-8M38 41Q46 26 36 11m-3.5 11 2.5-12 10.5 5.5"/>',
+ freeze:'<path d="M24 3.5L24 44.5M41.8 13.7L6.2 34.3M41.8 34.2L6.2 13.7M18.4 7.6L24 13.6L29.6 7.6M35.4 11L33 18.8L41 20.6M41 27.4L33 29.2L35.4 37M29.6 40.4L24 34.4L18.4 40.4M12.6 37L15 29.2L7 27.4M7 20.6L15 18.8L12.6 11"/>',
+ vanish:'<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M8 30V20a16.1 16.1 0 0 1 32 0v10q-4-5-8 0t-8 0-8 0-8 0ZM15.3 16v3a2.8 2.8 0 0 0 5.4 0v-3a2.8 2.8 0 0 0-5.4 0ZM27.3 16v3a2.8 2.8 0 0 0 5.4 0v-3a2.8 2.8 0 0 0-5.4 0Z"/><path d="M12 36.5h0m12 0h0m12 0h0" stroke-width="6.4"/><path d="M18 42.5h0m12 0h0" stroke-width="4.8"/>',
+ echo:'<circle cx="24" cy="25" r="7.5" fill="currentColor" stroke="none"/><path d="M39.5 16.5A17.5 17.5 0 1 0 41.5 27M41.5 6v11.5H30"/>',
+ jump:'<circle cx="24" cy="6" r="5.5" fill="currentColor" stroke="none"/><path d="M24 17.5V23" stroke-width="8.5"/><path d="M23 16.5 10.5 7.5m14.5 9 12.5-9M23 25l-9 5.5M25 25l9 5.5" stroke-width="5"/><circle cx="31" cy="41" r="6" fill="currentColor" stroke="none"/><path d="M5 38h13m-8 6.5h9"/>',
  phase:'<circle cx="28" cy="20" r="12"/><path d="M7 29l6-8m0 14 5-6m1 11 5-6"/>',
  catch:'<circle cx="24" cy="16" r="9" fill="currentColor"/><path d="m6 17 5 11 8 6v7m23-24-5 11-8 6v7"/>',
  throw:'<circle cx="31" cy="16" r="11" fill="currentColor"/><path d="m5 30 9-9m-1 17 7-8m3 12 5-6"/>',
@@ -91,7 +101,7 @@ function moneyWords(root){
   frag.append(s.slice(i));n.replaceWith(frag)
  }
 }
-const colors=['#44f1ff','#ffdb47','#ff6dbe','#ff8b43','#cf94ff','#9af3ff','#42ffbd']
+const colors=['#44f1ff','#ffdb47','#ff6dbe','#ff8b43','#cf94ff','#9af3ff','#42ffbd','#ffa08f','#82b4ff','#7dff6b','#e35cff','#d0ff2e']
 const catalog=(id,h=hero,n=0,remote=live.active)=>{
  const data=describe(id,h,n,remote)
  return data?data.split('\n').map(line=>line.split('\t').map(x=>x==='true'?true:x==='false'?false:/^-?\d+$/.test(x)?Number(x):x)):[]
@@ -188,18 +198,17 @@ function retryPractice(){
 }
 async function settlePractice(){
  if(!practiceOwner||sendingPractice||practiceOwner!==linkedPlayer())return
- const key='practice:'+practiceOwner,job=localStorage.getItem(key)?.split(',')[0]
- if(!job||!/^[01][0-6][0-6]?[a-f0-9]{16}$/.test(job))return
+ const key='practice:'+practiceOwner,who=j=>parseInt(j[1],36),jobs=()=>(localStorage.getItem(key)||'').split(',')
+ const job=jobs().find(j=>!(who(j)>=stored()))||jobs()[0] // an older referee cannot pay a later hero yet: that receipt waits and lets the others pass
+ if(!/^[01][0-9ab][0-6]?[a-f0-9]{16}$/.test(job))return
  const half=job.length>18?+job[2]:0 // half minutes played. Older entries carry none
- if(!fresh()||live.busy||live.queue||Date.now()<nextPractice){retryPractice();return}
+ if(!fresh()||live.busy||live.queue||Date.now()<nextPractice||who(job)>=stored()){retryPractice();return}
  sendingPractice=true
  try{
-  if(!await liveAction('practice',+job[0]|half<<1,Number(job[1]),null,job.slice(-16)))return
-  const jobs=localStorage.getItem(key)?.split(',')
-  if(jobs?.[0]===job){
-   if(jobs.length>1)localStorage.setItem(key,jobs.slice(1).join(','))
-   else localStorage.removeItem(key)
-  }
+  if(!await liveAction('practice',+job[0]|half<<1,who(job),null,job.slice(-16)))return
+  const left=jobs().filter(j=>j!==job).join(',')
+  if(left)localStorage.setItem(key,left)
+  else localStorage.removeItem(key)
   syncPractice()
  }catch{ /* Same receipt is safe to retry after a lost acknowledgement. */ }
  finally{
@@ -225,9 +234,9 @@ function saveLocal(){
   try{
    localStorage.setItem('tour:'+practiceOwner,saveBook())
    if(credit){
-    const key='practice:'+practiceOwner
+    const key='practice:'+practiceOwner,n=heroes.length,k=credit-1 // route, hero and half minutes: see career in Bridge.java
     const prev=localStorage.getItem(key)
-    localStorage.setItem(key,(prev?prev+',':'')+((credit-1)%14>6?'1':'0')+((credit-1)%7)+((credit-1)/14|0)+randomKey())
+    localStorage.setItem(key,(prev?prev+',':'')+(k%(2*n)<n?'0':'1')+(k%n).toString(36)+(k/(2*n)|0)+randomKey())
     settlePractice()
    }
   }catch{tip(Words.t('We could not save this. Your device may be full.'))}
@@ -243,6 +252,16 @@ function saveLocal(){
   try{write()}catch{saveProblem='full';tip(saveText())}
  }
 }
+// The page may be open twice. What the other window saved is taken over here, or this one would write its old copy over it.
+function catchUp(){
+ const text=localStorage.ballOut9,games=s=>+s.split(',')[1]
+ if(!loaded||!saving||practiceOwner||!text||text===cachedOffline)return
+ const behind=games(text)<games(cachedOffline) // a window of an older version wrote its old copy: this one goes back at once
+ if(behind||restore(text,-new Date().getTimezoneOffset(),false))cachedOffline=text
+ behind?saveLocal():(updateWallet(),refreshMenu())
+}
+addEventListener('storage',catchUp)
+document.addEventListener('visibilitychange',catchUp)
 const saveText=()=>({unreadable:Words.t('Your save could not be read. New progress is not saved.'),blocked:Words.t('This browser blocks saving. New progress is not saved.'),
  full:Words.t('This device is full. New progress is not saved.')})[saveProblem]||''
 function tip(message){
@@ -437,7 +456,7 @@ function openSheet(page=tab){
  for(const [key,value] of Object.entries({court,world:page==='tour'?tourRoute()[0][0]:0})){
   const node=$('#'+key);if(node)node.value=value
  }
- if($('#connection')){$('#connection').textContent=onlineNote();$('#connection').classList.toggle('online',fresh())}
+ if($('#connection')){$('#connection').textContent=onlineNote();$('#connection').classList.toggle('online',fresh()&&!barred())}
  if($('#find'))$('#find').disabled=matchUnavailable()
  if(page==='profile'||page==='fit'||page==='store'||page==='kit'&&subtab==='prestige'||page==='match'&&guestMode())mountPortraits()
  if(page==='bag')bindZip()
@@ -478,7 +497,7 @@ async function changeBook(command,id,callback,person=hero){
   if(command.startsWith('open'))localStorage.openedBag='yes'
   updateWallet()
   if(callback)callback()
-  else{fx(15);openSheet()}
+  else openSheet()
   return true
  }catch(e){
   tip(Words.t(e.message));if(view==='setup'&&$('#reward').hidden)openSheet()
@@ -500,7 +519,7 @@ function roomEvents(){
  $('#heroDemo').onclick=()=>{
   if(tab==='fit')return fitLesson(0)
   const h=tab==='tour'?tourRoute()[0][2]:hero,b=playerBook(h)
-  playLesson(0,h,b.move,b.skin,b.gear,b.level)
+  playLesson(0,h,b.skin,b.gear,b.level)
  }
  $('#characterName').onclick=startFit
  $('#lockerLevel').onclick=$('#editLevel').onclick=toggleGrowth
@@ -575,7 +594,7 @@ function roomEvents(){
    case 'frame':{
     const row=catalog('look').find(r=>r[0]==='frame'&&r[1]===id)
     if(!row[3]&&!await spend(row[2],Words.t('Buy this frame?'),Words.t('BUY'),row[5]))return
-    return changeBook(cmd,id)
+    return changeBook(cmd,id,()=>{if(!row[3])fx(15);openSheet()})
    }
    case 'ultCost':{
     const h=id>>2,n=id&3

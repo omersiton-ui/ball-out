@@ -68,6 +68,8 @@ button:not(.slab):not(#zipper){transition:scale .14s cubic-bezier(.2,.9,.3,1)}bu
 .badge{position:absolute;z-index:2;top:calc(-9*var(--px));right:calc(-3*var(--px));min-width:1.6em;height:1.6em;padding:0 .35em;display:grid;place-items:center;border-radius:1em;background:var(--gold);color:var(--ink);font:400 var(--t1)/1 Sport,sans-serif;box-shadow:0 0 0 max(1.5px,calc(3*var(--px))) var(--ink)}
 .badge.up{padding:0;background:#46e07a}
 .badge.up::before{content:"";width:.86em;height:.86em;background:var(--ink);clip-path:polygon(50% 0,100% 52%,70% 52%,70% 100%,30% 100%,30% 52%,0 52%)}
+/* The bars stop growing at 72 px, their badges with them: a bigger one lies on the word. */
+:is(.navBar,.navTabs) .badge{font-size:min(var(--t1),21px)}
 /* What is open says it itself. A number to open stays on its tab. */
 .navBar .section[aria-current=page] .badge,.navTabs [aria-current=page] .badge:is(.up,.new){display:none}
 .badge.new{min-width:0;width:max(9px,calc(17*var(--px)));height:max(9px,calc(17*var(--px)));padding:0;background:var(--aqua)}
@@ -349,6 +351,12 @@ body[data-view=setup]:has(.playerPage):not(.fitting) #stage{left:calc((var(--saf
 #setup .medals .slab b{font:600 var(--t2)/1.05 Body,sans-serif}
 #setup .medals .slab small{font-size:var(--t1);color:var(--pale)}
 #setup .medals .slab[aria-pressed=true] small{color:var(--gold)}
+/* A longer word like Untouchable stays inside its tile on wide but square screens. */
+@media(max-aspect-ratio:2){
+ #setup .medals .slab{--px:min(calc(var(--u)/7.2),.078vw);padding-inline:calc(11*var(--px))}
+ #setup.playerPage .profileScroll .medals .slab>span{grid-template-columns:calc(36*var(--px)) minmax(0,1fr);column-gap:calc(8*var(--px))}
+ #setup .medals .slab svg{width:calc(36*var(--px))}#setup .medals .slab b{font-size:min(var(--t2),1.9vw)}
+}
 #setup.playerPage #sheet .rareShowcase{flex:none;min-height:0;padding:0;background:none;gap:calc(8*var(--px));align-items:center;font:400 var(--t2)/1 Sport,sans-serif}
 #setup.playerPage #sheet .rareShowcase .slab{background:none;color:var(--text);clip-path:none;display:inline-flex;min-height:var(--tap);padding:0 .5em;font-size:var(--t2);white-space:normal}
 #setup.playerPage #sheet .rareShowcase .slab:not([aria-pressed=true]){--text:var(--aqua)}
@@ -535,6 +543,7 @@ dialog.courtWindow,#identityPicker{border:0;border-left:calc(6*var(--px)) solid 
  body[data-view=setup]:has(.playerPage):not(.fitting) #stage{height:22.9dvh;width:20.8dvh}
  #identityTrim{top:calc(var(--pageTop) + 3.1dvh);width:25.1dvh;height:25.9dvh}
  #setup .identity .namePlate{margin-top:30.6dvh}#setup .identity>b{display:none}
+ #identityPicker{padding-block:calc(16*var(--px))}
 }
 /* These windows ask for one thing: as large on a desk as in the hand. */
 dialog.courtWindow{font-size:max(15px,var(--t2))}

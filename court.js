@@ -9,14 +9,14 @@ const scoreText=label=>textOf('#score',label) // training and replays; a match h
 const textOf=(id,t)=>{const el=$(id);if(el.textContent!==t)el.textContent=t}
 const point=(a,z=0)=>project([a.x,a.y,a.z+z])
 const playLog=[]
-window.playEvent=(row,kind,hero,name,label,ally,age)=>{
+window.playEvent=(row,kind,hero,name,label,ally,age,title)=>{
  if(row<0)playLog.length=0
- else if(row<5)playLog[row]={kind,hero,name,label,ally,age}
+ else if(row<5)playLog[row]={kind,hero,name,label,ally,age,title}
 }
 function drawFeed(w,h){
  if(!playLog.length)return
  // The newest rows, never under a button and never tiny.
- const base=Math.min(h/720,w/1000),room=Math.max(75,Math.min(315,...padGeometry().filter(p=>p.x+p.r>w-272*base).map(p=>(p.y-p.r)/base-120)))
+ const base=Math.min(h/720,w/1000),room=Math.max(75,Math.min(315,...padGeometry().filter(p=>p.x+p.r>w-272*base).map(p=>(p.y-p.r)/base-(cue.actions&can.ult?160:120))))
  let sum=0,rows=0
  for(const e of playLog){const size=e.kind===4?75:55;if(rows&&(sum+size)*.85>room)break;sum+=size;rows++}
  const scale=base*Math.min(1,room/sum)
@@ -35,7 +35,7 @@ function drawFeed(w,h){
   pen.textAlign='center';pen.textBaseline='middle'
   const write=(s,y,size,color)=>{pen.font=size+'px Sport';pen.fillStyle=color;pen.fillText(s,155,y,175)}
   if(out){
-   write(e.ally?Words.t('TEAMMATE OUT FOR GOOD'):Words.t('RIVAL OUT FOR GOOD'),13,17,tint);write(e.name,35,23,'#fff');write(e.label,56,18,gold)
+   write(e.title,13,17,tint);write(e.name,35,23,'#fff');write(e.label,56,18,gold)
    pen.beginPath();pen.rect(0,0,reduced.matches?236:236*unit((e.age-.06)*5.8),70);pen.clip()
    shape([[3,56],[72,29],[48,33],[95,20],[42,43],[54,40]],'#34051c')
    shape([[3,54],[71,27],[48,31],[92,19],[42,40],[54,39]],'#ff293f')
@@ -154,7 +154,7 @@ const pips=(n,goal)=>Array.from({length:goal},(_,i)=>'<u'+(i<n?' class="on"':'')
 /** Faces beside the score: your team left, rivals right. Your own face stands next to the plate. */
 function portraitSpot(id,k=hudScale()){
  const n=actors.length/2
- return {x:hudWidth/2+(id<n?-1:1)*(228+id%n*48)*k,y:46*k,r:20*k}
+ return {x:hudWidth/2+(id<n?-1:1)*(222+id%n*46)*k,y:46*k,r:20*k} // five faces end just before the EMOTE tile with its key
 }
 const greyFace=[]
 function drawPortraits(k){
@@ -259,7 +259,7 @@ let hintAt=-9
 window.showHint=(id,text,seen)=>{
  try{localStorage[hintKey()]=seen}catch{}
  if(id<0)return void(hintAt=-9)
- hintAt=round.now;node('helpCard').textContent=text
+ hintAt=round.now;node('helpCard').textContent=id===5&&touchScreen?Words.t('Your ultimate is ready. Swipe up from your ability.'):text
  node('helpCard').classList.toggle('beside',soloMode(round.kind)) // the radar has that corner
 }
 let linkAt=0
@@ -342,17 +342,17 @@ function ghostRing(a,h){
  }
  pen.restore()
 }
-const meterSlots=[]
+const meterSlots=[],signs=[],shouts=[],ultNames=[]
 function drawStacks(a,scale){
  if(sea.on||!a.cost||a.up>0||a.morph>0||round.mode!==1)return
- const head=point(a,3.10*tall(a)+a.lift)
+ const head=point(a,overHead(a.h)*tall(a)+a.lift)
  if(!head||head[2]<1.2||head[0]<0||head[0]>stageWide||head[1]<0||head[1]>stageTall)return
  const self=!a.id&&!follow.active,ally=a.side===1&&!soloMode(round.kind)
  const color=self?'#56ff9a':ally?'#4caaff':'#ff526d'
  const hot=a.armed||a.stacks>=a.cost,far=!self&&head[2]>40
  if(far&&!hot&&!a.stacks)return
  const small=far?.6:1,width=(self?82:clamp(1650/head[2],42,66))*small,height=self?14:11*small
- const offset=a.emote>0?92:a.daze>0?72:a.power>.01||a.armor||a.ward>0||a.captain?53:far?9:14
+ const offset=a.emote>0?92:a.daze>0||a.state&59?72:a.power>.01||a.armor||a.ward>0||a.captain?53:far?9:14
  const x=head[0]/scale,initial=Math.max(111,head[1]/scale-offset)
  let y=initial
  for(let i=0;i<meterSlots.length;i++){
@@ -396,20 +396,23 @@ function personFx(a,h){
  if(a.orb){
   const b=balls[2+a.id]
   if(a.trick&&a.emote>0&&b?.state===0){
-   const spot=project([b.x,b.y,b.z+.08])
+   const big=Math.max(1,(b.bulk||0)/.405),spot=project([b.x,b.y,b.bulk?(b.ground||0)+b.bulk:b.z+.08]) // around the giant snowball too
    if(spot)stickerFrame(pen,()=>{
     pen.scale(scale,scale)
-    paintReaction(a.emoteId,spot[0]/scale,spot[1]/scale,clamp(354/spot[2],10,58),a.emote,true)
+    paintReaction(a.emoteId,spot[0]/scale,spot[1]/scale,clamp(354*big/spot[2],10,58*big),a.emote,true)
    })
   }
   return
  }
- const pos=point(a,3.31*tall(a))
+ const pos=point(a,(overHead(a.h)+.21)*tall(a))
  if(!pos)return
  const [x,y]=pos,color=soloMode(round.kind)&&a.id?red:sideColor(a.side)
- if(a.up>0)ribbon(a.id===0?Words.t('YOU'):color===red?Words.t('RIVAL'):Words.t('TEAMMATE'),x,y-17*scale,18*scale,ink,color)
- if(a.daze>0)ribbon(Words.t('DIZZY  ')+a.daze.toFixed(1),x,y-20*scale,18*scale,ink,gold)
- else if(a.shield>0&&a.lift>0||a.ward>0){
+ // What a hero did to this player, the bits of Bridge.state. In a snowball one is dizzy all the time.
+ const hold=a.state&16?Words.t('STUCK'):a.state&8?Words.t('DANCING'):a.state&1?Words.t('FROZEN'):a.state&2?Words.t('COLD HANDS'):a.state&32?Words.t('TIED UP'):''
+ if(a.up>0)signs.push([a.id===0?Words.t('YOU'):color===red?Words.t('RIVAL'):Words.t('TEAMMATE'),x,y-17*scale,Math.max(11.5,18*scale),ink,color])
+ if(hold&&(a.daze<=0||a.state&16))signs.push([hold,x,y-20*scale,Math.max(11.5,18*scale),ink,gold])
+ else if(a.daze>0)signs.push([Words.t('DIZZY  ')+a.daze.toFixed(1),x,y-20*scale,Math.max(11.5,18*scale),ink,gold])
+ if((a.daze<=0||a.state&16)&&(a.shield>0&&a.lift>0||a.ward>0)){ // under every word but DIZZY, as Android
   ghostRing(a,h)
   if(a.ward>0){
    const center=point(a,1.36+a.lift)
@@ -425,7 +428,7 @@ function personFx(a,h){
    pen.save();pen.translate(foot[0],foot[1]);pen.scale(1,.45);pen.rotate(round.now*4)
    for(let i=0;i<3;i++){
     pen.beginPath();pen.arc(0,0,clamp(h*.77/foot[2],10,110),2.094*i,2.094*i+1.5)
-    pen.strokeStyle=a.blitz>0?gold:'#cf94ff';pen.lineWidth=4*scale;pen.stroke()
+    pen.strokeStyle=a.blitz>0?a.h>6?colors[a.h]:gold:'#cf94ff';pen.lineWidth=4*scale;pen.stroke()
    }
    pen.restore()
   }
@@ -451,14 +454,13 @@ function personFx(a,h){
   pen.restore()
  }
  if(a.emote>0&&x>0&&x<hudWidth&&y>0){
-  const head=point(a,3.1*tall(a)+a.lift)
-  if(head)stickerFrame(pen,()=>{
+  const head=point(a,overHead(a.h)*tall(a)+a.lift)
+  if(head)shouts.push(()=>stickerFrame(pen,()=>{
    pen.scale(scale,scale)
    const r=a.id===0&&!follow.active?29:clamp(620/head[2],19,26)
    paintReaction(a.emoteId,clamp(head[0]/scale,3.2*r,hudWidth/scale-3.2*r),Math.max(158,head[1]/scale-r-6),r,a.emote,a.id===0&&!follow.active||a.side===1&&!soloMode(round.kind))
-  })
+  }))
  }
- if(a.id===0&&round.mode===1&&!follow.active)dashSignal(a,scale)
  drawStacks(a,scale)
 }
 // The primary pad throws or catches. The auxiliary pad drops or picks up.
@@ -472,14 +474,14 @@ function trackActions(active){
  if(gained&can.dash)dashAt=round.now
  priorActions=active?next:null;previousMoment=round.now
 }
-// A gold arrow on the floor around the player towards each teammate who can take a pass.
+// A blue arrow on the floor around the player towards each teammate who can take a pass.
 function passArrows(a,scale,mask){
  for(const mate of actors)if(mask&(1<<mate.id)){
   let dx=mate.x-a.x,dy=mate.y-a.y;const r=Math.hypot(dx,dy)||1;dx/=r;dy/=r
   const from=project([a.x+dx*1.75,a.y+dy*1.75,.06]),to=project([a.x+dx*2.65,a.y+dy*2.65,.06])
   if(!from||!to)continue
   const [x,y]=to,l=Math.hypot(x-from[0],y-from[1])||1,ex=(x-from[0])/l*17*scale,ey=(y-from[1])/l*17*scale
-  for(const [tint,k,back,wide] of [[ink,1.5,1,1.45],[gold,1,.65,1]]){
+  for(const [tint,k,back,wide] of [[ink,2.7,1,1.2],[ours,2.1,.6,.78]]){
    pen.beginPath();pen.moveTo(x+ex*k,y+ey*k);pen.lineTo(x-ex*back-ey*wide,y-ey*back+ex*wide);pen.lineTo(x-ex*back+ey*wide,y-ey*back-ex*wide);pen.closePath()
    pen.fillStyle=tint;pen.fill()
   }
@@ -496,7 +498,8 @@ function dashSignal(a,scale){
  const tint=ready?boost?gold:azure:'#353535',fg=ready?ink:'#f5f5f5'
  let x=pos[0]+116*scale
  const y=clamp(pos[1]-19*scale,155*scale,665*scale)
- if(x>hudWidth-83*scale||x>hudWidth-388*scale&&y>355*scale)x=pos[0]-116*scale
+ // Never over the pads or over a ball in reach.
+ if(x>hudWidth-83*scale||x>hudWidth-388*scale&&y>355*scale||balls.some(b=>{const q=b?.take>1&&point(b);return q&&Math.abs(q[0]-x)<92*scale&&Math.abs(q[1]-y)<50*scale}))x=pos[0]-116*scale
  pen.save()
  pen.translate(clamp(x,85*scale,hudWidth-85*scale),y)
  const k=scale*(1+.105*flash*Math.sin((1-flash)*Math.PI*1.55))
@@ -540,19 +543,100 @@ function spinGauge(s){
  stick.dataset.spin=(s.curve===0?Words.t('STRAIGHT'):Math.round(Math.abs(s.curve)*100)+'% '+(s.curve>0?'R':'L'))
  $('#stick i').style.transform='translateX('+(s.curve*132)+'%)'
 }
+// Whose ball it is, said by color and by shape: ours is blue, smooth and round, theirs is red and has spikes.
+const ours='#38c6ff',theirs='#ff3f55',markColor=s=>s===1?ours:s===-1?theirs:gold
+const spiked=(out,inner,hole)=>{
+ const s=new Path2D()
+ for(let i=0;i<18;i++){const r=i%2?inner:out,a=i*Math.PI/9;s.lineTo(r*Math.cos(a),r*Math.sin(a))}
+ s.closePath();if(hole){s.moveTo(hole,0);s.arc(0,0,hole,0,2*Math.PI)}
+ return s
+}
+const spikes=spiked(1.86,1.36,1.04),spikePin=spiked(1.36,.98),hoop=new Path2D('M1.24 0A1.24 1.24 0 1 1 -1.24 0A1.24 1.24 0 1 1 1.24 0Z')
+const heartMark=new Path2D('M0 .62C-1 -.08 -.62 -.82 0 -.32C.62 -.82 1 -.08 0 .62Z')
+const angryEyes=new Path2D('M-.68 -.4L-.11 -.06L-.13 .22L-.4 .36L-.66 .16ZM.68 -.4L.11 -.06L.13 .22L.4 .36L.66 .16Z')
+const pinDisc=new Path2D('M1 0A1 1 0 1 1 -1 0A1 1 0 1 1 1 0Z'),pinTip=new Path2D('M-.5 .75L.5 .75L0 1.75Z')
+const pinStar=new Path2D('M1 -1.7L1.2 -1.27L1.67 -1.22L1.31 -.9L1.41 -.43L1 -.67L.59 -.43L.69 -.9L.33 -1.22L.8 -1.27Z')
+// Drawn once by the processor, then shown as a picture. Filling shapes with corners that point inwards, in every frame, can hang Intel graphics.
+const markArt={}
+function mark(name,[x,y],r,turn,art){
+ let c=markArt[name]
+ if(!c){
+  c=markArt[name]=document.createElement('canvas');c.width=c.height=384
+  const p=c.getContext('2d',{willReadFrequently:true});p.setTransform(91,0,0,91,192,192);p.lineJoin=p.lineCap='round'
+  art(p,(shape,color,w)=>{p.strokeStyle=color;p.lineWidth=w;p.stroke(shape)},(shape,color,rule='nonzero')=>{p.fillStyle=color;p.fill(shape,rule)})
+ }
+ pen.save();pen.translate(x,y);if(turn)pen.rotate(turn);pen.imageSmoothingQuality='high';pen.drawImage(c,-192/91*r,-192/91*r,384/91*r,384/91*r);pen.restore()
+}
+/** Around a ball of radius r. */
+function ballMark(at,r,foe,turn=0){
+ mark(foe?'foe':'ours',at,r,foe&&turn,(p,stroke,fill)=>{
+  if(foe){stroke(spikes,ink,.24);fill(spikes,theirs,'evenodd')}
+  else{stroke(hoop,ink,.50);stroke(hoop,ours,.29);p.beginPath();p.arc(0,0,1.27,3.5,4.6);p.strokeStyle='#fff';p.lineWidth=.1;p.stroke()}
+ })
+}
+/** Over a player who lies there as a ball, s is half its size: a heart asks to save a teammate, angry eyes warn of a rival. A captain has a star. */
+function ballPin(at,s,foe,captain){
+ const shape=foe?spikePin:pinDisc
+ mark((foe?'foe':'our')+' pin'+(captain?' star':''),at,s,0,(p,stroke,fill)=>{
+  stroke(shape,ink,.4);stroke(pinTip,ink,.4);fill(pinTip,foe?theirs:ours);fill(shape,foe?theirs:ours);fill(foe?angryEyes:heartMark,'#fff')
+  if(captain){stroke(pinStar,ink,.4);fill(pinStar,gold)}
+ })
+}
+/** Places on the way the ball came, one every so many meters, the ball first. */
+function wayBack(history,b,step,most){
+ const out=[[b.x,b.y,b.z]];let left=step,at=out[0]
+ for(let i=history.length-1;i>=0;i--){
+  const to=history[i];let l=Math.hypot(to[0]-at[0],to[1]-at[1],to[2]-at[2])
+  while(l>=left){
+   at=at.map((v,j)=>v+(to[j]-v)*left/l);l-=left;left=step;out.push(at)
+   if(out.length>most)return out
+  }
+  left-=l;at=to
+ }
+ return out
+}
+/** What a throw leaves behind, wide at the ball: a smooth ribbon for ours, arrow heads that point where it flies for theirs. */
+function ballTail(b,p,r,wide,foe,k){
+ const meters=2.6+5.4*b.power+.4*(b.chain||0),step=foe?.95:.45,most=Math.round(meters/step)
+ const way=wayBack(tails[b.id],b,step,most).map(project),path=[]
+ // It ends at the ring and leaves the ball free.
+ for(const q of way.slice(1)){
+  if(!q)break
+  const d=Math.hypot(q[0]-p[0],q[1]-p[1])
+  if(d<r)continue
+  if(!path.length)path.push([p[0]+(q[0]-p[0])*r/d,p[1]+(q[1]-p[1])*r/d])
+  path.push(q)
+ }
+ if(path.length<2)return
+ const n=path.length,size=(i,q)=>wide*q*(1-i/n)
+ // Piece by piece, each a plain block of four corners that reaches a little under the next one. The whole tail as one shape, filled or outlined,
+ // hangs Intel graphics until the browser takes the picture away. rim: how much larger the dark block below is.
+ const fill=(q,color,rim=0)=>{
+  pen.fillStyle=color
+  for(let i=1;i<n;i++){
+   const a=path[i-1],c=path[i],l=Math.hypot(c[0]-a[0],c[1]-a[1])||1,x=(c[0]-a[0])/l,y=(c[1]-a[1])/l,front=size(i-1,q)*(foe?.34:1)+rim,back=size(foe?i-1:i,q)+rim,far=rim||1
+   pen.beginPath()
+   for(const [p,along,wide] of [[a,-rim,front],[c,far,back],[c,far,-back],[a,-rim,-front]])pen.lineTo(p[0]+x*along-y*wide,p[1]+y*along+x*wide)
+   pen.closePath();pen.fill()
+  }
+ }
+ fill(foe?1.25:1,ink,2.5*k);fill(foe?1.25:1,foe?theirs:ours);if(!foe)fill(.36,'#effcff')
+}
 // No mark may give away what the smoke of a rival hides.
 function ballFx(b,h){
  if(b.state!==2||b.veiled)tails[b.id]=[]
  if(b.veiled)return
  if(b.state===3)return
- const p=b.pin?project(b.pin):point(b)
+ const giant=b.state===0?b.bulk||0:0 // the snowball stands on the floor, so its middle is as high as it is wide
+ const p=b.pin?project(b.pin):giant?project([b.x,b.y,(b.ground||0)+giant]):point(b)
  if(!p)return
- const tone=sideColor(b.side)
+ const k=h/720,foe=b.mark<0,tone=foe?theirs:ours,body=lens()*h/(2*p[2]),r=clamp((b.buddy?.51:.414)*body,6.5*k,145*k)
+ if(b.state===2&&!b.mark)return // a copy of our own ball
  if(b.state===2){
   const history=tails[b.id]??=[]
-  const last=history.at(-1)
-  if(last&&Math.hypot(b.x-last[0],b.y-last[1])>13)history.length=0
-  if(!last||last[0]!==b.x||last[1]!==b.y)history.push([b.x,b.y,b.z])
+  const last=history.at(-1),far=last&&Math.hypot(b.x-last[0],b.y-last[1])
+  if(far>13)history.length=0
+  if(!last||far>.3)history.push([b.x,b.y,b.z])
   const limit=b.signature?25:19
   if(history.length>limit)history.splice(0,history.length-limit)
   const path=history.map(project)
@@ -561,12 +645,11 @@ function ballFx(b,h){
   const halo=streak>=10?'#f884ff':streak>=5?'#ff7143':streak>=3?gold:season>=0?['#ffb838','#59ffcd','#ff6d5c','#bc93ff','#9deaff'][season]:traces[trace]
   const size=clamp(.42*h/p[2],2,h*.06)*(1+.35*b.chain||1)
   pen.save()
+  if(halo)for(let i=1;i<path.length;i++){pen.globalAlpha=i/path.length*.63;pathLine([path[i-1],path[i]],halo,(.36+b.power)*size*1.85*i/path.length)}
+  pen.globalAlpha=1;ballTail(b,p,r,(.36+b.power)*size*.72,foe,k)
   for(let i=1;i<path.length;i++){
    const t=i/path.length
    pen.globalAlpha=t*.63
-   if(halo)pathLine([path[i-1],path[i]],halo,(.36+b.power)*size*1.85*t)
-   pathLine([path[i-1],path[i]],tone,(.36+b.power)*size*1.35*t)
-   if(b.power>.8)pathLine([path[i-1],path[i]],'#ffecbd',.41*size*t)
    if(streak>=3&&i%3===0){
     const d=Math.min(h*.045,size*t*1.28),phase=round.now*5+i
     pen.fillStyle=halo;pen.beginPath()
@@ -587,50 +670,55 @@ function ballFx(b,h){
    }
   }
   pen.restore()
-  if(b.flash||b.chain)ring(p,size*1.3,tone,false,2)
   if(b.signature||[3,5].includes(actors[b.source]?.trail)){
    pen.save();pen.translate(p[0],p[1]);pen.rotate(4*round.now);pen.beginPath()
    const r=Math.max(7,size*1.6)
    for(let i=0;i<8;i++){const d=i%2?.41*r:r;pen.lineTo(d*Math.cos(i*Math.PI/4),d*Math.sin(i*Math.PI/4))}
    pen.closePath();pen.strokeStyle=gold;pen.lineWidth=1.7;pen.stroke();pen.restore()
   }
-  if(!actors[0].orb&&cue.threat===b.id&&cue.eta<.65){
-   const ready=status.ready&&(cue.actions&can.catch)
-   const radius=(b.buddy?.54:.44)*lens()*h/(2*p[2])
-   const r=Math.max(h*.017,radius+h*.014),half=(58+100*(1-unit(cue.eta/.65)))*Math.PI/360
-   pen.save();pen.strokeStyle=ready?'#53ff91':'#fff9ed';pen.lineWidth=Math.max(1.5,h*.0042)
-   for(const a of [Math.PI/2,3*Math.PI/2]){pen.beginPath();pen.arc(p[0],p[1],r,a-half,a+half);pen.stroke()}
-   pen.restore()
+ }else if(b.take&&!(round.mode===16&&round.rest>RESET)){
+  // Alone against everybody a player ball is there for whoever comes, so it keeps the arrow of a free one.
+  const pin=b.buddy&&!soloMode(round.kind),color=b.side<0?theirs:b.side?ours:gold
+  if(b.take>1){
+   if(pin&&!foe)ballMark(p,giant?.85*giant*body:clamp(.56*body,14*k,85*k),foe)
+   else for(let i=0;i<4;i++){pen.beginPath();pen.arc(p[0],p[1],clamp(.71*body,17*k,100*k),(15+90*i)*deg,(75+90*i)*deg);pen.strokeStyle=color;pen.lineWidth=4*k;pen.lineCap='round';pen.stroke()}
   }
- }else if(b.state===0&&!b.fall&&b.id!==2&&!(round.mode===16&&round.rest>RESET))arrowAt(point(b,.94),b.hot||soloMode(round.kind)&&b.side!==0?red:sideColor(b.side),clamp(160/p[2],5,15))
- if(b.state===2||b.state===1&&(b.side||actors[b.owner]?.power)){
-  const k=h/720,r=clamp((b.side?.51:.414)*lens()*h/(2*p[2]),9*k,145*k)
-  const superShot=b.flash||b.power>=.99
-  if(superShot)ring(p,r+7*k,gold,false,3*k)
-  ring(p,r,ink,false,7*k);ring(p,r,tone,false,4*k)
+  // An arrow on the chest of somebody who stands in front would say that the ball is theirs.
+  if(!pin){if(!actors.some(a=>{const c=a.id!==round.viewer&&!a.orb&&!a.out&&!a.veiled&&point(a,1.3),m=c&&lens()*h/2/c[2];return c&&c[2]<p[2]-.3&&Math.abs(c[0]-p[0])<.7*m&&Math.abs(c[1]-p[1])<1.4*m}))arrowAt(point(b,.62),color,clamp(160/p[2],5,15))}
+  else{const top=giant?project([b.x,b.y,(b.ground||0)+2*giant+.4]):point(b,.86),s=clamp(330/p[2],16,27)*k;if(top)ballPin([top[0],top[1]-(1.9+(foe||quietFlashes()?0:.12*Math.sin(time*5+b.id)))*s],s,foe,actors[b.id-2]?.captain)}
+ }
+ const held=b.state===1&&(b.buddy||actors[b.owner]?.power)
+ if(b.state===2||held){
+  const flying=b.state===2,out=r*(foe&&flying?1.95:1.5)
+  if(flying||!foe)ballMark(p,r,foe,quietFlashes()?0:round.now*2.6) // spikes say: it flies at you. In the hand of a rival a ball has none.
+  if(b.flash||b.power>=.99)ring(p,out+3*k,gold,false,3*k)
+  else if(held&&b.power>.02){pen.beginPath();pen.arc(p[0],p[1],out+3*k,-Math.PI/2,-Math.PI/2+2*Math.PI*b.power);pen.strokeStyle=gold;pen.lineWidth=3*k;pen.stroke()}
   if((b.state===2?b.source:b.owner)===0&&earnedEffects?.heroHits>=500){
    pen.save();pen.translate(p[0],p[1]);pen.rotate(round.now*3)
    pen.lineWidth=3*k
    for(let i=0;i<3;i++){
     pen.strokeStyle=i===1?'#ff743e':gold
-    pen.beginPath();pen.arc(0,0,r+4*k,0,1.36);pen.stroke();pen.rotate(2*Math.PI/3)
+    pen.beginPath();pen.arc(0,0,out+2*k,0,1.36);pen.stroke();pen.rotate(2*Math.PI/3)
    }
    pen.restore()
   }
   if(b.state===2&&b.ultimate>=0){
    pen.save();pen.translate(p[0],p[1]);pen.rotate(-4*round.now)
-   pen.strokeStyle=pen.fillStyle=b.ultimate===2?'#ff5088':gold;pen.lineWidth=4*k
-   for(let i=0;i<4;i++){
-    pen.beginPath();pen.arc(0,0,r+8*k,0,1.01);pen.stroke()
-    if(b.ultimate===2){pen.beginPath();pen.moveTo(-7*k,-r-4*k);pen.lineTo(0,-r-20*k);pen.lineTo(7*k,-r-4*k);pen.fill()}
-    pen.rotate(Math.PI/2)
-   }
+   pen.strokeStyle=b.ultimate===2?'#ff8bd8':gold;pen.lineWidth=4*k
+   for(let i=0;i<4;i++){pen.beginPath();pen.arc(0,0,out+6*k,0,1.01);pen.stroke();pen.rotate(Math.PI/2)}
+   pen.restore()
+  }
+  if(b.state===2&&!actors[0].orb&&cue.threat===b.id&&cue.eta<.65){
+   const ready=status.ready&&(cue.actions&can.catch)
+   const far=Math.max(h*.017,out+h*.014),half=(58+100*(1-unit(cue.eta/.65)))*Math.PI/360
+   pen.save();pen.strokeStyle=ready?'#53ff91':'#fff9ed';pen.lineWidth=Math.max(1.5,h*.0042)
+   for(const a of [Math.PI/2,3*Math.PI/2]){pen.beginPath();pen.arc(p[0],p[1],far,a-half,a+half);pen.stroke()}
    pen.restore()
   }
  }
  if(b.hot&&round.mode!==17)ribbon(round.fuse.toFixed(1),p[0],p[1]-32,h*.031,ink,round.fuse<3?red:gold)
 }
-let lineOn=0,lineAt=0
+let lineOn=0,lineAt=0,hushed=false // hushed: the goal of the match gives way to a line of news
 function corners([x,y],r,arm,color,width){
  for(const [c,w] of [['#0a1e37b0',width+3*hudHeight/720],[color,width]])
   for(const [i,j] of [[-1,-1],[1,-1],[1,1],[-1,1]])pathLine([[x+i*r,y+j*(r-arm)],[x+i*r,y+j*r],[x+i*(r-arm),y+j*r]],c,w)
@@ -695,7 +783,7 @@ function overlay(){
  }
  if(reactionFan&&(emote.hidden||!(cue.actions&can.emote)))closeFan()
  show('spectator',a.out&&active&&!follow.active)
- if(a.out&&active)say(node('spectator').children[1],Words.t('OUT   /   ')+cap(actors[k.viewer]?.name||Words.t('TEAM')))
+ if(a.out&&active)say(node('spectator').children[1],Words.t('WATCHING')+'   '+cap(actors[k.viewer]?.name||Words.t('TEAM')))
  show('stick',(allowed||strolls)&&s.canMove)
  show('throw',allowed&&(a.orb?k.canCall:!sea.on||s.held>=0))
  show('pickup',allowed&&!s.charging&&(!a.orb||!!(cue.actions&can.flip)))
@@ -712,11 +800,12 @@ function overlay(){
   guideCard(k.kind,actors.length/2,k.stage)+(live.queue?'':'<button data-skip>'+Words.html('SKIP')+'</button>'))
  paintBreak(k,s)
  const silent=paintLink(),scored=(active||lining)&&k.kind!==7
- show('plate',scored);show('objective',scored||k.mode===8&&!line)
+ show('plate',scored);show('objective',(scored||k.mode===8&&!line)&&!hushed)
  show('helpCard',active&&k.now>=hintAt&&k.now<hintAt+4)
  if(line){
   drawLineup(w,h);scoreText('');say(notice,'');return
  }
+ if(!cam)return // an online match opens while the phone stands upright: there is no picture before the turn
  if(s.pressure&&!replay){
   const g=pen.createRadialGradient(w/2,h/2,h*.3,w/2,h/2,w*.54)
   g.addColorStop(0,'transparent');g.addColorStop(1,'rgba(255,20,35,'+(.27+(quietFlashes()?0:.11*Math.cos(time*6.28)))+')')
@@ -749,15 +838,25 @@ function overlay(){
   }
   pen.restore()
  }
- meterSlots.length=0
+ meterSlots.length=signs.length=shouts.length=0
  for(const player of actors)personFx(player,h)
  balls.forEach(b=>ballFx(b,h));aimTrace(h)
+ // Words lie over the marks of the balls, never under them.
+ shouts.forEach(draw=>draw())
+ // Close together the same word stands once, and another one moves up a line.
+ signs.forEach((s,i)=>{
+  for(const t of signs.slice(0,i))if(Math.abs(t[1]-s[1])<5.2*s[3]&&Math.abs(t[2]-s[2])<1.4*s[3]){if(t[0]===s[0])return;s[2]=t[2]-1.45*s[3]}
+  ribbon(...s)
+ })
+ if(allowed&&!a.orb)dashSignal(a,h/720)
  if(soloMode(k.kind)&&active&&!actors[0].orb)minimap(h)
  if(sea.on)for(let k=0;k<4;k++){
   const p=project([k%2?sea.px:-sea.px,k<2?-sea.py:sea.py,1.9]),n=sea.counts[k]
   if(p)ribbon(n+'/'+sea.pile,p[0],p[1],h*.034,n>0?'#ffffff':'#ff7344')
  }
- if(k.impact>0&&!fxOwns(cue.color))spark(project([cue.x,cue.y,cue.z]),1-k.impact/.34,rgb(cue.color),h*.10*cue.power)
+ if(k.impact>0&&!fxOwns(cue.color)){
+  const at=project([cue.x,cue.y,cue.z]);spark(at,1-k.impact/.34,rgb(cue.color),h*.10*cue.power*clamp(12/(at?.[2]||12),.35,1))
+ }
  if(cue.data>0){
   const x=cue.flash>0?w*.83:w*.17
   pathLine([[x-19,h*.18],[x,h*.35],[x+8,h*.57]],'#efffff77',h*.009)
@@ -780,15 +879,18 @@ function overlay(){
  scoreText(k.kind===7&&active?Words.t('TARGETS   ')+k.hits+' / '+k.tosses+'   '+Math.round(100*k.hits/Math.max(1,k.tosses))+'%':'')
  if(scored)paintPlate(k,s)
  if(!node('objective').hidden)paintObjective(k)
- // One line of news below the objective: what the hand does, then calls of the core, then the way back in.
+ // One line of news in the place of the goal, or below a goal that counts something: what the hand does, then calls of the core, then the way back in.
  const bearing=globalThis.runnerLens?.bearing,back=allowed&&a.orb&&!s.notice&&k.ballHint!=='RUN AWAY!'&&k.kind!==18?rules.back:''
  const news=k.mode===8||lining?roundNews(k):''
- const note=silent?Words.t('RECONNECTING'):s.charging?(cancel?Words.t('CANCEL'):Math.round(a.power*100)+'%   '+(a.power>=1?Words.t('SUPER'):s.curve?Words.t('CURVE'):Words.t('POWER'))):
+ const note=silent?Words.t('RECONNECTING'):rest&&!lining?'':s.charging?(cancel?Words.t('CANCEL'):Math.round(a.power*100)+'%   '+(a.power>=1?Words.t('SUPER'):s.curve?Words.t('CURVE'):Words.t('POWER'))):
   news||s.notice||(!active?'':!sea.on&&s.ready&&s.held>=0?Words.t('DROP TO CATCH'):back||Words.t(k.ballHint))
  say(notice,note)
  vary(notice,'color',silent?red:!s.charging&&!news&&s.notice?rgb(cue.warnings):k.ballHint==='RUN AWAY!'?red:back?azure:gold)
  notice.classList.toggle('words',!s.charging&&(!!news||!!back))
- notice.classList.toggle('under',k.mode===8||lining)
+ const under=k.mode===8||lining
+ notice.classList.toggle('under',under)
+ hushed=!!note&&!under&&!rules.line&&!rules.clock&&!rules.perks.length&&!rules.rivals.length
+ notice.classList.toggle('alone',hushed);if(hushed)show('objective',false)
  const guiding=!!back&&Number.isFinite(bearing)
  notice.classList.toggle('guiding',guiding)
  if(guiding)vary(notice,'--bearing',bearing.toFixed(2)+'rad')
@@ -800,7 +902,7 @@ function overlay(){
  actionLabel('throw',a.orb&&self?.state!==1?'call':!a.orb&&s.held<0?'catch':'throw',main)
  const loaded=a.armed&&s.held>=0&&!a.orb
  grip.classList.toggle('loaded',!!loaded)
- if(loaded)attr(grip,'data-ultimate',[Words.t('BANK SHOT'),Words.t('TRIPLE PLAY'),Words.t('CATCH TRAP'),Words.t('IRON GUARD')][a.h])
+ if(loaded)attr(grip,'data-ultimate',ultNames[a.h]??=String(catalog('attributes',a.h,0,false)[0][0]).toUpperCase())
  if(a.orb)actionLabel('pickup','flip',Words.t('FLIP VIEW'))
  else actionLabel('pickup',s.held>=0?'drop':'pickup',s.held>=0?Words.t('DROP'):Words.t('PICK UP'))
  const fireUlt=ult&&(integrated||abilityTouch?.pull>=1)
@@ -813,7 +915,7 @@ function overlay(){
  spinGauge(s)
  const catching=s.held<0&&!a.orb,green=s.ready&&(cue.actions&can.catch)
  stateOfPad('throw',a.orb?can.call:catching?can.catch:can.throw,catching?green?'#5aff9d':azure:gold,a.orb?cue.call:catching?cue.lock:0)
- stateOfPad('pickup',a.orb?can.flip:s.held>=0?can.drop:can.pickup,cue.actions&can.back?red:a.orb||s.held>=0?azure:sideColor(k.pickSide),0)
+ stateOfPad('pickup',a.orb?can.flip:s.held>=0?can.drop:can.pickup,cue.actions&can.back?red:a.orb||s.held>=0?azure:markColor(k.pickSide),0)
  stateOfPad('skill',fireUlt?can.ult:can.skill,fireUlt?gold:'#c8aaff',orbPower?ballMove.cd:fireUlt?0:s.cd)
  if(ult)attr(skill,'aria-disabled','false')
  stateOfPad('emote',can.emote,azure,cue.emote)
@@ -822,7 +924,7 @@ function overlay(){
  grip.classList.toggle('ready',!!green&&catching)
  grip.classList.toggle('held',s.charging)
  attr(pickup,'data-ball',!a.orb&&s.held<0&&s.pick?k.pickHint:'')
- vary(pickup,'--pickup',sideColor(k.pickSide))
+ vary(pickup,'--pickup',markColor(k.pickSide))
  attr(grip,'data-key',a.orb?'F':s.held<0?'C':'Space')
  attr(pickup,'data-key',a.orb?'V':'E')
  if(s.charging&&origin?.mouse)ribbon(Words.t('ESC   /   CANCEL'),w*.5,h*.9,h*.027,'#fff',ink)

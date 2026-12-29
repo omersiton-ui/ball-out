@@ -140,7 +140,7 @@ for(const key in choices)actions['set.'+key]=(id,value)=>{prefer(key,value);retu
 actions.lookAround=()=>{goHome();setTimeout(startHelp,420)}
 actions.flip=(id,key)=>{
  prefer(key,!setting(key))
- if(key==='crowd'&&setting(key))fx(15)
+ if(key==='crowd'&&setting(key))fx(12)
  return true
 }
 actions.plainSettings=async()=>{
