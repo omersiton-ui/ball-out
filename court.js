@@ -16,7 +16,7 @@ window.playEvent=(row,kind,hero,name,label,ally,age,title)=>{
 function drawFeed(w,h){
  if(!playLog.length)return
  // The newest rows, never under a button and never tiny.
- const base=Math.min(h/720,w/1000),room=Math.max(75,Math.min(315,...padGeometry().filter(p=>p.x+p.r>w-272*base).map(p=>(p.y-p.r)/base-(cue.actions&can.ult?160:120))))
+ const base=Math.min(h/720,w/1000),room=Math.max(75,Math.min(315,...padGeometry().filter(p=>p.x+p.r>w-272*base).map(p=>(p.y-p.r)/base-(cue.actions&can.ult||actors[0]?.orb&&globalThis.ballMove?.name&&ballMove.cd<=0?160:120))))
  let sum=0,rows=0
  for(const e of playLog){const size=e.kind===4?75:55;if(rows&&(sum+size)*.85>room)break;sum+=size;rows++}
  const scale=base*Math.min(1,room/sum)
@@ -154,7 +154,7 @@ const pips=(n,goal)=>Array.from({length:goal},(_,i)=>'<u'+(i<n?' class="on"':'')
 /** Faces beside the score: your team left, rivals right. Your own face stands next to the plate. */
 function portraitSpot(id,k=hudScale()){
  const n=actors.length/2
- return {x:hudWidth/2+(id<n?-1:1)*(222+id%n*46)*k,y:46*k,r:20*k} // five faces end just before the EMOTE tile with its key
+ return {x:hudWidth/2+(id<n?-1:1)*(250+id%n*Math.min(43,(hudWidth/2/k-436)/Math.max(1,n-1)))*k,y:50*k,r:18*k} // as CourtHud.faces
 }
 const greyFace=[]
 function drawPortraits(k){
@@ -162,7 +162,7 @@ function drawPortraits(k){
  for(const a of actors){
   const {x,y,r}=portraitSpot(a.id,u),mine=a.id===0
   const tint=k.kind===18&&a.orb?'#8dff5a':solo?mine?azure:red:sideColor(a.side)
-  ring([x,y],r+(mine?3.5:2)*u,mine?'#fff':tint,true);ring([x,y],r,ink,true)
+  ring([x,y],r+(mine?6.5:2.5)*u,mine?'#fff':tint,true);if(mine){ring([x,y],r+4*u,ink,true);ring([x,y],r+2.5*u,tint,true)}ring([x,y],r,ink,true)
   let face=avatars[a.h]
   if(face&&a.out){
    if(!greyFace[a.h]){
@@ -208,8 +208,14 @@ function paintPlate(k,s){
  plate.classList.toggle('overtime',!!k.overtime);plate.classList.toggle('urgent',left<=10)
 }
 const perkRow=(list,side)=>list.length?'<span class="perks '+side+'">'+list.map(([id,name])=>'<i title="'+safe(name)+'">'+symbol(perkIcons[id])+'</i>').join('')+'</span>':''
+let aimed=['','']
+function aimLine(k){
+ const key=[k.kind,actors.length,k.stage,rules.goal].join()
+ if(aimed[0]!==key)aimed=[key,modeGuide(k.kind,actors.length/2,k.stage).end.toUpperCase()]
+ return aimed[1]
+}
 function paintObjective(k){
- const text=rules.line||(k.stage>=0?cap(k.tag):k.kind===7?'':rules.goal>1?Words.format('FIRST TO {0} ROUNDS',rules.goal):'')
+ const text=rules.line||(k.stage>=0?cap(k.tag):k.kind===7?'':aimLine(k))
  once(node('objective'),text+rules.perks+'/'+rules.rivals,()=>perkRow(rules.perks,'blue')+(text?'<b>'+safe(text).split('   /   ').join('<s></s>')+'</b>':'')+perkRow(rules.rivals,'red'))
  // The clock against stalling takes this line: large for the team that has to act.
  const line=node('objective'),turn=Math.sign(rules.clock||0)
@@ -410,6 +416,7 @@ function personFx(a,h){
  // What a hero did to this player, the bits of Bridge.state. In a snowball one is dizzy all the time.
  const hold=a.state&16?Words.t('STUCK'):a.state&8?Words.t('DANCING'):a.state&1?Words.t('FROZEN'):a.state&2?Words.t('COLD HANDS'):a.state&32?Words.t('TIED UP'):''
  if(a.up>0)signs.push([a.id===0?Words.t('YOU'):color===red?Words.t('RIVAL'):Words.t('TEAMMATE'),x,y-17*scale,Math.max(11.5,18*scale),ink,color])
+ if(globalThis.ballMove?.prey===a.id)signs.push([ballMove.sign,x,y-46*scale,Math.max(12,20*scale),ink,ballMove.sign===Words.t('KNOCK OUT')?gold:'#fff']) // whom the STRIKE of the local player would meet, and what comes of it
  if(hold&&(a.daze<=0||a.state&16))signs.push([hold,x,y-20*scale,Math.max(11.5,18*scale),ink,gold])
  else if(a.daze>0)signs.push([Words.t('DIZZY  ')+a.daze.toFixed(1),x,y-20*scale,Math.max(11.5,18*scale),ink,gold])
  if((a.daze<=0||a.state&16)&&(a.shield>0&&a.lift>0||a.ward>0)){ // under every word but DIZZY, as Android
@@ -543,42 +550,37 @@ function spinGauge(s){
  stick.dataset.spin=(s.curve===0?Words.t('STRAIGHT'):Math.round(Math.abs(s.curve)*100)+'% '+(s.curve>0?'R':'L'))
  $('#stick i').style.transform='translateX('+(s.curve*132)+'%)'
 }
-// Whose ball it is, said by color and by shape: ours is blue, smooth and round, theirs is red and has spikes.
+// Whose ball it is, said by color and by shape: a closed blue ring is ours, a red ring of two halves is theirs.
 const ours='#38c6ff',theirs='#ff3f55',markColor=s=>s===1?ours:s===-1?theirs:gold
-const spiked=(out,inner,hole)=>{
- const s=new Path2D()
- for(let i=0;i<18;i++){const r=i%2?inner:out,a=i*Math.PI/9;s.lineTo(r*Math.cos(a),r*Math.sin(a))}
- s.closePath();if(hole){s.moveTo(hole,0);s.arc(0,0,hole,0,2*Math.PI)}
- return s
-}
-const spikes=spiked(1.86,1.36,1.04),spikePin=spiked(1.36,.98),hoop=new Path2D('M1.24 0A1.24 1.24 0 1 1 -1.24 0A1.24 1.24 0 1 1 1.24 0Z')
+const halves=new Path2D();for(const a of [-25,155]){const u=a*Math.PI/180;halves.moveTo(1.24*Math.cos(u),1.24*Math.sin(u));halves.arc(0,0,1.24,u,u+130*Math.PI/180)}
+const hoop=new Path2D('M1.24 0A1.24 1.24 0 1 1 -1.24 0A1.24 1.24 0 1 1 1.24 0Z')
 const heartMark=new Path2D('M0 .62C-1 -.08 -.62 -.82 0 -.32C.62 -.82 1 -.08 0 .62Z')
-const angryEyes=new Path2D('M-.68 -.4L-.11 -.06L-.13 .22L-.4 .36L-.66 .16ZM.68 -.4L.11 -.06L.13 .22L.4 .36L.66 .16Z')
+const crossMark=new Path2D('M-.4 -.4L.4 .4M.4 -.4L-.4 .4')
 const pinDisc=new Path2D('M1 0A1 1 0 1 1 -1 0A1 1 0 1 1 1 0Z'),pinTip=new Path2D('M-.5 .75L.5 .75L0 1.75Z')
 const pinStar=new Path2D('M1 -1.7L1.2 -1.27L1.67 -1.22L1.31 -.9L1.41 -.43L1 -.67L.59 -.43L.69 -.9L.33 -1.22L.8 -1.27Z')
 // Drawn once by the processor, then shown as a picture. Filling shapes with corners that point inwards, in every frame, can hang Intel graphics.
 const markArt={}
-function mark(name,[x,y],r,turn,art){
+function mark(name,[x,y],r,art){
  let c=markArt[name]
  if(!c){
   c=markArt[name]=document.createElement('canvas');c.width=c.height=384
   const p=c.getContext('2d',{willReadFrequently:true});p.setTransform(91,0,0,91,192,192);p.lineJoin=p.lineCap='round'
-  art(p,(shape,color,w)=>{p.strokeStyle=color;p.lineWidth=w;p.stroke(shape)},(shape,color,rule='nonzero')=>{p.fillStyle=color;p.fill(shape,rule)})
+  art(p,(shape,color,w)=>{p.strokeStyle=color;p.lineWidth=w;p.stroke(shape)},(shape,color)=>{p.fillStyle=color;p.fill(shape)})
  }
- pen.save();pen.translate(x,y);if(turn)pen.rotate(turn);pen.imageSmoothingQuality='high';pen.drawImage(c,-192/91*r,-192/91*r,384/91*r,384/91*r);pen.restore()
+ pen.save();pen.translate(x,y);pen.imageSmoothingQuality='high';pen.drawImage(c,-192/91*r,-192/91*r,384/91*r,384/91*r);pen.restore()
 }
 /** Around a ball of radius r. */
-function ballMark(at,r,foe,turn=0){
- mark(foe?'foe':'ours',at,r,foe&&turn,(p,stroke,fill)=>{
-  if(foe){stroke(spikes,ink,.24);fill(spikes,theirs,'evenodd')}
+function ballMark(at,r,foe){
+ mark(foe?'foe':'ours',at,r,(p,stroke)=>{
+  if(foe){stroke(halves,ink,.50);stroke(halves,theirs,.29)}
   else{stroke(hoop,ink,.50);stroke(hoop,ours,.29);p.beginPath();p.arc(0,0,1.27,3.5,4.6);p.strokeStyle='#fff';p.lineWidth=.1;p.stroke()}
  })
 }
-/** Over a player who lies there as a ball, s is half its size: a heart asks to save a teammate, angry eyes warn of a rival. A captain has a star. */
+/** Over a player who lies there as a ball, s is half its size: a heart asks to save a teammate, a cross marks a rival. A captain has a star. */
 function ballPin(at,s,foe,captain){
- const shape=foe?spikePin:pinDisc
- mark((foe?'foe':'our')+' pin'+(captain?' star':''),at,s,0,(p,stroke,fill)=>{
-  stroke(shape,ink,.4);stroke(pinTip,ink,.4);fill(pinTip,foe?theirs:ours);fill(shape,foe?theirs:ours);fill(foe?angryEyes:heartMark,'#fff')
+ const shape=pinDisc
+ mark((foe?'foe':'our')+' pin'+(captain?' star':''),at,s,(p,stroke,fill)=>{
+  stroke(shape,ink,.4);stroke(pinTip,ink,.4);fill(pinTip,foe?theirs:ours);fill(shape,foe?theirs:ours);foe?stroke(crossMark,'#fff',.3):fill(heartMark,'#fff')
   if(captain){stroke(pinStar,ink,.4);fill(pinStar,gold)}
  })
 }
@@ -595,9 +597,9 @@ function wayBack(history,b,step,most){
  }
  return out
 }
-/** What a throw leaves behind, wide at the ball: a smooth ribbon for ours, arrow heads that point where it flies for theirs. */
+/** What a throw leaves behind, wide at the ball: a smooth ribbon, blue with a light core for ours, red for theirs. */
 function ballTail(b,p,r,wide,foe,k){
- const meters=2.6+5.4*b.power+.4*(b.chain||0),step=foe?.95:.45,most=Math.round(meters/step)
+ const meters=2.6+5.4*b.power+.4*(b.chain||0),step=.45,most=Math.round(meters/step)
  const way=wayBack(tails[b.id],b,step,most).map(project),path=[]
  // It ends at the ring and leaves the ball free.
  for(const q of way.slice(1)){
@@ -614,13 +616,13 @@ function ballTail(b,p,r,wide,foe,k){
  const fill=(q,color,rim=0)=>{
   pen.fillStyle=color
   for(let i=1;i<n;i++){
-   const a=path[i-1],c=path[i],l=Math.hypot(c[0]-a[0],c[1]-a[1])||1,x=(c[0]-a[0])/l,y=(c[1]-a[1])/l,front=size(i-1,q)*(foe?.34:1)+rim,back=size(foe?i-1:i,q)+rim,far=rim||1
+   const a=path[i-1],c=path[i],l=Math.hypot(c[0]-a[0],c[1]-a[1])||1,x=(c[0]-a[0])/l,y=(c[1]-a[1])/l,front=size(i-1,q)+rim,back=size(i,q)+rim,far=rim||1
    pen.beginPath()
    for(const [p,along,wide] of [[a,-rim,front],[c,far,back],[c,far,-back],[a,-rim,-front]])pen.lineTo(p[0]+x*along-y*wide,p[1]+y*along+x*wide)
    pen.closePath();pen.fill()
   }
  }
- fill(foe?1.25:1,ink,2.5*k);fill(foe?1.25:1,foe?theirs:ours);if(!foe)fill(.36,'#effcff')
+ fill(1,ink,2.5*k);fill(1,foe?theirs:ours);if(!foe)fill(.36,'#effcff')
 }
 // No mark may give away what the smoke of a rival hides.
 function ballFx(b,h){
@@ -689,8 +691,8 @@ function ballFx(b,h){
  }
  const held=b.state===1&&(b.buddy||actors[b.owner]?.power)
  if(b.state===2||held){
-  const flying=b.state===2,out=r*(foe&&flying?1.95:1.5)
-  if(flying||!foe)ballMark(p,r,foe,quietFlashes()?0:round.now*2.6) // spikes say: it flies at you. In the hand of a rival a ball has none.
+  const flying=b.state===2,out=r*1.5
+  if(flying||!foe)ballMark(p,r,foe) // red says: it flies at you. In the hand of a rival a ball has no ring.
   if(b.flash||b.power>=.99)ring(p,out+3*k,gold,false,3*k)
   else if(held&&b.power>.02){pen.beginPath();pen.arc(p[0],p[1],out+3*k,-Math.PI/2,-Math.PI/2+2*Math.PI*b.power);pen.strokeStyle=gold;pen.lineWidth=3*k;pen.stroke()}
   if((b.state===2?b.source:b.owner)===0&&earnedEffects?.heroHits>=500){
@@ -912,11 +914,16 @@ function overlay(){
   ribbon(integrated?Words.t('READY'):Words.t('SWIPE UP'),x,top,17*f,gold)
  }
  actionLabel('skill',orbPower?'orb'+orbIcons[ballMove.id]:fireUlt?'throw':skillIcons[a.move],orbPower|| (fireUlt?Words.t('ULT'):cue.armed?Words.t('ARMED'):techniques[a.h][a.move]))
+ if(orbPower&&ballMove.cd<=0&&!skill.hidden){ // what it does, over the button
+  const {x,y,r}=padGeometry()[3],size=Math.max(11.5,21*h/720);pen.font=size+'px Sport'
+  const half=(pen.measureText(ballMove.does).width+size*1.4)/2+6
+  ribbon(ballMove.does,Math.min(x,w-half),y-r-size*1.15,size,'#fff')
+ }
  spinGauge(s)
  const catching=s.held<0&&!a.orb,green=s.ready&&(cue.actions&can.catch)
  stateOfPad('throw',a.orb?can.call:catching?can.catch:can.throw,catching?green?'#5aff9d':azure:gold,a.orb?cue.call:catching?cue.lock:0)
  stateOfPad('pickup',a.orb?can.flip:s.held>=0?can.drop:can.pickup,cue.actions&can.back?red:a.orb||s.held>=0?azure:markColor(k.pickSide),0)
- stateOfPad('skill',fireUlt?can.ult:can.skill,fireUlt?gold:'#c8aaff',orbPower?ballMove.cd:fireUlt?0:s.cd)
+ stateOfPad('skill',fireUlt?can.ult:can.skill,fireUlt?gold:orbPower?colors[a.h]:'#c8aaff',orbPower?ballMove.cd:fireUlt?0:s.cd)
  if(ult)attr(skill,'aria-disabled','false')
  stateOfPad('emote',can.emote,azure,cue.emote)
  if(!emote.hidden)drawFan(h/720)

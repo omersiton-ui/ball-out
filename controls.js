@@ -1,7 +1,7 @@
 // Multiple pointer IDs are independent. Only a gesture that STARTS on open
 // court can dodge, so a fast turn of a charged ball stays a throw.
 const padIds=['stick','throw','pickup','skill']
-const diameters=[.29,.245,.178,.168]
+const diameters=[.275,.2417,.1806,.1694] // PadLayout.base of Android
 let pads=[],editing=false,activePad=0,editingPointer=null,aimX=0,aimY=0
 let origin=null,stickTouch=null,swipeTouch=null,cancel=false
 const scale720=()=>720/hudHeight
@@ -21,7 +21,7 @@ function readPads(){
 let courtLeft=0,courtRight=0,courtBottom=0
 function padGeometry(arr=pads){
  const phone=phoneScreen(),left=phone?Math.max(9,courtLeft):9,right=phone?Math.max(9,courtRight):9
- const sizeBase=phone?Math.min(hudHeight,hudWidth*.52)*.88:hudHeight
+ const sizeBase=phone?Math.min(hudHeight,hudWidth*.52):hudHeight
  return arr.map(([rx,ry,size],i)=>{
   const r=Math.max(phone?22:0,size*diameters[i]*sizeBase/2)
   return {x:clamp(rx*hudWidth,r+left,hudWidth-r-right),y:clamp(ry*hudHeight,.19*hudHeight+r,hudHeight-r-Math.max(phone?courtBottom:0,(i===1?.13:.055)*hudHeight)),r}
@@ -50,7 +50,7 @@ function placePads(){
 }
 function actionLabel(id,icon,label){
  const el=$('#'+id),key=icon+label
- if(el.dataset.action!==key){el.dataset.action=key;el.innerHTML=symbol(icon)+'<span>'+safe(label)+'</span>'}
+ if(el.dataset.action!==key){el.dataset.action=key;el.innerHTML=symbol(icon)+'<span>'+safe(label)+'</span>';el.style.setProperty('--len',Math.max(3,label.length))}
 }
 let padsFromPause=false
 function editPads(fromPause=false){

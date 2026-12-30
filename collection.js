@@ -262,7 +262,7 @@ const lookCopy=art=>{
 }
 function mountThumbs(){
  lookWait.length=0
- for(const c of document.querySelectorAll('#sheet .trailThumb'))drawTrail(c,.8)
+ for(const c of document.querySelectorAll('#sheet .trailThumb,#reward .trailThumb'))drawTrail(c,.8)
  for(const el of document.querySelectorAll('#sheet [data-look],#reward [data-look]')){
   const art=lookArt.get(el.dataset.look)
   if(art)el.replaceChildren(lookCopy(art));else el.closest('.foot')?lookWait.unshift(el):lookWait.push(el)
@@ -304,7 +304,7 @@ function collectionActor(ratio,shop){
  const figures=()=>athlete({...data,x,y,z:.016+hop,runwayScale:k,yaw:.23+.16*Math.sin(time*.86)+heroTurn+spin,stride:0,
    f:base+f,g:base+(f+1)%cycle,w:t-f,displayBall:!happy},true)
  if(shop){
-  const half=Math.max((figure.high(h)+.5)*2/(room.top-room.low),figure.wide*2/(room.wide*ratio))/2,center=-room.low*half-.5
+  const half=Math.max((figure.high(h,bareHead(data))+.5)*2/(room.top-room.low),figure.wide*2/(room.wide*ratio))/2,center=-room.low*half-.5
   showroomLights(data.tint,13,[room.x,-center/half,3.43/half])
   vp=M.ortho(M.create(),-half*ratio,half*ratio,-half,half,.1,60)
   const eye=[0,-18,center]
@@ -318,7 +318,7 @@ function collectionActor(ratio,shop){
   // The court stays. The hero steps to the spot of the floor under his room and grows until the hat reaches its top.
   const tan=Math.tan(lens/2),tilt=Math.atan(1.09/7.14),away=clamp(eye[2]/Math.tan(tilt-Math.atan((room.low+.05)*tan)),3,9)
   const deep=away*Math.cos(tilt)+1.3*Math.sin(tilt)
-  k=Math.min((eye[2]+away*Math.tan(Math.atan(room.top*tan)-tilt))/figure.high(h),room.wide*ratio*tan*deep/figure.wide)
+  k=Math.min((eye[2]+away*Math.tan(Math.atan(room.top*tan)-tilt))/figure.high(h,bareHead(data)),room.wide*ratio*tan*deep/figure.wide)
   y=eye[1]+away;x=deep*tan*ratio*room.x
   feet.fill(0);feet.set([x,y,1,1])
   tell('limits',court===5?16:12,12)
@@ -442,7 +442,7 @@ function medalCase(medals,mask,state,bar=()=>''){
  const total=medals.filter(([id])=>mask&(1<<id)).length
  // Show the first-match milestones before the long-term Legends.
  const ordered=medals.slice(12).concat(medals.slice(0,12))
- return ('<div class="caseTitle">'+Words.html('MEDALS')+' <button type="button" class="jumpLegends">'+Words.html('LEGENDS')+'</button><strong>')+total+' / '+medals.length+(' '+Words.html('EARNED')+'</strong></div>')+
+ return ('<div class="caseTitle">'+Words.html('MEDALS')+'<strong>')+total+' / '+medals.length+(' '+Words.html('EARNED')+'</strong></div>')+
   '<div class="medals">'+ordered.map(row=>{
   const [id,name]=row,earned=!!(mask&(1<<id))
   return slab('medal',id,'<span style="--ribbon:'+medalColors[id%8]+'">'+medalMark(earned,id)+'<b>'+safe(name)+'</b>'+
@@ -532,7 +532,7 @@ function editIdentity(){
  function show(){
   const face=+(localStorage.ballFace??-1),theme=+localStorage.lobbyTheme||0
   picker.innerHTML='<header><i>'+personalCrest(playerBook())+('</i>'+Words.html('Only you see your photo.')+'<button id="choosePhoto">'+Words.html('CHOOSE PHOTO')+'</button><input hidden type="file" accept="image/*"><button id="clearPhoto">')+(localStorage.localPortrait?Words.t('REMOVE PHOTO'):Words.t('RANK PICTURE'))+'</button></header>'+
-   '<section>'+faceGoals.map((id,i)=>'<button aria-pressed="'+(face===i)+'">'+localHead(i)+(earnedStyle(id,medals)?heroes[i]:Words.t('LOCKED'))+'</button>').join('')+'</section>'+
+   '<section>'+faceGoals.map((id,i)=>'<button aria-pressed="'+(face===i)+'">'+localHead(i)+(earnedStyle(id,medals)?heroes[i]:'<i class="lock" role="img" aria-label="'+Words.html('LOCKED')+'">'+symbol('lock')+'</i>')+'</button>').join('')+'</section>'+
    ('<strong>'+Words.html('LOBBY BACKGROUND')+'</strong><footer>')+lobbyGoals.map((id,i)=>'<button aria-pressed="'+(theme===i)+'">'+[Words.t('CLASSIC'),Words.t('SUNSET'),Words.t('NEON')][i]+(earnedStyle(id,medals)?'':Words.t(' / LOCKED'))+'</button>').join('')+'</footer>'+
    ('<p role="status">'+Words.html('Tap a locked picture to see how to get it.')+'</p><button id="identityDone">'+Words.html('DONE')+'</button>')
   const input=picker.querySelector('input'),note=picker.querySelector('p')
@@ -566,12 +566,16 @@ function editIdentity(){
  picker.onclick=e=>{if(e.target.closest('button'))clickSound()}
  show();picker.onclose=()=>{openSheet('profile');homeWallet()};picker.showModal()
 }
-$('#sheet').addEventListener('click',e=>{
- if(!e.target.closest('.jumpLegends'))return
- const first=$('.profileScroll [data-do=medal][data-id="0"]')
- first?.scrollIntoView({block:'start'})
- first?.focus({preventScroll:true})
-})
+// The card of a player: the picture, the posts in the colour of their best rank, the name, and two lines. Own and friend look the same.
+const flameArt='<svg viewBox="-36 -58 72 94" aria-hidden="true"><path fill="#ff5d78" d="m-27 19-8-37 18 8 15-42 10 34 19-13 4 45-18 17-24 1Z"/><path fill="#ffdb39" d="m-23 8 7-26 9 11 10-22 7 21 7-11 7 31-18 16-19-4Z"/></svg>'
+function playerCard({frame,banner,best,face,plate,title,wins,streak,streakName,buttons,own}){
+ const peak=rankFor(best),post='<i class="post" style="--best:'+peak.tint+'">'+'<svg viewBox="0 0 24 24"><path fill="currentColor" d="m12 1 3.3 7 7.7 1-5.5 5.2 1.4 7.7-6.9-3.7L5.1 22l1.4-7.8L1 9l7.7-1Z"/></svg>'.repeat(badges.indexOf(peak))+'</i>'
+ return '<canvas id="identityTrim" aria-hidden="true" width="456" height="470"></canvas><div class="identity'+(own?'':' guest')+'" style="--frame:'+frameTints[frame]+';--banner:'+banner+'">'+post+post+
+  '<div class="namePlate">'+plate+'</div><div class="myFace">'+face+'</div>'+
+  '<b>'+safe(title)+' \u00a0 / \u00a0 '+Words.html('Best ')+safe(catalog('climb',0,best,false)[0][0])+'</b>'+
+  '<strong class="deeds"><svg viewBox="0 0 24 24" class="star" aria-hidden="true"><path fill="currentColor" d="m12 1 3.3 7 7.7 1-5.5 5.2 1.4 7.7-6.9-3.7L5.1 22l1.4-7.8L1 9l7.7-1Z"/></svg><span>'+wins+(wins===1?Words.html(' WIN'):Words.html(' WINS'))+'</span>'+flameArt+'<span>'+streakName+streak+'</span></strong>'+
+  '<div class="identityButtons">'+buttons+'</div></div>'
+}
 function profileSheet(b){
  if(guest)return guestSheet()
  const p=live.active?live.account:null
@@ -580,12 +584,11 @@ function profileSheet(b){
  if(!tabs.some(v=>v[0]===profileTab))profileTab='achievements'
  if(profileTab!=='frame')trialFrame=-1
  const id=trialFrame<0?b.frame:trialFrame
- const peak=rankFor(b.best)
- $('#stage').style.setProperty('--cardEdge',peak.tint)
- const left='<canvas id="identityTrim" aria-hidden="true" width="456" height="470"></canvas><div class="identity" style="--frame:'+frameTints[id]+';--banner:'+(p?'#101835':frameTints[banner])+'"><strong>'+heroes[hero]+Words.t(' \u00a0 / \u00a0 LV ')+b.level+'</strong>'+
-  '<span class="bestTrim" style="--best:'+peak.tint+('">'+Words.html('BEST /')+' ')+cap(peak.name)+'</span><div class="namePlate">'+(live.familyId?'<b>'+safe(p?.name||playerName())+'</b>':slab('editName',0,'<b>'+safe(p?.name||playerName())+('</b><span>'+Words.html('EDIT')+'</span>')))+'</div>'+
-  '<b>'+safe(b.title)+'</b><strong>'+(p?.wins??b.wins)+((p?.wins??b.wins)===1?Words.t(' WIN \u00a0 / \u00a0 BEST STREAK '):Words.t(' WINS \u00a0 / \u00a0 BEST STREAK '))+b.record+'</strong>'+
-  '<div class="identityButtons">'+slab('lastMatch',0,Words.t('HISTORY'))+slab('personalize',0,Words.t('CHANGE PICTURE'))+(!p?slab('banner',0,Words.t('BACKGROUND')):'')+(live.user?slab('logout',0,Words.t('SWITCH ACCOUNT')):accountAllowed()?slab('entry',0,Words.t('SIGN IN')):'')+'</div><div class="myFace">'+personalCrest(b)+'</div>'+'</div>'
+ $('#stage').style.setProperty('--cardEdge',frameTints[id])
+ const left=playerCard({own:true,frame:id,banner:p?'#101835':frameTints[banner],best:Math.max(b.cups,(p?p.peak:null)??b.best),face:personalCrest(b),
+  plate:live.familyId?'<b>'+safe(p?.name||playerName())+'</b>':slab('editName',0,'<b>'+safe(p?.name||playerName())+'</b><span>'+Words.html('EDIT')+'</span>'),
+  title:b.title,wins:p?.wins??b.wins,streak:b.record,streakName:Words.html('BEST STREAK '),
+  buttons:slab('personalize',0,Words.t('CHANGE PICTURE'))+(!p?slab('banner',0,Words.t('BACKGROUND')):'')+(live.user?slab('logout',0,Words.t('SWITCH ACCOUNT')):accountAllowed()?slab('entry',0,Words.t('SIGN IN')):'')})
  const row='<div class="playerTabs tabRow">'+tabs.map(([key,label])=>slab('profileTab',key,label,'',false,key===profileTab)).join('')+'</div>'
  const body=profileTab==='overview'?standingSheet(b):profileTab==='achievements'?trophyCase(b):profileTab==='frame'?frameSheet(b,id):
   clothesList('title',catalog('look'))

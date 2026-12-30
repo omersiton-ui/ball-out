@@ -41,7 +41,7 @@
 .modeTile .modePic{position:absolute;inset:0 calc(4*var(--px));z-index:-1}
 .modeTile .modePic::after{content:"";position:absolute;inset:0;background:linear-gradient(#0b113000 25%,#0b1130d9 85%)}
 .modeTile .modePic .modeMark{z-index:1;font-size:var(--t1);right:.35em;top:.25em;width:1.75em;height:1.75em}
-.modeTile>span{position:absolute;left:calc(13*var(--px));right:calc(6*var(--px));letter-spacing:-.01em;bottom:calc(7*var(--px));font:400 max(11px,min(var(--t1),1.18vw))/1 Sport,sans-serif;white-space:normal;text-wrap:balance;text-shadow:0 1px 0 var(--ink),0 0 3px var(--ink)}
+.modeTile>span{position:absolute;left:calc(13*var(--px));right:calc(6*var(--px));letter-spacing:-.02em;bottom:calc(7*var(--px));font:400 max(11px,min(var(--t1),1.18vw))/1 Sport,sans-serif;white-space:normal;text-wrap:balance;text-shadow:0 1px 0 var(--ink),0 0 3px var(--ink)}
 .modeTile>small.today{color:var(--ink);background:var(--gold)}
 .modeTile>small{position:absolute;left:calc(14*var(--px));top:calc(3*var(--px));padding:.05em .4em;font:400 var(--t1)/1 Sport,sans-serif;color:var(--white);background:#0b1130c4}
 .slab.modeTile[aria-pressed=true]{--lip:#107a81}
@@ -161,6 +161,7 @@
 .routeTop .slab{font-size:var(--t2);flex-direction:column;gap:.15em}
 .route{grid-area:3/1/5/2;display:grid;grid-template:repeat(2,minmax(0,1fr))/repeat(8,minmax(0,1fr));gap:calc(10*var(--px)) calc(10*var(--px));align-items:center}
 .slab.node{min-width:0;width:100%;height:min(100%,calc(134*var(--px)));padding:0;flex-direction:column;gap:.35em;font-size:var(--t3);--a:#2b3d79;--b:#1f2d5f}
+.slab.node.boss b{max-width:100%;font-size:var(--t1)}
 .slab.node b{max-width:80%;text-align:center;font-weight:400;font-size:var(--t2);white-space:normal;line-height:.95}
 .node .star{font-size:calc(var(--t1)*1.05)}
 .star{font-style:normal;line-height:1;color:#5d6c98}
@@ -280,7 +281,7 @@ div.seat>.slab{width:86%;min-width:0;flex:0 1 auto;font-size:var(--t1);padding:0
 .teamOverlay>.panel{--tint:var(--team);max-width:calc(100vw - 2*var(--safe));max-height:94dvh;overflow:auto;display:grid;gap:calc(16*var(--px));padding:calc(24*var(--px)) calc(34*var(--px));min-width:min(80vw,calc(720*var(--px)))}
 .teamOverlay footer .slab{flex:1 1 0}
 .teamOverlay .tabRow>i{flex:.15}
-.teamOverlay .tabRow>.slab:nth-child(-n+2){flex:2.1 1 0}
+.teamOverlay .tabRow>.slab:nth-child(-n+2){flex:2.7 1 0;padding:0 .3em;letter-spacing:-.02em}
 .draftModes .modeTile{min-height:calc(var(--tap) + 14*var(--px))}
 .draftCourts .modeTile{width:100%;min-height:calc(var(--tap) + 14*var(--px))}
 .draftBoard>footer>.rules{flex:2 1 0;padding-inline:1.2em}
@@ -294,7 +295,7 @@ div.seat>.slab{width:86%;min-width:0;flex:0 1 auto;font-size:var(--t1);padding:0
 /* The smallest phones: longer names in the wall, the two choices of a seat side by side. */
 @media(max-width:740px){
  .playPage:not(.tourPage,.searchPage,.rankedPage){grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);column-gap:calc(10*var(--px))}
- .modeTile>span{left:calc(11*var(--px));right:calc(3*var(--px));letter-spacing:-.02em}
+ .modeTile>span{left:calc(10*var(--px));right:0;letter-spacing:-.045em}
  .explain header{grid-template-columns:27% minmax(0,1fr)}
  .explain :is(li,header p){font-size:max(11px,calc(var(--t2) - 1px))}
  .explain .hint{line-height:1.05}
@@ -303,6 +304,7 @@ div.seat>.slab{width:86%;min-width:0;flex:0 1 auto;font-size:var(--t1);padding:0
 }
 /* The lowest screens: four rows of 44 px do not fit, so the wall and the rules move. */
 @media(max-height:370px){.modeWall,.explain{min-height:0;overflow:hidden auto;scrollbar-width:thin}}
+.draftBoard>footer>.slab.autoReady{flex:1.2 1 0}
 @media(max-width:740px){.draftBoard>footer>.slab.autoReady{padding:0 .2em;gap:.35em;font-size:var(--t1)}}
 @media(max-height:320px){.stageCard{overflow:hidden auto;justify-content:flex-start;padding-block:4px}.stageCard ul{gap:1px}}
 @media(max-height:360px){.side h3 small{display:none}.stageCard .hint,.tourPage>footer>.slab.chip>.headshot{display:none}.slab.seat{padding:2px;gap:2px}.slab.member .headshot{width:24px;height:24px}.side h3{font-size:11px}}
@@ -324,3 +326,5 @@ div.seat>.slab{width:86%;min-width:0;flex:0 1 auto;font-size:var(--t1);padding:0
  .modeWall+.explain header p{font-size:clamp(11px,3.2dvh,14px)}
  .playPage:has(.modeWall) footer .chip{background-color:transparent}
 }
+/* The smallest phones: a name keeps its one line. */
+@media(max-width:600px){.modeTile>span{font-size:9px}}

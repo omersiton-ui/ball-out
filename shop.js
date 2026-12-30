@@ -8,7 +8,7 @@ function browseMarket(key,h){
  shopToken='';sure='';frontTime=0
 }
 // Its tabs keep the hero that the player looks at. From any other page the shop opens with his own.
-const enterMarket=key=>browseMarket(key,view==='setup'&&tab==='store'?marketHero:hero)
+const enterMarket=key=>browseMarket(key,view==='setup'&&tab==='store'?marketHero:roster(hero)[1]?hero:myHero)
 function offerings(){
  // The visor and the money exchange come from the same shelf of the catalog.
  const rows=catalog('storeFront',marketHero,shopMode==='shelf'?0:1),looks=catalog('look',marketHero).filter(r=>r[13]>=0)
@@ -39,7 +39,7 @@ function rotationClock(){
  const today=Math.floor((now+offset*60000)/86400000)
  const next=online?(today+1)*86400000:new Date(date.getFullYear(),date.getMonth(),date.getDate()+1).getTime()
  const seconds=Math.max(1,Math.ceil((next-now)/1000))
- return {today,label:Words.t('NEW THINGS IN')+' '+[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(v=>String(v).padStart(2,'0')).join(':')}
+ return {today,label:[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(v=>String(v).padStart(2,'0')).join(':')}
 }
 function tickShelf(t){
  if(t<marketMinute||working||awardActive||rise||showcase||$('#question').open)return
@@ -74,7 +74,7 @@ function storeSheet(){
  const h=marketHero,b=playerBook(h),items=offerings()
  marketIndex=clamp(marketIndex,0,items.length-1)
  const q=items[marketIndex],name=heroes[h]
- $('#sheet').dataset.part=shopMode;heroColumn(h)
+ $('#sheet').dataset.part=shopMode;$('#setup').dataset.part=shopMode;heroColumn(h)
  const dress=q.type===5?{skin:q.id}:q.type===9?{gear:q.id,skin:under(b.skin)}:q.type===8?{trail:q.id}:{}
  const worn=dress.skin??b.skin
  tryOn={h,skin:b.skin,gear:b.gear,trail:b.trail,...dress,tint:q.type===8?parseInt(q.tint.slice(1),16):catalog('look',h).find(r=>r[0]==='skin'&&r[1]===worn)?.[7]??0x92cdff}
@@ -88,17 +88,17 @@ function storeSheet(){
  const cards=items.map((p,i)=>p.row?suitTile('shopCard',i,p.row,h,b,marketIndex===i,p.equipped):card(p,i)).join('')
  const lack=q.equipped||q.owned||!q.cost?'':needs(q.cost,q.gems,b)
  const act=foot(q.type===20?symbol('bag'):offerArt(q,b),safe(cap(q.name)),lack,facts(q.detail)+(q.more?'<span class="more"> '+safe(q.more)+'</span>':''),lack?getMore(q.gems,'big'):buyButton(q,b))
- if(shopMode==='shop'){keepScroll('.lookGrid');return '<div class="lookGrid"><div class="suits">'+cards+'</div></div>'+act}
+ if(shopMode==='shop'){keepScroll('.lookGrid');return '<div class="lookGrid"><div class="suits">'+cards+'</div></div>'+act+helper(Words.t(items.some(p=>p.type===5&&!p.owned&&p.cost)?'Tap a skin to try it on.':'Most skins only come from bags.'))}
  const [day,taken,amount,slot]=catalog('shelfDay',h)[0]
  queueMicrotask(mountThumbs)
- return '<div class="shelfTop"><time id="refreshShelf" data-day="'+day+'">'+rotationClock().label+'</time></div>'+
-  '<div class="shelfGifts">'+(taken?'<div class="giftDone">'+symbol('goal')+Words.t('Gift collected. The next one comes with the new offers.')+'</div>':button('dailyGift',slot,symbol('gift')+'<b>'+Words.html('FREE GIFT')+'</b><small>'+Words.html('Free, once a day')+'</small><strong class="gain">+'+price(amount)+'</strong>',null,false,'slab aqua giftBar'))+slab('victoryDances',0,symbol('trophy')+Words.html('VICTORY DANCES'),'dancesBar')+'</div>'+
-  '<div class="shelf'+(items.length>4?' rare':'')+'">'+cards+'</div>'+act
+ return '<div class="shelfTop">'+symbol('clock')+'<span>'+Words.html('NEW THINGS IN')+'</span><time id="refreshShelf" data-day="'+day+'">'+rotationClock().label+'</time></div>'+
+  '<div class="shelfGifts">'+(taken?'<div class="giftDone">'+symbol('goal')+Words.t('Gift collected. The next one comes with the new offers.')+'</div>':button('dailyGift',slot,symbol('gift')+'<b>'+Words.html('FREE GIFT')+'</b><small>'+Words.html('Free, once a day')+'</small><strong class="gain">+'+price(amount)+'</strong>',null,false,'slab aqua giftBar'))+slab('victoryDances',0,symbol('dancer')+Words.html('VICTORY DANCES'),'dancesBar')+'</div>'+
+  '<div class="shelf'+(items.length>4?' rare':'')+'">'+cards+'</div>'+act+helper(Words.t('New offers for every hero, every day.'))
 }
 function exchangeSheet(items,b){
  return '<div class="exchange">'+items.map(q=>{
   const gain=+q.name.match(/\d+/)[0],again=shopToken===q.token
-  return '<section class="panel"><h3>'+(q.gems?Words.t('GET COINS'):Words.t('GET DIAMONDS'))+'</h3><div class="deal">'+price(q.cost,q.gems)+symbol('next')+price(gain,!q.gems)+'</div>'+
+  return '<section class="panel"><h3>'+(q.gems?Words.t('GET COINS'):Words.t('GET DIAMONDS'))+'</h3>'+symbol(q.gems?'coin':'diamond')+'<div class="deal">'+price(q.cost,q.gems)+symbol('next')+price(gain,!q.gems)+'</div>'+
    payButton('exchange',q.idx,again?Words.t('YES, SWAP'):Words.t('SWAP'),q.cost,q.gems,b)+'</section>'
  }).join('')+'</div>'+helper(Words.t('You get coins and diamonds when you play. They never cost real money.'))
 }

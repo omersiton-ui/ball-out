@@ -55,7 +55,7 @@ function modeMark(id){
 }
 // The small drawing beside one step of an explanation (ModeArt.ICON).
 const pict=(n,tint)=>'<i class="pict" style="--c:'+tint+'" aria-hidden="true"><svg viewBox="-3 -3 54 54" stroke="#10132e" stroke-linejoin="round" stroke-linecap="round"><path stroke-width="3" fill="#fffaea" d="'+(icons[n]?.[0]||'')+'"/><path stroke-width="3.4" fill="none" d="'+(icons[n]?.[1]||'')+'"/></svg></i>'
-const modePic=id=>'<i class="modePic" style="--mode:'+modes[id][4]+';background-image:url(modes/'+id+'.webp?v=0951)">'+modeMark(id)+'</i>'
+const modePic=id=>'<i class="modePic" style="--mode:'+modes[id][4]+';background-image:url(modes/'+id+'.webp?v=0952)">'+modeMark(id)+'</i>'
 const lockMark='<svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" d="M7 11V8a5 5 0 0 1 10 0v3"/><path fill="currentColor" d="M4 11H20V22H4Z"/></svg>'
 const steps=(list,ids,tint)=>'<ol class="steps">'+list.map((text,i)=>'<li>'+pict(ids[i],tint)+'<span>'+safe(text)+'</span></li>').join('')+'</ol>'
 // Picture, goal, three steps, tip and how it ends: the same panel on the page and in a search.
@@ -71,7 +71,7 @@ const botHelp=[Words.t('Slow and friendly.'),Words.t('A fair match.'),Words.t('T
 const offlineDifficulty=()=>['0','1','2','3'].includes(localStorage.botDifficulty)?+localStorage.botDifficulty:4
 // One window for every list of choices. rows: [value,label,small line,reason it is off,style]. Resolves to the value, or null after Back.
 // How a court looks.
-const courtPic=c=>'<i class="modePic" style="--mode:#24326b;background-image:url(modes/court'+c+'.webp?v=0951)"></i>'
+const courtPic=c=>'<i class="modePic" style="--mode:#24326b;background-image:url(modes/court'+c+'.webp?v=0952)"></i>'
 function pickWindow(title,content,tap){
  let w=$('#picker')
  if(!w){document.body.insertAdjacentHTML('beforeend','<dialog id="picker" class="dialog"></dialog>');w=$('#picker');w.autofocus=true}
@@ -260,7 +260,6 @@ actions.event=id=>{chooseMode(id);return true}
 // Online without a choice of their own: QUICK PLAY takes any open match again.
 actions.anyMatch=()=>{localStorage.removeItem('ownMatch');findMatch(null,{any:1})}
 actions.play=id=>void begin(id===1)
-actions.lastMatch=()=>openArchive()
 actions.guest=()=>findGuest()
 actions.find=()=>findMatch()
 actions.createParty=()=>navigate('team')
@@ -282,7 +281,7 @@ function tourSheet(){
  }
  const end=modeGuide(0,n,id).end
  $('#setup').classList.add('quick');queueMicrotask(()=>mountPortraits())
- return '<div class="playPage tourPage" style="--world:'+rgb(courses[w][8])+'"><i class="scenery" style="background-image:url(modes/court'+w+'.webp?v=0951)"></i><div class="worlds" role="group" aria-label="'+Words.html('World')+'">'+worlds.map(([start,name,total,crest],i)=>
+ return '<div class="playPage tourPage" style="--world:'+rgb(courses[w][8])+'"><i class="scenery" style="background-image:url(modes/court'+w+'.webp?v=0952)"></i><div class="worlds" role="group" aria-label="'+Words.html('World')+'">'+worlds.map(([start,name,total,crest],i)=>
    '<span style="--tint:'+rgb(courses[i][8])+'">'+slab('world',i,face(courses[i][5],rgb(courses[i][8]))+'<b>'+(i+1)+'</b><small>'+total+' \u2605</small>'+(crest?'<i class="badge" role="img" aria-label="'+Words.html('Nightmare crest')+'">\u2605</i>':''),'world',false,i===w)+'</span>').join('')+'</div>'+
   '<div class="routeTop"><h2 class="title"><em>'+(w+1)+'</em> '+cap(worlds[w][1])+' <small>'+worlds[w][2]+' / 45 \u2605</small></h2>'+
   (id===current?'':slab('stage',current,Words.t('NEXT STAGE')))+slab('stage',alternate,night?Words.t('NORMAL'):Words.t('NIGHTMARE'),night?'red':'',unlocked?'':Words.t('Win 9-15 first'),night)+'</div>'+
@@ -301,13 +300,16 @@ function rankSheet(b){
  const online=live.active
  const data=online?live.leaders.slice(0,15).map(({name,trophies},i)=>[i+1,name,trophies]):
   catalog('ranking').sort((a,b)=>a[0]-b[0])
+ let own=0
  const rows=data.map(([place,name,cups])=>{
   const mine=online?name===live.account.name:name===playerName()||name==='Player'
+  if(mine)own=place
   return '<li class="'+(mine?'mine ':'')+(place<4?'podium':'')+'"><strong>'+place+'</strong>'+rankFor(cups).art+
    '<span>'+safe(!online&&name==='Player'?playerName():name)+'</span><b>'+symbol('trophy')+cups+'</b></li>'
  }).join('')
  return (rows?'<ol class="ladder">'+rows+'</ol>':helper(Words.t('Win a ranked match to get on this list.')))+
-  helper(safe(b.tier)+'   /   '+b.cups+Words.t(' trophies   /   Season best   ')+b.best)+
+  '<p class="helper standing">'+(own?Words.t('You are number ')+own+'   /   ':'')+safe(b.tier)+'   /   '+b.cups+Words.t(' trophies')+'   /   '+Words.t('Best ')+b.best+'</p>'+
+  (online?'':helper(Words.t('Games against bots. A win gives trophies, a loss takes some away.')))+
   (online&&live.account.seasonEnd?helper(Words.format('Season ends in {0} days',Math.max(0,Math.ceil((live.account.seasonEnd-Date.now()-live.delta)/864e5)))+'   /   '+
     (live.account.ranked?Words.t('Season reward')+' '+price(live.account.seasonGold||0)+' '+price(live.account.seasonGems||0,true)+'   /   '+Words.format('Next season starts at {0} trophies',live.account.resetScore):
      Words.t('Play one ranked match to get a season reward.'))):'')+

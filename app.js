@@ -19,7 +19,7 @@ function unlock(){
    buf.forEach((b,i)=>{const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=true;s.connect(g).connect(volumes.music);g.gain.value=0;levels[i+1]=g.gain;s.start(when)})
    levels.forEach((g,i)=>g.setTargetAtTime(i===track?.32:0,ctx.currentTime,.08))
   }).catch(console.warn)
-  const sound=i=>decode('fx'+i+'.wav?v=0951').then(b=>samples[i]=b).catch(console.warn)
+  const sound=i=>decode('fx'+i+'.wav?v=0952').then(b=>samples[i]=b).catch(console.warn)
   Promise.all(Array.from({length:69},(_,i)=>sound(i))).then(()=>{for(let i=69;i<79;i++)sound(i)}) // those of the heroes from NANA on come after all others
  }
  ctx.resume()
@@ -274,7 +274,7 @@ function openPause(){
  if(!online){paused=true;running=false}
  panel.innerHTML='<div class="rulebook">'+guideCard(round.kind,actors.length/2,round.stage)+'<p class="tip">'+safe(modeGuide(round.kind,actors.length/2,round.stage).tip)+'</p></div>'+
   '<div class="choices"><h2>'+(online?Words.html('MENU'):Words.html('PAUSED'))+'</h2><p>'+(online?Words.html('The match goes on.'):pauseScore())+'</p><button data-pause="resume">'+Words.html('KEEP PLAYING')+'</button>'+
-  (online||round.mode!==1?'':'<button data-pause="what">? &nbsp;'+Words.html('HELP')+'</button>')+(online?'':'<button data-pause="pads">'+Words.html('MOVE BUTTONS')+'</button>')+'<button data-pause="sound">'+label()+'</button><button data-pause="leave">'+Words.html('LEAVE')+'</button></div>'
+  (online||round.mode!==1?'':'<button data-pause="what"><b class="ask">?</b> &nbsp;'+Words.html('HELP')+'</button>')+(online?'':'<button data-pause="pads">'+Words.html('MOVE BUTTONS')+'</button>')+'<button data-pause="sound">'+label()+'</button><button data-pause="leave">'+Words.html('LEAVE')+'</button></div>'
  panel.hidden=false;music()
  panel.onclick=e=>{
   const act=e.target.closest('button')?.dataset.pause
@@ -518,7 +518,7 @@ function startRoom(){
 const drills={
  Throw:[
  ['throw',Words.t('Pick up and throw'),Words.t('At GO, run to a yellow ball and tap PICK UP (E). Hold THROW (Space or the left mouse button), aim and let go. Pull down or press X to stop a throw. You cannot run or catch while you charge.')],
- ['dodge',Words.t('Swipe to dodge'),Words.t('Put your finger on the open space on the right and flick to dodge (Shift on a keyboard). Holding a ball? Flick toward a teammate to pass it (T). The two marks by your feet light up when you can dodge again.')],
+ ['dodge',Words.t('Swipe to dodge'),Words.t('Put your finger on the open space on the right and flick to dodge (Shift on a keyboard). Holding a ball? Flick toward a teammate to pass it (T). A pass comes to you? Tap CATCH when the ring is green. The two marks by your feet light up when you can dodge again.')],
  ['curve',Words.t('Bend a throw'),Words.t('Hold THROW and aim first. Then push the left stick to the side (A or D) and the ball flies around a rival. Let the stick go to throw straight again.')]],
  Catch:[
  ['catch',Words.t('Time a catch'),Words.t('Hands full? Tap DROP (E) first. Then tap CATCH (C or the right mouse button) when the ring turns green. Too early, and you have to wait a moment.')],
@@ -553,8 +553,8 @@ function lesson(group,index){
  $('#lesson').textContent=copy
  all('.chapters button').forEach((el,i)=>el.setAttribute('aria-pressed',i===index))
  clip.setAttribute('aria-label',label)
- clip.src='lessons/'+file+'.mp4?v=0951'
- clip.poster='lessons/'+file+'.webp?v=0951'
+ clip.src='lessons/'+file+'.mp4?v=0952'
+ clip.poster='lessons/'+file+'.webp?v=0952'
  if(!reduced.matches&&view==='home'&&clip.getBoundingClientRect().top<innerHeight)clip.play().catch(()=>{})
 }
 function category(group){
@@ -591,7 +591,7 @@ if('serviceWorker' in navigator){
  const installed=!!sw.controller
  sw.addEventListener('controllerchange',()=>{
   if(installed&&document.body.dataset.view==='home')location.reload()
-  else for(const f of [...asked,...Object.keys(suits).map(k=>'skin-'+k+'.bin'),...Object.keys(STAND_IN).map(h=>'athlete_'+h+'.png')])fetch(f+'?v=0951') // the worker keeps what came before it
+  else for(const f of [...asked,...Object.keys(suits).map(k=>'skin-'+k+'.bin'),...Object.keys(STAND_IN).map(h=>'athlete_'+h+'.png')])fetch(f+'?v=0952') // the worker keeps what came before it
  },{once:true})
  sw.register('./sw.js',{updateViaCache:'none'}).catch(console.warn)
 }

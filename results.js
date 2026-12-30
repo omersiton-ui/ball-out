@@ -7,7 +7,7 @@ const share=(n,of)=>(of?clamp(100*n/of,0,100):100)+'%'
 function reportBalances(p){
  const b=playerBook()
  $('#resultWallet').innerHTML=[['trophy',b.cups,p?.trophies?p.gain:0],['coin',b.coins,p?.coins],['diamond',b.gems,p?.gems]].map(([id,n,gain])=>
-  '<span data-money="'+id+'" data-now="'+n+'" data-gain="'+(gain||0)+'">'+symbol(id)+'<b>'+n.toLocaleString('en-US')+'</b></span>').join('')
+  '<span data-money="'+id+'" data-now="'+n+'" data-gain="'+(gain||0)+'">'+symbol(id)+'<b>'+n+'</b></span>').join('')
 }
 // What the match paid: the book of this device, or the receipt of the referee. Null: the receipt is not here yet.
 function matchPay(){
@@ -37,24 +37,20 @@ function missionMoves(){
  return catalog('goals').map((r,i)=>Object.assign(r,{old:matchBase?matchBase[i]>r[2]?0:matchBase[i]:r[2]}))
 }
 function reportHTML(p){
- const a=actors[0],k=round,solo=soloMode(k.kind),b=p?.b||playerBook(a.h),lost=status.won<0
+ const a=actors[0],k=round,solo=soloMode(k.kind),b=p?.b||playerBook(a.h)
  const row=(name,n)=>'<div class="stat"><span>'+name+'</span><b>'+n+'</b></div>'
  const you='<section class="panel you"><h3 class="title">'+heroes[a.h]+'<small>'+Words.t('LV ')+b.level+'</small></h3><div class="heroSlot"></div>'+
   (k.mvp===0?'<i class="mvpTag">'+Words.html('MVP')+'</i>':'')+
   '<div class="stats">'+row(Words.html('HITS'),a.hits)+row(Words.html('CATCHES'),a.catches)+row(Words.html('FALLS'),a.falls)+'</div>'+
-  (p&&!lost&&b.upgrades?'<button class="slab upgrade" data-act="upgrade">'+Words.html('UPGRADE')+badge(true)+'</button>':'')+'</section>'
+  '</section>'
  if(!p)return you+'<section class="panel earned waiting"><h3 class="title">'+Words.html('EARNED')+'</h3><p class="line"><i class="spin"></i>'+Words.html('Counting your prizes')+'</p></section><section class="panel extra"></section>'
  const max=!b.xpTarget
- const xp='<button class="resultXP'+(p.level?' up':'')+'" data-act="level"'+(p.level?'':' tabindex="-1"')+'><span>'+heroes[p.h]+' <em>'+Words.t('LV ')+'<b>'+b.level+'</b></em></span><span class="left">'+(max?Words.t('MAX'):b.xp+' / '+b.xpTarget+Words.t(' XP'))+'</span><strong>'+(max&&!p.xp?'':'+'+p.xp+Words.t(' XP'))+'</strong>'+
-  '<div class="meter two"><i style="width:'+(max?'100%':share(b.xp,b.xpTarget))+'"></i><u style="width:'+(max?'100%':p.level?'0%':share(b.xp-p.xp,b.xpTarget))+'"></u></div></button>'
- const pass=p.pass?'<div class="passXP"><span>'+Words.html('BALL PASS')+' <em>'+Words.t('LV ')+'<b>'+p.pass.level+'</b></em></span><strong>+'+p.pass.gain+'</strong><div class="meter two"><i style="width:'+p.pass.xp+'%"></i><u style="width:'+(p.pass.up?0:Math.max(0,p.pass.xp-p.pass.gain))+'%"></u></div></div>':''
- let cups=''
- if(p.trophies){
-  const [tier,start,next]=catalog('climb',0,b.cups,false)[0]
-  cups='<div class="cups'+(p.gain<0?' down':'')+'" style="--rank:'+rankFor(b.cups).tint+'">'+rankFor(b.cups).art+'<span>'+safe(cap(tier))+'</span><small>'+b.cups+' / '+next+'</small><div class="meter"><i style="width:'+share(b.cups-start,next-start)+'"></i></div><strong>'+(p.gain<0?'':'+')+p.gain+'</strong></div>'
- }
- const earned='<section class="panel earned"><header><h3 class="title">'+Words.html('EARNED')+'</h3><b class="total">'+symbol('coin')+'<span>+'+p.coins.toLocaleString('en-US')+'</span></b>'+(p.gems?'<b class="total gem">'+symbol('diamond')+'<span>+'+p.gems+'</span></b>':'')+'</header>'+
-  '<div class="payRows">'+p.rows.map(([name,n])=>'<div class="pay"><span>'+safe(name)+'</span><b>+'+n+symbol('coin')+'</b></div>').join('')+'</div>'+xp+pass+cups+'</section>'
+ const tag=p.level?'button':'div',xp='<'+tag+' class="resultXP'+(p.level?' up':'')+'"'+(p.level?' data-act="level"':'')+'><span>'+heroes[p.h]+' <em>'+Words.t('LV ')+'<b>'+b.level+'</b></em></span><strong>'+(max&&!p.xp?Words.t('MAX'):p.level?Words.t('LEVEL UP'):'+'+p.xp+Words.t(' XP'))+'</strong>'+
+  '<div class="meter two"><i style="width:'+(max?'100%':share(b.xp,b.xpTarget))+'"></i><u style="width:'+(max?'100%':p.level?'0%':share(b.xp-p.xp,b.xpTarget))+'"></u></div></'+tag+'>'
+ const pass=p.pass?'<div class="passXP"><span>'+Words.html('BALL PASS')+' &nbsp; '+Words.t('LV ')+'<em><b>'+p.pass.level+'</b></em></span><strong>+'+p.pass.gain+'</strong><div class="meter two"><i style="width:'+p.pass.xp+'%"></i><u style="width:'+(p.pass.up?0:Math.max(0,p.pass.xp-p.pass.gain))+'%"></u></div></div>':''
+ const cups=p.trophies?'<div class="cups'+(p.gain<0?' down':'')+'">'+(live.active?rankFor(b.cups).art:symbol('trophy'))+'<span>'+b.cups+'</span><strong>'+(p.gain<0?'':'+')+p.gain+'</strong></div>':''
+ const earned='<section class="panel earned"><header><h3 class="title">'+Words.html('EARNED')+'</h3>'+(p.gems?'<b class="total gem"><span>'+p.gems+'</span>'+symbol('diamond')+'</b>':'')+'<b class="total coin"><span>'+p.coins+'</span>'+symbol('coin')+'</b></header>'+
+  '<div class="payRows">'+p.rows.map(([name,n])=>'<div class="pay"><span>'+safe(name)+'</span><b>'+n+symbol('coin')+'</b></div>').join('')+'</div>'+xp+pass+cups+'</section>'
  return you+earned+'<section class="panel extra">'+extraHTML(p)+'</section>'
 }
 // A move the rivals use and this player never has: one sentence, and a lesson of a few seconds.
@@ -64,26 +60,26 @@ function nextTrick(p){
  trickRow=round.stage<0||playerBook().games<12?nextMove(+localStorage.tried,actors[0].h,p.b.games):''
  if(!trickRow)return ''
  const [,name,text]=trickRow.split('|')
- return '<header><h3 class="title">'+Words.html('TRY THIS')+'</h3></header><button class="trick" data-act="trick"><b>'+safe(name)+'</b><span>'+safe(text)+'</span><i class="slab aqua">'+symbol('play')+Words.html('SHOW ME')+'</i></button>'
+ return '<header><h3 class="title">'+Words.html('TRY THIS')+'</h3></header><button class="trick" data-act="trick"><b>'+safe(name)+'</b><span>'+safe(text)+'</span><i class="slab aqua">'+Words.html('SHOW ME')+'</i></button>'
 }
 function extraHTML(p){
  const trick=nextTrick(p)
- if(p.linked)return trick+tourStars()+'<p class="line note">'+Words.html('Games against bots give coins and XP. Missions and bags need real players.')+'</p>'
- const bags=bagRows(p),stars=tourStars(),head=(title,n='')=>'<header><h3 class="title">'+title+'</h3>'+(n?'<b class="count">'+n+'</b>':'')+'</header>'
- const medal=catalog('award')[0],fresh=medal?.[0]==='receipt'?medal[11]:0
- const all=missionMoves(),moved=all.filter(m=>m[2]>m.old).sort((a,b)=>(b[2]>=b[3])-(a[2]>=a[3]))
- const room=clamp(Math.floor((362-(stars?165:0)-(bags.length?45+55*Math.min(3,bags.length):0)-(fresh?55:0)-(p.b.streak>=2?55:0)-(trick?170:0))/64),trick&&bags.length?0:1,4),open=all.filter(m=>m[2]<m[3]&&m[2]<=m.old).sort((a,b)=>b[2]/b[3]-a[2]/a[3])
- const list=[...moved,...open].slice(0,room)
- return trick+stars+(bags.length?head(Words.html('BAGS'),'+'+p.bags)+bags.slice(0,3).map(([name,tier,n])=>'<div class="bagRow" style="--tier:'+tones[tier]+'">'+symbol('bag')+'<span>'+safe(name)+'</span>'+(n>1?'<b>x'+n+'</b>':'')+'</div>').join(''):'')+
-  (list.length?head(Words.html('MISSIONS'))+list.map(m=>'<div class="goal'+(m[2]>=m[3]?' done':'')+'"><span>'+safe(m[1])+'</span><b>'+(m[2]>=m[3]?'':m[2]+' / '+m[3])+'</b><div class="meter"><i data-to="'+share(m[2],m[3])+'" data-from="'+share(m.old,m[3])+'" style="width:'+share(m[2],m[3])+'"></i></div></div>').join(''):'')+
-  (fresh?'<div class="bagRow medalRow" style="--tier:var(--gold)">'+symbol('trophy')+'<span>'+(fresh===1?Words.html('1 NEW MEDAL'):fresh+' '+Words.html('NEW MEDALS'))+'</span></div>':'')+
-  (p.b.streak>=2?'<div class="bagRow" style="--tier:#ff9a3d">'+symbol('ultimate')+'<span>'+p.b.streak+' '+Words.html('WINS IN A ROW')+'</span></div>':'')
+ const stars=tourStars(),head=(title,n='')=>'<header><h3 class="title">'+title+'</h3></header>'
+ if(p.linked)return trick+stars+(stars?'':head(Words.html('AGAINST BOTS')))+'<p class="line note">'+Words.html('Games against bots give coins and XP. Missions and bags need real players.')+'</p>'
+ const bags=bagRows(p),streak=p.b.streak>=2,taken=bags.length+(stars?3:0)+streak
+ // The daily missions that are still open, as many as fit.
+ const list=missionMoves().filter(m=>m[0]<4&&m[2]<m[3]).slice(0,Math.max(0,(trick?taken?taken:2:5)-taken))
+ const row=(kind,art,name,n='',more='')=>'<div class="bagRow '+kind+'">'+art+'<span>'+safe(name)+'</span>'+more+(n?'<b>'+n+'</b>':'')+'</div>'
+ return trick+(bags.length?head(Words.html('BAGS'))+bags.map(([name,,n])=>row('',symbol('bag'),name,n>1?'x'+n:'')).join(''):'')+stars+
+  (streak?(bags.length||stars?'':head(Words.html('NEW')))+row('',star('#ff9a3d'),p.b.streak+' '+Words.t('WINS IN A ROW')):'')+
+  (list.length?head(Words.html('MISSIONS'))+list.map(m=>row('goal','<i class="ring"></i>',m[1],m[2]+' / '+m[3],'<div class="meter"><i data-to="'+share(m[2],m[3])+'" data-from="'+share(m.old,m[3])+'" style="width:'+share(m[2],m[3])+'"></i></div>')).join(''):'')
 }
+const star=color=>'<i class="mark" style="color:'+color+'">&#9733;</i>'
 const tourRow=n=>{const start=[...Array(18).keys()].map(w=>catalog('tour',hero,w,false)).find(rows=>rows.some(r=>r[0]===n));return start?.find(r=>r[0]===n)}
 function tourStars(){
  if(round.stage<0)return ''
  const row=tourRow(round.stage)
- return row?'<header><h3 class="title">'+Words.html('STAGE')+' '+row[1]+'</h3></header>'+[row[10],row[5],row[6]].map((goal,i)=>'<div class="starRow'+(round.stars>>i&1?' got':'')+'"><i>&#9733;</i><span>'+safe(goal)+'</span></div>').join(''):''
+ return row?'<header><h3 class="title">'+Words.html('STAGE')+' '+row[1]+'</h3></header>'+[row[10],row[5],row[6]].map((goal,i)=>'<div class="bagRow starRow'+(round.stars>>i&1?' got':' missed')+'">'+star(round.stars>>i&1?'var(--gold)':'#3d4a78')+'<span>'+safe(goal)+'</span></div>').join(''):''
 }
 // Builds the panels. The receipt of an online match may come seconds later and calls this again.
 function showPayout(){
@@ -95,7 +91,7 @@ function showPayout(){
  const p=matchPay(),late=p&&$('#payout .waiting')
  reportBalances(p);box.innerHTML=reportHTML(p)
  $('#openBags').hidden=!p||p.linked||!p.b.bags
- if(p)$('#openBags').textContent=(p.b.bags===1?Words.t('OPEN BAG'):Words.t('OPEN BAGS'))+' ('+p.b.bags+')'
+ if(p)$('#openBags').textContent=p.b.bags===1?Words.t('OPEN BAG'):Words.format('OPEN {0} BAGS',p.b.bags)
  placeHero()
  if(late&&end.classList.contains('panels')){box.querySelectorAll('.panel').forEach(x=>x.classList.add('in'));end.classList.add('playing');moreSteps(earnedSteps(p))}
 }
@@ -117,10 +113,10 @@ function rankNews(p){
 // EARNED, XP, trophies, bags, missions: every row with its tick, the total counts with them.
 function earnedSteps(p){
  const box=$('#payout'),list=[],lost=status.won<0,q=s=>box.querySelector(s),money=(id,k)=>{const n=$('#resultWallet [data-money='+id+']');if(n&&+n.dataset.gain){const now=+n.dataset.now,g=+n.dataset.gain;roll(n.querySelector('b'),now-g,now-g+Math.round(g*k),140)}}
- const total=q('.total span'),rows=[...box.querySelectorAll('.pay')],plus=n=>'+'+n.toLocaleString('en-US')
+ const total=q('.total.coin span'),rows=[...box.querySelectorAll('.pay')],plus=n=>''+n
  let sum=0,t=0
  rankNews(p)
- if(total)total.textContent='+0'
+ if(total)total.textContent='0'
  for(const id of ['coin','diamond','trophy'])money(id,0)
  rows.forEach((r,i)=>{const from=sum;sum+=p.rows[i][1];const to=sum;list.push([t,()=>{r.classList.add('in');roll(total,from,to,150,plus);money('coin',to/Math.max(1,p.coins));ding(49,.95+.09*i);if(!reel.quiet)buzz(10)}]);t+=.13})
  if(!rows.length){list.push([0,()=>{roll(total,0,p.coins,380,plus);money('coin',1);ding(49)}]);t=.35}
@@ -138,15 +134,13 @@ function earnedSteps(p){
  list.push([t+.1,()=>{for(const s of ['.resultXP','.passXP'])q(s)?.classList.add('in');ding(53)}])
  t+=p.level||p.pass?.up?.75:.45
  const cups=q('.cups')
- if(cups){const i=cups.querySelector('i'),to=i.style.width,[,start,next]=catalog('climb',0,p.b.cups,false)[0]
-  if(p.gain>0)i.style.width=share(p.b.cups-p.gain-start,next-start)
-  list.push([t,()=>{cups.classList.add('in');i.style.width=to;money('trophy',1);if(p.gain>0)ding(49,1.35)}]);t+=.2}
+ if(cups){list.push([t,()=>{cups.classList.add('in');money('trophy',1);if(p.gain>0)ding(49,1.35)}]);t+=.2}
  for(const n of box.querySelectorAll('.extra>*')){
   const i=n.querySelector('.meter i')
   if(i)i.style.width=i.dataset.from
-  const bag=n.classList.contains('bagRow'),star=n.classList.contains('got')
-  list.push([t,()=>{n.classList.add('in');if(i)setTimeout(()=>i.style.width=i.dataset.to,reel.quiet?0:60);if(bag){ding(52,1.1);if(!reel.quiet)buzz(10)}else if(star)ding(53,1.2)}])
-  t+=bag||star?.13:.05
+  const got=n.classList.contains('got'),bag=n.matches('.bagRow:not(.goal,.starRow)')
+  list.push([t,()=>{n.classList.add('in');if(i)setTimeout(()=>i.style.width=i.dataset.to,reel.quiet?0:60);if(bag){ding(52,1.1);if(!reel.quiet)buzz(10)}else if(got)ding(53,1.2)}])
+  t+=bag||got?.13:.05
  }
  list.push([t+.12,reportReady])
  return list
@@ -188,7 +182,7 @@ function showResults(rewatch=false){
  // A won stage leads to the next one. REPLAY stays for the missing stars.
  const next=k.stage>=0&&s.won>0&&!follow.finished?tourRow(k.stage+1):null,onward=!!next?.[2]
  $('#again').hidden=!!follow.finished;$('#again').disabled=false
- $('#again').textContent=onward?Words.t('NEXT STAGE'):Words.t('PLAY AGAIN');$('#again').dataset.stage=onward?k.stage+1:k.stage
+ $('#again').textContent=onward?Words.t('NEXT STAGE'):k.stage>=0&&s.won<=0?Words.t('TRY AGAIN'):Words.t('PLAY AGAIN');$('#again').dataset.stage=onward?k.stage+1:k.stage
  $('#replayStage').hidden=!onward||k.stars===7
  $('#openBags').hidden=true
  // The own hero in what he wears now: a happy pose after a win, calm after a loss.
@@ -319,7 +313,6 @@ function resultsEvents(){
  $('#end').onclick=e=>{
   const act=e.target.closest('[data-act]'),end=$('#end')
   if(act?.dataset.act==='level'&&matchRise&&end.matches('.ready')){matchRise.at=0;return}
-  if(act?.dataset.act==='upgrade')return leaveReport('heroes/upgrade')
   if(act?.dataset.act==='trick'){const id=parseInt(trickRow);showMenu();return void teach(id,true)}
   if(e.target.closest('#endButtons,.reportTools'))return
   if(!reel.list.length)return

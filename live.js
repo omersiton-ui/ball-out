@@ -14,7 +14,7 @@ const giveTime=ms=>new Promise(ok=>setTimeout(ok,ms))
 function loadSDK(part){
  return new Promise((resolve,reject)=>{
   const script=document.createElement('script')
-  script.src='firebase-'+part+'-compat.js?v=0951'
+  script.src='firebase-'+part+'-compat.js?v=0952'
   script.onload=resolve;script.onerror=reject
   document.head.append(script)
  })
@@ -42,7 +42,7 @@ function barred(h=hero){
 // How many heroes the account server keeps. An older one does not say it and refuses every command with a later hero.
 const stored=()=>Math.min(heroes.length,(live.familyId?live.account:live.referee)?.heroes||7)
 // Whether a command is about its one hero. The others are about the whole account and carry the hero for nothing.
-const personal=(command,item)=>!/^(sync|open|take|portrait|title|frame|receipt|dance|danceBuy|ballPass|showcase|tour|tourRevive|tourVideo|linkPractice)$/.test(command)&&
+const personal=(command,item)=>!/^(sync|open|take|portrait|title|frame|receipt|dance|danceBuy|ballPass|passTake|showcase|tour|tourRevive|tourVideo|linkPractice)$/.test(command)&&
  !((command==='gear'||command==='shop')&&item>63)&&!(command==='shelf'&&item===127)
 function liveChanged(force=false){
  if(hall.invites.length)queueMicrotask(showInvitation)
@@ -65,7 +65,7 @@ async function initLive(){
  if(live.app||live.loading)return
  live.loading=true;live.error=''
  try{
-  const config=await fetch('court-config.json?v=0951',{cache:'no-store'}).then(r=>r.json())
+  const config=await fetch('court-config.json?v=0952',{cache:'no-store'}).then(r=>r.json())
   if(!config.databaseURL)throw Error('There are no online matches in this version.')
   if(!globalThis.firebase)await loadSDK('app')
   await Promise.all(['auth','database'].map(part=>firebase[part]?null:loadSDK(part)))

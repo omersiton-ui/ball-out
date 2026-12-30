@@ -1,6 +1,6 @@
 const $=s=>document.querySelector(s),all=s=>document.querySelectorAll(s)
 const skillIcons=['curve','sling','decoy','boost','parry','dash','switch','yoyo','freeze','vanish','echo','jump']
-const orbIcons=['hop','smoke','bump','dome','magnet','dive','sprint','tie','snow','boo','dance','bounce']
+const orbIcons=['hop','smoke','bump','dome','magnet','dive','sprint','tie','snow','boo','dance','turbo']
 const heroes=['ZOE','KAI','RIN','MAX','LUNA','LEO','FLUX','NANA','YETI','WISP','REMI','TALI'],skills=[Words.t('CURVE'),Words.t('SLING'),Words.t('DECOY'),Words.t('BOOST'),Words.t('PARRY'),Words.t('DASH'),Words.t('SWITCH')]
 const {mat4:M,vec4:V}=glMatrix
 // The game, effects and hit targets use the same visible rectangle on a phone.
@@ -64,13 +64,13 @@ function assemble(list,mark){
 // The lists with fewer triangles of lods.mjs, three for every model of players.bin, runners.bin and fans.bin.
 let fewer
 async function readFewer(){
- const r=await fetch('lods.bin?v=0951');if(!r.ok)throw Error('lods.bin')
+ const r=await fetch('lods.bin?v=0952');if(!r.ok)throw Error('lods.bin')
  const b=await r.arrayBuffer(),v=new DataView(b),lists=[]
  for(let o=0;o<b.byteLength;){const n=v.getUint32(o,true);lists.push(new Uint16Array(b.slice(o+4,o+4+2*n)));o+=4+2*n}
  return i=>lists.slice(3*i,3*i+3||undefined)
 }
 async function read(file,rig=false){
- const r=await fetch(file+'?v=0951');if(!r.ok)throw Error(file)
+ const r=await fetch(file+'?v=0952');if(!r.ok)throw Error(file)
  const b=await r.arrayBuffer(),few=rig===true||rig==='runners'||rig==='fans'?await fewer:null,v=new DataView(b);let offset=0
  function int(){let n=v.getUint32(offset,true);offset+=4;return n}
  function bytes(n){let p=offset;offset+=n;return b.slice(p,offset)}
@@ -220,7 +220,7 @@ function suit(h,skin){
  const key=h+'-'+skin
  if(!(key in suits)){
   suits[key]=null
-  fetch('skin-'+key+'.bin?v=0951').then(r=>r.ok?r.arrayBuffer():Promise.reject(Error(key))).then(b=>{suits[key]=tailor(b)}).catch(()=>setTimeout(()=>delete suits[key],9000))
+  fetch('skin-'+key+'.bin?v=0952').then(r=>r.ok?r.arrayBuffer():Promise.reject(Error(key))).then(b=>{suits[key]=tailor(b)}).catch(()=>setTimeout(()=>delete suits[key],9000))
  }
  return h>6&&!rigs[h]?null:suits[key]
 }
@@ -339,7 +339,7 @@ function athlete(a,show=false,ghost=false){
  if(!show&&!ghost&&view==='game'&&cam&&a.id!==round.viewer){
   const far=away(a),grow=tall(a)
   tell('rimTint',...(rival(a)?[1,.17,.30]:[.16,.60,1]),rival(a)?mix(.14,.32,far):mix(.50,.96,far));M.scale(root,root,[grow,grow,grow])
- }else if(show&&view!=='game')tell('rimTint',...heroLight[a.h],.62)
+ }
  if(a.jig>0)danceJig(a.h,a.emoteId,a.step)
  const face=a.face?a.face:a.jig>0||a.studio||a.intro||show&&a.f>=104&&a.f<123||a.f>=315&&a.f<347||a.f>=379?2:a.f>=347?4:a.morph>0||a.f>=242&&a.f<289?3:(time+a.h*.48)%3.75<.09?5:1
  // The picture for the sun was just made of the same pose.
@@ -603,7 +603,10 @@ function heroRoom(){
  return {x:(r.left+r.right-2*s.left)/s.width-1,top:1-2*(r.top-s.top)/s.height,low:1-2*(r.bottom-s.top)/s.height,wide:2*r.width/s.width}
 }
 // Hero with hat, from the floor to the highest accessory, and the width with the ball in the hand. YETI and TALI are taller.
-const figure={high:h=>h===8||h===11?3.66:3.38,wide:3.6}
+// The highest point of each model as Stage.TALL has it, in metres of the figure. Under a hat or a skin a hero is higher.
+const bareTop=[3.92,3.40,3.08,3.50,3.35,3.25,3.52,3.35,3.75,3.66,3.49,4.09]
+const figure={high:(h,bare)=>bare?bareTop[h]/1.21:h===8||h===11?3.7:3.38,wide:3.2}
+const bareHead=a=>!(a.skin>=10)&&!a.gear
 // The finale: the whole team in a row on the court of the match, the lens in front of it. Same places and same clock as Stage.team on Android.
 const FINALE=7.2,finale=()=>view==='end'&&!!posePreview?.team
 function ceremony(ratio){
@@ -636,7 +639,7 @@ function previewActor(ratio){
  const room=heroRoom()
  if(room){ // zoom and move the finished picture, so the ring stands on the floor of the room and the hat ends below its top
   const at=(y,z)=>{const p=V.transformMat4([],[0,y,z,1],vp);return p[1]/p[3]}
-  const low=at(-.75,0),k=Math.min((room.top-room.low)/(at(0,figure.high(h))-low),room.wide*ratio*Math.abs(eye[1])*Math.tan(fov/2)/figure.wide)
+  const low=at(-.75,0),k=Math.min((room.top-room.low)/(at(0,figure.high(h,bareHead(data)))-low),room.wide*ratio*Math.abs(eye[1])*Math.tan(fov/2)/figure.wide)
   M.multiply(vp,[k,0,0,0, 0,k,0,0, 0,0,1,0, room.x,room.low-k*low,0,1],vp)
  }
  projection(eye,[0,0,1.54])
@@ -1018,7 +1021,7 @@ function render(dt){
  if(lookWait.length)paintThumbs()
  if(view==='setup'&&heroLesson){renderLesson(dt,w,h,ratio,width,height);return}
  if(view==='setup'&&showcase){renderGallery(ratio);return}
- if(view==='menu'||view==='setup'&&$('#setup').matches('.quick,.rankSearch')&&!posePreview){renderHome(ratio);return}
+ if(view==='menu'||view==='setup'&&$('#setup').matches('.quick,.rankSearch,.leaderboard,.goalsPage')&&!posePreview){renderHome(ratio);return}
  if(view==='setup'&&!posePreview&&!awardActive){
   if(tab==='profile'){identityActor(width,height);return}
   if(['store','kit','settings'].includes(tab)){collectionActor(ratio,tab==='store');return}
@@ -1072,7 +1075,7 @@ function makePortraits(){
   icon.width=icon.height=96;icon.getContext('2d').drawImage(canvas,0,canvas.height-96,96,96,0,0,96,96);avatars[h]=icon
  }
  // The models of the others are not here yet. Android has the same pictures.
- for(let h=7;h<heroes.length;h++){const face=new Image();const ask=()=>face.src='athlete_'+h+'.png?v=0951';face.onload=()=>{avatars[h]=face;mountPortraits()};face.onerror=()=>setTimeout(ask,9000);ask()}
+ for(let h=7;h<heroes.length;h++){const face=new Image();const ask=()=>face.src='athlete_'+h+'.png?v=0952';face.onload=()=>{avatars[h]=face;mountPortraits()};face.onerror=()=>setTimeout(ask,9000);ask()}
 }
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();loaded=false})
 canvas.addEventListener('webglcontextrestored',async()=>{

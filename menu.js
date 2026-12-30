@@ -18,7 +18,7 @@ const sections={
  shop:{name:Words.t('SHOP'),tint:'#ff6dbe',icon:'M2 20 9 4H39L46 20ZM6 24H42V45H28V32H17V45H6Z',tabs:[
   ['today',Words.t('TODAY'),'store',()=>shopMode==='shelf',()=>enterMarket('shelf')],
   ['looks',Words.t('SKINS'),'store',()=>shopMode==='shop',()=>enterMarket('shop')],
-  ['exchange',Words.t('SWAP COINS'),'store',()=>true,()=>enterMarket('exchange')]]},
+  ['exchange',Words.html('SWAP')+symbol('coin'),'store',()=>true,()=>enterMarket('exchange')]]},
  rewards:{name:Words.t('REWARDS'),tint:'#ce94ff',icon:'M15 17V13a9 9 0 0 1 18 0V17H44L46 44H2L4 17ZM20 17H28V13a4 4 0 0 0-8 0Z',tabs:[
   ['missions',Words.t('MISSIONS'),'missions',()=>goalsMode==='goals',()=>{goalsMode='goals'}],
   ['pass',Words.t('BALL PASS'),'missions',()=>true,()=>{goalsMode='pass';selectedSeason=passLeft=-1}]]},
@@ -43,22 +43,22 @@ function spot(page=tab){
 let marks={}
 function readMarks(b=playerBook()){
  if(live.active&&!live.account?.inventory)return marks={}
- const day=catalog('goals').slice(0,4),done=day.filter(r=>r[2]>=r[3]).length,pass=catalog('pass',hero,-1)[0],level=pass[0]+':'+pass[5]
+ const day=catalog('goals').slice(0,4),done=day.filter(r=>r[2]>=r[3]).length,pass=catalog('pass',hero,-1)[0]
  const today=new Date().toDateString()
  return marks={bags:b.bags+Number(b.pending),upgrade:!!b.upgrades,gift:!catalog('shelfDay',hero)[0][1],done,goals:day.length,level:pass[5],xp:pass[6],
-  missions:done&&localStorage.seenGoals!==today+done?'new':0,pass:pass[5]&&localStorage.seenPass!==level?'new':0,seen:[today+done,level]}
+  missions:done&&localStorage.seenGoals!==today+done?'new':0,pass:catalog('pass',hero,-1)[1][1],seen:today+done}
 }
 // The lobby goes on while its player looks at another page.
 const lobbyWaits=page=>!!hall.room?.modern&&page!=='team'
 const tabMark={play:{lobby:()=>lobbyWaits(tab)&&'new'},shop:{today:()=>marks.gift?'new':0},rewards:{missions:()=>marks.bags||marks.missions,pass:()=>marks.pass}}
-const sectionMark=k=>k==='play'?lobbyWaits(tab)&&'new':k==='heroes'?marks.upgrade:k==='shop'?marks.gift&&'new':k==='rewards'?marks.bags||marks.missions||marks.pass:k==='friends'?countInvites():0
+const sectionMark=k=>k==='play'?lobbyWaits(tab)&&'new':k==='heroes'?marks.upgrade:k==='shop'?marks.gift&&'new':k==='rewards'?marks.bags+marks.pass||marks.missions:k==='friends'?countInvites():0
 let navKey='',tabKey=''
 function paintNav(page){
  const [sec,name]=spot(page),row=sections[sec]?.tabs.find(t=>t[0]===name),bar=$('.navBar'),tabs=$('.navTabs'),setup=$('#setup')
  const tint=row?.[5]||sections[sec]?.tint||'#32eff4'
  setup.style.setProperty('--tint',tint);document.body.style.setProperty('--stage',tint)
  readMarks()
- if(page==='missions'&&marks.seen)goalsMode==='pass'?localStorage.seenPass=marks.seen[1]:localStorage.seenGoals=marks.seen[0]
+ if(page==='missions'&&marks.seen&&goalsMode!=='pass')localStorage.seenGoals=marks.seen
  const social=accountAllowed(),off=!!live.queue,here=k=>k===sec?' aria-current="page"':''
  // While a lobby waits, the first button of every other page is the way back to it.
  const lobby=lobbyWaits(page)&&sec!=='play'&&hall.room.members.filter(m=>m.joined).length
@@ -74,13 +74,13 @@ function paintNav(page){
   paintMoney()
  }
  const list=row&&!sections[sec].single?sections[sec].tabs.filter(t=>social||!['ranked','lobby'].includes(t[0])):[]
- const note=page==='profile'?guest?guest.data?guest.data.online?Words.t('ONLINE'):Words.t('OFFLINE'):'':live.active?Words.t('ONLINE'):Words.t('OFFLINE'):page==='leaders'?live.active?Words.t('SEASON ')+(live.account?.season||''):Words.t('AGAINST BOTS'):''
+ const note=page==='profile'?guest?guest.data?guest.data.online?Words.t('ONLINE'):Words.t('OFFLINE'):'':'':page==='leaders'?live.active?Words.t('SEASON ')+(live.account?.season||''):Words.t('AGAINST BOTS'):''
  key=[page,name,sec==='heroes'&&hero,guest?.name,note,list.length,live.active,guestMode(),page==='settings'&&ultLab.open,...list.map(t=>tabMark[sec]?.[t[0]]?.()||0)].join()
  if(key===tabKey)return
  tabKey=key
- const back='<button id="stepBack" class="slab square" aria-label="'+Words.html('Back')+'"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="7" d="M31 7 14 24 31 41"/></svg></button>'
- tabs.innerHTML=sections[sec]?.single&&page==='kit'?'<strong id="screenTitle" class="title heroTitle">'+heroes[hero]+'</strong>':row?(sec==='settings'?back+'<strong id="screenTitle" class="title">'+Words.t('SETTINGS')+'</strong>':'')+list.map(t=>'<button class="slab" data-go="'+sec+'/'+t[0]+'"'+(t[0]===name?' aria-current="page"':'')+'>'+t[1]+badge(tabMark[sec]?.[t[0]]?.())+'</button>').join(''):
-  back+'<strong id="screenTitle" class="title">'+
+ const back='<button id="stepBack" class="slab square" aria-label="'+Words.html('Back')+'"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="7" d="M31 7 14 24 31 41"/></svg>'+(page==='fit'?Words.html('BACK'):'')+'</button>'
+ tabs.innerHTML=sections[sec]?.single&&page==='kit'?'<strong id="screenTitle" class="title heroTitle">'+heroes[hero]+'</strong>':row?(sec==='settings'?(ultLab.open?back:'')+'<strong id="screenTitle" class="title">'+Words.t('SETTINGS')+'</strong>':'')+list.map(t=>'<button class="slab" data-go="'+sec+'/'+t[0]+'"'+(t[0]===name?' aria-current="page"':'')+'>'+t[1]+badge(tabMark[sec]?.[t[0]]?.())+'</button>').join(''):
+  (page==='leaders'||page==='profile'&&!guest?'':back)+(page==='fit'?'<em class="chooseHero">'+(fit?.back==='tour'?Words.t('THIS STAGE NEEDS THIS HERO'):Words.t('CHOOSE YOUR HERO'))+'</em>':'')+'<strong id="screenTitle" class="title">'+
    (page==='settings'&&ultLab.open?Words.t('ULT LAB'):page==='profile'&&guest?Words.t('PLAYER PROFILE'):pageTitles[page]||sections[sec]?.name||'')+(note?'<small>'+note+'</small>':'')+'</strong>'
 }
 // Opens any page from anywhere: visit('heroes/look'), visit('shop'), visit('settings').
@@ -260,6 +260,7 @@ function firstStep(b){
  return at<0?null:{text:steps[at][1],go:steps[at][2],done:steps.filter(s=>s[0]).length}
 }
 function homeWallet(){
+ ownHero()
  const b=playerBook(),waiting=onlineHome()&&!liveLevel(),m=readMarks(b),live1=onlineHome()
  const tile=(id,icon,name,note,extra='',mark='')=>{const el=$(id);el.innerHTML=icon+'<b>'+name+'</b><small>'+note+'</small>'+extra+badge(mark);el.classList.toggle('quiet',waiting);return el}
  const later=Words.t('Sign in')
@@ -301,7 +302,7 @@ function homeWallet(){
  }
  for(const [key,title,value] of [['trophy',Words.t('Trophies'),b.cups],['coin',Words.t('Coins'),b.coins],['diamond',Words.t('Diamonds'),b.gems]]){
   const btn=$('#homeWallet [data-currency='+key+']')
-  btn.innerHTML=symbol(key)+'<b>'+(waiting?'\u2013':value.toLocaleString('en-US'))+'</b>'
+  btn.innerHTML=symbol(key)+'<b>'+(waiting?'\u2013':value)+'</b>'
   btn.setAttribute('aria-label',waiting?later:value+' '+title)
  }
  $('#homeTour').innerHTML='<span>'+Words.html('WORLD TOUR')+'</span><small>'+tourLabel()+'</small>'

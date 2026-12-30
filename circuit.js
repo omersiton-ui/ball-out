@@ -1,22 +1,23 @@
 // Game-room navigation and human-readable views of the shared catalogs.
 const iconPaths={
+ clock:'<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M24 5a19 19 0 1 0 .1 0ZM24 11a13 13 0 1 1-.1 0ZM22 15H27V24L33 28 30 32 22 27Z"/>',dancer:'<path fill="currentColor" stroke="none" d="M24 3a6 6 0 1 0 .1 0ZM6 4 11 2 18 16H30L37 2 42 4 34 21V28L40 44 34 46 25 32H23L14 46 8 44 15 28V21Z"/>',
  home:'<path fill="currentColor" stroke="none" d="M24 4 46 23H40V43H29V30H19V43H8V23H2Z"/>',
  gear:'<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M19 2H29L31 8 35 10 41 7 47 16 42 21V25L47 31 41 40 35 38 31 40 29 46H19L17 40 13 38 7 41 1 32 6 27V22L1 16 7 7 13 10 17 8ZM24 16a8 8 0 1 0 .1 0Z"/>',
  shop:'<path fill="currentColor" stroke="none" d="M2 20 9 4H39L46 20ZM6 24H42V45H28V32H17V45H6Z"/>',
  goal:'<path d="M41 22A18 18 0 1 1 32 8"/><path d="m14 22 9 9 20-22" stroke-width="6"/>',
  next:'<path d="m16 7 18 17-18 17" stroke-width="7"/>',
- orbhop:'<path d="M12 17 24 6l12 11M7 44h34"/><circle cx="24" cy="31" r="8" fill="currentColor"/>',
+ orbhop:'<path fill="currentColor" stroke="none" d="M2 36a8 8 0 1 0 16 0a8 8 0 1 0-16 0ZM32.5 27a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0ZM29 45q0-12 8-12t8 12Z"/><path d="M10 21Q20 3 33 13M34.5 3.5L34 14L23.5 13.5"/>',
  orbsmoke:'<path d="M13 35a9 9 0 1 1 2-18 11 11 0 0 1 21 1 8.5 8.5 0 0 1 0 17z" fill="currentColor"/><path d="M10 43h19"/><circle cx="40" cy="6" r="2"/>',
  orbbump:'<circle cx="24" cy="24" r="6" fill="currentColor"/><path d="m10 18-6 6 6 6m28-12 6 6-6 6M17 10l7-6 7 6M17 38l7 6 7-6"/>',
  orbdome:'<path d="M5 37a19 19 0 0 1 38 0M2 38h44"/><circle cx="24" cy="29" r="6.5" fill="currentColor"/>',
  orbmagnet:'<path d="M11 18v11a13 13 0 0 0 26 0V18M11 6v2M37 6v2" stroke-width="8" stroke-linecap="butt"/>',
- orbdive:'<circle cx="11" cy="24" r="9" fill="currentColor"/><path d="M44 13H33a11 11 0 0 0 0 22h10m-7-7 7 7-7 7"/>',
+ orbdive:'<path fill="currentColor" stroke="none" d="M1 24a8 8 0 1 0 16 0a8 8 0 1 0-16 0Z"/><path d="M20 6Q30 24 20 42M45 8L31.5 20M32 28L44 39M44.5 28.5V39.5H33.5"/>',
  orbsprint:'<circle cx="13" cy="24" r="10" fill="currentColor"/><path d="m27 13 8 11-8 11M37 13l8 11-8 11"/>',
- orbtie:'<path d="M24 18.5C12 1 1.5 8.5 4 18.5s12.5 8.5 20 0C36 1 46.5 8.5 44 18.5s-12.5 8.5-20 0M22 23Q19 33 10 42m16-19q3 10 12 19"/><circle cx="24" cy="19.5" r="5.2" fill="currentColor" stroke="none"/>',
+ orbtie:'<path fill="currentColor" stroke="none" d="M5.5 13a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0ZM2 31q0-12 8-12t8 12ZM33.5 13a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0ZM30 31q0-12 8-12t8 12Z"/><path d="M3 40Q10 45 17 39Q24 31 31 39Q38 45 45 40"/>',
  orbsnow:'<path fill="currentColor" stroke="none" d="M28 2.5A4.2 4.2 0 0 1 35.2 4.4A4.2 4.2 0 0 1 40.6 9.7A4.2 4.2 0 0 1 42.5 17A4.2 4.2 0 0 1 40.6 24.2A4.2 4.2 0 0 1 35.2 29.6A4.2 4.2 0 0 1 28 31.5A4.2 4.2 0 0 1 20.8 29.6A4.2 4.2 0 0 1 15.4 24.3A4.2 4.2 0 0 1 13.5 17A4.2 4.2 0 0 1 15.4 9.7A4.2 4.2 0 0 1 20.7 4.4A4.2 4.2 0 0 1 28 2.5Z"/><path d="m3 26 40 19"/><path d="M5 15.5h0" stroke-width="5.4"/><path d="M10.5 7h0"/>',
  orbboo:'<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M11 45V30L1.5 21.5l4.7-6.3L12.5 19a12.5 13 0 0 1 23 0l6.3-3.8 4.7 6.3L37 30v15l-4.5-4-4.2 4-4.3-4-4.3 4-4.2-4ZM16.5 17.5V21a2.6 2.6 0 0 0 5 0v-3.5a2.6 2.6 0 0 0-5 0ZM26.5 17.5V21a2.6 2.6 0 0 0 5 0v-3.5a2.6 2.6 0 0 0-5 0ZM24 26.5a4.5 5 0 1 0 .1 0Z"/>',
  orbdance:'<path d="M20 35V12l15-4v23M4.6 13q5 5 0 10t0 10M43.4 13q-5 5 0 10t0 10"/><path d="m20 13.5 15-4" stroke-width="7.5"/><circle cx="15.5" cy="36" r="6" fill="currentColor" stroke="none"/><circle cx="30.5" cy="32" r="6" fill="currentColor" stroke="none"/>',
- orbbounce:'<circle cx="37" cy="12" r="9" fill="currentColor" stroke="none"/><path d="M2.5 40C4 21 15.5 21 17.5 40 19 28 22 20.5 27 17M10 45.5h15"/>',
+ orbturbo:'<path fill="currentColor" stroke="none" d="M15 13L19 16Q24 18 28 11L37 21Q46 23 46 32H15ZM15 35.5H46V38Q46 41 43 41H18Q15 41 15 38Z"/><path d="M3 17H9M1.5 26H9M3 35H9"/>',
  gift:'<path d="M22 16C0 16 9-4 22 12v4zm4 0C48 16 39-4 26 12v4z"/><path fill="currentColor" stroke="none" d="M6 26h36l-3 18H3zm-1-8h40l-1 7H4z"/><path fill="#ffdb39" stroke="none" d="M22 18h6l-3 26h-6z"/>',
  music:'<path d="M16 35V12l23-5v23M16 19l23-5"/><ellipse cx="10" cy="36" rx="6" ry="5"/><ellipse cx="33" cy="31" rx="6" ry="5"/>',
  sound:'<path d="M4 18h8L24 8v32L12 30H4zm26-2q8 8 0 16m6-22q14 14 0 28"/>',
@@ -30,32 +31,32 @@ const iconPaths={
  frame:'<rect x="5" y="6" width="38" height="36" rx="7"/><path d="M12 23v-9h10m4 20h10v-9"/>',
  visor:'<path d="M7 27v-6C7 3 38 3 38 21v6M5 27h38l-10 9H15Z"/>',
  headset:'<path d="M7 30V20a17 17 0 0 1 34 0v10"/><rect x="4" y="22" width="11" height="19" rx="4"/><rect x="33" y="22" width="11" height="19" rx="4"/>',
- star:'<path d="m24 4 6 13 14 2-10 10 2 14-12-7-12 7 2-14L4 19l14-2Z"/>',
+ star:'<path fill="currentColor" d="m24 4 6 13 14 2-10 10 2 14-12-7-12 7 2-14L4 19l14-2Z"/>',
  wings:'<path d="M22 37 10 31 4 10l18 11Zm4 0 12-6 6-21-18 11Z"/>',
- coin:'<circle cx="24" cy="24" r="21" fill="#ffad24"/><circle cx="24" cy="23" r="18" fill="#ffdd3c" stroke="#fff492" stroke-width="3"/><path d="M11 15l9 4-4 4zm26 0-9 4 4 4z" fill="#14204a"/><path d="M16 27q8 13 16 0" stroke="#14204a" stroke-width="3" stroke-linecap="round" fill="none"/>',
- diamond:'<path d="M3 17 13 5h22l10 12-21 26z" fill="#50e5ff"/><path d="m3 17 21 26-9-26m30 0L24 43l9-26" fill="#137de5"/><path d="m13 5 2 12 9-12 9 12 2-12" fill="#c6ffff"/><path d="M3 17h42" stroke="white" stroke-width="2"/>',
- trophy:'<path d="M14 10H4q1 15 14 15m16-15h10q-1 15-14 15" stroke="#ffa529" stroke-width="4" fill="none"/><path d="M11 5h26q-1 22-11 24v8h9v6H13v-6h9v-8Q12 27 11 5" fill="#ffcc34"/><path fill="#fff1a1" d="m24 8 2 6 6 1-5 3 1 6-4-4-5 4 1-6-4-3 6-1Z"/>',
+ coin:'<g transform="translate(24 24)" fill="none"><circle cy="2" r="22" fill="#cc7010"/><circle cy="-1" r="22" fill="#ffdb39"/><circle cy="-1" r="17" stroke="#a55c14" stroke-width="2"/><path stroke="#fffaea" stroke-width="3" d="M-17.6-8.1A19 19 0 0 1 8-18.2"/><path stroke="#10132e" stroke-width="3" stroke-linecap="round" d="M-10-7-3-4M10-7 3-4M-7.2 5.5a8 8 0 0 0 14.4 0"/><path fill="#10132e" d="M-8-2a2 2 0 1 0 4 0a2 2 0 1 0-4 0M4-2a2 2 0 1 0 4 0a2 2 0 1 0-4 0"/></g>',
+ diamond:'<g transform="translate(24 25)"><path fill="#1693ed" d="M-24-5-13-18H13L24-5 0 21Z"/><path fill="#32eff4" d="M-24-5-13-18H13L24-5 0-2Z"/><path fill="#87fffc" d="M-10-5 0-18 10-5 0 21Z"/><path stroke="#fffaea" stroke-width="2" d="M-21-6H20"/><path stroke="#fffaea" stroke-width="3" d="M-20-8-12-17"/></g>',
+ trophy:'<g transform="translate(24 24)" fill="#ffa53c"><path fill="none" stroke="#ffa53c" stroke-width="4" d="M-23-8a9 9 0 1 0 18 0a9 9 0 1 0-18 0M5-8a9 9 0 1 0 18 0a9 9 0 1 0-18 0"/><path d="M-16-18H16L12 2 3 10V16H12V21H-12V16H-3V10L-12 2Z"/><path stroke="#fffaea" stroke-width="3" d="M-15-18H15"/><path fill="#10132e" d="M-1-13-7-2 0-3-2 5 7-6 1-5 4-13Z"/></g>',
  prefs:'<path d="M6 12h36M6 24h36M6 36h36" stroke="currentColor" stroke-width="3"/><path d="M15 6v12m17 0v12M20 30v12" stroke="currentColor" stroke-width="6"/>',
  emote:'<circle cx="24" cy="24" r="18" stroke="currentColor" stroke-width="3" fill="none"/><path d="M14 18l6 2m14-2-6 2M15 27q9 14 18 0" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3"/>',
- bag:'<path d="M16 16v-4a8 8 0 0116 0v4" fill="none" stroke="currentColor" stroke-width="4"/><path d="M5 16h38l3 24H2z" fill="currentColor"/><path fill="#112048" d="M12 14h5v28h-5zm19 0h5v28h-5zm-12 9h10v3H19z"/>',
- curve:'<path d="M7 39Q7 9 35 15M27 6l10 10-12 7"/>',
- sling:'<circle cx="34" cy="16" r="10" fill="currentColor"/><path d="M6 16h12M4 25h15M8 34h25"/>',
- decoy:'<circle cx="18" cy="26" r="11"/><circle cx="32" cy="20" r="10"/>',
- boost:'<path fill="currentColor" d="M25 6h10L24 22h10L16 42l6-16H12z"/>',
- parry:'<path d="M24 5 8 12q0 22 16 29 16-8 16-29Z" fill="currentColor"/>',
- dash:'<path d="M8 11l12 13L8 37m16-26 13 13-13 13"/>',
- switch:'<path d="M10 39c31 2 36-16 14-16S13 6 36 8M28 3l9 5-6 8"/>',
+ bag:'<path fill="currentColor" fill-rule="evenodd" d="M15 17V13a9 9 0 0 1 18 0V17H44L46 44H2L4 17ZM20 17H28V13a4 4 0 0 0-8 0Z"/>',
+ curve:'<g transform="translate(24 24) scale(.75)"><path stroke-width="9" d="M-26 20Q-20-13 15-11"/><path fill="currentColor" stroke="none" d="M9-26 32-11 9 2Z"/></g>',
+ sling:'<g transform="translate(24 24) scale(.75)"><circle cx="13" cy="-8" r="15" fill="currentColor" stroke="none"/><path stroke-width="6" d="M-29-10H-10M-27 3H-6M-19 17H14"/></g>',
+ decoy:'<g transform="translate(24 24) scale(.75)"><circle cx="8" cy="-7" r="17" fill="currentColor" stroke="none"/><path stroke-width="6" d="M4.2 17.7A17 17 0 1 1-16.7-8.1"/></g>',
+ boost:'<g transform="translate(24 24) scale(.75)"><path fill="currentColor" stroke="none" d="M-4-29H22L5-5H24L-12 30-5 5H-24Z"/></g>',
+ parry:'<g transform="translate(24 24) scale(.75)"><path fill="currentColor" stroke="none" d="M0-28 24-19 20 7 0 28-20 7-24-19Z"/></g>',
+ dash:'<g transform="translate(24 24) scale(.75)"><path stroke-width="6" d="M-20-12-7 0-20 12M0-12 13 0 0 12"/></g>',
+ switch:'<g transform="translate(24 24) scale(.75)"><path stroke-width="7" d="M-17 20C26 24 26 0 0 0C-26 0-26-22 15-18"/><path fill="currentColor" stroke="none" d="M11-29 28-18 9-7Z"/></g>',
  yoyo:'<circle cx="16.5" cy="33" r="10.5" stroke-width="5"/><circle cx="16.5" cy="33" r="3.6" fill="currentColor" stroke="none"/><circle cx="16.5" cy="7" r="3.7"/><path d="M16.5 20v-8M38 41Q46 26 36 11m-3.5 11 2.5-12 10.5 5.5"/>',
  freeze:'<path d="M24 3.5L24 44.5M41.8 13.7L6.2 34.3M41.8 34.2L6.2 13.7M18.4 7.6L24 13.6L29.6 7.6M35.4 11L33 18.8L41 20.6M41 27.4L33 29.2L35.4 37M29.6 40.4L24 34.4L18.4 40.4M12.6 37L15 29.2L7 27.4M7 20.6L15 18.8L12.6 11"/>',
  vanish:'<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M8 30V20a16.1 16.1 0 0 1 32 0v10q-4-5-8 0t-8 0-8 0-8 0ZM15.3 16v3a2.8 2.8 0 0 0 5.4 0v-3a2.8 2.8 0 0 0-5.4 0ZM27.3 16v3a2.8 2.8 0 0 0 5.4 0v-3a2.8 2.8 0 0 0-5.4 0Z"/><path d="M12 36.5h0m12 0h0m12 0h0" stroke-width="6.4"/><path d="M18 42.5h0m12 0h0" stroke-width="4.8"/>',
  echo:'<circle cx="24" cy="25" r="7.5" fill="currentColor" stroke="none"/><path d="M39.5 16.5A17.5 17.5 0 1 0 41.5 27M41.5 6v11.5H30"/>',
  jump:'<circle cx="24" cy="6" r="5.5" fill="currentColor" stroke="none"/><path d="M24 17.5V23" stroke-width="8.5"/><path d="M23 16.5 10.5 7.5m14.5 9 12.5-9M23 25l-9 5.5M25 25l9 5.5" stroke-width="5"/><circle cx="31" cy="41" r="6" fill="currentColor" stroke="none"/><path d="M5 38h13m-8 6.5h9"/>',
  phase:'<circle cx="28" cy="20" r="12"/><path d="M7 29l6-8m0 14 5-6m1 11 5-6"/>',
- catch:'<circle cx="24" cy="16" r="9" fill="currentColor"/><path d="m6 17 5 11 8 6v7m23-24-5 11-8 6v7"/>',
- throw:'<circle cx="31" cy="16" r="11" fill="currentColor"/><path d="m5 30 9-9m-1 17 7-8m3 12 5-6"/>',
- drop:'<circle cx="24" cy="11" r="7" fill="currentColor"/><path d="M24 22v12m-8-7 8 8 8-8M9 42h30"/>',
+ catch:'<g transform="translate(24 24) scale(.75)"><circle cy="-8" r="13" fill="currentColor" stroke="none"/><path fill="currentColor" stroke="none" d="M4 25 20 15 27 0V-16L20-12 16 2 4 12ZM-4 25-20 15-27 0V-16L-20-12-16 2-4 12Z"/></g>',
+ throw:'<g transform="translate(24 24) scale(.75)"><circle cx="12" cy="-12" r="16" fill="currentColor" stroke="none"/><path stroke-width="6" d="M-27 1-12-14M-20 20-4 4M-2 26 12 12"/></g>',
+ drop:'<g transform="translate(24 24) scale(.75)"><circle cy="-15" r="10" fill="currentColor" stroke="none"/><path stroke-width="5" d="M0 1V16M-10 8 0 17 10 8M-22 26H22"/></g>',
  flip:'<path d="M4 17q20-21 40 0-20 21-40 0ZM8 34q14 14 27 5M37 31v10H27"/><circle cx="24" cy="17" r="5" fill="currentColor"/>',
- pickup:'<circle cx="24" cy="14" r="9" fill="currentColor"/><path d="M6 22q18 28 36 0M24 34v8"/>',
+ pickup:'<g transform="translate(24 24) scale(.75)"><circle cy="-13" r="11"/><path stroke-width="5" d="M-23 18H23M0 7V19M-9 9 0 1 9 9"/></g>',
  call:'<path d="M8 20h7l18-9v26l-18-9H8zM39 16q6 8 0 16M14 29l3 10"/>',
  motion:'<circle cx="30" cy="9" r="5" fill="currentColor"/><path d="M14 20l11-5 7 9 8 1M25 15l-5 13 9 6-3 11M20 28l-5 9H6"/>',
  crowd:'<circle cx="24" cy="15" r="7" fill="currentColor"/><path d="M11 41q0-14 13-14t13 14M9 13a5 5 0 1 0 .1 0M39 13a5 5 0 1 0 .1 0M4 34q0-7 5-9M44 34q0-7-5-9"/>',
@@ -293,13 +294,14 @@ function paintCharacter(b,heroId=hero){
 }
 function updateWallet(){paintMoney();paintCharacter(bookData)}
 function paintMoney(){
+ ownHero()
  bookData=playerBook()
  const available=!live.active||!!live.account?.inventory
  for(const [key,n] of [['coin',bookData.coins],['diamond',bookData.gems]]){
   const el=$('#'+key);if(!el)continue
   el.disabled=!available||!!live.queue
   el.classList.toggle('long',n>9999)
-  el.innerHTML=symbol(key)+'<span>'+(available?n.toLocaleString('en-US'):'\u2013')+'</span>'
+  el.innerHTML=symbol(key)+'<span>'+(available?n:'\u2013')+'</span>'
  }
 }
 // parts cuts the bar into that many steps.
@@ -430,6 +432,7 @@ function openSheet(page=tab){
  $('#teamCourt').hidden=page!=='team'
  if(page!=='team')$('#teamCourt').replaceChildren()
  $('#setup').classList.toggle('leaderboard',page==='leaders')
+ $('#setup').classList.toggle('goalsPage',['missions','bag'].includes(page)&&!awardActive)
  $('#setup').classList.toggle('playerPage',page==='profile')
  $('#setup').classList.toggle('lockerPage',page==='kit')
  $('#setup').classList.toggle('fitPage',page==='fit')
@@ -458,7 +461,7 @@ function openSheet(page=tab){
  }
  if($('#connection')){$('#connection').textContent=onlineNote();$('#connection').classList.toggle('online',fresh()&&!barred())}
  if($('#find'))$('#find').disabled=matchUnavailable()
- if(page==='profile'||page==='fit'||page==='store'||page==='kit'&&subtab==='prestige'||page==='match'&&guestMode())mountPortraits()
+ if(page==='profile'||page==='fit'||page==='store'||page==='missions'&&goalsMode==='prestige'||page==='match'&&guestMode())mountPortraits()
  if(page==='bag')bindZip()
  if(!live.active)saveLocal()
 }
@@ -484,7 +487,7 @@ async function changeBook(command,id,callback,person=hero){
  working=true;$('#setup').classList.add('saving')
  try{
   // Only device-local World Tour rivals remain in a linked Practice queue.
-  const rival=command==='receipt'&&catalog('award')[0]?.[1]===12
+  const rival=command==='receipt'&&catalog('award')[0]?.[1]===13
   if(!live.active&&practiceOwner&&command!=='boss'&&!rival)throw Error(Words.t('Go online to change this account.'))
   const wasLive=live.active,session=live.generation
   const ok=wasLive?await liveAction(command,id,person,()=>{

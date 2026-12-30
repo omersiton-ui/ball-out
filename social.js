@@ -29,7 +29,7 @@ async function checkCourt(force=false){
  if(view!=='menu'||checkingPulse||!force&&Date.now()-pulseAt<16000)return
  checkingPulse=true;pulseAt=Date.now()
  try{
-  const conf=await fetch('court-config.json?v=0951',{cache:'no-store'}).then(r=>r.json())
+  const conf=await fetch('court-config.json?v=0952',{cache:'no-store'}).then(r=>r.json())
   if(!conf.databaseURL)throw Error()
   const read=k=>fetch(conf.databaseURL.replace(/\/$/,'')+'/referee/'+k+'.json',{cache:'no-store'}).then(r=>r.json())
   const [version,last]=await Promise.all([read('version'),read('stamp')])
@@ -575,20 +575,17 @@ function friendProfile(data){
  openSheet('profile')
 }
 function guestSheet(){
- const d=guest.data,buttons=list=>'<div class="identityButtons">'+slab('guestBack',0,Words.t('BACK'))+list+'</div>'
- $('#stage').style.setProperty('--cardEdge',d?rankFor(d.peak??d.trophies).tint:'#44f1ff')
- const card=(frame,rows)=>'<canvas id="identityTrim" aria-hidden="true" width="456" height="470"></canvas><div class="identity guest" style="--frame:'+frameTints[frame]+';--banner:#101835">'+rows+'</div>'
- const plate='<div class="namePlate"><div class="slab"><b>'+safe(guest.name)+'</b></div></div>'
- if(!d)return card(0,plate+buttons(''))+'<p class="guestNote" role="status">'+safe(guest.note)+'</p>'
- const cups=+d.trophies||0,peak=rankFor(Math.max(cups,+d.peak||0)),wins=+d.wins||0,games=+d.played||0,mask=+d.achievements||0
+ const d=guest.data,back=slab('guestBack',0,Words.t('BACK'))
+ $('#stage').style.setProperty('--cardEdge',frameTints[d?guest.frame:0])
+ const plate='<div class="slab"><b>'+safe(guest.name)+'</b></div>'
+ if(!d)return '<div class="identity guest" style="--frame:'+frameTints[0]+';--banner:#101835"><div class="namePlate">'+plate+'</div><div class="identityButtons">'+back+'</div></div><p class="guestNote" role="status">'+safe(guest.note)+'</p>'
+ const cups=+d.trophies||0,wins=+d.wins||0,games=+d.played||0,mask=+d.achievements||0
  const more=d.flair>>>12&7,place=more?15+more:d.look>>>21&15 // Net.title plus one: the list starts with the title of a beginner
  const title=place&&catalog('look').find(r=>r[0]==='title'&&r[1]===place)?.[2]||Words.t('Rookie')
  const here=hall.room?.members?.some(m=>m.name===d.name)
- const left=card(guest.frame,'<strong>'+heroes[guest.hero]+'</strong><span class="bestTrim" style="--best:'+peak.tint+'">'+Words.html('BEST /')+' '+cap(peak.name)+'</span>'+plate+
-  '<b>'+safe(title)+'</b><strong>'+wins+(wins===1?Words.t(' WIN'):Words.t(' WINS'))+' \u00a0 / \u00a0 '+Words.t('STREAK')+' '+(+d.streak||0)+'</strong>'+
-  buttons(guest.sure?slab('guestDrop',0,Words.t('REMOVE'),'risk')+slab('guestKeep',0,Words.t('KEEP FRIEND'),'aqua'):slab('guestRemove',0,Words.t('REMOVE FRIEND'))+
-   (here?slab('guestInvite',0,Words.t('IN YOUR LOBBY'),'',true):!d.online?slab('guestInvite',0,Words.t('OFFLINE'),'',true):d.playing?slab('guestWatch',0,Words.t('WATCH MATCH'),'gold'):slab('guestInvite',0,Words.t('INVITE TO LOBBY'),'gold')))+
-  '<div class="myFace">'+localHead(heroes[d.avatar]?+d.avatar:guest.hero)+'</div>')
+ const left=playerCard({frame:guest.frame,banner:'#101835',best:Math.max(cups,+d.peak||0),face:localHead(heroes[d.avatar]?+d.avatar:guest.hero),plate,title,wins,streak:+d.streak||0,streakName:Words.html('STREAK')+' ',
+  buttons:back+(guest.sure?slab('guestDrop',0,Words.t('REMOVE'),'risk')+slab('guestKeep',0,Words.t('KEEP FRIEND'),'aqua'):slab('guestRemove',0,Words.t('REMOVE FRIEND'))+
+   (here?slab('guestInvite',0,Words.t('IN YOUR LOBBY'),'',true):!d.online?slab('guestInvite',0,Words.t('OFFLINE'),'',true):d.playing?slab('guestWatch',0,Words.t('WATCH MATCH'),'gold'):slab('guestInvite',0,Words.t('INVITE TO LOBBY'),'gold')))})
  const row='<div class="playerTabs tabRow">'+[['achievements',Words.t('MEDALS')],['overview',Words.t('STATS')]].map(([key,label])=>slab('profileTab',key,label,'',false,key===profileTab)).join('')+'</div>'
  if(profileTab!=='overview'){
   const medals=catalog('achievements'),held=id=>!!(mask&(1<<id)),pins=showcaseIds(+d.showcase||0).filter(held)

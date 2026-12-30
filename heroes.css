@@ -1,5 +1,5 @@
 /* HEROES, SHOP and EDIT HERO: one column with the hero at the left, one page at the right. */
-#setup:is(.lockerPage,.marketPage,.fitPage){--col:calc(7*var(--tap));--split:calc(var(--safe) + var(--col) + 2.4*var(--gap))}
+#setup:is(.lockerPage,.marketPage,.fitPage){--col:min(calc(590*var(--px)),38vw);--split:calc(var(--safe) + var(--col) + 1.4*var(--gap))}
 #setup:is(.lockerPage,.marketPage,.fitPage) .character{display:flex;z-index:1;left:var(--safe);width:var(--col);top:var(--pageTop);bottom:var(--pageEnd);gap:0;justify-content:flex-start}
 #setup:is(.lockerPage,.marketPage,.fitPage) #book{left:var(--split);right:var(--safe);top:var(--pageTop);bottom:var(--pageEnd);width:auto;height:auto}
 #setup:is(.lockerPage,.marketPage,.fitPage) #book::before{inset:0;clip-path:none;transform:skewX(-1.4deg);background:linear-gradient(112deg,transparent 34%,#fffaea0d 34% 58%,transparent 58%),#0c1230eb}
@@ -15,16 +15,20 @@ body[data-view=setup]:has(#setup:is(.marketPage,.lockerPage,.fitPage)):not(.fitt
 .character::before,.character::after{content:"";position:absolute;z-index:3;top:calc((var(--tap) - 40*var(--px))/2);width:calc(40*var(--px));height:calc(40*var(--px));pointer-events:none;opacity:0;transition:opacity .15s;border-radius:50%;background:var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='m13 9 7 7-7 7' fill='none' stroke='%2332eff4' stroke-width='4'/%3E%3C/svg%3E")}
 .character::before{left:calc(-12*var(--px));scale:-1 1}.character::after{right:calc(-12*var(--px))}
 #setup:is(.lockerPage,.marketPage,.fitPage) .character[data-more*="<"]::before,#setup:is(.lockerPage,.marketPage,.fitPage) .character[data-more*=">"]::after{opacity:1}
-#setup:is(.lockerPage,.marketPage,.fitPage) #lockerPicks button{position:relative;isolation:isolate;flex:0 0 calc(var(--col)/6.5);min-width:0;width:auto;height:100%;display:grid;place-items:center;padding:0;margin:0;background:none;clip-path:none;opacity:1}
+#setup:is(.lockerPage,.marketPage,.fitPage) #lockerPicks button{position:relative;isolation:isolate;flex:0 0 max(40px,calc(var(--col)/6.5));min-width:0;width:auto;height:100%;display:grid;place-items:center;padding:0;margin:0;background:none;clip-path:none;opacity:1}
 #lockerPicks button::before{content:"";position:absolute;inset:0 calc(3*var(--px));z-index:-1;transform:skewX(-8deg);background:linear-gradient(#1c2852,#111a3a);box-shadow:inset 0 calc(2*var(--px)) 0 #ffffff40,0 calc(5*var(--px)) 0 #0a1029}
-#lockerPicks button[aria-pressed=true]::before{background:linear-gradient(#5cf7fa,#1bd2de);box-shadow:inset 0 calc(2*var(--px)) 0 #ffffff80,0 calc(5*var(--px)) 0 #107a81}
+#lockerPicks button[aria-pressed=true]::before{background:linear-gradient(color-mix(in srgb,var(--tint) 92%,#fff),var(--tint));box-shadow:inset 0 calc(2*var(--px)) 0 #ffffff80,0 calc(5*var(--px)) 0 color-mix(in srgb,var(--tint) 50%,#000)}
 #setup #lockerPicks button::after{content:none}
-#setup #lockerPicks .headshot{width:min(86%,calc(var(--tap)*.84));aspect-ratio:1;height:auto;border:0;border-radius:50%;overflow:hidden;background:color-mix(in srgb,var(--tint) 45%,#141d47)}
+#setup #lockerPicks .headshot{width:min(86%,calc(var(--tap)*.84));aspect-ratio:1;height:auto;border:max(1px,calc(2.5*var(--px))) solid color-mix(in srgb,var(--tint) 45%,var(--ink));border-radius:50%;overflow:hidden;background:var(--ink)}
+#setup #lockerPicks [aria-pressed=true] .headshot{border-color:var(--ink)}
 #lockerPicks .headshot canvas{display:block;width:100%;height:100%}
+/* A hero that is still to be earned: darker, with a lock at the corner. */
+#lockerPicks .locked .headshot{filter:brightness(.5) saturate(.6)}
+#lockerPicks .lock{position:absolute;right:calc(5*var(--px));bottom:calc(-4*var(--px));display:grid;place-items:center;width:max(15px,calc(30*var(--px)));aspect-ratio:1;border-radius:50%;background:var(--gold);color:var(--ink)}
+#lockerPicks .lock svg{width:64%;height:64%;stroke-width:5}
 #lockerPicks button:disabled{filter:grayscale(1) brightness(.6)}
 /* How many upgrades the wallet can pay for this hero right now. The open hero shows them in the page itself. */
-#lockerPicks .badge{top:calc(-3*var(--px));right:calc(2*var(--px));min-width:max(14px,calc(26*var(--px)));height:max(14px,calc(26*var(--px)));padding:0 .3em;font-size:max(11px,calc(19*var(--px)))}
-#lockerPicks .badge::before,#lockerPicks [aria-pressed=true] .badge{display:none}
+#lockerPicks .badge{top:calc(-5*var(--px));right:calc(-1*var(--px));min-width:0;height:max(14px,calc(25*var(--px)));padding:0 .35em;display:flex;align-items:center;gap:.15em;border-radius:0;transform:skewX(-10deg);font-size:max(11px,calc(20*var(--px)))}
 .character .heroSpace{position:relative;flex:1 1 0;pointer-events:auto;touch-action:none;cursor:grab;margin:calc(14*var(--px)) 0 calc(6*var(--px))}
 .character .heroSpace .trailSample{position:absolute;left:50%;top:auto;bottom:-4%;translate:-50%;margin:0;width:calc(360*var(--px));max-width:none;transform:rotate(-5deg);pointer-events:none} /* across the feet: the face stays clear */
 
@@ -88,12 +92,14 @@ body[data-view=setup]:has(#setup:is(.marketPage,.lockerPage,.fitPage)):not(.fitt
 .foot h3 .need{display:inline-flex;align-items:center;gap:.3em;font-size:var(--t2);color:var(--gold)}
 
 /* UPGRADE: nine things to train, two paths and the level. */
-.trainGrid{container-type:inline-size;flex:1 1 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(var(--tap),1fr);gap:calc(14*var(--px)) calc(10*var(--px));max-height:calc(360*var(--px));min-height:calc(3*var(--tap) + 28*var(--px))}
+.trainGrid{container-type:inline-size;flex:1 1 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(var(--tap),1fr);gap:calc(14*var(--px)) calc(10*var(--px));max-height:calc(360*var(--px));min-height:calc(3*var(--tap) + 28*var(--px))}
 .slab.trainCell{--a:#1c2852;--b:#111a3a;--lip:#0a1029;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto auto;align-content:center;align-items:center;justify-items:start;gap:calc(5*var(--px)) calc(10*var(--px));padding:0 calc(14*var(--px)) 0 calc(18*var(--px));text-align:left;min-width:0;width:100%;height:100%}
 .trainCell>svg{grid-row:1/4;width:calc(40*var(--px));height:calc(40*var(--px));color:var(--tint)}
-/* Four cells in a row have no room for a picture beside the value and the price: the row below shows the chosen one large. */
-.trainGrid>.trainCell{column-gap:calc(6*var(--px));padding-inline:calc(18*var(--px)) calc(10*var(--px))}.trainGrid>.trainCell>svg{display:none}.trainGrid>.slab.trainCell>:is(b,.pips){grid-column:1/4}.trainGrid>.trainCell>.now{grid-column:1/3;font-size:max(11px,.8*var(--t2))}.trainGrid>.trainCell>small{font-size:max(11px,.92*var(--t1));gap:.15em}.trainGrid>.trainCell.can>small{padding:.24em .36em}
-.trainGrid .trainCell>b{font-size:min(var(--t2),2.7cqw)}
+/* Name over the steps, the price at their end, the picture in front: the row below says what the chosen one gives. */
+.trainGrid>.trainCell{grid-template-rows:auto auto;padding-inline:calc(16*var(--px)) calc(12*var(--px))}.trainGrid>.trainCell>svg{grid-row:1/3}.trainGrid>.trainCell>.now{display:none}
+.trainGrid>.trainCell>.pips{grid-area:2/2}.trainGrid>.trainCell>small{grid-area:2/3;transform:skewX(-8deg);font-size:max(11px,.92*var(--t1))}
+.trainCell.can>small::before{content:"";width:.62em;height:.7em;background:var(--ink);clip-path:polygon(50% 0,100% 52%,70% 52%,70% 100%,30% 100%,30% 52%,0 52%)}
+.trainGrid .trainCell>b{font-size:min(var(--t2),2.85cqw)}
 .trainCell>b{grid-column:2/4;font:400 min(var(--t2),3.2cqw)/1 Sport,sans-serif;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .trainCell .now{position:relative;grid-row:2;font:400 var(--t2)/1 Sport,sans-serif;color:var(--pale);display:grid}
 .trainCell .now>*{grid-area:1/1;color:inherit;font-style:normal;text-decoration:none}
@@ -102,7 +108,7 @@ body[data-view=setup]:has(#setup:is(.marketPage,.lockerPage,.fitPage)):not(.fitt
 .pips{grid-column:2/4;grid-row:3;width:100%;height:max(5px,calc(9*var(--px)));transform:skewX(-12deg);
  background:linear-gradient(90deg,var(--tint) calc(100%*var(--have)/var(--n)),#4a5c94 0 calc(100%*var(--open)/var(--n)),#080d24 0);
  -webkit-mask:linear-gradient(90deg,#000 calc(100% - 2px),#0000 0) 0 0/calc(100%/var(--n)) 100%;mask:linear-gradient(90deg,#000 calc(100% - 2px),#0000 0) 0 0/calc(100%/var(--n)) 100%}
-.trainCell.can>small{padding:.22em .5em;border-radius:.3em;background:#46e07a;color:var(--ink)}
+.trainCell.can>small{padding:.22em .5em;background:#46e07a;color:var(--ink)}
 .trainCell.can:not([aria-pressed=true]){--lip:#46e07a}
 .trainCell.shut>:is(svg,small,.now){opacity:.62}
 .slab.trainCell[aria-pressed=true]{--a:#3a55ad;--b:#28408c;--lip:var(--tint);--text:var(--white)}
@@ -124,23 +130,33 @@ body[data-view=setup]:has(#setup:is(.marketPage,.lockerPage,.fitPage)):not(.fitt
 
 /* One level. */
 #sheet .lookGrid>.slab{height:calc(1.75*var(--tap))}
-.levelRoad{overflow:auto hidden;overscroll-behavior:contain;touch-action:pan-x;touch-action:pan-right;scrollbar-width:none;padding-bottom:calc(8*var(--px));display:flex;gap:calc(8*var(--px))}
-.levelRoad .slab{flex:0 0 calc(1.35*var(--tap));min-width:0;padding:0;flex-direction:column;gap:.15em}
-
+/* LEVELS: the twenty steps go down the left side, what the chosen one gives stands beside them. */
+#setup:is(.lockerPage,.fitPage) #sheet:has(>.levelRoad){display:grid;grid-template:auto auto minmax(0,1fr) auto/calc(2.1*var(--tap)) minmax(0,1fr);gap:calc(8*var(--px)) calc(22*var(--px))}
+#sheet:has(>.levelRoad)>*{grid-column:1/-1}#setup #sheet>.levelRoad{grid-area:2/1/4/2;min-height:0}#setup #sheet>.levelGift{grid-area:2/2}#setup #sheet>.levelRoad~.levelStats{grid-area:3/2;min-height:0}
+.levelRoad{overflow:hidden auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none;display:flex;flex-direction:column;gap:calc(12*var(--px));padding:0 calc(10*var(--px)) calc(10*var(--px)) calc(6*var(--px));border-right:calc(4*var(--px)) solid #ffffff26}
+.levelRoad .slab{flex:0 0 var(--tap);min-height:0;width:100%;min-width:0;padding:0;flex-direction:column;gap:.1em}
 .levelRoad b{font:400 var(--t3)/1 Sport,sans-serif}
 .levelRoad .earned:not([aria-pressed=true]){--lip:var(--tint)}
-.levelGift{display:flex;align-items:center;gap:calc(20*var(--px))}
+.levelGift{display:grid;gap:calc(5*var(--px))}
 .levelGift .title{white-space:nowrap}
-.levelGift p{margin:0;font:600 var(--t3)/1.2 Body,sans-serif;color:var(--white)}
+.levelGift p{margin:0;font:600 var(--t2)/1.2 Body,sans-serif;color:var(--white)}
 .levelStats{display:grid;grid-template-columns:1fr 1fr;gap:calc(8*var(--px)) calc(12*var(--px))}
-.levelStats>div{position:relative;isolation:isolate;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:calc(3*var(--px)) calc(12*var(--px));padding:calc(8*var(--px)) calc(16*var(--px))}
+.levelStats>div{position:relative;isolation:isolate;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:calc(3*var(--px)) calc(12*var(--px));padding:calc(8*var(--px)) calc(16*var(--px))}
 .levelStats>div::before{content:"";position:absolute;inset:0;z-index:-1;transform:skewX(-6deg);background:#1a2650}
-.levelStats svg{grid-row:1/3;width:calc(36*var(--px));color:var(--tint)}
+.levelStats svg{grid-row:1/4;width:calc(36*var(--px));color:var(--tint)}
 .levelStats>div>b{font:400 var(--t2)/1 Sport,sans-serif}
-.levelStats span{font:400 var(--t2)/1 Sport,sans-serif}
-.levelStats small{grid-column:2/4;font:600 var(--t1)/1.1 Body,sans-serif;color:var(--pale)}
+.levelStats span{grid-column:2;font:400 var(--t1)/1 Sport,sans-serif}.levelStats .grows small{color:var(--gold)}
+.levelStats small{grid-column:2;font:600 var(--t1)/1.1 Body,sans-serif;color:var(--pale)}
 
 /* ABILITIES and PLAYSTYLE: lists of cards, and each one says what it does. */
+.lockedHero{flex:1;min-height:0;display:flex;flex-direction:column;gap:calc(12*var(--px))}
+.lockedHero>*{margin:0;flex:none}
+.lockHead{display:flex;align-items:center;gap:calc(18*var(--px));text-align:left}
+.lockHead>i{flex:none;display:grid;place-items:center;width:calc(76*var(--px));aspect-ratio:1;border-radius:50%;background:var(--gold);color:var(--ink)}
+.lockHead svg{width:60%;height:60%}
+.lockHead .title{margin:0;font:400 var(--t4)/1 Sport,sans-serif;color:var(--tint);text-shadow:none;-webkit-text-stroke:0}
+.lockHead .line{margin:calc(6*var(--px)) 0 0;font:600 var(--t2)/1.2 Body,sans-serif;color:var(--white);text-align:left}
+.lockedHero .acts{display:flex}.lockedHero .acts>*{flex:1;min-width:0}
 .moveCards,.techList{flex:1 1 0!important;min-height:0;display:flex;flex-direction:column;gap:calc(9*var(--px));padding:0 calc(10*var(--px)) calc(14*var(--px)) 0;overflow:hidden auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none}
 .moveCards>*,.techList>*{flex:none}
 .moveCard{display:grid;grid-template-columns:calc(56*var(--px)) minmax(0,1fr) auto;column-gap:calc(18*var(--px));padding:calc(14*var(--px)) calc(14*var(--px)) calc(16*var(--px)) calc(16*var(--px));background:#1a2650;text-align:left}
@@ -199,7 +215,8 @@ body[data-view=setup]:has(#setup:is(.marketPage,.lockerPage,.fitPage)):not(.fitt
 .techSlot>small{font:400 var(--t1)/1 Sport,sans-serif;color:var(--pale);align-self:end}
 .techSlot>b{font:400 var(--t2)/.95 Sport,sans-serif;max-width:100%;align-self:start;white-space:normal}
 .techSlot.empty:not([aria-pressed=true])>:is(svg,b){opacity:.7}
-.techSlot[aria-pressed=true]>small{color:inherit}.techSlot[aria-pressed=true]>svg{color:inherit!important}
+.slab.techSlot[aria-pressed=true]{--a:#33478c;--b:#25356f;--lip:var(--tint);--text:var(--white)}.techSlot[aria-pressed=true]>small{color:var(--tint)}
+.techSlot.empty>svg{box-sizing:border-box;padding:calc(9*var(--px));border:calc(3*var(--px)) solid #7185b3;border-radius:50%;stroke-width:5}
 
 /* LOOK and the lists of the shop. */
 
@@ -254,15 +271,15 @@ body[data-view=setup]:has(#setup:is(.marketPage,.lockerPage,.fitPage)):not(.fitt
 .tasks small svg{width:1.3em;height:1.3em}
 
 /* The hero menu: one list that scrolls, in HEROES and in EDIT HERO. On top what the hero wears and plays, each a key to its quick menu. */
-.heroMenu{flex:1 1 0!important;min-height:0;display:flex;flex-direction:column;gap:calc(11*var(--px));padding:calc(5*var(--px)) calc(10*var(--px)) max(20px,calc(16*var(--px))) calc(4*var(--px));overflow:hidden auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:var(--tint) transparent;-webkit-mask:linear-gradient(#000 calc(100% - 20px),#0000);mask:linear-gradient(#000 calc(100% - 20px),#0000)}
+.heroMenu{flex:1 1 0!important;min-height:0;display:flex;flex-direction:column;gap:calc(11*var(--px));padding:calc(5*var(--px)) calc(10*var(--px)) max(20px,calc(16*var(--px))) calc(4*var(--px));overflow:hidden auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:var(--tint) transparent;-webkit-mask:linear-gradient(#000 calc(100% - 9px),#0000);mask:linear-gradient(#000 calc(100% - 9px),#0000)}
 .heroMenu>*{flex:none!important;margin:0}
 .heroMenu>.trainGrid{min-height:0;max-height:none;grid-auto-rows:auto}.heroMenu .trainCell{min-height:max(var(--tap),calc(82*var(--px)))}
-.heroMenu>.signature{padding-block:calc(12*var(--px))}
+.heroMenu>.signature{padding-block:calc(12*var(--px))}.heroMenu .slab.techSlot{min-height:max(36px,calc(66*var(--px)))}
 .heroSetup{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr);gap:calc(9*var(--px))}
-.slab.setupTile{--a:#24346b;--b:#131c40;--lip:var(--tint);display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;justify-items:center;align-items:center;gap:calc(6*var(--px));min-width:0;min-height:max(66px,calc(126*var(--px)));padding:calc(10*var(--px)) calc(12*var(--px)) calc(11*var(--px)) calc(16*var(--px));white-space:normal;text-align:center}
+.slab.setupTile{--a:#1f2c5c;--b:#131c40;--lip:#0a1029;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;justify-items:center;align-items:center;gap:calc(6*var(--px));min-width:0;min-height:max(50px,calc(100*var(--px)));padding:calc(8*var(--px)) calc(12*var(--px)) calc(11*var(--px)) calc(16*var(--px));white-space:normal;text-align:center}
 .setupTile small{grid-column:1/-1;font:400 var(--t1)/1 Sport,sans-serif;color:var(--pale)}
 .setupTile b{font:400 var(--t2)/.98 Sport,sans-serif;max-width:100%}
-.setupTile>.thumb{grid-row:2;width:calc(72*var(--px));height:calc(66*var(--px))}
+.setupTile>.thumb{grid-row:2;width:calc(54*var(--px));height:calc(46*var(--px))}
 .slab.setupTile.moves{grid-template-columns:repeat(4,auto);justify-content:stretch;column-gap:calc(18*var(--px));grid-template-rows:auto minmax(0,1fr)}
 .setupTile>span:not(.thumb){display:grid;justify-items:center;gap:calc(11*var(--px));min-width:0;max-width:100%}
 .setupTile svg{width:calc(44*var(--px));height:calc(44*var(--px));color:var(--tint)}
@@ -279,7 +296,7 @@ h3.part .badge{position:static;translate:none;flex:none}
 #setup:is(.lockerPage,.fitPage) #sheet:has(>.quickHead){overflow:hidden}
 #sheet:has(>.quickHead)>:is(.levelStats,.lookGrid,.about){flex:1 1 0!important;min-height:0;max-height:none;overflow:hidden auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none}
 #sheet:has(>.quickHead)>.levelStats{align-content:start}#sheet:has(>.quickHead)>.about{justify-content:safe center}
-.quickHead .title{flex:1;color:var(--tint);text-align:left}
+.quickHead .title{flex:1;color:var(--white);text-align:left}
 .quickHead .slab{min-height:max(40px,calc(62*var(--px)));height:max(40px,calc(62*var(--px)));font-size:var(--t2)}
 .quickHead .slab.square{width:max(44px,calc(72*var(--px)))}.quickHead .square svg{width:1.3em;height:1.3em;fill:none;stroke:currentColor;stroke-width:5}
 :is(.lockerPage,.fitPage):has(.quickHead) #book::before{box-shadow:inset 0 calc(6*var(--px)) 0 var(--tint)}
@@ -288,7 +305,8 @@ h3.part .badge{position:static;translate:none;flex:none}
 /* EDIT HERO. */
 
 /* SHOP. */
-.shelfTop{position:fixed;z-index:4;right:var(--safe);top:calc(var(--barTop) + var(--tap) + var(--gap) + 8*var(--px));height:var(--tap);display:flex;align-items:center;gap:calc(14*var(--px))}
+.shelfTop{position:fixed;z-index:4;right:var(--safe);top:calc(var(--barTop) + var(--tap) + var(--gap) + 8*var(--px));height:var(--tap);display:flex;align-items:center;gap:calc(12*var(--px));padding:0 calc(18*var(--px));background:#1c2852;clip-path:var(--cut);font:400 var(--t1)/1 Sport,sans-serif;color:var(--pale)}
+.shelfTop svg{width:calc(28*var(--px));height:calc(28*var(--px));color:var(--gold)}
 #refreshShelf{font:400 var(--t2)/1 Sport,sans-serif;font-variant-numeric:tabular-nums;color:var(--white)}
 .shelfTop .slab{font-size:var(--t2);padding:0 .9em}
 .shelfGifts{align-self:stretch;display:grid;grid-template-columns:1.75fr 1fr;gap:calc(12*var(--px))}
@@ -296,7 +314,7 @@ h3.part .badge{position:static;translate:none;flex:none}
 .dancesBar svg{width:1.5em;height:1.5em;color:var(--gold)}
 #setup.marketPage #sheet button.giftBar{align-self:stretch;width:100%;min-height:var(--tap);height:var(--tap);display:grid;grid-template-columns:auto auto 1fr auto;justify-items:start;gap:.6em;padding:0 1.2em 0 1em;background:none;color:var(--ink);font:400 var(--t3)/1 Sport,sans-serif}
 #setup.marketPage #sheet button.giftBar>strong{display:flex;align-items:center;gap:.3em;font:inherit}
-.giftBar b{font-weight:400}
+.giftBar b{font-weight:400}@media(max-aspect-ratio:2){.giftBar small{visibility:hidden}}@media(max-height:560px){.giftBar small{visibility:hidden}}
 .giftDone{display:flex;align-items:center;justify-content:center;gap:.5em;font:600 var(--t1)/1 Body,sans-serif;color:var(--pale)}
 .giftDone svg{width:1.5em;height:1.5em;color:#46e07a}
 /* Four offers for this hero side by side. On the days of the rare bag they are low, two by two, and it stands beside them. */
@@ -309,21 +327,19 @@ h3.part .badge{position:static;translate:none;flex:none}
 .shelf .offer>small{grid-row:4;font-size:var(--t2)}
 /* Rows are never lower than their three lines. A shelf that does not fit scrolls. */
 .shelf.rare{grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,.86fr);grid-template-rows:repeat(2,minmax(min-content,1fr))}
-.shelf.rare .slab.offer:not(.rareBag){grid-template-columns:40% minmax(0,1fr);grid-template-rows:1fr auto 1fr;gap:max(3px,calc(6*var(--px))) calc(4*var(--px));padding:calc(5*var(--px)) calc(8*var(--px))}
-.shelf.rare .offer:not(.rareBag)>:is(.thumb,.trailThumb,svg){grid-area:1/1/4/2;height:0;min-height:100%}/* a picture never makes its row higher */
-.shelf.rare .offer:not(.rareBag)>i{grid-area:1/2;align-self:end}.shelf.rare .offer:not(.rareBag)>b{grid-area:2/2}.shelf.rare .offer:not(.rareBag)>small{grid-area:3/2;align-self:start}
-.shelf .slab.offer.rareBag{grid-area:1/3/3/4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(10*var(--px));text-align:center}.shelf .rareBag::before{box-shadow:inset 0 calc(-9*var(--px)) 0 var(--gold)}
+.shelf.rare .slab.offer:not(.rareBag){grid-template-columns:40% minmax(0,1fr);grid-template-rows:1fr auto auto;gap:max(3px,calc(6*var(--px))) calc(4*var(--px));padding:calc(5*var(--px)) calc(8*var(--px))}
+.shelf.rare .offer:not(.rareBag)>:is(.thumb,.trailThumb,svg){grid-area:1/1/3/2;height:0;min-height:100%}/* a picture never makes its row higher */
+.shelf.rare .offer:not(.rareBag)>:is(i,small){justify-self:center}.shelf.rare .offer:not(.rareBag)>i{grid-area:1/2;align-self:end}.shelf.rare .offer:not(.rareBag)>small{grid-area:2/2;font-size:var(--t2)}.shelf.rare .offer:not(.rareBag)>b{grid-area:3/1/4/3;justify-self:center;align-self:center}
+.shelf .slab.offer.rareBag{grid-area:1/3/3/4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(10*var(--px));text-align:center}.shelf .rareBag::before{background:radial-gradient(circle at 50% 44%,#ffcb2040,transparent 62%),#1b2850}.shelf .slab.offer.rareBag>i{order:-1;color:var(--gold);font-size:var(--t2)}.shelf .slab.offer.rareBag>small{font-size:var(--t3)}
 .shelf .rareBag>svg{width:92%;height:0;flex:1 1 0;min-height:0;max-height:calc(112*var(--px))}
 .shelf .rareBag>:is(i,b,small){align-self:center;text-align:center;justify-content:center}
 .exchange{flex:1 1 auto!important;display:grid;grid-template-columns:1fr 1fr;gap:calc(20*var(--px))}
 .exchange .panel{display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;gap:calc(12*var(--px))}
-.exchange .panel::before{background:linear-gradient(112deg,transparent 34%,#fffaea0d 34% 58%,transparent 58%),#1a2650}
+.exchange .panel::before{border:0;background:linear-gradient(112deg,transparent 34%,#fffaea0d 34% 58%,transparent 58%),#1a2650}
 .exchange h3{text-align:center;font-size:var(--t4)}
-.deal{position:relative;flex:1;display:flex;align-items:center;justify-content:center;gap:.4em;font:400 calc(40*var(--px))/1 Sport,sans-serif;color:var(--white)}
-.deal::before{content:"";position:absolute;inset:-10% 0;pointer-events:none;background:radial-gradient(closest-side at 64% 50%,color-mix(in srgb,var(--get,#ffdb39) 34%,transparent),transparent)}
-.exchange .panel:nth-child(2){--get:#46c8ff}
+.deal{position:relative;display:flex;align-items:center;justify-content:center;gap:.4em;font:400 calc(40*var(--px))/1 Sport,sans-serif;color:var(--white)}
+.exchange .panel>svg{align-self:center;flex:none;width:calc(112*var(--px));height:calc(112*var(--px))}
 .deal>.price{position:relative}
-.deal>.price:last-child{font-size:calc(82*var(--px));-webkit-text-stroke:calc(8*var(--px)) var(--ink);paint-order:stroke fill}
 .deal>svg{flex:none;width:.7em;height:.7em;color:var(--gold)}
 .exchange .slab.big{font-size:var(--t3);padding:0 .4em}
 .exchange .needRow{flex-direction:column;justify-content:flex-end}
@@ -355,7 +371,6 @@ h3.part .badge{position:static;translate:none;flex:none}
 /* A narrow phone: less text on a line, the same 44 px keys. */
 @media(max-width:740px){
  #setup:is(.lockerPage,.marketPage,.fitPage) #sheet{gap:calc(8*var(--px))}
- #setup:is(.lockerPage,.marketPage,.fitPage) #sheet>.levelRoad{gap:0;margin-inline:calc(-24*var(--px)) calc(-22*var(--px))}
 
  .trainGrid{gap:calc(8*var(--px)) calc(6*var(--px));min-height:calc(3*var(--tap) + 16*var(--px))}
  .slab.trainCell{padding:0 calc(8*var(--px)) 0 calc(14*var(--px))}
@@ -379,7 +394,7 @@ h3.part .badge{position:static;translate:none;flex:none}
  .levelStats~.foot:has(.footAct .slab+.slab) h3{display:none}
  .levelStats{gap:calc(5*var(--px)) calc(8*var(--px))}
  .levelStats>div{padding:calc(5*var(--px)) calc(12*var(--px));column-gap:calc(6*var(--px))}
- .levelStats svg{display:none}.levelStats :is(small,b){grid-column-start:1}
+ .levelStats svg{display:none}.levelStats :is(small,b,span){grid-column-start:1}
  .levelStats>div>b,.levelStats span{font-size:11px;white-space:nowrap}.levelStats span i{margin:0 .15em}
 
  .about{padding-block:calc(3*var(--px))}
@@ -437,7 +452,7 @@ h3.part .badge{position:static;translate:none;flex:none}
  .tasks{grid-template-columns:minmax(0,1fr);gap:calc(6*var(--px))}.tasks>div{grid-column:auto;padding-block:calc(3*var(--px));row-gap:0}
  .deal{flex-direction:column}.deal>svg{rotate:90deg}
 
- .levelStats>div{padding-inline:calc(12*var(--px)) calc(8*var(--px));column-gap:calc(8*var(--px))}.levelStats svg{display:none}.levelStats :is(small,b){grid-column-start:1}
+ .levelStats>div{padding-inline:calc(12*var(--px)) calc(8*var(--px));column-gap:calc(8*var(--px))}.levelStats svg{display:none}.levelStats :is(small,b,span){grid-column-start:1}
 
 }
 
@@ -460,8 +475,6 @@ h3.part .badge{position:static;translate:none;flex:none}
 }
 /* The level's name and sentence take the place of the page's name, so that what grows is in sight. */
 @media(max-height:330px){
- #setup:is(.lockerPage,.fitPage) #sheet>.levelGift{order:-1;z-index:1;height:40px;margin:0 calc(1.4*var(--tap)) -44px 0}
- #sheet>.quickHead:has(~.levelStats)>.title{visibility:hidden}
 }
 /* The narrowest phones: the bar on the left names the offer already, and the shelf gets that height. */
 @media(max-width:640px){
@@ -480,6 +493,9 @@ h3.part .badge{position:static;translate:none;flex:none}
  #sheet>.shelf:not(.rare) .offer.less>i{display:flex;grid-area:2/2;align-self:end}#sheet>.shelf:not(.rare) .offer.less>small{grid-area:3/2;align-self:start}
 
 }
+@media(min-width:1500px){.marketPage .foot p:has(.fact+.fact){font-size:.92em}}
+@media(max-height:560px){.lookGrid~.foot p:has(.fact+.fact){font-size:var(--t1)}}
+@media(max-width:600px){#setup .lookTile :is(b,strong,span,small){font-size:10px;letter-spacing:-.03em}}
 /* What a skin does stands under its name and the buttons where a column beside them would be too narrow. */
 @media(min-height:560px) and (min-aspect-ratio:3/2),(max-width:740px){
  #setup:is(.lockerPage,.fitPage) .foot:has(.fact+.fact)>div:not(.footAct){display:contents}
@@ -509,3 +525,25 @@ h3.part .badge{position:static;translate:none;flex:none}
  .lookGrid~.foot:has(.need) .slab:not(.big){flex:none;width:min-content;min-width:40px;padding-inline:.4em;white-space:normal;line-height:1.05}.lookGrid~.foot:has(.need) .slab.big{padding-inline:.6em}
  .lookGrid~.foot p,.levelStats~.foot>div:not(.footAct){display:none}#setup #sheet>.levelStats~.foot{grid-template-columns:minmax(0,1fr)}
 }
+
+/* EDIT HERO has a bar of its own: back, its name and the wallet. */
+#setup.fitPage .navBar{justify-content:flex-end;pointer-events:none}#setup.fitPage .navBar>*{pointer-events:auto}
+#setup.fitPage .navBar>:not(.money,#ask){display:none}#setup.fitPage #ask{order:-1}
+#setup.fitPage .navTabs{top:var(--barTop);z-index:5}
+#setup.fitPage #stepBack{width:auto;padding:0 .8em;gap:.35em;--a:#1c2852;--b:#111a3a;--lip:#0a1029}#setup.fitPage #stepBack svg{color:var(--aqua)}
+.navTabs .chooseHero{position:fixed;left:var(--safe);width:min(calc(590*var(--px)),38vw);top:calc(var(--barTop) + var(--tap) + var(--gap) + 8*var(--px));height:var(--tap);display:grid;place-items:center;font:400 var(--t2)/1 Sport,sans-serif;color:var(--pale)}
+#setup:is(.lockerPage,.fitPage,.marketPage) #sheet>.helper:last-child{margin:calc(-4*var(--px)) 0 calc(-8*var(--px))}
+@media(max-height:350px){#setup:is(.lockerPage,.fitPage,.marketPage) #sheet>.helper:last-child{display:none}}
+/* A phone on its side: the setup is low, so that the first row under it is in sight without scrolling. */
+@media(max-height:480px){
+ .heroMenu{gap:5px;padding-bottom:12px}.slab.setupTile{min-height:50px;padding-block:4px 7px;gap:2px}.setupTile>.thumb{height:22px;width:26px}.setupTile svg{width:19px;height:19px}.setupTile>span:not(.thumb){gap:3px}
+ .heroMenu .slab.techSlot{min-height:32px}.heroMenu>h3.part{margin-top:0}.heroMenu>.signature{padding-block:4px}
+ #setup:is(.lockerPage,.fitPage) #sheet:has(.heroMenu){gap:6px;padding-block:6px 5px}
+}
+#setup.fitPage .heroName .levelLink{flex:1 1 auto!important}
+.trainGrid .trainCell>b{font-size:max(11px,min(var(--t2),2.6cqw))}
+.slab.lookTile>b{font-size:max(11px,min(var(--t1),13.5cqw))}
+/* Never smaller than 11 pixels: on the narrowest phones a long name takes a second line instead. */
+@media(max-width:720px){.trainGrid .trainCell>b{white-space:normal;line-height:.95;letter-spacing:-.03em}.slab.lookTile>b{letter-spacing:-.03em;line-height:.95}}
+/* The place for a finger is larger than what is drawn. */
+.heroMenu .techSlots{position:relative;z-index:1}.heroMenu .techSlot::after,.slab[data-do=editName]::after{content:"";position:absolute;inset:-5px 0;z-index:1}

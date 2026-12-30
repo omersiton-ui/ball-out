@@ -11,7 +11,7 @@ const tipAt={
  ranked:{card:'.rankCard',rules:'.explain.ranked',start:'#find'},
  tour:{worlds:'.worlds',route:'.route',stage:'.stageCard',start:'.tourPage footer .gold'},
  lobby:{code:'.codeCard',seats:'.draftBoard .side',setup:'.draftBoard footer .chip',start:'.draftBoard footer .big'},
- heroes:{faces:'#lockerPicks',level:'#lockerLevel',skin:'.heroSetup [data-id=look]',moves:'.heroSetup [data-id=moves]',style:'.setupStyle',upgrade:'.trainGrid',train:'#sheet>.foot',raise:'#sheet>.foot [data-do=raiseTrain]',who:'.character .tagline',emotes:'#openEmotes'},
+ heroes:{faces:'#lockerPicks',shut:'.lockedHero .acts',level:'#lockerLevel',skin:'.heroSetup [data-id=look]',moves:'.heroSetup [data-id=moves]',style:'.setupStyle',upgrade:'.trainGrid',train:'#sheet>.foot',raise:'#sheet>.foot [data-do=raiseTrain]',who:'.character .tagline',emotes:'#openEmotes'},
  skin:{grid:'.lookGrid',foot:'#sheet>.foot',owned:anyLook},
  ability:{card:'.moveCard:first-child',demo:'.moveCard:first-child [data-do=watchMove]',train:'.moveCard:first-child [data-do=toTrain]',ball:'.moveCard[data-kind="3"]'},
  style:{slots:'.techSlots',list:'.techList',bags:'.quickHead [data-do=visit]'},
@@ -19,7 +19,7 @@ const tipAt={
  shop:{gift:shopGift,shelf:'.shelf',skins:'.suits',faces:'#lockerPicks',foot:'#sheet>.foot'},
  exchange:{deals:'.exchange'},
  missions:{today:'.missionPart:first-child',week:'.missionPart:last-child',bags:'.missionFoot [data-id="rewards/bags"]'},
- bag:{zipper:zipTrack,wins:'.bagLine>span',inside:'.bagLine [data-do=odds]'},
+ bag:{zipper:zipTrack,wins:'.bagLine>span',inside:'.bagTop [data-do=odds]'},
  // 100 numbers stand before the 100 free prizes.
  pass:{head:'.passHead>:not(button)',free:'.passTile:nth-child(-n+200)',plus:'.passHead button'},
  profile:{card:'.identity',tabs:'.playerTabs'},ranks:{list:'.podium',play:'.rankKeys .gold'},
