@@ -156,6 +156,9 @@ body[data-view=setup]:has(#setup:is(.marketPage,.lockerPage,.fitPage)):not(.fitt
 .lockHead svg{width:60%;height:60%}
 .lockHead .title{margin:0;font:400 var(--t4)/1 Sport,sans-serif;color:var(--tint);text-shadow:none;-webkit-text-stroke:0}
 .lockHead .line{margin:calc(6*var(--px)) 0 0;font:600 var(--t2)/1.2 Body,sans-serif;color:var(--white);text-align:left}
+.lockedHero .luck{display:flex;align-items:center;gap:calc(8*var(--px));font:400 var(--t2)/1 Sport,sans-serif;text-align:center}
+.luck b{font-weight:400;color:var(--soft,#aec3ea);margin-right:calc(6*var(--px))}
+.luck span{flex:1;background:#101b3d;padding:calc(7*var(--px)) 0;transform:skewX(-7deg)}
 .lockedHero .acts{display:flex}.lockedHero .acts>*{flex:1;min-width:0}
 .moveCards,.techList{flex:1 1 0!important;min-height:0;display:flex;flex-direction:column;gap:calc(9*var(--px));padding:0 calc(10*var(--px)) calc(14*var(--px)) 0;overflow:hidden auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none}
 .moveCards>*,.techList>*{flex:none}
@@ -239,7 +242,7 @@ body[data-view=setup]:has(#setup:is(.marketPage,.lockerPage,.fitPage)):not(.fitt
 .suit>b{font-size:max(11px,min(var(--t2),18cqi))}
 .suit>i,.skinGrid i{color:var(--tone,var(--pale))}
 .suit>i{grid-row:3;font:400 var(--t1)/1 Sport,sans-serif}
-.suit>i.glow::before{content:"";position:absolute;z-index:-1;inset:0 0 34%;background:radial-gradient(closest-side,currentColor,transparent);opacity:.36}
+.suit>i.glow::before{content:"";position:absolute;z-index:-1;inset:0 0 34%;background:radial-gradient(closest-side,currentColor,transparent);opacity:.5}
 .suit>small{grid-row:4;align-self:center}
 .suit>:is(i,small){font-size:max(11px,min(var(--t1),17cqi))}
 /* The tile leans, so each line of it stands a little further to the left. */
@@ -309,30 +312,74 @@ h3.part .badge{position:static;translate:none;flex:none}
 .shelfTop svg{width:calc(28*var(--px));height:calc(28*var(--px));color:var(--gold)}
 #refreshShelf{font:400 var(--t2)/1 Sport,sans-serif;font-variant-numeric:tabular-nums;color:var(--white)}
 .shelfTop .slab{font-size:var(--t2);padding:0 .9em}
-.shelfGifts{align-self:stretch;display:grid;grid-template-columns:1.75fr 1fr;gap:calc(12*var(--px))}
-#setup.marketPage #sheet button.dancesBar{width:100%;height:var(--tap);min-height:var(--tap);display:flex;align-items:center;justify-content:center;gap:.5em;padding:0 .8em;font:400 var(--t2)/1 Sport,sans-serif}
+.shelfGifts{align-self:stretch;display:grid;grid-template-columns:minmax(0,1.9fr) auto minmax(0,1fr);gap:calc(12*var(--px))}
+#setup.marketPage #sheet button.dancesBar{width:100%;height:var(--tap);min-height:var(--tap);display:flex;align-items:center;justify-content:center;gap:.5em;padding:0 .8em;font:400 var(--t2)/1 Sport,sans-serif;white-space:normal;text-wrap:balance}
 .dancesBar svg{width:1.5em;height:1.5em;color:var(--gold)}
-#setup.marketPage #sheet button.giftBar{align-self:stretch;width:100%;min-height:var(--tap);height:var(--tap);display:grid;grid-template-columns:auto auto 1fr auto;justify-items:start;gap:.6em;padding:0 1.2em 0 1em;background:none;color:var(--ink);font:400 var(--t3)/1 Sport,sans-serif}
-#setup.marketPage #sheet button.giftBar>strong{display:flex;align-items:center;gap:.3em;font:inherit}
-.giftBar b{font-weight:400}@media(max-aspect-ratio:2){.giftBar small{visibility:hidden}}@media(max-height:560px){.giftBar small{visibility:hidden}}
-.giftDone{display:flex;align-items:center;justify-content:center;gap:.5em;font:600 var(--t1)/1 Body,sans-serif;color:var(--pale)}
-.giftDone svg{width:1.5em;height:1.5em;color:#46e07a}
-/* Four offers for this hero side by side. On the days of the rare bag they are low, two by two, and it stands beside them. */
-.shelf{flex:1 1 0!important;min-height:calc(2.75*var(--tap));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(12*var(--px)) calc(10*var(--px));padding-bottom:calc(8*var(--px))}
-.shelf .slab.offer{grid-template-rows:minmax(0,1fr) auto auto auto;gap:max(4px,calc(8*var(--px)));padding-block:calc(8*var(--px)) max(8px,calc(16*var(--px)))}
-.shelf .offer>i{grid-row:2;display:flex;align-items:center;gap:.3em;font:400 var(--t1)/1 Sport,sans-serif;color:var(--pale)}
+#setup.marketPage #sheet button.giftBar{align-self:stretch;width:100%;min-height:var(--tap);height:var(--tap);display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-content:center;justify-items:start;gap:.12em .5em;padding:0 1em;background:none;color:var(--ink);font:400 var(--t3)/1 Sport,sans-serif}
+.giftBar>svg{grid-row:1/3}#setup .giftBar>.giftMix{grid-area:2/2}
+.giftBar b{font-weight:400}
+/* What can be in it: below the name, or beside it in a low bar. */
+.giftMix{display:flex;gap:.25em;font-size:var(--t2)}.giftMix svg{width:1.1em;height:1.1em}
+@media(max-height:560px){.giftBar>svg{grid-row:1}#setup .giftBar>.giftMix{grid-area:1/3}}
+#setup.marketPage #sheet button.giftKey{height:var(--tap);min-height:var(--tap);padding:0 .8em;font:400 var(--t1)/1.05 Sport,sans-serif;white-space:normal;text-wrap:balance;max-width:calc(2.6*var(--tap))}
+.giftDone{display:flex;align-items:center;justify-content:center;gap:.5em;font:600 var(--t1)/1.15 Body,sans-serif;color:var(--pale)}
+.giftDone b{color:var(--gold)}.giftDone svg{flex:none;width:1.5em;height:1.5em;color:#46e07a}
+.giftTable td:first-child{display:flex;align-items:center;gap:.6em}.giftTable svg{flex:none;width:1.5em;height:1.5em}.giftTable td:last-child{text-align:right}
+.giftKey{flex-direction:column;gap:calc(9*var(--px))}.giftKey b{font:400 var(--t2)/1 Sport,sans-serif}.giftKey.lost b{color:#ff9aa2}
+.pips{display:flex;align-items:center;gap:calc(9*var(--px))}
+.pips i{width:calc(11*var(--px));height:calc(11*var(--px));border-radius:50%;box-shadow:inset 0 0 0 max(1px,calc(2*var(--px))) #6c7fae}
+.pips .got{background:#46e07a;box-shadow:none}.pips .now{background:var(--aqua,#32eff4);box-shadow:none}.pips i:last-child{scale:1.35}.pips i:last-child:not(.got,.now){box-shadow:inset 0 0 0 max(1px,calc(2*var(--px))) var(--gold)}
+/* The seven days of the gift: stairs up to the big one, over the whole screen like Store.week on Android. */
+#question.days{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;border:0;padding:calc(16*var(--px)) var(--safe) calc(26*var(--px));background:#090f28;overflow:hidden auto}
+#question.days form{min-height:100%;display:grid;grid-template:auto auto 1fr auto auto/1fr repeat(3,auto) 1fr;justify-items:center;align-items:center;gap:calc(12*var(--px)) calc(16*var(--px))}
+#question.days p{display:contents}
+#question.days :is(h2,strong,.week,.rule){grid-column:1/-1;margin:0;text-align:center}
+#question.days h2{font:400 calc(41*var(--px))/1 Sport,sans-serif;color:var(--gold)}
+#question.days strong{font:400 max(15px,calc(34*var(--px)))/1.1 Sport,sans-serif;color:var(--white)}#question.days strong.lost{color:#ff9aa2}
+#question.days .rule{font:600 var(--t2)/1.2 Body,sans-serif;color:var(--pale)}
+.week{align-self:center;display:flex;align-items:flex-end;gap:calc(12*var(--px));width:min(calc(1320*var(--px)),100vw - 2*var(--safe))}
+.day{position:relative;flex:1 1 0;min-width:0;height:calc((252 + 20*var(--i))*var(--px));overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto;justify-items:center;align-items:center;padding:calc(18*var(--px)) 0 calc(16*var(--px));isolation:isolate;clip-path:polygon(calc(40*var(--px)) 0,100% 0,calc(100% - 40*var(--px)) 100%,0 100%);background:radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--tier) 34%,transparent),transparent 68%),#1c2852;color:var(--white)}
+.day.big{flex-grow:1.5;height:calc(408*var(--px));background:radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--tier) 60%,transparent),transparent 66%),#1c2852}
+.day.now{background:radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--tier) 62%,transparent),transparent 70%),#23538c}
+.day.got{background:#131d42;color:var(--pale)}
+.day.big:not(.got)::before,.free .day.now::before{content:"";position:absolute;z-index:-1;inset:-40%;background:repeating-conic-gradient(var(--tier) 0 9deg,transparent 9deg 24deg);mask:radial-gradient(circle,#000 6%,transparent 58%);opacity:.3;animation:passRays 26s linear infinite}
+.day b{font:400 var(--t3)/1 Sport,sans-serif;translate:calc(8*var(--px)) 0}.day.big b{font-size:max(14px,calc(32*var(--px)))}
+.day>svg{width:calc((62 + 7*var(--i))*var(--px));height:calc((62 + 7*var(--i))*var(--px));color:var(--tier)}.day.big>svg{width:calc(140*var(--px));height:calc(140*var(--px))}.day.got>svg{opacity:.35}
+.day small{min-height:1em;font:400 min(var(--t2),1.75vw)/1 Sport,sans-serif;color:var(--pale);translate:calc(-8*var(--px)) 0}.day.big small{color:var(--gold);font-size:var(--t3)}.free .day.now small{color:#32eff4}
+.day em{position:absolute;inset:0;display:grid;place-items:center}.day em svg{width:calc(74*var(--px));height:calc(74*var(--px));color:#46e07a}.day.big em svg{width:calc(120*var(--px));height:calc(120*var(--px))}
+#question.days button{float:none;min-width:max(120px,calc(270*var(--px)));min-height:max(var(--tap),calc(78*var(--px)));padding:0 1em;font:400 var(--t3)/1 Sport,sans-serif}
+#question.days button{grid-row:5}#question.days [value=cancel]{grid-column:2}#question.days [value=odds]{grid-column:3}#question.days [value=yes]{grid-column:4}
+#question.days.free [value=yes]{--a:#5cf7fa;--b:#1bd2de;--lip:#107a81;background-color:#32eff4}
+@media(prefers-reduced-motion:no-preference){
+ .day.stamp em{animation:weekStamp .3s .14s cubic-bezier(.5,0,.8,.5) both}
+ .day .fall{animation:weekFall .75s calc(.35s + .07s*var(--i)) ease-in both}
+}
+@media(prefers-reduced-motion:reduce){.day .fall{display:none}.day::before{animation:none!important}}
+@keyframes weekStamp{from{scale:2.4;opacity:0}}
+@keyframes weekFall{to{translate:calc(20*var(--px)) calc(300*var(--px));rotate:60deg;opacity:0}}
+/* One thing is large: the special of the day. The other offers stand beside it, two by two (docs/shop-study.md). */
+.shelf{flex:1 1 0!important;min-height:calc(2.75*var(--tap));display:grid;grid-template:repeat(2,minmax(min-content,1fr))/minmax(0,1.12fr) repeat(2,minmax(0,1fr));gap:calc(16*var(--px)) calc(12*var(--px));padding-bottom:calc(8*var(--px))}
+/* Rows are never lower than their three lines, and a picture never makes its row higher. A shelf that does not fit scrolls. */
+.shelf .slab.offer{grid-template:minmax(0,1fr) auto auto/44% minmax(0,1fr);gap:max(3px,calc(6*var(--px))) calc(4*var(--px));padding:calc(6*var(--px)) calc(10*var(--px)) calc(10*var(--px))}
+.shelf .offer>:is(.thumb,.trailThumb,svg){grid-area:1/1/3/2;height:0;min-height:100%}
+/* A hero stands behind the words: the picture is as large as the tile and fades out below. */
+.shelf .offer>.thumb{grid-area:1/1/4/2;mask:linear-gradient(#000 52%,#0000 92%)}.shelf .offer>:is(i,b,small){position:relative}
+.shelf .offer>i{grid-area:1/2;align-self:end;display:flex;align-items:center;gap:.3em;font:400 var(--t1)/1 Sport,sans-serif;color:var(--pale)}
 .offer>i svg{width:1.05em;height:1.05em}
 .shelf .offer.less>i{color:var(--gold)}
-.shelf .offer>b{grid-row:3;font-size:var(--t2)}
-.shelf .offer>small{grid-row:4;font-size:var(--t2)}
-/* Rows are never lower than their three lines. A shelf that does not fit scrolls. */
-.shelf.rare{grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,.86fr);grid-template-rows:repeat(2,minmax(min-content,1fr))}
-.shelf.rare .slab.offer:not(.rareBag){grid-template-columns:40% minmax(0,1fr);grid-template-rows:1fr auto auto;gap:max(3px,calc(6*var(--px))) calc(4*var(--px));padding:calc(5*var(--px)) calc(8*var(--px))}
-.shelf.rare .offer:not(.rareBag)>:is(.thumb,.trailThumb,svg){grid-area:1/1/3/2;height:0;min-height:100%}/* a picture never makes its row higher */
-.shelf.rare .offer:not(.rareBag)>:is(i,small){justify-self:center}.shelf.rare .offer:not(.rareBag)>i{grid-area:1/2;align-self:end}.shelf.rare .offer:not(.rareBag)>small{grid-area:2/2;font-size:var(--t2)}.shelf.rare .offer:not(.rareBag)>b{grid-area:3/1/4/3;justify-self:center;align-self:center}
-.shelf .slab.offer.rareBag{grid-area:1/3/3/4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(10*var(--px));text-align:center}.shelf .rareBag::before{background:radial-gradient(circle at 50% 44%,#ffcb2040,transparent 62%),#1b2850}.shelf .slab.offer.rareBag>i{order:-1;color:var(--gold);font-size:var(--t2)}.shelf .slab.offer.rareBag>small{font-size:var(--t3)}
-.shelf .rareBag>svg{width:92%;height:0;flex:1 1 0;min-height:0;max-height:calc(112*var(--px))}
-.shelf .rareBag>:is(i,b,small){align-self:center;text-align:center;justify-content:center}
+.shelf .offer>small{grid-area:2/2;font-size:var(--t2)}
+.shelf .offer>b{grid-area:3/1/4/3;align-self:center;font-size:var(--t2)}
+.shelf.three .offer:last-child{grid-column:2/4}
+.shelf .slab.offer.special{grid-area:1/1/3/2;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:calc(10*var(--px));padding-block:calc(16*var(--px)) calc(18*var(--px))}
+.shelf .special>:is(.thumb,.trailThumb,svg){flex:1 1 0;order:0;width:100%;height:0;min-height:0}
+.shelf .special>.thumb{margin-bottom:calc(-1.35*var(--t3))}
+.shelf .special>i{order:-1;align-self:center;font-size:var(--t2);color:var(--gold)}.shelf .special>:is(b,small){order:1;align-self:center}.shelf .special>b{font-size:var(--t3)}.shelf .special>small{font-size:var(--t3)}
+/* The light behind a thing has the colour of how rare it is. */
+.offer>.light{position:absolute;z-index:-1;inset:0;overflow:hidden;pointer-events:none;background:radial-gradient(circle at 26% 42%,color-mix(in srgb,currentColor 46%,transparent),transparent 42%)}
+.special>.light{background:radial-gradient(circle at 50% 44%,color-mix(in srgb,currentColor 62%,transparent),transparent 64%)}
+.special>.light::before{content:"";position:absolute;left:50%;top:44%;width:240%;aspect-ratio:1;margin:-120%;background:repeating-conic-gradient(color-mix(in srgb,currentColor 24%,transparent) 0 14deg,transparent 0 30deg);mask:radial-gradient(#000,transparent 52%)}
+.special>.light::after{content:"";position:absolute;inset:0;background:linear-gradient(#0d1538a8 9%,transparent 32%,transparent 54%,#0d1538b8 88%)} /* words stand on dark */
+@media(prefers-reduced-motion:no-preference){.special>.light::before{animation:shelfRays 40s linear infinite}@keyframes shelfRays{to{rotate:360deg}}}
 .exchange{flex:1 1 auto!important;display:grid;grid-template-columns:1fr 1fr;gap:calc(20*var(--px))}
 .exchange .panel{display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;gap:calc(12*var(--px))}
 .exchange .panel::before{border:0;background:linear-gradient(112deg,transparent 34%,#fffaea0d 34% 58%,transparent 58%),#1a2650}
@@ -407,7 +454,7 @@ h3.part .badge{position:static;translate:none;flex:none}
  .tasks .meter{grid-row:3;grid-column:1/-1;height:3px}
  .tasks span{grid-row:1;grid-column:2}
  .shelf .offer>:is(b,small){font-size:max(11px,var(--t1))}
- #setup.marketPage #sheet button.giftBar{padding:0 .5em;gap:.3em}#setup.marketPage #sheet .giftBar>:is(b,strong){font-size:11px}
+ #setup.marketPage #sheet button.giftBar{padding:0 .5em;gap:.3em}#setup.marketPage #sheet .giftBar>b{font-size:12px}
  .exchange .needRow{flex-wrap:nowrap;max-width:none}.exchange .needRow>b{flex:none;justify-content:center}
  .deal{gap:.2em;font-size:var(--t3)}.deal>.price:last-child{font-size:calc(52*var(--px))}.exchange .slab.big{font-size:var(--t2);padding:0 .3em}
 }
@@ -425,9 +472,8 @@ h3.part .badge{position:static;translate:none;flex:none}
  .techSlot>svg{display:none}
  .slab.techSlot{grid-template-columns:minmax(0,1fr);padding:0 calc(4*var(--px)) 0 calc(14*var(--px))}
 
- #setup.marketPage #sheet .giftBar>small,#setup.marketPage #sheet .dancesBar>svg{display:none}
- #setup.marketPage #sheet button.giftBar{grid-template-columns:auto 1fr auto}
- .shelfGifts{grid-template-columns:1.5fr 1fr}
+ #setup.marketPage #sheet .dancesBar>svg{display:none}
+ .shelfGifts{grid-template-columns:minmax(0,1.9fr) auto minmax(0,1fr)}
  .levelStats~.foot{grid-template-columns:minmax(0,1fr) auto}.levelStats~.foot>.footArt{display:none}
 }
 /* The names of the goals need the whole width there. */
@@ -442,13 +488,11 @@ h3.part .badge{position:static;translate:none;flex:none}
 
  .foot:has(.footAct .slab+.slab,.needRow){grid-template-columns:auto minmax(0,1fr)}.foot:has(.footAct .slab+.slab,.needRow)>.footAct{grid-column:1/-1}.footAct>.slab{flex:1}
  .levelStats~.foot:has(.slab){grid-template-columns:minmax(0,1fr)}
- .shelf{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
- .shelf:not(.rare) .slab.offer{grid-template-columns:36% minmax(0,1fr);grid-template-rows:1fr auto 1fr;padding-inline:calc(6*var(--px))}
- .shelf:not(.rare) .offer>:is(.thumb,.trailThumb,svg){grid-area:1/1/4/2;height:0;min-height:100%}
- .shelf:not(.rare) .offer>i{grid-area:1/2;align-self:end}.shelf:not(.rare) .offer>b{grid-area:2/2}.shelf:not(.rare) .offer>small{grid-area:3/2;align-self:start}
- .shelf.rare{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(min-content,1fr))}.shelf.rare .offer:not(.rareBag)>:is(b,small){font-size:var(--t1)}.shelf.rare{row-gap:calc(8*var(--px))}.shelf.rare .slab.offer:not(.rareBag){padding-block:calc(2*var(--px)) calc(4*var(--px))}.shelf .slab.offer.rareBag{grid-area:auto/1/auto/3;flex-direction:row;gap:1em;padding-block:calc(4*var(--px)) calc(13*var(--px))}.shelf .rareBag>svg{flex:none;width:calc(96*var(--px));height:calc(46*var(--px))}
+ .shelf{grid-template:minmax(min-content,1.5fr) repeat(2,minmax(min-content,1fr))/repeat(2,minmax(0,1fr));row-gap:calc(9*var(--px))}.shelf~.helper{display:none!important}.shelf .offer>:is(b,small){font-size:var(--t1)}.shelf.three .offer:last-child{grid-column:1/3}
+ .shelf .slab.offer.special{grid-area:1/1/2/3;display:grid;grid-template:1fr auto auto 1fr/46% minmax(0,1fr);justify-items:start;gap:calc(6*var(--px)) 1em;padding-block:calc(3*var(--px)) calc(7*var(--px))}
+ .shelf .special>:is(.thumb,.trailThumb,svg){grid-area:1/1/5/2;min-height:100%;margin:0;mask:none}.shelf .special>i{grid-area:1/2;align-self:end}.shelf .special>b{grid-area:2/2;font-size:var(--t2);text-align:left}.shelf .special>small{grid-area:3/2;font-size:var(--t2)}.special>.light{background-position-x:-24%}
  .trainGrid{grid-template-columns:repeat(3,minmax(0,1fr))}.trainGrid .trainCell>b{font-size:min(var(--t2),3.6cqw)}
- #setup.marketPage #sheet button.giftBar{font-size:var(--t1);padding:0 .8em}.shelfGifts{grid-template-columns:1.35fr 1fr}#setup.marketPage #sheet button.dancesBar{font-size:var(--t1);white-space:normal}
+ #setup.marketPage #sheet button.giftBar{font-size:var(--t1);padding:0 .8em}.shelfGifts{grid-template-columns:minmax(0,1.8fr) auto minmax(0,1fr)}#setup.marketPage #sheet button.dancesBar{font-size:var(--t1);white-space:normal}
  .tasks{grid-template-columns:minmax(0,1fr);gap:calc(6*var(--px))}.tasks>div{grid-column:auto;padding-block:calc(3*var(--px));row-gap:0}
  .deal{flex-direction:column}.deal>svg{rotate:90deg}
 
@@ -471,7 +515,7 @@ h3.part .badge{position:static;translate:none;flex:none}
  .levelStats>div{padding-block:2px}.tasks{gap:3px calc(10*var(--px))}.tasks>div{padding-block:2px;row-gap:1px}
  #sheet:has(>.foot)>.trainGrid{grid-auto-rows:minmax(calc(var(--tap) - 3px),1fr);gap:4px calc(8*var(--px))}
  #sheet:has(>.foot)>.shelf{gap:4px calc(8*var(--px))}
- .shelf.rare .slab.offer:not(.rareBag){row-gap:1px;padding-block:2px 5px}.shelf .slab.offer.rareBag{gap:3px;padding-block:2px 7px}
+ .shelf .slab.offer{row-gap:1px;padding-block:2px 5px}.shelf .slab.offer.special{gap:3px;padding-block:4px 8px}
 }
 /* The level's name and sentence take the place of the page's name, so that what grows is in sight. */
 @media(max-height:330px){
@@ -481,16 +525,15 @@ h3.part .badge{position:static;translate:none;flex:none}
  .marketPage #sheet>.foot h3:not(:has(.need)),.marketPage #sheet:not(:has(.rareBag[aria-pressed=true]))>.foot p,.marketPage #sheet>.foot:has(.need) p{display:none}
  .marketPage #sheet>.foot .footAct>*{flex:1}
  .deal{font-size:var(--t2);gap:2px}.deal>.price:last-child{font-size:var(--t4)}
- #setup.marketPage #sheet .giftBar>svg{display:none}#setup.marketPage #sheet button.giftBar{grid-template-columns:1fr;justify-items:center;align-content:center;gap:3px;padding:0}
+ #setup.marketPage #sheet .giftBar>svg{display:none}#setup.marketPage #sheet button.giftBar{grid-template-columns:1fr;justify-items:center;align-content:center;gap:3px;padding:0}#setup .giftBar>.giftMix{grid-area:auto}
  #setup.marketPage #sheet button.dancesBar{white-space:normal;padding:0 .3em}
  /* The names of the goals need the whole width. */
  .tasks{grid-template-columns:minmax(0,1fr)}
- /* A long word like SOUNDWAVE needs the whole card: the name stands above the picture and the price. There is no room for the kind, and for a saving only on days without the bag. */
- #sheet>.shelf{grid-template:repeat(2,minmax(min-content,1fr))/repeat(2,minmax(0,1fr))}#sheet>.shelf.rare{grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,.72fr)}
- #sheet>.shelf .offer:not(.rareBag){grid-template:auto repeat(2,minmax(12px,1fr))/34% minmax(0,1fr);gap:1px 2px;padding:2px calc(8*var(--px)) 5px}
- #sheet>.shelf .offer:not(.rareBag)>b{grid-area:1/1/2/3}#sheet>.shelf .offer:not(.rareBag)>:is(.thumb,.trailThumb,svg){grid-area:2/1/4/2;height:0;min-height:100%}
- #sheet>.shelf .offer:not(.rareBag)>i{display:none}#sheet>.shelf .offer:not(.rareBag)>small{grid-area:2/2/4/3;align-self:center}
- #sheet>.shelf:not(.rare) .offer.less>i{display:flex;grid-area:2/2;align-self:end}#sheet>.shelf:not(.rare) .offer.less>small{grid-area:3/2;align-self:start}
+ /* A long word like SOUNDWAVE needs the whole card: the name stands above the picture and the price. There is no room for the kind. */
+ #sheet>.shelf{grid-template-columns:minmax(0,.9fr) repeat(2,minmax(0,1fr))}
+ #sheet>.shelf .offer:not(.special){grid-template:auto repeat(2,minmax(12px,1fr))/34% minmax(0,1fr);gap:1px 2px;padding:2px calc(8*var(--px)) 5px}
+ #sheet>.shelf .offer:not(.special)>b{grid-area:1/1/2/3}#sheet>.shelf .offer:not(.special)>:is(.thumb,.trailThumb,svg){grid-area:2/1/4/2}#sheet>.shelf .offer:not(.special)>.thumb{grid-row:1/4}
+ #sheet>.shelf .offer:not(.special)>i{display:none}#sheet>.shelf .offer:not(.special)>small{grid-area:2/2/4/3;align-self:center}
 
 }
 @media(min-width:1500px){.marketPage .foot p:has(.fact+.fact){font-size:.92em}}
@@ -502,8 +545,8 @@ h3.part .badge{position:static;translate:none;flex:none}
  #setup:is(.lockerPage,.fitPage) .foot p:has(.fact+.fact){grid-area:2/1/auto/-1;margin:0}
 }
 @media(min-height:560px) and (max-aspect-ratio:3/2){
- #setup.marketPage .foot:has(.fact+.fact)>div:not(.footAct){display:contents}
- #setup.marketPage .foot p:has(.fact+.fact){grid-area:2/1/auto/-1;margin:0}
+ #setup.marketPage :not(.shelf)+.foot:has(.fact+.fact)>div:not(.footAct){display:contents}
+ #setup.marketPage :not(.shelf)+.foot p:has(.fact+.fact){grid-area:2/1/auto/-1;margin:0}.shelf~.foot p{font-size:var(--t1)}.shelf~.foot .slab.big{padding:0 .9em}
 }
 /* The hero menu where the page is narrow: a tablet has the height for two rows of keys, a phone keeps the words and the picture of the hero. */
 @media(min-height:560px) and (max-aspect-ratio:3/2){.heroMenu>[data-part=upgrade] small{display:none}}

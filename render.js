@@ -1,7 +1,7 @@
 const $=s=>document.querySelector(s),all=s=>document.querySelectorAll(s)
-const skillIcons=['curve','sling','decoy','boost','parry','dash','switch','yoyo','freeze','vanish','echo','jump']
-const orbIcons=['hop','smoke','bump','dome','magnet','dive','sprint','tie','snow','boo','dance','turbo']
-const heroes=['ZOE','KAI','RIN','MAX','LUNA','LEO','FLUX','NANA','YETI','WISP','REMI','TALI'],skills=[Words.t('CURVE'),Words.t('SLING'),Words.t('DECOY'),Words.t('BOOST'),Words.t('PARRY'),Words.t('DASH'),Words.t('SWITCH')]
+const skillIcons=['curve','sling','decoy','boost','parry','dash','switch','yoyo','freeze','vanish','echo','jump','forget','bounce','tiny','slowair','flash','egg','cheeks','highnote']
+const orbIcons=['hop','smoke','bump','dome','magnet','dive','sprint','tie','snow','boo','dance','turbo','puff','sticky','tunnel','yawn','case','wake','bite','shout']
+const heroes=['ZOE','KAI','RIN','MAX','LUNA','LEO','FLUX','NANA','YETI','WISP','REMI','TALI','GOLDIE','WOBBLE','GNORM','SNOOZE','GARY','CLUCK','NIBBLES','DIVA'],skills=[Words.t('CURVE'),Words.t('SLING'),Words.t('DECOY'),Words.t('BOOST'),Words.t('PARRY'),Words.t('DASH'),Words.t('SWITCH')]
 const {mat4:M,vec4:V}=glMatrix
 // The game, effects and hit targets use the same visible rectangle on a phone.
 const touchScreen=navigator.maxTouchPoints>0||'ontouchstart' in window||matchMedia('(pointer:coarse)').matches||/iPhone|iPod/.test(navigator.userAgent)
@@ -64,13 +64,13 @@ function assemble(list,mark){
 // The lists with fewer triangles of lods.mjs, three for every model of players.bin, runners.bin and fans.bin.
 let fewer
 async function readFewer(){
- const r=await fetch('lods.bin?v=0952');if(!r.ok)throw Error('lods.bin')
+ const r=await fetch('lods.bin?v=0953');if(!r.ok)throw Error('lods.bin')
  const b=await r.arrayBuffer(),v=new DataView(b),lists=[]
  for(let o=0;o<b.byteLength;){const n=v.getUint32(o,true);lists.push(new Uint16Array(b.slice(o+4,o+4+2*n)));o+=4+2*n}
  return i=>lists.slice(3*i,3*i+3||undefined)
 }
 async function read(file,rig=false){
- const r=await fetch(file+'?v=0952');if(!r.ok)throw Error(file)
+ const r=await fetch(file+'?v=0953');if(!r.ok)throw Error(file)
  const b=await r.arrayBuffer(),few=rig===true||rig==='runners'||rig==='fans'?await fewer:null,v=new DataView(b);let offset=0
  function int(){let n=v.getUint32(offset,true);offset+=4;return n}
  function bytes(n){let p=offset;offset+=n;return b.slice(p,offset)}
@@ -128,7 +128,7 @@ const bodies=[]
 // The heroes from NANA on come after the first picture, each in files of his own: the poses of all five in rigs.bin, his body in Classic, his ball.
 // Until body and poses are here he has those of somebody of the same build in `parts` and `bodies`. The joints as they lie in rigs.bin:
 const RIG=['kit','head','upper arm.L','forearm.L','thigh.L','calf.L','glove.L','sneaker.L','upper arm.R','forearm.R','thigh.R','calf.R','glove.R','sneaker.R','expression']
-const STAND_IN={7:2,8:3,9:5,10:1,11:6},FLESH={7:[.969,.784,.643],10:[.486,.290,.204],11:[.663,.400,.239]} // fur and a ghost have no skin
+const STAND_IN={7:2,8:3,9:5,10:1,11:6,12:1,13:3,14:0,15:6,16:3,17:2,18:0,19:4},FLESH={7:[.969,.784,.643],10:[.486,.290,.204],11:[.663,.400,.239],14:[1,.788,.639],16:[.949,.706,.549],19:[.953,.749,.627]} // fur, scales, jelly and a ghost have no skin
 const rigs=[],asked=new Set();let limbs=[],coming
 // Torso, both arms, both feet. The numbers are the limbs of the vertex shader.
 const runnerOf=(torso,feet=true)=>assemble([torso,limbs[0],limbs[0],...feet?[limbs[1],limbs[1]]:[]],(p,i)=>[0,0,[1,3,4,5,6][i]])
@@ -163,7 +163,7 @@ let round={},frameProgram,framed,horizon=null,posePreview=null,frontTime=0,camKe
 window.motion=(id,out,armor,move,held,outs,catches,shatter,sx,sy,sz,emote,emoteId,skin,gear,trail,lean,turn,stride,across,plant,brake,lift,hitX,hitY,impact,captain,name,frame,echo,echoX,echoY,title,crest,fromX,fromY,honors,armorPulse,daze)=>
  Object.assign(actors[id],{out,armor,move,held,outs,catches,shatter,sx,sy,sz,emote,emoteId,skin,gear,trail,lean,turn,stride,across,plant,brake,lift,hitX,hitY,impact,captain,name,frame,echo,echoX,echoY,title,crest,fromX,fromY,honors,armorPulse,daze})
 // veiled: nothing may give him away. veil: how his body looks, up to 1 half see-through, 2 not at all. state: the bits of Bridge.state. floor: how high the ground under him is.
-window.ultimateState=(id,stacks,cost,armed,ward,caster,blitz,overclock,contact,cx,cy,cz,quick,spark,jig,step,veiled,veil,state,floor)=>Object.assign(actors[id],{stacks,cost,armed,ward,caster,blitz,overclock,contact,cx,cy,cz,quick,spark,jig,step,veiled,veil,state,floor})
+window.ultimateState=(id,stacks,cost,armed,ward,caster,blitz,overclock,contact,cx,cy,cz,quick,spark,jig,step,veiled,veil,state,floor,grown)=>Object.assign(actors[id],{stacks,cost,armed,ward,caster,blitz,overclock,contact,cx,cy,cz,quick,spark,jig,step,veiled,veil,state,floor,grown})
 // Heist, by attacking side: bars left on the rival gate and seconds its vault stays open.
 window.heist=(a,b,c,d)=>Object.assign(round,{bars:[a,b],vault:[c,d]})
 let sea={on:false,half:12,end:34,counts:[0,0,0,0]}
@@ -220,7 +220,7 @@ function suit(h,skin){
  const key=h+'-'+skin
  if(!(key in suits)){
   suits[key]=null
-  fetch('skin-'+key+'.bin?v=0952').then(r=>r.ok?r.arrayBuffer():Promise.reject(Error(key))).then(b=>{suits[key]=tailor(b)}).catch(()=>setTimeout(()=>delete suits[key],9000))
+  fetch('skin-'+key+'.bin?v=0953').then(r=>r.ok?r.arrayBuffer():Promise.reject(Error(key))).then(b=>{suits[key]=tailor(b)}).catch(()=>setTimeout(()=>delete suits[key],9000))
  }
  return h>6&&!rigs[h]?null:suits[key]
 }
@@ -287,8 +287,10 @@ function posePart(p,a){
 const rival=a=>soloMode(round.kind)?a.id!==0:a.side!==1
 // 0 beside the camera, 1 at the far end of the court
 const away=a=>unit((Math.hypot(a.x-cam.eye[0],a.y-cam.eye[1])-14)/48)
-const tall=a=>1+.25*away(a)
-const heroLight=[[.15,.9,.95],[1,.74,.16],[1,.28,.66],[1,.47,.12],[.68,.42,1],[.72,.94,1],[.25,1,.75],[1,.6,.52],[.5,.7,1],[.45,1,.38],[.88,.35,1],[.8,1,.18]]
+const grownBy=[] // Person.figure of every player, but it takes a moment
+const growOn=dt=>{for(const a of actors)grownBy[a.id]=mix(a.grown||1,grownBy[a.id]||1,Math.exp(-dt*8))}
+const tall=a=>(grownBy[a.id]||1)*(a.id===round.viewer||view!=='game'?1:1+.25*away(a))
+const heroLight=[[.15,.9,.95],[1,.74,.16],[1,.28,.66],[1,.47,.12],[.68,.42,1],[.72,.94,1],[.25,1,.75],[1,.6,.52],[.5,.7,1],[.45,1,.38],[.88,.35,1],[.8,1,.18],[1,.62,.2],[1,.3,.42],[.62,.85,.3],[.85,.68,.5],[.25,.8,.68],[1,.92,.72],[.98,.7,.35],[.62,.36,1]]
 let frameCount=0
 const clear=[] // by player, 0 to 1
 const inWay=a=>view==='game'&&clear[a.id]||0
@@ -305,7 +307,7 @@ function clearWay(dt){
 // The middle of the head of a hero who stands.
 const headOf=h=>rigs[h]?.find(p=>p.head).anim[14]??1.93
 // Where the place over his head begins, for his name and his sticker, as Stage.top: over the hair of YETI, WISP and TALI.
-const overHead=h=>({8:3.19,9:3.12,11:3.47})[h]||3.10
+const overHead=h=>({8:3.19,9:3.12,11:3.47,13:3.60,14:2.67,18:2.50,19:3.64})[h]||3.10
 function athlete(a,show=false,ghost=false){
  if(a.out||a.orb&&a.morph<=0||a.veil>1&&!passing)return // of a rival who vanished only the shadow stays
  const own=suit(a.h,a.skin),worn=own||rigs[a.h]&&suits[a.h+'-0'],joints=worn&&rigs[a.h]||parts[a.h]
@@ -337,9 +339,10 @@ function athlete(a,show=false,ghost=false){
   }
  }
  if(!show&&!ghost&&view==='game'&&cam&&a.id!==round.viewer){
-  const far=away(a),grow=tall(a)
-  tell('rimTint',...(rival(a)?[1,.17,.30]:[.16,.60,1]),rival(a)?mix(.14,.32,far):mix(.50,.96,far));M.scale(root,root,[grow,grow,grow])
+  const far=away(a)
+  tell('rimTint',...(rival(a)?[1,.17,.30]:[.16,.60,1]),rival(a)?mix(.14,.32,far):mix(.50,.96,far))
  }
+ if(!show&&(cam||heroLesson)){const grow=tall(a);M.scale(root,root,[grow,grow,grow])}
  if(a.jig>0)danceJig(a.h,a.emoteId,a.step)
  const face=a.face?a.face:a.jig>0||a.studio||a.intro||show&&a.f>=104&&a.f<123||a.f>=315&&a.f<347||a.f>=379?2:a.f>=347?4:a.morph>0||a.f>=242&&a.f<289?3:(time+a.h*.48)%3.75<.09?5:1
  // The picture for the sun was just made of the same pose.
@@ -362,8 +365,8 @@ function athlete(a,show=false,ghost=false){
    if(show&&a.displayBall){
     const at=[tmp[12]-(a.dancing?.035:.085)*k,tmp[13]+(a.dancing?0:.068)*k,tmp[14]+(a.dancing?.48:.596)*k]
     draw(spheres[a.h],transform(...at,(12+19*Math.sin(time*1.65))*deg,1.13*k),3,1,.2,kitPaint(a.h,ballSkin(a)))
-    if(a.skin>=EXCLUSIVE&&!passing){
-     const [x,y,z]=at,seen=pageView.target?pageView:{eye:[x,y-18,z],target:at} // a flat picture is seen straight from the front
+    if(a.skin>=EXCLUSIVE&&!passing&&!(unveil?.dark>0)){
+     const [x,y,z]=at,seen=pageView.target&&!unveil?pageView:{eye:[x,y-18,z],target:at} // a flat picture is seen straight from the front
      fxAxes(seen);aura(a.h,a.skin,at,1.13*k,true,seen.eye);fxFlush()
     }
    }
@@ -486,6 +489,7 @@ function drawRunner(h,side,paint,power,r,phase,run,fold,trick){
  }
  tell('runner',phase,run,fold);draw(runners[h],r,3,ballTeam(side),power,kitPaint(h,paint))
 }
+const drawn=[] // every ball of this picture at its final place, with the radius of its body
 const rings=[] // the balls of this picture that somebody with a skin of his own holds, or is
 function matchBall(b){
  if(b.state===3||b.state===1&&actors[b.owner]?.veil>1&&!passing)return
@@ -510,8 +514,10 @@ function matchBall(b){
  b.pin=b.state===1?[x,y,z]:null;level=detail(x,y,z,s)
  if(b.bulk>0&&b.state===0){ // SNOWBALL: a giant without hands and feet, turned by the way it has rolled. OrbArt.java puts the snow on it
   const p=actors[b.id-2],k=b.bulk/.45,root=transform(x,y,(b.ground||0)+b.bulk,p.yaw,k);level=detail(x,y,b.bulk,k)
-  draw(spheres[b.h],M.rotateX(root,root,.34*spin),3,ballTeam(b.side),0,kitPaint(b.h,ballSkin(p)));return
+  draw(spheres[b.h],M.rotateX(root,root,.34*spin),3,ballTeam(b.side),0,kitPaint(b.h,ballSkin(p)))
+  if(!passing)drawn.push([b.id,x,y,(b.ground||0)+b.bulk,b.bulk]);return
  }
+ if(!passing)drawn.push([b.id,x,y,z,s*(b.buddy?.45:.335)])
  if((round.kind===meteorKind||sea.on)&&!b.buddy&&b.h===NEUTRAL&&b.id<72){
   if(b.fall>0){
    const radius=.66+.61*b.fall,ring=transform(x,y,b.ground+.06)
@@ -604,8 +610,8 @@ function heroRoom(){
 }
 // Hero with hat, from the floor to the highest accessory, and the width with the ball in the hand. YETI and TALI are taller.
 // The highest point of each model as Stage.TALL has it, in metres of the figure. Under a hat or a skin a hero is higher.
-const bareTop=[3.92,3.40,3.08,3.50,3.35,3.25,3.52,3.35,3.75,3.66,3.49,4.09]
-const figure={high:(h,bare)=>bare?bareTop[h]/1.21:h===8||h===11?3.7:3.38,wide:3.2}
+const bareTop=[3.92,3.40,3.08,3.50,3.35,3.25,3.52,3.35,3.75,3.66,3.49,4.09,3.52,4.27,2.95,3.24,3.40,3.30,2.75,4.32]
+const figure={high:(h,bare)=>bare?bareTop[h]/1.21:h===8||h===11?3.7:h===13||h===19?3.9:3.38,wide:3.2}
 const bareHead=a=>!(a.skin>=10)&&!a.gear
 // The finale: the whole team in a row on the court of the match, the lens in front of it. Same places and same clock as Stage.team on Android.
 const FINALE=7.2,finale=()=>view==='end'&&!!posePreview?.team
@@ -664,8 +670,32 @@ function previewActor(ratio){
  const leap=data.veteran?.55*Math.sin(Math.PI*unit(frontTime/1.24)):0
  athlete({...data,h,x:0,y:0,z:data.rise?data.riseZ:data.veteran?leap:.3*Math.abs(Math.sin(beat*4)),yaw:data.rise?data.yaw:-.1+.14*Math.sin(frontTime*.93)+Math.PI*(data.veteran?4*smooth(frontTime/1.24):2*smooth(beat/.83)),stride:0,f:f%cycle+base,g:base+(f+1)%cycle,w:t-f,displayBall:!podium},true)
 }
+// A prize on its way out: the light and the shadow of it, as Stage.unveiled. prize.js draws the ball, the words and the plate over it.
+function unveilStage(w,h){
+ const u=unveil,unit=Math.min(w/1190,h/720),ink=[16,8,0].map(b=>(u.ink>>>b&255)/255)
+ gl.disable(gl.DEPTH_TEST);gl.useProgram(frameProgram);gl.bindVertexArray(null);gl.uniform1f(framed.clock,time);gl.uniform1i(framed.pattern,14)
+ gl.uniform3f(framed.spot,2*u.x*unit/w,(360-u.feet)*2*unit/h,(360-u.mid)*2*unit/h);gl.uniform3f(framed.edge,...ink)
+ gl.uniform4f(framed.show,u.glow,u.rays,u.ring,u.white*(quietFlashes()||reduced.matches?.12:1));gl.drawArrays(gl.TRIANGLES,0,3)
+ if(!u.model||!dressed(u.h,u.skin)||u.high<=0)return
+ const s=462/u.tall*unit,hw=w/(2*s),hh=h/(2*s) // pixels of one metre
+ vp=M.ortho(M.create(),-hw,hw,-hh,hh,.1,60);M.multiply(vp,vp,M.lookAt(M.create(),[0,-18,0],[0,0,0],[0,0,1]))
+ projection([0,-18,0],[0,0,0]);tell('eye',[0,-18,2])
+ if(u.dark>0){tell('dim',1+u.dark);tell('rimTint',...ink,u.dark)}
+ const shown={h:u.h,skin:u.skin,gear:u.gear,x:u.x*unit/s,y:0,z:(360-u.feet+u.lift)*unit/s,yaw:u.yaw,runwayScale:1.21*u.high/462,stride:0}
+ if(u.dancing>=0){
+  danceShow(u.h,u.dance,reduced.matches?1.34:u.dancing)
+  athlete({...shown,rig:true,face:danceFace(u.h,1)},true)
+ }else{
+  const t=(time*(u.h===3||u.h===8?14:u.h===4||u.h>9?22:18))%48,f=Math.floor(t)
+  if(u.dark===0&&u.landed)shown.yaw+=.10*Math.sin((time-(u.rest??=time))*.86);else u.rest=time
+  athlete({...shown,f:98+f,g:98+(f+1)%48,w:t-f,displayBall:true},true)
+ }
+ tell('dim',0)
+}
+const dressed=(h,skin)=>h>6||skin>=EXCLUSIVE?!!(suit(h,skin)||suits[h+'-'+skin]):true
 let grown=0 // how much larger than a ball the snowball is that the viewer rides, eased
 function camera(dt,ratio){
+ growOn(dt)
  const a=actors[round.viewer]||actors[0],b=balls[a.id+2],onBall=a.orb&&!a.out&&b&&b.state!==3&&a.morph<.62*.62
  const {end,half}=sea
  const flying=onBall&&b.state===2,grounded=onBall&&b.state===0
@@ -709,7 +739,7 @@ function camera(dt,ratio){
  // selection relative to the phone framing, including while charging.
  if(!onBall&&round.angle<=0){
   const phone=phoneScreen()&&!soloMode(round.kind)
-  const distance=pic.lens*(phone?1.24:1)
+  const distance=pic.lens*(phone?1.24:1)*(1+.45*Math.max(0,grownBy[a.id]-1))
   if(distance!==1)eye=eye.map((v,i)=>subject[i]+(v-subject[i])*distance)
   if(phone){
    eye[2]+=1.05
@@ -1019,6 +1049,7 @@ function render(dt){
  }
  gl.viewport(0,0,width,height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
  if(lookWait.length)paintThumbs()
+ if(unveil){unveilStage(w,h);return}
  if(view==='setup'&&heroLesson){renderLesson(dt,w,h,ratio,width,height);return}
  if(view==='setup'&&showcase){renderGallery(ratio);return}
  if(view==='menu'||view==='setup'&&$('#setup').matches('.quick,.rankSearch,.leaderboard,.goalsPage')&&!posePreview){renderHome(ratio);return}
@@ -1036,7 +1067,7 @@ function drawAthletes(clearance,preview=false){
  feet.fill(0);wrists.length=0
  for(const p of actors)feet.set([p.x,p.y,p.out||p.orb?0:1,p.orb?0:1],4*p.id)
  drawArena(clearance,preview,()=>{actors.forEach(p=>athlete(p));balls.forEach(matchBall)})
- ballContacts();rings.length=0
+ ballContacts();rings.length=drawn.length=0
  if(view==='game')fxBack()
  for(const p of actors){if(p.up>0)rescueTrail(p);athlete(p)}
  balls.forEach(matchBall)
@@ -1075,7 +1106,7 @@ function makePortraits(){
   icon.width=icon.height=96;icon.getContext('2d').drawImage(canvas,0,canvas.height-96,96,96,0,0,96,96);avatars[h]=icon
  }
  // The models of the others are not here yet. Android has the same pictures.
- for(let h=7;h<heroes.length;h++){const face=new Image();const ask=()=>face.src='athlete_'+h+'.png?v=0952';face.onload=()=>{avatars[h]=face;mountPortraits()};face.onerror=()=>setTimeout(ask,9000);ask()}
+ for(let h=7;h<heroes.length;h++){const face=new Image();const ask=()=>face.src='athlete_'+h+'.png?v=0953';face.onload=()=>{avatars[h]=face;mountPortraits()};face.onerror=()=>setTimeout(ask,9000);ask()}
 }
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();loaded=false})
 canvas.addEventListener('webglcontextrestored',async()=>{
@@ -1105,7 +1136,7 @@ async function initScene(){
  allocateStage();fewer=readFewer();sunSize=0;sunDepth=noDepth=null;buildPicture()
  sky=link(shaders.SKYV,shaders.SKYF);frameProgram=link(shaders.SKYV,shaders.WINDOW)
  heaven=locate(sky,['theme','ratio','pitch','dim'])
- framed=locate(frameProgram,['edge','clock','pattern','spot'])
+ framed=locate(frameProgram,['edge','clock','pattern','spot','show'])
  ground=mesh(new Float32Array([[-12,-34],[12,-34],[-12,34],[12,34]].flatMap(p=>[...p,0,0,0,1,1,1,1])),new Uint16Array([0,1,2,1,3,2]))
  prepareGates()
  const results=await Promise.all([read('fans.bin','fans'),read('players.bin',true),read('gear.bin','wear'),read('meteor.bin','meteor'),read('runners.bin','runners')])
@@ -1370,6 +1401,13 @@ function fxBack(){
  if(round.kind===16)fxRing()
  fxHalos();fxFlush()
 }
+// Over everything: the floor would cut an impact in half, and a mark says whose ball it is also behind somebody.
+function fxOver(eye){
+ gl.disable(gl.DEPTH_TEST)
+ const pixel=2/(lens()*Math.max(720,1190*canvas.height/canvas.width))
+ for(const [id,x,y,z,r] of drawn)paintMark(id,x,y,z,r,pixel,...eye)
+ fxFlush();gl.enable(gl.DEPTH_TEST)
+}
 function fxFront(){
  paintOrbs(true,time,...cam.eye)
  for(const e of FX.events)({hit:fxHit,catch:fxCatch,block:fxBlock,revive:fxRevive,ult:fxUlt})[e.type](e)
@@ -1382,5 +1420,5 @@ function fxFront(){
   FX.spots[b.id]=Object.assign([b.x,b.y,b.z],{way:FX.spots[b.id]?.way})
  }
  fxRings(cam.eye);paintOrbs(false,time,...cam.eye);fxFlush()
- FX.events.forEach(fxFlare);gl.disable(gl.DEPTH_TEST);fxFlush();gl.enable(gl.DEPTH_TEST)
+ FX.events.forEach(fxFlare);fxOver(cam.eye)
 }

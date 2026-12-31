@@ -68,8 +68,9 @@ button:not(.slab):not(#zipper){transition:scale .14s cubic-bezier(.2,.9,.3,1)}bu
 .badge{position:absolute;z-index:2;top:calc(-9*var(--px));right:calc(-3*var(--px));min-width:1.6em;height:1.6em;padding:0 .35em;display:grid;place-items:center;border-radius:1em;background:var(--gold);color:var(--ink);font:400 var(--t1)/1 Sport,sans-serif;box-shadow:0 0 0 max(1.5px,calc(3*var(--px))) var(--ink)}
 .badge.up{padding:0;background:#46e07a}
 .badge.up::before{content:"";width:.86em;height:.86em;background:var(--ink);clip-path:polygon(50% 0,100% 52%,70% 52%,70% 100%,30% 100%,30% 52%,0 52%)}
-/* The bars stop growing at 72 px, their badges with them: a bigger one lies on the word. */
-:is(.navBar,.navTabs) .badge{font-size:min(var(--t1),21px)}
+/* The bars stop growing at 72 px, their badges with them. On a small button a badge hangs further out: it never lies on the word. */
+:is(.navBar,.navTabs) .badge{font-size:clamp(11px,.9*var(--t1),19px)}
+:is(.navBar,.navTabs,.jobRow,.pair) .badge{top:calc(-15*var(--px));right:calc(-11*var(--px))}
 /* What is open says it itself. A number to open stays on its tab. */
 .navBar .section[aria-current=page] .badge,.navTabs [aria-current=page] .badge:is(.up,.new){display:none}
 .badge.new{min-width:0;width:max(9px,calc(17*var(--px)));height:max(9px,calc(17*var(--px)));padding:0;background:var(--aqua)}
@@ -187,7 +188,7 @@ button:not(.slab):not(#zipper){transition:scale .14s cubic-bezier(.2,.9,.3,1)}bu
 .menuSide{grid-template-columns:repeat(6,1fr)}
 .menuSide .slab.key{grid-column:span 2;flex-direction:column;gap:calc(5*var(--px));--a:#1c2852;--b:#111a3a;--lip:#0a1029;font-size:var(--t1)}
 .menuSide .slab.key svg{width:calc(34*var(--px));height:calc(34*var(--px));min-width:16px;min-height:16px}
-#homeSettings svg{color:var(--pale)}#homeSound svg{color:var(--aqua)}#homeSound.off svg{color:#ff9aa2}
+#homeSettings svg{color:var(--pale)}#menu #homeSettings span{transform:scaleX(.88)}#homeSound svg{color:var(--aqua)}#homeSound.off svg{color:#ff9aa2}
 #homeHelp>b{font:400 calc(38*var(--px))/calc(34*var(--px)) Sport,sans-serif;color:var(--gold)}
 #homeIdentity:empty,#homeSign[hidden]{display:none!important}
 #homeSign{grid-column:1/-1;font-size:var(--t2)}
@@ -216,12 +217,11 @@ button:not(.slab):not(#zipper){transition:scale .14s cubic-bezier(.2,.9,.3,1)}bu
 .menuPlay .slab{height:calc(86*var(--px));flex-direction:column;gap:.3em;width:calc(204*var(--px))}
 .menuPlay #homePlay{width:calc(330*var(--px));height:calc(112*var(--px));font-size:calc(38*var(--px));gap:.18em}
 .menuPlay #homePlay,.menuPlay #homeModes{display:grid;grid-template-columns:auto auto;justify-content:center;column-gap:.35em}
-.menuPlay #homeModes i{grid-row:1/3}
-.menuPlay #homeModes small{grid-column:2;font-size:max(11px,calc(20*var(--px)))}
+.menuPlay #homeModes small{grid-column:1/3;justify-self:center;font-size:max(11px,calc(20*var(--px)))}
 .menuPlay #homePlay i{grid-row:1/3;width:.72em;height:.86em;background:var(--ink);clip-path:polygon(0 0,100% 50%,0 100%)}
 .menuPlay #homePlay :is(span,small){grid-column:2}
 .menuPlay #homePlay{justify-items:center}.menuPlay :is(#homePlay,#homeModes){align-content:center}
-.menuPlay #homeModes i{width:.42em;height:.42em;margin:-.5em .55em 0 0;background:var(--ink);box-shadow:.52em 0,0 .52em,.52em .52em;color:var(--ink);transform:skewX(-10deg)}
+.menuPlay #homeModes i{width:.42em;height:.42em;margin:-.3em .55em 0 0;background:var(--ink);box-shadow:.52em 0,0 .52em,.52em .52em;color:var(--ink);transform:skewX(-10deg)}
 .menuPlay small{color:inherit;font:400 var(--t2)/1 Sport,sans-serif}
 #homeTour{--lip:#9d7bff}
 #homeTour small{color:#c9b8ff}
@@ -572,6 +572,12 @@ body[data-view=game] :is(#stage,#game){
 #game>:is(#throw,#pickup,#skill)>svg{position:absolute;left:50%;top:40.5%;width:45.9%;height:45.9%;transform:translate(-50%,-50%)}
 #game>:is(#throw,#pickup,#skill):not(.held)>span{position:absolute;left:50%;top:71.5%;transform:translate(-50%,-50%);font-size:max(11px,calc(20*var(--h)),min(1.128em,8.13em/var(--len,5)));line-height:1;white-space:nowrap;pointer-events:none}
 #game>:is(#throw,#pickup,#skill)[data-wait]::before{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%)}
+/* What always works is no button: a picture and a name, nothing to press. */
+#game:not(.tuning)>#skill.steady,#game:not(.tuning)>#skill.steady.waiting{--in:translate(-50%,-50%) skewX(8deg);border-radius:0;transform:skewX(-8deg);background:none;box-shadow:none;border-image:linear-gradient(#0a1433d9 0 0) fill 0//0 max(9px,calc(13*var(--h)));pointer-events:none;color:#c8aaff}
+#game:not(.tuning)>#skill.steady.waiting{color:#a6a6a6}
+#game:not(.tuning)>#skill.steady>svg{display:block;top:27%;width:42%;height:42%;transform:var(--in)}
+#game:not(.tuning)>#skill.steady>span{top:62%;color:#fffbef;transform:var(--in)}
+#game:not(.tuning)>#skill.steady[data-state]::before{content:attr(data-state);position:absolute;left:50%;top:85%;transform:var(--in);font:max(10.5px,calc(17*var(--h)))/1 Sport;white-space:nowrap;color:inherit}
 #game>#stick:not(.spin){border:0;background:radial-gradient(closest-side,#0000 calc(72.7% - calc(1*var(--h))),#ffffff76 0 calc(72.7% + calc(1*var(--h))),#0000 0),radial-gradient(closest-side,#0a143664 calc(100% - calc(3*var(--h))),#ffffffa6 0 calc(100% - 1px),#0000);box-shadow:none}
 #game>#stick:not(.spin) i{width:43.4%;height:43.4%;box-sizing:border-box;background:#bcf9ffa3;border:calc(3*var(--h)) solid #fffaea;box-shadow:none}
 /* Compact landscape keeps Android's profile and progress rail clear of the match. */
@@ -653,7 +659,7 @@ dialog#entry::backdrop{background:none}
 .menuMain .pair:last-child{grid-template-columns:.82fr 1fr}
 #homeCharacters .ready{font-size:var(--t1)!important}#homeCharacters .skins{font-size:max(11px,.86*var(--t1))!important}
 #menu .menuMain .pair b{font-size:max(11px,min(var(--t2),calc(27*var(--px)),1.62vw))}
-@media(max-width:600px),(max-aspect-ratio:3/2){#homeSettings{font-size:calc(.84*var(--t1))}#homePass .badge{top:-14px;right:-6px}}
+@media(max-width:600px),(max-aspect-ratio:3/2){#homeSettings{font-size:calc(.84*var(--t1))}}
 /* SETTINGS: the hero stands whole beside the panel. */
 #setup:has(#sheet[data-page=settings]):not(.ultPage) .character .heroSpace{margin:15dvh 0 4dvh 5vw}
 /* The lowest windows: PRESTIGE keeps its foot and MISSIONS its count. */

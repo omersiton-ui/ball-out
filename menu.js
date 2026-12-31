@@ -277,7 +277,7 @@ function homeWallet(){
  who.insertAdjacentHTML('beforeend','<span class="ready'+(m.upgrade?'">'+badge(true):' plain">')+Words.html('UPGRADE')+'</span><span class="skins">'+symbol('shirt')+Words.html('SKINS')+'</span>')
  const now=Date.now()+(live.active?live.delta||0:0),d=new Date(now),reset=live.active?Math.ceil(now/864e5)*864e5:new Date(d.getFullYear(),d.getMonth(),d.getDate()+1).getTime()
  const hours=Math.ceil((reset-now)/36e5)
- tile('#homeShop',symbol('shop'),Words.t('SHOP'),waiting?later:m.gift?Words.t('Free gift'):Words.format('New: {0} h',hours),'',m.gift&&'new')
+ tile('#homeShop',symbol('shop'),Words.t('SHOP'),waiting?later:m.gift?catalog('giftWeek')[0][7]:Words.format('New: {0} h',hours),'',m.gift&&'new')
  tile('#homeMissions',symbol('goal'),Words.t('MISSIONS'),waiting?later:m.done+' / '+m.goals+' '+Words.t('done'),waiting?'':tinyBar(m.done,m.goals,m.goals),m.missions)
  // A bag that waits stands on Home as a bag, with its own button.
  const bags=$('#homeBag');bags.hidden=waiting||!m.bags

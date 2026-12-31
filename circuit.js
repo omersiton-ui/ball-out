@@ -18,6 +18,22 @@ const iconPaths={
  orbboo:'<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M11 45V30L1.5 21.5l4.7-6.3L12.5 19a12.5 13 0 0 1 23 0l6.3-3.8 4.7 6.3L37 30v15l-4.5-4-4.2 4-4.3-4-4.3 4-4.2-4ZM16.5 17.5V21a2.6 2.6 0 0 0 5 0v-3.5a2.6 2.6 0 0 0-5 0ZM26.5 17.5V21a2.6 2.6 0 0 0 5 0v-3.5a2.6 2.6 0 0 0-5 0ZM24 26.5a4.5 5 0 1 0 .1 0Z"/>',
  orbdance:'<path d="M20 35V12l15-4v23M4.6 13q5 5 0 10t0 10M43.4 13q-5 5 0 10t0 10"/><path d="m20 13.5 15-4" stroke-width="7.5"/><circle cx="15.5" cy="36" r="6" fill="currentColor" stroke="none"/><circle cx="30.5" cy="32" r="6" fill="currentColor" stroke="none"/>',
  orbturbo:'<path fill="currentColor" stroke="none" d="M15 13L19 16Q24 18 28 11L37 21Q46 23 46 32H15ZM15 35.5H46V38Q46 41 43 41H18Q15 41 15 38Z"/><path d="M3 17H9M1.5 26H9M3 35H9"/>',
+ forget:'<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M2 34Q12 22 25 31L35.5 25Q32 35 35.5 45L25 37Q12 46 2 34ZM7.9 32.8a2.1 2.1 0 1 0 4.2 0a2.1 2.1 0 1 0-4.2 0Z"/><path d="M30.5 7.5Q31.5 3 36 3T41 8Q41 11 36 14V15M36 21V21.1"/>',
+ bounce:'<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M1.5 45Q1 21 13.5 21T25.5 45ZM7 40Q6 30 11 26Q9 33 10 40Z"/><path d="M46 43.5L29.5 31L42 14.5M31 13.5H43V25.5"/>',
+ tiny:'<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M19.4 29.5a4.6 4.6 0 1 0 9.2 0a4.6 4.6 0 1 0-9.2 0ZM15.5 46q0-10 8.5-10t8.5 10Z"/><path d="M24 2.5V18M16.5 11.5L24 19L31.5 11.5M4 46H8M40 46H44"/>',
+ slowair:'<path d="M3 42H36Q44 42 44 33V23L39.5 13.5M44 23L46 13.5M7.5 26a13 13 0 1 0 26 0a13 13 0 1 0-26 0ZM27 27a6 6 0 1 0-6.4 5"/>',
+ flash:'<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M3 17H13L17 11.5H31L35 17H45V44H3ZM24 21a9 9 0 1 0 .1 0ZM24 25.6a4.4 4.4 0 1 1-.1 0Z"/><path d="M24 2V5M11 3.5L13.5 7M37 3.5L34.5 7"/>',
+ egg:'<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M9.6 22C11 12 17 3 24 3S37 12 38.4 22L33 26.5L27 20L21 26.5L15 20Z M9.2 28.5L15 26L21 32.5L27 26L33 32.5L38.8 28a14.8 16 0 0 1-29.6 .5Z"/>',
+ cheeks:'<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M8.5 14.5a5.8 5.8 0 1 1 9-6.3Q13 10 11.5 14.5ZM39.5 14.5a5.8 5.8 0 1 0-9-6.3Q35 10 36.5 14.5ZM24 10C32 10 36 15 37 21C48.5 22 49 43 35 44Q24 46 13 44C-1 43-.5 22 11 21C12 15 16 10 24 10ZM15.6 21a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0-4.8 0ZM27.6 21a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0-4.8 0ZM20.5 28H27.5L24 32ZM21.5 34.5h2v5h-2zM24.5 34.5h2v5h-2z"/>',
+ highnote:'<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M4.4 38a7.6 7.6 0 1 0 15.2 0a7.6 7.6 0 1 0-15.2 0Z"/><path d="M17.5 37V5Q20 14 29 16M33 24Q39 32 33 40M41 18Q51 32 41 46"/>',
+ orbpuff:'<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M24 0.6L28.1 10L36.7 4.3L35 14.4L45.3 14.3L38.5 21.9L47.2 27.3L37.3 30.1L41.7 39.3L31.9 36.3L30.6 46.5L24 38.6L17.4 46.5L16.1 36.3L6.3 39.3L10.7 30.1L0.8 27.3L9.5 21.9L2.7 14.3L13 14.4L11.3 4.3L19.9 10ZM15.9 21a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0ZM27.1 21a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0ZM21 29a3 3 0 1 0 6 0a3 3 0 1 0-6 0Z"/>',
+ orbsticky:'<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M21.5 15a11.5 11.5 0 1 0 23 0a11.5 11.5 0 1 0-23 0ZM2 45Q1 36 8 37Q12 30 18 35Q24 30 29 35Q37 31 41 37Q48 37 46 45Z"/>',
+ orbtunnel:'<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M14.5 35.5a9.5 9.5 0 1 0 19 0a9.5 9.5 0 1 0-19 0Z"/><path d="M2 21H12.5M35.5 21H46M24 3V18M16.5 12L24 19.5L31.5 12"/>',
+ orbyawn:'<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M20 30.5a5 6.5 0 1 0 .1 0Z"/><path d="M32 14.5A16.5 16.5 0 1 0 36.5 30M9.5 25Q12.5 22 15.5 25M23.5 25Q26.5 22 29.5 25M36 3.5H45L36 14.5H45"/>',
+ orbcase:'<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M3 14.5H45V43H3ZM11.5 18.5V39H14.5V18.5ZM33.5 18.5V39H36.5V18.5Z"/><path d="M16.5 12V6H31.5V12"/>',
+ orbwake:'<path d="M9.5 28a14.5 14.5 0 1 0 29 0a14.5 14.5 0 1 0-29 0ZM24 19.5V28L30 32M4 13.5L13 5.5M44 13.5L35 5.5M13.5 40L9.5 45M34.5 40L38.5 45"/>',
+ orbbite:'<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M4 5H44V15L37.5 25L31 15L24 25L17 15L10.5 25L4 15ZM4 44V32L7.5 28L14 37L20.5 27.5L27.5 37L34 27.5L40.5 37L44 32V44Z"/>',
+ orbshout:'<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M14.5 24L25.5 15.5A13.5 13.5 0 1 0 25.5 32.5Z"/><path d="M30.5 12L35 18L30.5 24L35 30L30.5 36M40 5L45 14.5L40 24L45 33.5L40 43"/>',
  gift:'<path d="M22 16C0 16 9-4 22 12v4zm4 0C48 16 39-4 26 12v4z"/><path fill="currentColor" stroke="none" d="M6 26h36l-3 18H3zm-1-8h40l-1 7H4z"/><path fill="#ffdb39" stroke="none" d="M22 18h6l-3 26h-6z"/>',
  music:'<path d="M16 35V12l23-5v23M16 19l23-5"/><ellipse cx="10" cy="36" rx="6" ry="5"/><ellipse cx="33" cy="31" rx="6" ry="5"/>',
  sound:'<path d="M4 18h8L24 8v32L12 30H4zm26-2q8 8 0 16m6-22q14 14 0 28"/>',
@@ -102,7 +118,7 @@ function moneyWords(root){
   frag.append(s.slice(i));n.replaceWith(frag)
  }
 }
-const colors=['#44f1ff','#ffdb47','#ff6dbe','#ff8b43','#cf94ff','#9af3ff','#42ffbd','#ffa08f','#82b4ff','#7dff6b','#e35cff','#d0ff2e']
+const colors=['#44f1ff','#ffdb47','#ff6dbe','#ff8b43','#cf94ff','#9af3ff','#42ffbd','#ffa08f','#82b4ff','#7dff6b','#e35cff','#d0ff2e','#ff9d2e','#ff4566','#9ccc4a','#d3a878','#3fc6a8','#fff0c9','#f3b45a','#9b5cff']
 const catalog=(id,h=hero,n=0,remote=live.active)=>{
  const data=describe(id,h,n,remote)
  return data?data.split('\n').map(line=>line.split('\t').map(x=>x==='true'?true:x==='false'?false:/^-?\d+$/.test(x)?Number(x):x)):[]
@@ -137,6 +153,7 @@ function playerBook(h=hero){
   bags,pending,level,move,tech,role,line,techsFound,help,skin,gear,trail,frame,games,wins,streak,record,title,wonBags,reset,stage,boss,badges,picks,next,winsAs,hits,catches,falls,earned,gain,bonus,signature,specials,gemsGained,nextLevel,xp,xpTarget,xpEarned,levelFrom,heroHits,victorySpin,upgrades}
 }
 // Same 2-bit fields and defaults as the referee. This preference stays on this device.
+const PRICED=12 // Kit.PRICED: the heroes whose price fits into the number
 const ultLab={open:false,taps:0,last:0,unlocked:false,active:false,code:0}
 function applyUltRules(enabled){
  ultLab.active=!!enabled
@@ -201,7 +218,7 @@ async function settlePractice(){
  if(!practiceOwner||sendingPractice||practiceOwner!==linkedPlayer())return
  const key='practice:'+practiceOwner,who=j=>parseInt(j[1],36),jobs=()=>(localStorage.getItem(key)||'').split(',')
  const job=jobs().find(j=>!(who(j)>=stored()))||jobs()[0] // an older referee cannot pay a later hero yet: that receipt waits and lets the others pass
- if(!/^[01][0-9ab][0-6]?[a-f0-9]{16}$/.test(job))return
+ if(!/^[01][0-9a-j][0-6]?[a-f0-9]{16}$/.test(job))return
  const half=job.length>18?+job[2]:0 // half minutes played. Older entries carry none
  if(!fresh()||live.busy||live.queue||Date.now()<nextPractice||who(job)>=stored()){retryPractice();return}
  sendingPractice=true
@@ -342,7 +359,7 @@ function spend(title,desc,action,amount,gems=false,exchange=0){
  return answer
 }
 function ultLabSheet(){
- const rows=heroes.map((name,i)=>{
+ const rows=heroes.slice(0,PRICED).map((name,i)=>{
   const [ult]=catalog('attributes',i,0,false)[0]
   const selected=(ultLab.code>>(2*i))&3
   return '<div class="ultRow" role="group" aria-label="'+name+' takedowns or catches to charge">'+
@@ -601,7 +618,7 @@ function roomEvents(){
    }
    case 'ultCost':{
     const h=id>>2,n=id&3
-    if(h<0||h>=heroes.length||!n)return
+    if(h<0||h>=PRICED||!n)return
     ultLab.code=(ultLab.code&~(3<<(2*h)))|n<<(2*h)
     applyUltRules(true);break
    }

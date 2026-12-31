@@ -143,6 +143,12 @@ function bagSheet(b){
   (b.pending?primary('open',0,Words.t('VIEW REWARD')):'')+
   (b.bags||b.pending?'<div class="bagStack">'+all.map(([i,n])=>'<span class="'+(n?'':'none')+'" style="color:'+tones[i]+'">'+cap(bagNames[i])+'<b>'+n+'</b></span>').join('')+'</div>':'')+'</div></div>'
 }
+// Of all the bags with a new hero, how many are each one: the ones still to come, the common ones first.
+function newcomers(){
+ const mine=catalog('roster'),grades=catalog('tiers'),rows=catalog('luck').filter(r=>!mine[r[0]][1]).sort((a,b)=>a[1]-b[1])
+ return rows.length?'<table class="newcomers"><tr><th>'+Words.html('NEW HEROES')+'</th><th></th>'+[0,1,2].map(i=>'<th style="color:'+tones[i]+'">'+bagNames[i]+'</th>').join('')+'</tr>'+
+  rows.map(([h,t,...n])=>'<tr><td>'+localHead(h)+heroes[h]+'</td><td style="color:'+rgb(grades[t][2])+'">'+safe(cap(grades[t][1]))+'</td>'+n.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</table>':''
+}
 function showOdds(){
  const d=$('#question')
  const all=catalog('chest'),byTier=n=>catalog('tiers').map((r,i)=>['<i style="color:'+rgb(r[2])+'">'+safe(cap(r[1]))+'</i> '+(n===17?Words.t('skin'):Words.t('move')),n+i])
@@ -150,8 +156,8 @@ function showOdds(){
  const head='<tr><th>'+Words.html('Prize')+'</th>'+[0,1,2].map(i=>'<th style="color:'+tones[i]+'">'+bagNames[i]+'</th>').join('')+'</tr>'
  const table=rows=>'<table>'+head+rows.map(([v,n])=>'<tr><td>'+v+'</td>'+all.map(a=>'<td>'+a[n]+'</td>').join('')+'</tr>').join('')+'</table>'
  d.querySelector('p').innerHTML='<span>'+Words.html('How often a prize comes out of a bag')+'</span>'+table([[walletArt('coin'),4],[walletArt('diamond'),5],[Words.t('Frame, gear or trail'),7],[Words.t('Free upgrade'),9],[Words.t('A new hero'),21]])+table([...byTier(17),...byTier(13)])+
-  ('<span>'+Words.html('One prize in each bag. While it opens, a Court bag can turn into All-Star (24%) and All-Star into Legend (12%), three times. If you have everything of one kind, you get')+' ')+walletArt('coin')+'. '+Words.html('You never get the same thing twice.')+'</span>'
- d.classList.add('odds')
+  ('<span>'+Words.html('One prize in each bag. While it opens, a Court bag can turn into All-Star (24%) and All-Star into Legend (12%), three times. If you have everything of one kind, you get')+' ')+walletArt('coin')+'. '+Words.html('You never get the same thing twice.')+'</span>'+newcomers()
+ d.classList.add('odds');mountPortraits()
  d.querySelector('[value=cancel]').hidden=true;d.querySelector('[value=yes]').textContent=Words.t('DONE')
  d.addEventListener('close',()=>{d.querySelector('[value=cancel]').hidden=false;d.classList.remove('odds')},{once:true})
  d.showModal()
@@ -187,25 +193,30 @@ actions.passTake=async(id,key,node)=>{
 }
 function presentPrize(name,gift,from){
  const [kind,tier,many]=gift,money=kind<3,big=!money&&kind!==20||many>1,tint=giftTone(gift),wrap=$('#reward')
- const waits=()=>[...catalog('pass',hero,selectedSeason)[1][0]].indexOf('1'),more=waits()>0,shown=awardActive={pass:1}
+ const waits=()=>[...catalog('pass',hero,selectedSeason)[1][0]].indexOf('1'),more=from&&waits()>0,shown=awardActive={pass:1}
  const note={5:Words.t('For all your heroes. It is in HEROES, SKIN.'),8:Words.t('A throw trail for all your heroes. It is in HEROES, SKIN.'),20:Words.t('It waits in REWARDS. Open it now?'),21:Words.t('A dance for all your heroes. It is in HEROES, EMOTES.')}[kind]||''
  awardOwner=awardAccount();posePreview=null
+ const acts='<button class="slab'+(kind!==20&&!more?' gold':'')+'" data-prize="done">'+Words.html('DONE')+'</button>'+(kind===20?'<button class="slab gold" data-prize="bag">'+Words.html('OPEN BAG')+'</button>':'')+
+  (more?'<button class="slab '+(kind===20?'aqua':'gold')+'" data-prize="next">'+Words.html('NEXT PRIZE')+'</button>':''),leave=()=>{if(awardActive!==shown)return;closeAward();openSheet()}
+ if(kind===5){ // the skin of the last level comes out on the stage, like every skin
+  fillReward(tint,'<div class="revealPanel"><div class="strip">'+acts+'</div></div>')
+  stagePrize(5,tier,hero,3,1,{skin:tier,gear:playerBook().gear})
+ }else{
  fillReward(tint,'<div class="passPrize'+(money?' cash':'')+(big?' big':'')+'"><i class="prizeRays"></i><div class="prizeArt">'+giftArt(gift)+'</div><strong>'+(money?'+0':safe(cap(name)))+'</strong><small>'+note+'</small>'+
-  (money?'':'<div class="acts"><button class="slab'+(kind!==20&&!more?' gold':'')+'" data-prize="done">'+Words.html('DONE')+'</button>'+(kind===20?'<button class="slab gold" data-prize="bag">'+Words.html('OPEN BAG')+'</button>':'')+
-   (more?'<button class="slab '+(kind===20?'aqua':'gold')+'" data-prize="next">'+Words.html('NEXT PRIZE')+'</button>':'')+'</div>')+'</div>')
+  (money?'':'<div class="acts">'+acts+'</div>')+'</div>')
  mountThumbs();paintFaces(wrap)
- const art=wrap.querySelector('.prizeArt'),keys=[...wrap.querySelectorAll('button')],to=art.getBoundingClientRect(),dx=from.left+from.width/2-to.left-to.width/2,dy=from.top+from.height/2-to.top-to.height/2,k=from.width/to.width
+ const art=wrap.querySelector('.prizeArt'),keys=[...wrap.querySelectorAll('button')],to=art.getBoundingClientRect(),dx=from?from.left+from.width/2-to.left-to.width/2:0,dy=from?from.top+from.height/2-to.top-to.height/2:0,k=from?from.width/to.width:.3 // the daily gift comes out of its box, in the middle
  keys.forEach(x=>x.disabled=true)
  if(!reduced.matches)art.animate([{transform:'translate('+dx+'px,'+dy+'px) scale('+k+')'},{transform:'translate('+dx*.3+'px,'+(dy*.3-innerHeight*.12)+'px) scale('+(k+(1-k)*.8)+') rotate(-9deg)',offset:.55},{transform:'none'}],{duration:360,easing:'cubic-bezier(.3,.7,.4,1)'})
- const leave=()=>{if(awardActive!==shown)return;closeAward();openSheet()}
  playCues([[.34,()=>{
    wrap.classList.add('landed');const [x,y]=middle(art);sparks(x,y,big?44:24,tint,big?1.1:.8,.45);fx(big?56:54,big?1:1.12);buzz(big?56:54)
    if(money)roll(wrap.querySelector('strong'),0,many,420,n=>'+'+n)
   }],[.56,()=>{wrap.classList.add('ready');keys.forEach(x=>x.disabled=false);keys.at(-1)?.focus({preventScroll:true})}],
   ...money?[[1.05,()=>{if(awardActive!==shown)return;fx(57);flyMoney(kind===1?'coin':'diamond',many,art);wrap.querySelector('.passPrize').classList.add('out')}],[1.62,leave]]:[]])
+ }
  wrap.onclick=e=>{
   const go=e.target.closest('button')?.dataset.prize
-  if(!go){if(reel.list.length&&!money){wrap.classList.add('still');skipSteps()}return}
+  if(!go){if(unveil)skipUnveil();else if(reel.list.length&&!money){wrap.classList.add('still');skipSteps()}return}
   fx(14);leave()
   if(go==='bag')visit('rewards/bags')
   if(go==='next'){const n=waits(),node=$('.passTrack [data-id="'+n+'"]');if(node){const list=$('.passTrack');list.scrollLeft=passHome(list);actions.passTake(n,n,node)}}

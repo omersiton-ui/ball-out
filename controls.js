@@ -141,7 +141,7 @@ function endGrip(abort,ms=0){
  if(shot)resumeStick()
 }
 let abilityTouch=null
-function integratedMove(a){return a.move===0||a.move===5}
+function integratedMove(a){return a.move===0||a.move===5||a.move>11&&a.move<16}
 let reactionFan=null,lastQuick=-1
 const fanEdge=(cmd,x=0,y=0)=>fanInput(cmd,x,y,performance.now())
 function closeFan(send=false){

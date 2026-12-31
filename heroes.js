@@ -24,7 +24,7 @@ function ownHero(){
 function lockedSheet(b,who){
  const [,,cost,gems,bag,quote,first]=roster(who),name=heroes[who],lack=bag?'':needs(cost,gems,b)
  return '<div class="lockedHero" style="--tint:'+colors[who]+'"><div class="lockHead"><i>'+symbol('lock')+'</i><div><h2 class="title">'+Words.format('GET {0}',name)+'</h2><p class="line">'+
-  (bag?Words.html('Only in bags. Every bag can have this hero.'):gems?Words.format('This hero costs {0} diamonds.',cost):Words.format('This hero costs {0} coins. Win matches to get coins.',cost))+'</p></div></div>'+movesSheet(who)+
+  (bag?(first?Words.html('Only in bags. Every bag after your first can have this hero.'):Words.html('Only in bags. Every bag can have this hero.')):gems?Words.format('This hero costs {0} diamonds.',cost):Words.format('This hero costs {0} coins. Win matches to get coins.',cost))+'</p></div></div>'+(bag&&first?'':'<p class="luck"><b>'+Words.html('IN A BAG')+'</b>'+catalog('luck')[who].slice(2).map((n,i)=>'<span style="color:'+tones[i]+'">'+bagNames[i]+' &nbsp;'+n+'</span>').join('')+'</p>')+movesSheet(who)+
   '<div class="acts">'+(bag?slab('visit','rewards/bags',Words.t('TO THE BAGS'),'gold big'):lack?getMore(gems,'big'):slab('heroBuy',quote,(sure===sureKey('hero',who)?Words.t('YES, BUY IT'):Words.format('GET {0}',name))+' '+price(cost,gems),'gold big'))+'</div>'+
   helper(first?Words.t('Your first bag always has a new hero.'):bag?Words.t('You get bags when you play.'):lack?'':Words.t('The hero stays yours forever.'))+(lack&&!first?'<p class="helper">'+lack+'</p>':'')+'</div>'
 }
@@ -225,7 +225,7 @@ const wornSkin=who=>tab==='fit'?fit.skin:asRival(who)?-1:playerBook(who).skin
 const wornLook=(r,who)=>tab==='fit'&&r[0]==='skin'?fit.skin===r[1]:r[0]==='boss'&&r[1]<0?!asRival(who):r[4]&&!(tab!=='fit'&&['skin','gear'].includes(r[0])&&asRival(who))
 // First the role, a line about the hero, what rivals can do and the number of the ball ability. Then [kind, group, name, what, when, how, how often]
 // for the ability, the ultimate, as a ball and what is always on. The kinds are those of the lesson on the court.
-const chargeNeed=who=>lessonRules()?(ultLab.code>>(who*2))&3:catalog('attributes',who)[0][1]
+const chargeNeed=who=>lessonRules()&&who<PRICED?(ultLab.code>>(who*2))&3:catalog('attributes',who)[0][1]
 const heroGuide=who=>catalog('guide',who,chargeNeed(who))
 const moveIcon=(kind,who,orb)=>symbol([skillIcons[who],'star','always','orb'+orbIcons[orb]][kind])
 function heroSetup(b,who){
@@ -483,6 +483,10 @@ actions.buySkin=id=>{
 }
 // Bought. The hero shows it. It is worn at once when the plain one was on, else EQUIP waits.
 function boughtLook(cmd,id,name,who,plain,was){
+ if(cmd==='skin'||cmd==='gear'){
+  const row=catalog('look',who).find(r=>r[0]===cmd&&r[1]===id)
+  openSheet();return showAward([cmd,cmd==='gear'?9:id<6?3:5,who,id,name,cmd==='gear'?Words.t('Gear'):Words.t('Skin'),true,cmd==='gear'?1:2,1,2,cmd==='gear'?'':row?.[6]||'',0])
+ }
  fx(24);cheer(2)
  const worn=catalog('look',who).find(r=>r[0]===cmd&&r[1]===id)?.[4]
  openSheet()

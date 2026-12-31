@@ -242,7 +242,7 @@ function gain(key,n){
 }
 // What the account has more of than before.
 const gainsSince=old=>catalog('contents').map(([key,n])=>gain(key,n-(old.get(key)||0))).filter(r=>r[1]>0)
-const gainIcon=key=>({[Words.t('Outfit')]:'shirt',[Words.t('Skin')]:'shirt',[Words.t('Frame')]:'frame',[Words.t('Free upgrade')]:'boost',[Words.t('Accessory')]:'visor',[Words.t('Trail')]:'sling',[Words.t('Hero')]:'star'})[key.split(/\s+\/\s+/).at(-2)]||'star'
+const gainIcon=key=>({[Words.t('Outfit')]:'shirt',[Words.t('Skin')]:'shirt',[Words.t('Frame')]:'frame',[Words.t('Free upgrade')]:'boost',[Words.t('Gear')]:'visor',[Words.t('Trail')]:'sling',[Words.t('Hero')]:'star'})[key.split(/\s+\/\s+/).at(-2)]||'star'
 // The next bag, or the missions that bring more. An empty bag is never shown on the way.
 function nextBag(){
  const b=playerBook()
@@ -251,7 +251,7 @@ function nextBag(){
 }
 async function openBatch(){
  if(working||awarding||zipBusy||rise)return
- const before=playerBook(),old=new Map(catalog('contents'))
+ const before=playerBook(),old=new Map(catalog('contents')),had=stock()
  if(before.bags<(before.pending?1:2))return
  holdWallet()
  const own=!awardActive&&tab==='bag'
@@ -261,6 +261,7 @@ async function openBatch(){
  const gains=gainsSince(old)
  if(!own)closeAward()
  else if(bag&&!reduced.matches)await rushBag() // the bag on the page opens first, as one bag would
+ if(!await parade(had))return
  showGains(before.bags+Words.t(' BAGS OPENED'),[...coins>0?[['coin',coins]]:[],...gems>0?[['diamond',gems]]:[],...gains])
 }
 // "KAI / Stat boost / Footwork": the thing is large, whose it is stands below.
@@ -423,6 +424,24 @@ function finishBag(b){
  b.el.classList.add('burst');bag=null
  setTimeout(()=>{zipBusy=false;if(b.done)return b.done();showAward();if(!(awardActive?.[1]<3))dropWallet()},110)
 }
+// Of many bags the new heroes and the legendary skins come out one by one, five at most, then everything together.
+const stock=()=>new Map(catalog('stock').map(([type,h,id,n])=>[[type,h,id].join(),n]))
+const newSince=old=>catalog('stock').filter(([type,h,id,n])=>n>(old.get([type,h,id].join())||0))
+const starry=([type,h,id])=>type===10||type===5&&catalog('look',h).find(r=>r[0]==='skin'&&r[1]===id)?.[13]===3
+async function parade(old){
+ const stars=newSince(old).filter(starry).sort((a,b)=>b[0]-a[0]).slice(0,5)
+ for(const [i,[type,h,id]] of stars.entries()){
+  const wrap=$('#reward'),left=stars.length-1-i,b=playerBook(h),shown=awardActive={star:1}
+  awardOwner=awardAccount()
+  fillReward(tones[2],'<div class="revealPanel"><div class="strip"><button class="slab gold" id="nextStar">'+Words.html('CONTINUE')+(left?'<i class="badge">'+left+'</i>':'')+'</button></div></div>')
+  stagePrize(type,id,h,3,0,{skin:type===5?id:b.skin,gear:b.gear})
+  await new Promise(ok=>$('#nextStar').onclick=()=>{fx(14);ok()})
+  if(awardActive!==shown)return false
+  wrap.classList.remove('ready');endUnveil()
+ }
+ awardActive=null
+ return true
+}
 // OPEN ALL: the same bag, pulled open in half a second.
 function rushBag(){
  const b=bag;b.sent=zipBusy=true;b.reply=[];b.hold=b.el.closest('#sheet').innerHTML
@@ -468,6 +487,47 @@ function statReceipt(h,id){
  const steps=Array.from({length:limit},(_,i)=>'<i class="'+(i<count-1?'past':i===count-1?'new':'')+'"></i>')
  return '<div class="statReceipt"><div aria-hidden="true">'+steps.join('')+'</div>'+count+' / '+limit+(count===limit?' \u00a0 '+Words.t('FULL'):'')+'</div>'
 }
+// ---- How a prize comes out. Unveil.java has the times, the light, the sounds and the drawing, the same as on Android.
+let unveil=null
+const unveilSheet=document.createElement('canvas'),unveilInk=unveilSheet.getContext('2d')
+unveilSheet.id='unveil';unveilSheet.hidden=true;unveilSheet.setAttribute('aria-hidden','true');document.body.append(unveilSheet)
+window.unveilPlan=(open,burst,ready,over,dance,model,loud,tall)=>{unveil={open,burst,ready,over,dance,model,loud,tall,cues:[],cue:0}}
+window.unveilCue=(...c)=>unveil.cues.push(c)
+window.unveilLight=(x,feet,mid,lift,high,yaw,dark,glow,rays,ring,white,dancing,ink)=>Object.assign(unveil,{x,feet,mid,lift,high,yaw,dark,glow,rays,ring,white,dancing,ink})
+// how: 1 he chose it himself, 2 out of a gift box. land: the buttons may come. Without a model the scene ends there and a card takes over.
+function beginUnveil(type,item,h,rarity,how,wear,land){
+ endUnveil();openUnveil(type,item,h,rarity,how,live.active,wear.skin,wear.gear)
+ const u=Object.assign(unveil,{h,...wear,land,start:performance.now(),at:-1,width:0,late:0})
+ posePreview=null;document.body.classList.add('unveiling');unveilSheet.hidden=false
+ const step=()=>{if(unveil===u){unveilTick(performance.now());if(unveil===u)nextFrame(step)}}
+ step()
+}
+function endUnveil(){unveil=null;unveilSheet.hidden=true;document.body.classList.remove('unveiling')}
+function unveilTick(now){
+ const u=unveil,box=document.documentElement,w=box.clientWidth,h=box.clientHeight
+ let t=reduced.matches?99:(now-u.start)/1000
+ const wait=t-u.open+.3 // on a slow network the light climbs until the model is here
+ if(u.model&&t<99&&!u.landed&&wait>0&&u.late<9&&!dressed(u.h,u.skin)){u.start+=1000*wait;u.late+=wait;t-=wait}
+ while(u.cue<u.cues.length&&u.cues[u.cue][0]<=t){if(t<99||u.cue===u.loud)unveilPlay(u);u.cue++}
+ lightUnveil(t)
+ const px=Math.min(devicePixelRatio,2),unit=Math.min(w/1190,h/720)
+ if(u.width!==w||u.height!==h){u.width=w;u.height=h;u.at=-1;unveilSheet.width=Math.round(w*px);unveilSheet.height=Math.round(h*px)}
+ if(w&&h&&u.at<u.over+.1){
+  u.at=t;unveilInk.setTransform(1,0,0,1,0,0);unveilInk.clearRect(0,0,unveilSheet.width,unveilSheet.height)
+  unveilInk.setTransform(unit*px,0,0,unit*px,w*px*.5,(h-720*unit)*.5*px)
+  stickerFrame(unveilInk,()=>paintUnveil(t))
+ }
+ if(u.model?t>=u.ready&&!u.landed:t>=u.burst){u.landed=true;if(!u.model)endUnveil();u.land()}
+}
+function unveilPlay(u,at=u.cue){const [,id,pitch,pulse]=u.cues[at];fx(id,pitch);if(pulse)buzz(pulse===3?56:10)}
+// A tap shows what it is at once, with the one sound that belongs to it.
+function skipUnveil(){
+ const u=unveil,t=(performance.now()-u.start)/1000
+ if(u.landed)return
+ if(u.cue<=u.loud&&u.loud<u.cues.length)unveilPlay(u,u.loud)
+ u.cue=u.cues.length;u.start-=1000*Math.max(0,u.ready-t);unveilTick(performance.now())
+}
+unveilSheet.onclick=()=>{if(unveil)skipUnveil()}
 let awardOwner='',homeAfter=false
 const awardAccount=()=>live.active?'live:'+live.user?.uid:'practice:'+practiceOwner
 // Where the player finds the thing later.
@@ -478,15 +538,21 @@ function showAward(info=catalog('award')[0]){
  if(!info)return showNews()
  let [cmd,type,h,id,name,family,equip,rarity,value,tier,caption,queued]=info
  if(type===10){equip=!(tab==='fit');family=Words.t('NEW HERO');caption=catalog('guide',h)[0][1]}
- const wrap=$('#reward'),b=playerBook(h),money=type<3
+ const b=playerBook(h),wrap=$('#reward'),money=type<3
+ const staged=[3,5,9,10].includes(type)
+ // A rare move is a card, but the light climbs before it.
+ if((info.gift&&!staged||type===6&&cmd==='take'&&!reel.quiet&&catalog('techs',h)[id-7]?.[2]>0)&&!info.lit&&!reduced.matches){
+  awardActive=info;awardOwner=awardAccount();$('#inviteBanner').hidden=true;$('#setup').inert=true;info.lit=true
+  return beginUnveil(type,id,h,rarity,info.gift?2:0,{skin:b.skin,gear:b.gear},()=>{if(awardActive===info)showAward(info)})
+ }
  const dress=[3,5,9,10,13].includes(type),power=[6,7,8,12].includes(type)
  awardActive=info;awardOwner=awardAccount();$('#inviteBanner').hidden=true
- document.body.classList.toggle('fitting',dress||power)
+ document.body.classList.toggle('fitting',!staged&&(dress||power))
  if(dress||power)posePreview={h,skin:type===12&&id===6?9:power||type===9||type===10?b.skin:type===13?6+id%3:id,gear:type===9?id:type===13?5+id:b.gear}
  if(type===9)posePreview.skin=under(b.skin)
  const remaining=cmd==='take'?b.bags:0
  const [price,left]=catalog('extras')[0],extra=cmd==='take'&&!remaining&&left
- const label=cmd==='take'&&parcel?cap(parcel.name):cmd==='take'?cap(bagNames[tier])+Words.t(' SPORT BAG'):cmd==='receipt'?Words.t('UNLOCKED'):Words.t('IT IS YOURS')
+ const label=cmd==='take'&&parcel?cap(parcel.name):cmd==='take'?cap(bagNames[tier])+Words.t(' SPORT BAG'):cmd==='receipt'?Words.t('UNLOCKED'):info.gift?Words.t('FREE GIFT'):Words.t('IT IS YOURS')
  const tech=type===6?catalog('techs',h)[id-7]:null,look=type===3||type===5?catalog('look',h).find(r=>r[0]==='skin'&&r[1]===id):null
  const [,rare,tint]=catalog('tiers')[tech?tech[2]:look?look[13]:-1]||[],tierName=rare?rare+' ':'' // a move and a skin of one hero say how rare they are
  const icon=type===11?'trophy':skinIcon(type)
@@ -494,9 +560,9 @@ function showAward(info=catalog('award')[0]){
   type===7?statReceipt(h,id):type===8?trailPreview(id):tech?techArt(tech[4],rgb(tint)):symbol(icon))
  const wearer=power?'<div class="rewardHero">'+heroes[h]+(' <span>'+Words.html('LV')+' ')+b.level+'</span></div>':''
  const text=safe(type===5&&look?look[6]:caption),about=/\b(coins?|gold|diamonds?)$/i.test(text)?text:text.replace(/([^.!?])$/,'$1.')
- fillReward(rare?rgb(tint):tones[rarity],wearer+'<div class="revealPanel'+(power?' power':'')+(money?' coins':'')+'"><h2>'+label+'</h2><div class="revealCard"><b>'+(money?Words.t('REWARD'):cap(tierName+family))+'</b>'+
+ fillReward(rare?rgb(tint):info.gift?rgb(catalog('tiers')[rarity][2]):tones[rarity],wearer+'<div class="revealPanel'+(power?' power':'')+(money?' coins':'')+'"><h2>'+label+'</h2><div class="revealCard"><b>'+(money?Words.t('REWARD'):cap(tierName+family))+'</b>'+
   (dress?'':focus)+(money?'<strong class="amount" aria-label="'+safe(name)+'">+0</strong>':'<strong>'+safe(cap(name))+'</strong>')+'<span>'+(type===7?Words.t('+0.4% FOR GOOD'):type===10?cap(b.role):!power&&type>2&&type!==4&&type<10?heroes[h]:'')+'</span>'+
-  '<small>'+about+(cmd==='receipt'||cmd==='take'||type===10?' '+prizePlace(type):'')+'</small></div><div class="strip'+(remaining||extra?' multi':'')+'"><button id="collect" class="slab'+(equip||remaining?'':' gold')+'">'+(money?Words.t('COLLECT'):Words.t('CONTINUE'))+'</button>'+
+  '<small>'+about+(cmd==='receipt'||cmd==='take'||type===10||info.gift?' '+prizePlace(type):'')+'</small></div><div class="strip'+(remaining||extra?' multi':'')+'"><button id="collect" class="slab'+(equip||remaining?'':' gold')+'">'+(money?Words.t('COLLECT'):Words.t('CONTINUE'))+'</button>'+
   (equip?('<button id="wear" class="slab gold primary">'+(type===10?Words.format('PLAY AS {0}',heroes[h]):Words.html('USE'))+'</button>'):'')+
   (remaining||extra?'<button id="another" class="slab aqua">'+Words.html('OPEN AGAIN')+(extra?' '+priceTag(price,true):'<i class="badge">'+remaining+'</i>')+'</button>':'')+'</div>'+
   (cmd==='receipt'&&queued>1?'<p class="more">'+(queued-1)+' '+Words.html('MORE')+'</p>':'')+'</div>'+
@@ -507,7 +573,19 @@ function showAward(info=catalog('award')[0]){
  if(remaining||extra)$('#another').onclick=extra?buyExtra:()=>collectAward(false,true)
  if(remaining>1)wrap.querySelector('.batchNext').onclick=openBatch
  if($('#skipAwards'))$('#skipAwards').onclick=()=>collectAward(false,false,true)
+ if(staged){
+  return stagePrize(type,id,h,rarity,info.gift?2:cmd==='take'&&!parcel?0:1,{skin:posePreview.skin,gear:posePreview.gear})
+ }
  revealCard(rarity,()=>{if(money)roll(wrap.querySelector('.amount'),0,value,420,n=>'+'+n.toLocaleString('en-US'))},()=>awardActive===info)
+}
+// The buttons are in #reward already: the scene runs behind them and lets them in at its end.
+function stagePrize(type,id,h,rarity,how,wear){
+ const wrap=$('#reward'),keys=[...wrap.querySelectorAll('button')],shown=awardActive,mine=()=>awardActive===shown;wrap.classList.remove('ready')
+ keys.forEach(x=>x.disabled=true);wrap.onclick=e=>{if(unveil&&!e.target.closest('button'))skipUnveil()}
+ beginUnveil(type,id,h,rarity,how,wear,()=>{
+  if(!mine())return
+  wrap.classList.add('ready');setTimeout(()=>{if(mine()){keys.forEach(x=>x.disabled=false);(wrap.querySelector('#collect')||keys.at(-1)).focus({preventScroll:true})}},reduced.matches?0:120)
+ })
 }
 function fillReward(tint,html){
  const wrap=$('#reward')
@@ -576,7 +654,7 @@ function flyMoney(key,amount,from){
  setTimeout(()=>{if(wallet.isConnected)roll(label,after-amount,after,22*n+60)},390)
 }
 function closeAward(){
- awardActive=parcel=null;awardOwner='';posePreview=null;queueMicrotask(showInvitation)
+ endUnveil();awardActive=parcel=null;awardOwner='';posePreview=null;queueMicrotask(showInvitation)
  clearTimeout(reel.timer);reel.list=[]
  const popup=$('#reward')
  popup.hidden=true;popup.replaceChildren();popup.removeAttribute('style');popup.classList.remove('landed','ready','still');popup.onclick=null
@@ -598,7 +676,8 @@ async function collectAward(equip,again=false,skip=false){
      closeAward();openSheet();showAward();return
     }
    }
-   const done=await changeBook(cmd,skip?2:cmd==='take'||cmd==='receipt'?Number(equip):id,()=>{},h)
+   if((cmd==='skin'||cmd==='gear')&&asRival(h))await changeBook('boss',-1,()=>{},h)
+   const done=await changeBook(cmd,skip?2:cmd==='take'||cmd==='receipt'?Number(equip):wearCode(cmd,id),()=>{},h)
    if(awardActive!==shown)return
    if(!done){
     const message=popup.querySelector('small')
@@ -617,7 +696,7 @@ async function collectAward(equip,again=false,skip=false){
   if(money){fx(57);flyMoney(type===1?'coin':'diamond',value,popup.querySelector('.revealCard'))}
   if(!reduced.matches&&$('.rewardHero'))$('.rewardHero').animate([{opacity:1},{transform:'translateX(-22vw)',opacity:0}],{duration:220,fill:'both'})
   if(!reduced.matches){
-   popup.animate([{},{background:'#070c2400'}],{duration:money?620:240,fill:'forwards'})
+   popup.animate([{},{background:unveil?'#070c24':'#070c2400'}],{duration:money?620:240,fill:'forwards'})
    const exit=popup.querySelector('.revealPanel').animate([{opacity:1},{transform:'scale(1.05)',offset:.25},{opacity:0,transform:'translateY(-6vh) scale(.6)'}],{duration:230,easing:'ease-in',fill:'both'})
    await Promise.race([exit.finished.catch(()=>{}),giveTime(400)])
    if(money&&!again)await giveTime(420)

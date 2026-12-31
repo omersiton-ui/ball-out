@@ -14,7 +14,7 @@ const giveTime=ms=>new Promise(ok=>setTimeout(ok,ms))
 function loadSDK(part){
  return new Promise((resolve,reject)=>{
   const script=document.createElement('script')
-  script.src='firebase-'+part+'-compat.js?v=0952'
+  script.src='firebase-'+part+'-compat.js?v=0953'
   script.onload=resolve;script.onerror=reject
   document.head.append(script)
  })
@@ -65,7 +65,7 @@ async function initLive(){
  if(live.app||live.loading)return
  live.loading=true;live.error=''
  try{
-  const config=await fetch('court-config.json?v=0952',{cache:'no-store'}).then(r=>r.json())
+  const config=await fetch('court-config.json?v=0953',{cache:'no-store'}).then(r=>r.json())
   if(!config.databaseURL)throw Error('There are no online matches in this version.')
   if(!globalThis.firebase)await loadSDK('app')
   await Promise.all(['auth','database'].map(part=>firebase[part]?null:loadSDK(part)))
@@ -99,7 +99,7 @@ async function initLive(){
     watch('leaders',x=>{live.leaders=x?Object.values(x):[];if(tab==='leaders')liveChanged(true)})
     watch('accounts/'+user.uid,x=>{
      if(!x||generation!==live.generation||(x.revision||0)<(live.account?.revision||0))return
-     if(x.inventory97||x.inventory95||x.inventory94)x.inventory=x.inventory97||x.inventory95||x.inventory94
+     {const newest=x.inventory120||x.inventory97||x.inventory95||x.inventory94;if(newest)x.inventory=newest}
      if((live.account?.inventory&&(!x.inventory||!safeUpdate(x.inventory)))||(x.inventory&&!restore(x.inventory,0,true))){live.error=Words.t('Update the game first. Your things wait for you.');liveChanged();return}
      const first=!live.account?.inventory,rev=live.account?.revision,was=live.account?.match
      if(live.pending?.preview&&x.revision>live.pending.revision)clearUpgrade()
@@ -244,13 +244,13 @@ function findGuest(){
  ws.onclose=e=>{
   ws.second?.close()
   if(current()&&!search.done&&version>=3&&e.code===4000&&e.reason==='invalid quick play request'){
-   if(version===7&&search.hero>6||version===3&&search.hero===6)return fail(Words.format('{0} cannot play online yet. Choose another hero.',heroes[search.hero]))
+   if(version===8&&search.hero>11||version===7&&search.hero>6||version===3&&search.hero===6)return fail(Words.format('{0} cannot play online yet. Choose another hero.',heroes[search.hero]))
    return connectGuest(version-1)
   }
   fail(Words.t('The match stopped. Check your internet and try again.'))
  }
  }
- connectGuest(7)
+ connectGuest(8)
 }
 function leaveQueue(forfeit=false){
  const prev=live.queue,session=live.slot,over=!!session&&status.over

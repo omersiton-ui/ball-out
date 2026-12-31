@@ -136,13 +136,13 @@ const say=(e,t)=>{if(e.textContent!==t)e.textContent=t}
 const attr=(e,k,v)=>{if(e.getAttribute(k)!==v)v===null?e.removeAttribute(k):e.setAttribute(k,v)}
 const vary=(e,k,v)=>{const c=e.varied??={};if(c[k]!==v){c[k]=v;e.style.setProperty(k,v)}}
 const once=(e,key,html)=>{if(e.painted===key)return false;e.painted=key;e.innerHTML=html();return true}
-let hudWidth=innerWidth,hudHeight=innerHeight,hudEdge=null // reading them from the window can force a layout
+let hudWidth=innerWidth,hudHeight=innerHeight,hudEdge=null,emoteEdge=0 // reading them from the window can force a layout
 function syncCourtSize(){
  const vv=window.visualViewport
  const visible=phoneScreen()&&vv&&Math.abs(vv.scale-1)<.02
  hudWidth=visible?Math.min(innerWidth,Math.round(vv.width)):innerWidth
  hudHeight=visible?Math.min(innerHeight,Math.round(vv.height)):innerHeight
- hudEdge=null
+ hudEdge=null;emoteEdge=0
  document.body.style.setProperty('--courtW',hudWidth+'px')
  document.body.style.setProperty('--courtH',hudHeight+'px')
 }
@@ -153,8 +153,8 @@ const pips=(n,goal)=>Array.from({length:goal},(_,i)=>'<u'+(i<n?' class="on"':'')
 
 /** Faces beside the score: your team left, rivals right. Your own face stands next to the plate. */
 function portraitSpot(id,k=hudScale()){
- const n=actors.length/2
- return {x:hudWidth/2+(id<n?-1:1)*(250+id%n*Math.min(43,(hudWidth/2/k-436)/Math.max(1,n-1)))*k,y:50*k,r:18*k} // as CourtHud.faces
+ const n=actors.length/2;emoteEdge||=node('emote').getBoundingClientRect().right // its smallest size for a thumb is wide on a small phone
+ return {x:hudWidth/2+(id<n?-1:1)*(250+id%n*Math.min(43,((hudWidth/2-Math.min(emoteEdge,hudWidth/4))/k-274)/Math.max(1,n-1)))*k,y:50*k,r:18*k} // as CourtHud.faces, but never under EMOTE
 }
 const greyFace=[]
 function drawPortraits(k){
@@ -358,7 +358,7 @@ function drawStacks(a,scale){
  const hot=a.armed||a.stacks>=a.cost,far=!self&&head[2]>40
  if(far&&!hot&&!a.stacks)return
  const small=far?.6:1,width=(self?82:clamp(1650/head[2],42,66))*small,height=self?14:11*small
- const offset=a.emote>0?92:a.daze>0||a.state&59?72:a.power>.01||a.armor||a.ward>0||a.captain?53:far?9:14
+ const offset=a.emote>0?92:a.daze>0||a.state&~4?72:a.power>.01||a.armor||a.ward>0||a.captain?53:far?9:14
  const x=head[0]/scale,initial=Math.max(111,head[1]/scale-offset)
  let y=initial
  for(let i=0;i<meterSlots.length;i++){
@@ -388,6 +388,8 @@ function drawStacks(a,scale){
  pen.fill();pen.restore()
 }
 const lens=()=>Math.hypot(vp[1],vp[5],vp[9])
+const spells=[Words.t('FORGOT'),Words.t('SLEEPY'),Words.t('BITTEN'),Words.t('TOO LOUD'),Words.t('CANNOT SEE')] // Person.MUTE and on
+let glare=0,glareAt=0
 function personFx(a,h){
  if(a.veiled)return
  const scale=h/720
@@ -414,7 +416,7 @@ function personFx(a,h){
  if(!pos)return
  const [x,y]=pos,color=soloMode(round.kind)&&a.id?red:sideColor(a.side)
  // What a hero did to this player, the bits of Bridge.state. In a snowball one is dizzy all the time.
- const hold=a.state&16?Words.t('STUCK'):a.state&8?Words.t('DANCING'):a.state&1?Words.t('FROZEN'):a.state&2?Words.t('COLD HANDS'):a.state&32?Words.t('TIED UP'):''
+ const hold=a.state&16?Words.t('STUCK'):a.state&8?Words.t('DANCING'):a.state&1?Words.t('FROZEN'):a.state&2?Words.t('COLD HANDS'):a.state&32?Words.t('TIED UP'):spells.find((_,i)=>a.state&64<<i)||''
  if(a.up>0)signs.push([a.id===0?Words.t('YOU'):color===red?Words.t('RIVAL'):Words.t('TEAMMATE'),x,y-17*scale,Math.max(11.5,18*scale),ink,color])
  if(globalThis.ballMove?.prey===a.id)signs.push([ballMove.sign,x,y-46*scale,Math.max(12,20*scale),ink,ballMove.sign===Words.t('KNOCK OUT')?gold:'#fff']) // whom the STRIKE of the local player would meet, and what comes of it
  if(hold&&(a.daze<=0||a.state&16))signs.push([hold,x,y-20*scale,Math.max(11.5,18*scale),ink,gold])
@@ -471,7 +473,7 @@ function personFx(a,h){
  drawStacks(a,scale)
 }
 // The primary pad throws or catches. The auxiliary pad drops or picks up.
-const can={throw:1,catch:2,pickup:4,skill:8,dash:16,call:32,emote:64,drop:128,ult:256,flip:512,back:1024}
+const can={throw:1,catch:2,pickup:4,skill:8,dash:16,call:32,emote:64,drop:128,ult:256,flip:512,back:1024,steady:2048}
 const seconds=t=>(Math.ceil(t*10)/10).toFixed(1)
 let priorActions=null,gained=0,dashAt=-1,previousMoment=-1
 function trackActions(active){
@@ -550,10 +552,8 @@ function spinGauge(s){
  stick.dataset.spin=(s.curve===0?Words.t('STRAIGHT'):Math.round(Math.abs(s.curve)*100)+'% '+(s.curve>0?'R':'L'))
  $('#stick i').style.transform='translateX('+(s.curve*132)+'%)'
 }
-// Whose ball it is, said by color and by shape: a closed blue ring is ours, a red ring of two halves is theirs.
+// Whose ball it is: its ring and its tail are a part of the scene, see BallMark.java. Here are the pins and arrows over it.
 const ours='#38c6ff',theirs='#ff3f55',markColor=s=>s===1?ours:s===-1?theirs:gold
-const halves=new Path2D();for(const a of [-25,155]){const u=a*Math.PI/180;halves.moveTo(1.24*Math.cos(u),1.24*Math.sin(u));halves.arc(0,0,1.24,u,u+130*Math.PI/180)}
-const hoop=new Path2D('M1.24 0A1.24 1.24 0 1 1 -1.24 0A1.24 1.24 0 1 1 1.24 0Z')
 const heartMark=new Path2D('M0 .62C-1 -.08 -.62 -.82 0 -.32C.62 -.82 1 -.08 0 .62Z')
 const crossMark=new Path2D('M-.4 -.4L.4 .4M.4 -.4L-.4 .4')
 const pinDisc=new Path2D('M1 0A1 1 0 1 1 -1 0A1 1 0 1 1 1 0Z'),pinTip=new Path2D('M-.5 .75L.5 .75L0 1.75Z')
@@ -569,13 +569,6 @@ function mark(name,[x,y],r,art){
  }
  pen.save();pen.translate(x,y);pen.imageSmoothingQuality='high';pen.drawImage(c,-192/91*r,-192/91*r,384/91*r,384/91*r);pen.restore()
 }
-/** Around a ball of radius r. */
-function ballMark(at,r,foe){
- mark(foe?'foe':'ours',at,r,(p,stroke)=>{
-  if(foe){stroke(halves,ink,.50);stroke(halves,theirs,.29)}
-  else{stroke(hoop,ink,.50);stroke(hoop,ours,.29);p.beginPath();p.arc(0,0,1.27,3.5,4.6);p.strokeStyle='#fff';p.lineWidth=.1;p.stroke()}
- })
-}
 /** Over a player who lies there as a ball, s is half its size: a heart asks to save a teammate, a cross marks a rival. A captain has a star. */
 function ballPin(at,s,foe,captain){
  const shape=pinDisc
@@ -583,46 +576,6 @@ function ballPin(at,s,foe,captain){
   stroke(shape,ink,.4);stroke(pinTip,ink,.4);fill(pinTip,foe?theirs:ours);fill(shape,foe?theirs:ours);foe?stroke(crossMark,'#fff',.3):fill(heartMark,'#fff')
   if(captain){stroke(pinStar,ink,.4);fill(pinStar,gold)}
  })
-}
-/** Places on the way the ball came, one every so many meters, the ball first. */
-function wayBack(history,b,step,most){
- const out=[[b.x,b.y,b.z]];let left=step,at=out[0]
- for(let i=history.length-1;i>=0;i--){
-  const to=history[i];let l=Math.hypot(to[0]-at[0],to[1]-at[1],to[2]-at[2])
-  while(l>=left){
-   at=at.map((v,j)=>v+(to[j]-v)*left/l);l-=left;left=step;out.push(at)
-   if(out.length>most)return out
-  }
-  left-=l;at=to
- }
- return out
-}
-/** What a throw leaves behind, wide at the ball: a smooth ribbon, blue with a light core for ours, red for theirs. */
-function ballTail(b,p,r,wide,foe,k){
- const meters=2.6+5.4*b.power+.4*(b.chain||0),step=.45,most=Math.round(meters/step)
- const way=wayBack(tails[b.id],b,step,most).map(project),path=[]
- // It ends at the ring and leaves the ball free.
- for(const q of way.slice(1)){
-  if(!q)break
-  const d=Math.hypot(q[0]-p[0],q[1]-p[1])
-  if(d<r)continue
-  if(!path.length)path.push([p[0]+(q[0]-p[0])*r/d,p[1]+(q[1]-p[1])*r/d])
-  path.push(q)
- }
- if(path.length<2)return
- const n=path.length,size=(i,q)=>wide*q*(1-i/n)
- // Piece by piece, each a plain block of four corners that reaches a little under the next one. The whole tail as one shape, filled or outlined,
- // hangs Intel graphics until the browser takes the picture away. rim: how much larger the dark block below is.
- const fill=(q,color,rim=0)=>{
-  pen.fillStyle=color
-  for(let i=1;i<n;i++){
-   const a=path[i-1],c=path[i],l=Math.hypot(c[0]-a[0],c[1]-a[1])||1,x=(c[0]-a[0])/l,y=(c[1]-a[1])/l,front=size(i-1,q)+rim,back=size(i,q)+rim,far=rim||1
-   pen.beginPath()
-   for(const [p,along,wide] of [[a,-rim,front],[c,far,back],[c,far,-back],[a,-rim,-front]])pen.lineTo(p[0]+x*along-y*wide,p[1]+y*along+x*wide)
-   pen.closePath();pen.fill()
-  }
- }
- fill(1,ink,2.5*k);fill(1,foe?theirs:ours);if(!foe)fill(.36,'#effcff')
 }
 // No mark may give away what the smoke of a rival hides.
 function ballFx(b,h){
@@ -632,7 +585,7 @@ function ballFx(b,h){
  const giant=b.state===0?b.bulk||0:0 // the snowball stands on the floor, so its middle is as high as it is wide
  const p=b.pin?project(b.pin):giant?project([b.x,b.y,(b.ground||0)+giant]):point(b)
  if(!p)return
- const k=h/720,foe=b.mark<0,tone=foe?theirs:ours,body=lens()*h/(2*p[2]),r=clamp((b.buddy?.51:.414)*body,6.5*k,145*k)
+ const k=h/720,foe=b.mark<0,tone=foe?theirs:ours,body=lens()*h/(2*p[2]),r=1.49*Math.max((b.buddy?.52:.41)*body,6.5*k) // r: where the ring of BallMark ends
  if(b.state===2&&!b.mark)return // a copy of our own ball
  if(b.state===2){
   const history=tails[b.id]??=[]
@@ -647,9 +600,9 @@ function ballFx(b,h){
   const halo=streak>=10?'#f884ff':streak>=5?'#ff7143':streak>=3?gold:season>=0?['#ffb838','#59ffcd','#ff6d5c','#bc93ff','#9deaff'][season]:traces[trace]
   const size=clamp(.42*h/p[2],2,h*.06)*(1+.35*b.chain||1)
   pen.save()
-  if(halo)for(let i=1;i<path.length;i++){pen.globalAlpha=i/path.length*.63;pathLine([path[i-1],path[i]],halo,(.36+b.power)*size*1.85*i/path.length)}
-  pen.globalAlpha=1;ballTail(b,p,r,(.36+b.power)*size*.72,foe,k)
+  // The stars and bubbles of a trail. They leave the ball and its ring free.
   for(let i=1;i<path.length;i++){
+   if(path[i]&&Math.hypot(path[i][0]-p[0],path[i][1]-p[1])<r)break
    const t=i/path.length
    pen.globalAlpha=t*.63
    if(streak>=3&&i%3===0){
@@ -672,51 +625,12 @@ function ballFx(b,h){
    }
   }
   pen.restore()
-  if(b.signature||[3,5].includes(actors[b.source]?.trail)){
-   pen.save();pen.translate(p[0],p[1]);pen.rotate(4*round.now);pen.beginPath()
-   const r=Math.max(7,size*1.6)
-   for(let i=0;i<8;i++){const d=i%2?.41*r:r;pen.lineTo(d*Math.cos(i*Math.PI/4),d*Math.sin(i*Math.PI/4))}
-   pen.closePath();pen.strokeStyle=gold;pen.lineWidth=1.7;pen.stroke();pen.restore()
-  }
  }else if(b.take&&!(round.mode===16&&round.rest>RESET)){
   // Alone against everybody a player ball is there for whoever comes, so it keeps the arrow of a free one.
   const pin=b.buddy&&!soloMode(round.kind),color=b.side<0?theirs:b.side?ours:gold
-  if(b.take>1){
-   if(pin&&!foe)ballMark(p,giant?.85*giant*body:clamp(.56*body,14*k,85*k),foe)
-   else for(let i=0;i<4;i++){pen.beginPath();pen.arc(p[0],p[1],clamp(.71*body,17*k,100*k),(15+90*i)*deg,(75+90*i)*deg);pen.strokeStyle=color;pen.lineWidth=4*k;pen.lineCap='round';pen.stroke()}
-  }
   // An arrow on the chest of somebody who stands in front would say that the ball is theirs.
   if(!pin){if(!actors.some(a=>{const c=a.id!==round.viewer&&!a.orb&&!a.out&&!a.veiled&&point(a,1.3),m=c&&lens()*h/2/c[2];return c&&c[2]<p[2]-.3&&Math.abs(c[0]-p[0])<.7*m&&Math.abs(c[1]-p[1])<1.4*m}))arrowAt(point(b,.62),color,clamp(160/p[2],5,15))}
   else{const top=giant?project([b.x,b.y,(b.ground||0)+2*giant+.4]):point(b,.86),s=clamp(330/p[2],16,27)*k;if(top)ballPin([top[0],top[1]-(1.9+(foe||quietFlashes()?0:.12*Math.sin(time*5+b.id)))*s],s,foe,actors[b.id-2]?.captain)}
- }
- const held=b.state===1&&(b.buddy||actors[b.owner]?.power)
- if(b.state===2||held){
-  const flying=b.state===2,out=r*1.5
-  if(flying||!foe)ballMark(p,r,foe) // red says: it flies at you. In the hand of a rival a ball has no ring.
-  if(b.flash||b.power>=.99)ring(p,out+3*k,gold,false,3*k)
-  else if(held&&b.power>.02){pen.beginPath();pen.arc(p[0],p[1],out+3*k,-Math.PI/2,-Math.PI/2+2*Math.PI*b.power);pen.strokeStyle=gold;pen.lineWidth=3*k;pen.stroke()}
-  if((b.state===2?b.source:b.owner)===0&&earnedEffects?.heroHits>=500){
-   pen.save();pen.translate(p[0],p[1]);pen.rotate(round.now*3)
-   pen.lineWidth=3*k
-   for(let i=0;i<3;i++){
-    pen.strokeStyle=i===1?'#ff743e':gold
-    pen.beginPath();pen.arc(0,0,out+2*k,0,1.36);pen.stroke();pen.rotate(2*Math.PI/3)
-   }
-   pen.restore()
-  }
-  if(b.state===2&&b.ultimate>=0){
-   pen.save();pen.translate(p[0],p[1]);pen.rotate(-4*round.now)
-   pen.strokeStyle=b.ultimate===2?'#ff8bd8':gold;pen.lineWidth=4*k
-   for(let i=0;i<4;i++){pen.beginPath();pen.arc(0,0,out+6*k,0,1.01);pen.stroke();pen.rotate(Math.PI/2)}
-   pen.restore()
-  }
-  if(b.state===2&&!actors[0].orb&&cue.threat===b.id&&cue.eta<.65){
-   const ready=status.ready&&(cue.actions&can.catch)
-   const far=Math.max(h*.017,out+h*.014),half=(58+100*(1-unit(cue.eta/.65)))*Math.PI/360
-   pen.save();pen.strokeStyle=ready?'#53ff91':'#fff9ed';pen.lineWidth=Math.max(1.5,h*.0042)
-   for(const a of [Math.PI/2,3*Math.PI/2]){pen.beginPath();pen.arc(p[0],p[1],far,a-half,a+half);pen.stroke()}
-   pen.restore()
-  }
  }
  if(b.hot&&round.mode!==17)ribbon(round.fuse.toFixed(1),p[0],p[1]-32,h*.031,ink,round.fuse<3?red:gold)
 }
@@ -791,9 +705,12 @@ function overlay(){
  show('pickup',allowed&&!s.charging&&(!a.orb||!!(cue.actions&can.flip)))
  const ult=!!(cue.actions&can.ult),integrated=integratedMove(a)
  const orbPower=a.orb&&globalThis.ballMove?.name
- show('skill',allowed&&(!!orbPower||!a.orb&&!sea.on&&!s.charging&&(!integrated||ult)))
- skill.classList.toggle('ultReady',ult);attr(skill,'data-key',ult?(integrated?'R':'Q / R'):'Q')
- attr(skill,'aria-label',ult?(integrated?'Ultimate (R)':'Skill (Q). Swipe up for Ultimate (R)'):'Skill (Q)')
+ const steady=!ult&&!a.orb&&a.move>11&&a.move<16&&!!(cue.actions&can.steady||s.cd>0) // what always works stands in the place of the button, see CourtHud.steadySignal
+ show('skill',allowed&&(!!orbPower||!a.orb&&!sea.on&&!s.charging&&(!integrated||ult||steady)))
+ skill.classList.toggle('steady',steady)
+ attr(skill,'data-state',steady?s.cd>0?seconds(s.cd):a.move===12?Words.t('READY'):Words.t('ALWAYS ON'):null)
+ skill.classList.toggle('ultReady',ult);attr(skill,'data-key',steady?null:ult?(integrated?'R':'Q / R'):'Q')
+ attr(skill,'aria-label',steady?techniques[a.h][a.move]:ult?(integrated?'Ultimate (R)':'Skill (Q). Swipe up for Ultimate (R)'):'Skill (Q)')
  const lining=rest&&k.rest<=RESET
  say(count,k.intro>0||line?'':k.mode===8?String(Math.ceil(s.countdown)):lining?Words.t('ROUND ')+rules.round:k.go>0?Words.t('GO!'):'')
  count.classList.toggle('word',lining)
@@ -863,6 +780,10 @@ function overlay(){
   const x=cue.flash>0?w*.83:w*.17
   pathLine([[x-19,h*.18],[x,h*.35],[x+8,h*.57]],'#efffff77',h*.009)
  }
+ // The flash of GARY in the eyes of whoever this window belongs to: everything is white for a moment, only the buttons are not.
+ const dt=Math.max(0,Math.min(.1,k.now-glareAt));glareAt=k.now
+ glare=clamp((actors[k.viewer]?.state&1024?quietFlashes()?.55:.92:0),glare-dt*2.2,glare+dt*(quietFlashes()?2.5:12))
+ if(glare>.01){pen.fillStyle='rgba(255,255,255,'+glare+')';pen.fillRect(0,0,w,h)}
  if(replay){
   const clip=filmClip(),clock=filmClock(),seek=$('#seek')
   scoreText(clip?Words.t('BEST PLAY'):Words.t('FULL MATCH'));textOf('#notice','')
@@ -923,7 +844,7 @@ function overlay(){
  const catching=s.held<0&&!a.orb,green=s.ready&&(cue.actions&can.catch)
  stateOfPad('throw',a.orb?can.call:catching?can.catch:can.throw,catching?green?'#5aff9d':azure:gold,a.orb?cue.call:catching?cue.lock:0)
  stateOfPad('pickup',a.orb?can.flip:s.held>=0?can.drop:can.pickup,cue.actions&can.back?red:a.orb||s.held>=0?azure:markColor(k.pickSide),0)
- stateOfPad('skill',fireUlt?can.ult:can.skill,fireUlt?gold:orbPower?colors[a.h]:'#c8aaff',orbPower?ballMove.cd:fireUlt?0:s.cd)
+ stateOfPad('skill',fireUlt?can.ult:steady?can.steady:can.skill,fireUlt?gold:orbPower?colors[a.h]:'#c8aaff',orbPower?ballMove.cd:fireUlt?0:s.cd)
  if(ult)attr(skill,'aria-disabled','false')
  stateOfPad('emote',can.emote,azure,cue.emote)
  if(!emote.hidden)drawFan(h/720)

@@ -19,8 +19,8 @@ function unlock(){
    buf.forEach((b,i)=>{const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=true;s.connect(g).connect(volumes.music);g.gain.value=0;levels[i+1]=g.gain;s.start(when)})
    levels.forEach((g,i)=>g.setTargetAtTime(i===track?.32:0,ctx.currentTime,.08))
   }).catch(console.warn)
-  const sound=i=>decode('fx'+i+'.wav?v=0952').then(b=>samples[i]=b).catch(console.warn)
-  Promise.all(Array.from({length:69},(_,i)=>sound(i))).then(()=>{for(let i=69;i<79;i++)sound(i)}) // those of the heroes from NANA on come after all others
+  const sound=i=>decode('fx'+i+'.wav?v=0953').then(b=>samples[i]=b).catch(console.warn)
+  Promise.all(Array.from({length:69},(_,i)=>sound(i))).then(()=>{for(let i=69;i<99;i++)sound(i)}) // those of the heroes from NANA on come after all others
  }
  ctx.resume()
 }
@@ -341,7 +341,7 @@ function loop(t){
    const clock=gallery.querySelector('[data-rotation]')
    if(clock)clock.textContent=rotationClock().label
   }
-  if(view==='setup'&&tab==='store'&&shopMode==='shelf')tickShelf(t)
+  if(view==='menu'||view==='setup'&&tab==='store'&&shopMode==='shelf')tickShelf(t)
   if(matchRise)checkMatchLevel(t)
   if(emoteStudio){drawEmotes(t);render(reduced.matches?0:dt)}
   else if(rise){paintTicket(t);render(reduced.matches?0:dt)}
@@ -536,6 +536,14 @@ const drills={
  ['vanish',Words.t('Wisp / Vanish'),Words.t('Tap VANISH (Q), with or without a ball. For 3 seconds rivals only see your shadow. A throw or a catch shows you again.')],
  ['echo',Words.t('Remi / Echo'),Words.t('Tap ECHO (Q), throw and run. The same throw flies again a moment later, from your new place. If a rival catches the first ball, there is no second one.')],
  ['jump',Words.t('Tali / Jump'),Words.t('Tap JUMP (Q) just before the ball gets to you. It flies under you. Hold THROW (Space) in the air and you charge twice as fast.')],
+ ['forget',Words.t('Goldie / Forget'),Words.t('It works by itself. When a throw hits Goldie, she forgets it and stays in the game. After that it needs 45 seconds. The sign at the bottom right says READY when it works again.')],
+ ['bounce',Words.t('Wobble / Bounce back'),Words.t('It works by itself. The ball that hits Wobble flies back at the thrower. If it hits, Wobble is back in the game at once.')],
+ ['tiny',Words.t('Gnorm / Tiny'),Words.t('It works by itself. Gnorm is so small that many throws miss him. Keep moving and rivals need a very good aim.')],
+ ['slowair',Words.t('Snooze / Slow air'),Words.t('It works by itself. Throws of rivals get slow inside the circle around Snooze. A slow ball is easy to catch.')],
+ ['flash',Words.t('Gary / Flash'),Words.t('Tap FLASH (Q), with or without a ball. All rivals see only white for a moment. Throw now: they do not see the ball come. A rival who has just dashed looked away.')],
+ ['egg',Words.t('Cluck / Egg'),Words.t('Tap EGG (Q) and throw at a rival. The ball drops an egg next to them. Whoever steps on it slips and gets dizzy.')],
+ ['cheeks',Words.t('Nibbles / Cheeks'),Words.t('Hold a ball and tap CHEEKS (Q). The ball is safe in his cheeks and his hands are free for a catch or a second ball. Tap again to take it out.')],
+ ['highnote',Words.t('Diva / High note'),Words.t('Tap HIGH NOTE (Q) when a throw comes. Every throw of a rival close to her falls to the floor.')],
  ['ultimate',Words.t('Charge an ultimate'),Words.t('Hit rivals and catch balls to fill the bars over your head. When they are full, swipe up from your ability or press R. That is your strongest move. Every hero has their own.')]],
  'Play as the ball':[
  ['roll',Words.t('Run home'),Words.t('You were hit? Now you are a ball. Roll home with the left stick (WASD). Tap FLIP VIEW (V) to look behind you. It turns red when a rival gets close. Tap your ball move (Q) to help your team.')],
@@ -553,8 +561,8 @@ function lesson(group,index){
  $('#lesson').textContent=copy
  all('.chapters button').forEach((el,i)=>el.setAttribute('aria-pressed',i===index))
  clip.setAttribute('aria-label',label)
- clip.src='lessons/'+file+'.mp4?v=0952'
- clip.poster='lessons/'+file+'.webp?v=0952'
+ clip.src='lessons/'+file+'.mp4?v=0953'
+ clip.poster='lessons/'+file+'.webp?v=0953'
  if(!reduced.matches&&view==='home'&&clip.getBoundingClientRect().top<innerHeight)clip.play().catch(()=>{})
 }
 function category(group){
@@ -591,7 +599,7 @@ if('serviceWorker' in navigator){
  const installed=!!sw.controller
  sw.addEventListener('controllerchange',()=>{
   if(installed&&document.body.dataset.view==='home')location.reload()
-  else for(const f of [...asked,...Object.keys(suits).map(k=>'skin-'+k+'.bin'),...Object.keys(STAND_IN).map(h=>'athlete_'+h+'.png')])fetch(f+'?v=0952') // the worker keeps what came before it
+  else for(const f of [...asked,...Object.keys(suits).map(k=>'skin-'+k+'.bin'),...Object.keys(STAND_IN).map(h=>'athlete_'+h+'.png')])fetch(f+'?v=0953') // the worker keeps what came before it
  },{once:true})
  sw.register('./sw.js',{updateViaCache:'none'}).catch(console.warn)
 }

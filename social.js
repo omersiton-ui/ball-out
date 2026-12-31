@@ -29,7 +29,7 @@ async function checkCourt(force=false){
  if(view!=='menu'||checkingPulse||!force&&Date.now()-pulseAt<16000)return
  checkingPulse=true;pulseAt=Date.now()
  try{
-  const conf=await fetch('court-config.json?v=0952',{cache:'no-store'}).then(r=>r.json())
+  const conf=await fetch('court-config.json?v=0953',{cache:'no-store'}).then(r=>r.json())
   if(!conf.databaseURL)throw Error()
   const read=k=>fetch(conf.databaseURL.replace(/\/$/,'')+'/referee/'+k+'.json',{cache:'no-store'}).then(r=>r.json())
   const [version,last]=await Promise.all([read('version'),read('stamp')])
@@ -580,7 +580,7 @@ function guestSheet(){
  const plate='<div class="slab"><b>'+safe(guest.name)+'</b></div>'
  if(!d)return '<div class="identity guest" style="--frame:'+frameTints[0]+';--banner:#101835"><div class="namePlate">'+plate+'</div><div class="identityButtons">'+back+'</div></div><p class="guestNote" role="status">'+safe(guest.note)+'</p>'
  const cups=+d.trophies||0,wins=+d.wins||0,games=+d.played||0,mask=+d.achievements||0
- const more=d.flair>>>12&7,place=more?15+more:d.look>>>21&15 // Net.title plus one: the list starts with the title of a beginner
+ const more=d.flair>>>12&7,first=d.look>>>21&15,place=!more?first:first?15+5*first+more:15+more // Net.title plus one: the list starts with the title of a beginner
  const title=place&&catalog('look').find(r=>r[0]==='title'&&r[1]===place)?.[2]||Words.t('Rookie')
  const here=hall.room?.members?.some(m=>m.name===d.name)
  const left=playerCard({frame:guest.frame,banner:'#101835',best:Math.max(cups,+d.peak||0),face:localHead(heroes[d.avatar]?+d.avatar:guest.hero),plate,title,wins,streak:+d.streak||0,streakName:Words.html('STREAK')+' ',

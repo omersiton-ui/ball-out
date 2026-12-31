@@ -62,7 +62,7 @@ body[data-view=end]:not(.showingLevel):has(#end:is(.table,.plain)) #stage{visibi
 #end .meter.two>u{position:absolute;inset:0 auto 0 0;background:linear-gradient(#ffffff40,transparent 55%),var(--aqua)}
 #end .passXP .meter.two>u{background:linear-gradient(#ffffff40,transparent 55%),#ce94ff}
 #end .resultXP i:after{content:none}
-#end .resultXP.up{cursor:pointer}#end .resultXP.up::after{content:"";position:absolute;inset:-6px 0}
+#end .resultXP.up{cursor:pointer;z-index:1}#end .resultXP.up::after{content:"";position:absolute;inset:-6px 0}
 #end .pop em{animation:levelPop .5s both;display:inline-block;color:var(--gold)}
 #end .cups{top:calc(342*var(--px));height:calc(54*var(--px));padding-block:0;grid-template-columns:auto 1fr auto;font-size:max(11px,calc(27*var(--px)))}
 #end .passXP+.cups{top:calc(396*var(--px))}
@@ -273,6 +273,16 @@ body.holding .navBar:not(#heldWallet) .money{visibility:hidden}
 body.fitting #reward{animation:none;background:linear-gradient(90deg,transparent 30%,#08102cf0 58%)}
 body.fitting .revealPanel::before{inset:-42vh -10vw}
 #reward.still *,#reward.still{animation:none!important;transition:none!important}
+/* ---- How a prize comes out: the stage over the whole page, the drawing of Unveil over it, and the buttons on top. ---- */
+#unveil{position:fixed;inset:0;width:100%;height:100%;z-index:122;touch-action:manipulation}
+body.unveiling[data-view] #stage{display:block!important;visibility:visible!important;position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;transform:none!important;outline:0!important;z-index:121!important;animation:unveilIn .2s both!important;transition:none!important}
+@keyframes unveilIn{from{opacity:0}to{opacity:1}}
+body.unveiling[data-view]:before,body.unveiling[data-view]:after{display:none!important}
+body.unveiling #reward{z-index:123;background:none;animation:none}
+body.unveiling .revealPanel{margin:0}
+body.unveiling .revealPanel::before{display:none}
+body.unveiling .revealPanel>:not(.strip){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);animation:none!important}
+body.unveiling #reward .strip{position:fixed;left:50%;top:calc(50dvh + 244*var(--px));translate:-50% 0}
 /* Several prizes at once */
 #reward .batchPrize{display:grid;justify-items:center;gap:calc(26*var(--px));width:min(86vw,calc(1080*var(--px)));padding:0;background:none;animation:none}
 #reward .batchPrize h2{font:400 calc(56*var(--px))/1 Sport,sans-serif;color:var(--gold)}
@@ -296,7 +306,7 @@ body.fitting .revealPanel::before{inset:-42vh -10vw}
 #setup:has(#sheet[data-page=missions]) #book{left:var(--safe)}
 #sheet[data-page=missions]{padding:calc(12*var(--px)) calc(26*var(--px));gap:calc(8*var(--px));display:flex;flex-direction:column;justify-content:space-between}
 .missionPage{flex:1;min-height:0;display:grid;grid-template:minmax(100%,max-content)/1fr 1fr;gap:calc(20*var(--px));overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
-.missionPart{display:grid;grid-template-rows:auto repeat(4,minmax(36px,1fr));gap:calc(8*var(--px));min-width:0}
+.missionPart{display:grid;grid-template-rows:auto repeat(4,minmax(40px,1fr));gap:calc(8*var(--px));min-width:0}
 .missionPart header{height:auto;margin:0;padding:0;background:none;display:flex;align-items:center;gap:.7em}
 .missionPart .title{font-size:var(--t4);-webkit-text-stroke:0;text-shadow:none;color:var(--gold)}
 .missionPart+.missionPart .title{color:var(--tint)}
@@ -429,12 +439,16 @@ body.fitting .revealPanel::before{inset:-42vh -10vw}
 @media(max-height:330px){.passPrize{gap:calc(6*var(--px))}.passPrize .prizeArt,.passPrize.big .prizeArt{height:calc(230*var(--px))}}
 #reward .batchPrize .giftFace{width:calc(104*var(--px));height:calc(104*var(--px))}
 /* Drop rates */
-/* The chances. What most bags hold and the rules on the left, skins and moves on the right. DONE stands beside the title. All of it is in sight at once. */
+/* The chances. What most bags hold and the rules on the left, skins and moves on the right. DONE stands beside the title. The heroes still to come follow below. */
 #question.odds{width:min(94vw,max(620px,calc(1240*var(--px))));max-width:none}
 #question.odds p{display:grid;align-items:start;grid-template:auto auto 1fr/minmax(0,1fr) minmax(0,1fr);gap:calc(12*var(--px)) calc(30*var(--px))}
 #question.odds p>:first-child{grid-column:1/-1}
 #question.odds table{margin:0;font-size:max(11px,min(var(--t2),1.8vw))}
 #question.odds table+table{grid-area:2/2/4/3}
+#question.odds .newcomers{grid-area:4/1/5/3}
+.newcomers td:first-child{display:flex;align-items:center;gap:.6em;color:var(--white)}
+.newcomers .headshot{flex:none;width:2em;height:2em;border:max(1px,calc(2*var(--px))) solid var(--tint);border-radius:50%;overflow:hidden}
+.newcomers .headshot canvas{display:block;width:100%;height:100%}
 @media(max-height:330px){#question.odds{padding-block:6px}}
 #question.odds button[value=yes]{position:absolute;top:calc(18*var(--px));right:calc(30*var(--px));margin:0}
 #question.odds h2{min-height:var(--tap);display:flex;align-items:center;margin:0}

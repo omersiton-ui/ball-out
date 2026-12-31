@@ -82,7 +82,7 @@ function renderLesson(dt,w,h,ratio,pixelsX,pixelsY){
  if(!d.paused)d.t+=dt*120
  const ticks=Math.floor(d.t);d.t-=ticks
  actors.length=balls.length=guide.length=0
- exampleFrame(ticks,ratio)
+ exampleFrame(ticks,ratio);growOn(dt)
  const {eye,target,fov}=d
  vp=M.perspective(M.create(),fov*deg,ratio,.13,132)
  const look=M.lookAt(M.create(),eye,target,[0,0,1])
@@ -94,7 +94,7 @@ function renderLesson(dt,w,h,ratio,pixelsX,pixelsY){
   tell('limits',12,12)
   drawAthletes(Math.hypot(...eye.map((v,i)=>v-target[i]))-3.5,true)
   if(!FX.program)fxInit()
-  FX.n=0;fxAxes(d);paintOrbs(true,time,...eye);fxRings(eye);paintOrbs(false,time,...eye);fxFlush()
+  FX.n=0;fxAxes(d);paintOrbs(true,time,...eye);fxRings(eye);paintOrbs(false,time,...eye);fxFlush();fxOver(eye)
  }finally{court=arena}
  if(labCanvas.width!==pixelsX||labCanvas.height!==pixelsY){
   labCanvas.width=pixelsX;labCanvas.height=pixelsY
@@ -274,7 +274,7 @@ function paintThumbs(){
   const el=lookWait.shift(),key=el.dataset.look
   if(!el.isConnected)continue
   if(lookArt.has(key)){el.replaceChildren(lookCopy(lookArt.get(key)));continue}
-  const [h,skin,gear]=key.split('/').map(Number),art=document.createElement('canvas'),k=figure.high(h)/3.38 // YETI and TALI are taller
+  const [h,skin,gear]=key.split('/').map(Number),art=document.createElement('canvas'),k=(skin||gear?figure.high(h):figure.high(h,true)+.12)/3.38 // YETI and TALI are taller, WOBBLE and CLUCK lower. A hat or a skin needs its own room
   if(suit(h,skin)===null){lookWait.push(el);continue} // its model is still on the way
   n++
   art.width=art.height=LOOK

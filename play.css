@@ -5,7 +5,7 @@
 #setup:has(.playPage) #book{inset:var(--pageTop) var(--safe) var(--pageEnd);width:auto;height:auto;transform:none;font-size:var(--t2)}
 #setup:has(.playPage) #book::before{display:none}
 #setup:has(.playPage) #sheet{display:block;height:100%;padding:0;overflow:visible}
-.opponents{position:absolute;right:0;bottom:calc(100% + var(--gap) + 4*var(--px));display:flex;gap:calc(3*var(--px));height:var(--tap);width:min(37%,calc(430*var(--px)))}
+.opponents{position:absolute;right:0;bottom:calc(100% + var(--gap) + 4*var(--px));display:flex;gap:calc(3*var(--px));height:var(--tap);width:min(31.5%,calc(404*var(--px)))}
 .opponents .slab{min-width:0;flex:1 1 auto;padding:0 .35em;font-size:min(var(--t2),2.25vw)}
 .opponents .slab[aria-pressed=true]{--lip:var(--gold)}.opponents .slab{gap:.35em}.opponents svg{width:1.35em;height:1.35em}.opponents span{overflow:hidden;text-overflow:ellipsis}
 .botMark{position:absolute;left:calc(9*var(--px));top:calc(3*var(--px));display:grid;place-items:center;width:calc(34*var(--px));height:calc(34*var(--px));min-width:16px;min-height:16px;border-radius:50%;background:#0b1130e6;color:var(--white)}.modeTile .botMark svg{position:static;width:66%;height:66%}
