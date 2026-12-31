@@ -64,13 +64,13 @@ function assemble(list,mark){
 // The lists with fewer triangles of lods.mjs, three for every model of players.bin, runners.bin and fans.bin.
 let fewer
 async function readFewer(){
- const r=await fetch('lods.bin?v=0953');if(!r.ok)throw Error('lods.bin')
+ const r=await fetch('lods.bin?v=0954');if(!r.ok)throw Error('lods.bin')
  const b=await r.arrayBuffer(),v=new DataView(b),lists=[]
  for(let o=0;o<b.byteLength;){const n=v.getUint32(o,true);lists.push(new Uint16Array(b.slice(o+4,o+4+2*n)));o+=4+2*n}
  return i=>lists.slice(3*i,3*i+3||undefined)
 }
 async function read(file,rig=false){
- const r=await fetch(file+'?v=0953');if(!r.ok)throw Error(file)
+ const r=await fetch(file+'?v=0954');if(!r.ok)throw Error(file)
  const b=await r.arrayBuffer(),few=rig===true||rig==='runners'||rig==='fans'?await fewer:null,v=new DataView(b);let offset=0
  function int(){let n=v.getUint32(offset,true);offset+=4;return n}
  function bytes(n){let p=offset;offset+=n;return b.slice(p,offset)}
@@ -220,7 +220,7 @@ function suit(h,skin){
  const key=h+'-'+skin
  if(!(key in suits)){
   suits[key]=null
-  fetch('skin-'+key+'.bin?v=0953').then(r=>r.ok?r.arrayBuffer():Promise.reject(Error(key))).then(b=>{suits[key]=tailor(b)}).catch(()=>setTimeout(()=>delete suits[key],9000))
+  fetch('skin-'+key+'.bin?v=0954').then(r=>r.ok?r.arrayBuffer():Promise.reject(Error(key))).then(b=>{suits[key]=tailor(b)}).catch(()=>setTimeout(()=>delete suits[key],9000))
  }
  return h>6&&!rigs[h]?null:suits[key]
 }
@@ -1106,7 +1106,7 @@ function makePortraits(){
   icon.width=icon.height=96;icon.getContext('2d').drawImage(canvas,0,canvas.height-96,96,96,0,0,96,96);avatars[h]=icon
  }
  // The models of the others are not here yet. Android has the same pictures.
- for(let h=7;h<heroes.length;h++){const face=new Image();const ask=()=>face.src='athlete_'+h+'.png?v=0953';face.onload=()=>{avatars[h]=face;mountPortraits()};face.onerror=()=>setTimeout(ask,9000);ask()}
+ for(let h=7;h<heroes.length;h++){const face=new Image();const ask=()=>face.src='athlete_'+h+'.png?v=0954';face.onload=()=>{avatars[h]=face;mountPortraits()};face.onerror=()=>setTimeout(ask,9000);ask()}
 }
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();loaded=false})
 canvas.addEventListener('webglcontextrestored',async()=>{
