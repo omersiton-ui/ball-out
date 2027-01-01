@@ -388,7 +388,7 @@ function drawStacks(a,scale){
  pen.fill();pen.restore()
 }
 const lens=()=>Math.hypot(vp[1],vp[5],vp[9])
-const spells=[Words.t('FORGOT'),Words.t('SLEEPY'),Words.t('BITTEN'),Words.t('TOO LOUD'),Words.t('CANNOT SEE')] // Person.MUTE and on
+const spells=[Words.t('CANNOT DASH'),Words.t('SLOW'),Words.t('SLOW THROWS'),Words.t('CANNOT CATCH'),Words.t('CANNOT SEE')] // Person.MUTE and on, the words of HeroLab.SPELL
 let glare=0,glareAt=0
 function personFx(a,h){
  if(a.veiled)return
@@ -416,7 +416,7 @@ function personFx(a,h){
  if(!pos)return
  const [x,y]=pos,color=soloMode(round.kind)&&a.id?red:sideColor(a.side)
  // What a hero did to this player, the bits of Bridge.state. In a snowball one is dizzy all the time.
- const hold=a.state&16?Words.t('STUCK'):a.state&8?Words.t('DANCING'):a.state&1?Words.t('FROZEN'):a.state&2?Words.t('COLD HANDS'):a.state&32?Words.t('TIED UP'):spells.find((_,i)=>a.state&64<<i)||''
+ const hold=a.state&16?Words.t('STUCK'):a.state&8?Words.t('DANCING'):a.state&1?Words.t('FROZEN'):a.state&2?Words.t('CANNOT THROW'):a.state&32?Words.t('TIED UP'):spells.find((_,i)=>a.state&64<<i)||''
  if(a.up>0)signs.push([a.id===0?Words.t('YOU'):color===red?Words.t('RIVAL'):Words.t('TEAMMATE'),x,y-17*scale,Math.max(11.5,18*scale),ink,color])
  if(globalThis.ballMove?.prey===a.id)signs.push([ballMove.sign,x,y-46*scale,Math.max(12,20*scale),ink,ballMove.sign===Words.t('KNOCK OUT')?gold:'#fff']) // whom the STRIKE of the local player would meet, and what comes of it
  if(hold&&(a.daze<=0||a.state&16))signs.push([hold,x,y-20*scale,Math.max(11.5,18*scale),ink,gold])

@@ -19,7 +19,7 @@ const tipAt={
  shop:{gift:shopGift,week:'.giftKey',shelf:'.shelf',skins:'.suits',faces:'#lockerPicks',foot:'#sheet>.foot'},
  exchange:{deals:'.exchange'},
  missions:{today:'.missionPart:first-child',week:'.missionPart:last-child',bags:'.missionFoot [data-id="rewards/bags"]'},
- bag:{zipper:zipTrack,wins:'.bagLine>span',inside:'.bagTop [data-do=odds]'},
+ bag:{zipper:zipTrack,wins:'.bagLine>span',sure:'.sureBag',inside:'.bagTop [data-do=odds]'},
  // 100 numbers stand before the 100 free prizes.
  pass:{head:'.passHead>:not(button)',free:'.passTile:nth-child(-n+200)',plus:'.passHead button'},
  profile:{card:'.identity',tabs:'.playerTabs'},ranks:{list:'.podium',play:'.rankKeys .gold'},

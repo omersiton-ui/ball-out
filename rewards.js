@@ -126,22 +126,30 @@ let parcel=null
 function bagSheet(b){
  if(bag?.sent)return bag.hold
  if(!b.pending)parcel=null
- const [cost,left]=catalog('extras')[0]
+ const [cost,left,,until,most]=catalog('extras')[0]
  const all=catalog('chest'),tier=all.find(a=>a[12])?.[0]??(all[2][1]?2:all[1][1]?1:0),ready=parcel||b.bags&&!b.pending
  const reset=b.reset>Date.now()?new Date(b.reset).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):''
  if(parcel)return '<div class="bagTab" style="--tier:'+rareTint[parcel.kind]+'">'+heading(Words.t('RARE BAG'),parcel.name)+'<p class="bagChance">'+safe(catalog('rareBag')[0]?.[3]||'')+'</p>'+
   '<button id="zipper" data-tier="2" aria-label="'+Words.html('Slide the zipper to the right or press Enter to open')+'">'+bagSVG(2)+'</button><div id="pullHint"><b>'+Words.html('SLIDE THE ZIPPER TO OPEN')+'</b></div></div>'
- const chance=ready?roster(0)[6]?Words.html('Your first bag always has a new hero.'):all[tier][10]+' '+walletArt('coin')+' &nbsp; / &nbsp; '+all[tier][11]+Words.t(' skins'):''
+ const chance=ready?roster(0)[6]?Words.html('Your first bag always has a new hero.'):until===1?Words.html('An epic or legendary skin, for sure!'):all[tier][10]+' '+walletArt('coin')+' &nbsp; / &nbsp; '+all[tier][11]+Words.t(' skins'):''
  return '<div class="bagTab" style="--tier:'+tones[tier]+'">'+heading(b.pending?Words.t('YOUR'):b.bags?bagNames[tier]:'',b.pending?Words.t('REWARD'):Words.t('SPORT BAG'))+
   (ready||b.pending?'':'<p class="bagChance">'+(!live.active&&practiceOwner?Words.html('Bags count online.'):Words.html('No bag right now. Three ways to get one'))+'</p>')+
   ('<button id="zipper" data-tier="'+tier+'" aria-label="'+Words.html('Slide the zipper to the right or press Enter to open')+'" ')+(ready?'':'disabled')+'>'+bagSVG(tier)+'</button>'+
   (ready?'<div id="pullHint"><b>'+Words.html('SLIDE THE ZIPPER TO OPEN')+'</b></div><i class="zipBar"><u></u></i><p class="bagChance">'+chance+'</p>':'')+
   (b.bags||b.pending?'':'<div class="tabRow bagWays">'+[['play/modes',Words.t('WIN A MATCH'),b.wonBags<3?'gold':''],['rewards/missions',Words.t('FINISH A MISSION'),b.wonBags<3?'':'gold'],['profile',Words.t('EARN A MEDAL'),'']].map(([to,name,look])=>slab('visit',to,name,look)).join('')+'</div>')+
   '<div class="bagTop">'+(b.pending?'':b.bags?b.bags>1?slab('openAll',0,Words.t('OPEN ALL')+' ('+b.bags+')','aqua'):'':
-   left?slab('extraBag',0,'<span>'+Words.t('EXTRA BAG')+'<small>'+left+' '+Words.t('left today')+'</small></span>'+price(cost,true),'aqua'):'')+slab('odds',0,Words.t('WHAT\'S INSIDE'))+'</div>'+
+   left?slab('extraBag',0,'<span>'+Words.t('EXTRA BAG')+'<small>'+left+' '+Words.t('left today')+'</small></span>'+price(cost,true),'aqua'):'')+slab('odds',0,Words.t('WHAT\'S INSIDE'))+'</div>'+sureBag(until,most)+
   '<div class="bagLine"><span><i class="pips">'+[0,1,2].map(i=>'<u class="'+(i<b.wonBags?'on':'')+'"></u>').join('')+'</i>'+Words.html('BAGS FOR WINS')+' <em>'+b.wonBags+' / 3</em><small>'+(reset?Words.t('New ones at')+' '+reset:Words.t('3 bags every 5 hours'))+'</small></span>'+
   (b.pending?primary('open',0,Words.t('VIEW REWARD')):'')+
   (b.bags||b.pending?'<div class="bagStack">'+all.map(([i,n])=>'<span class="'+(n?'':'none')+'" style="color:'+tones[i]+'">'+cap(bagNames[i])+'<b>'+n+'</b></span>').join('')+'</div>':'')+'</div></div>'
+}
+// How many bags until the one with a skin that is epic or better. It goes down with every bag, and the bar fills.
+let nearBag=0
+function sureBag(n,most){
+ if(!n){nearBag=0;return ''}
+ const pop=nearBag>n;nearBag=n
+ return '<div class="sureBag'+(pop?' pop':'')+'" style="--full:'+(1+most-n)/most+'">'+(n===1?'<b>'+Words.html('EPIC SKIN')+'</b><small>'+Words.html('in this bag, for sure!')+'</small>':
+  '<span><b>'+n+'</b> '+Words.html('bags until an')+'</span><small>'+Words.html('epic skin for sure')+'</small>')+'<i></i></div>'
 }
 // Of all the bags with a new hero, how many are each one: the ones still to come, the common ones first.
 function newcomers(){
@@ -150,13 +158,13 @@ function newcomers(){
   rows.map(([h,t,...n])=>'<tr><td>'+localHead(h)+heroes[h]+'</td><td style="color:'+rgb(grades[t][2])+'">'+safe(cap(grades[t][1]))+'</td>'+n.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</table>':''
 }
 function showOdds(){
- const d=$('#question')
+ const d=$('#question'),promise=catalog('extras')[0][5]
  const all=catalog('chest'),byTier=n=>catalog('tiers').map((r,i)=>['<i style="color:'+rgb(r[2])+'">'+safe(cap(r[1]))+'</i> '+(n===17?Words.t('skin'):Words.t('move')),n+i])
  d.querySelector('h2').textContent=Words.t('WHAT\'S INSIDE')
  const head='<tr><th>'+Words.html('Prize')+'</th>'+[0,1,2].map(i=>'<th style="color:'+tones[i]+'">'+bagNames[i]+'</th>').join('')+'</tr>'
  const table=rows=>'<table>'+head+rows.map(([v,n])=>'<tr><td>'+v+'</td>'+all.map(a=>'<td>'+a[n]+'</td>').join('')+'</tr>').join('')+'</table>'
  d.querySelector('p').innerHTML='<span>'+Words.html('How often a prize comes out of a bag')+'</span>'+table([[walletArt('coin'),4],[walletArt('diamond'),5],[Words.t('Frame, gear or trail'),7],[Words.t('Free upgrade'),9],[Words.t('A new hero'),21]])+table([...byTier(17),...byTier(13)])+
-  ('<span>'+Words.html('One prize in each bag. While it opens, a Court bag can turn into All-Star (24%) and All-Star into Legend (12%), three times. If you have everything of one kind, you get')+' ')+walletArt('coin')+'. '+Words.html('You never get the same thing twice.')+'</span>'+newcomers()
+  ('<span>'+Words.html('One prize in each bag. While it opens, a Court bag can turn into All-Star (24%) and All-Star into Legend (12%), three times. If you have everything of one kind, you get')+' ')+walletArt('coin')+'. '+Words.html('You never get the same thing twice.')+'</span>'+(promise?'<span class="promise">'+safe(promise)+'</span>':'')+newcomers()
  d.classList.add('odds');mountPortraits()
  d.querySelector('[value=cancel]').hidden=true;d.querySelector('[value=yes]').textContent=Words.t('DONE')
  d.addEventListener('close',()=>{d.querySelector('[value=cancel]').hidden=false;d.classList.remove('odds')},{once:true})

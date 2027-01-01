@@ -187,6 +187,14 @@ body[data-view=setup]:has(#sheet[data-page=guide]):not(.fitting,.showingLevel) #
 .bagStack b{display:inline-block;min-width:1.5em;margin-left:.5em;font-weight:400;color:var(--white)}.bagStack .none,.bagStack .none b{color:#93a3cf!important}
 #sheet .bagStack{position:relative;z-index:3;pointer-events:auto}
 .bagTop{position:absolute;z-index:2;inset:0 0 auto;display:flex;justify-content:space-between;pointer-events:none}#sheet .bagTop .slab{pointer-events:auto;margin:0;padding:0 1em;min-height:max(var(--tap),calc(72*var(--px)));background:none;font-size:var(--t2);--a:#1c2852;--b:#111a3a;--lip:#0a1029}#sheet .bagTop .slab.aqua{--a:#5cf7fa;--b:#1bd2de;--lip:#107a81}.bagTop>:only-child{margin-left:auto!important}
+/* How many bags until the one with a sure epic skin. It stands under WHAT'S INSIDE. */
+.sureBag{position:absolute;z-index:2;top:calc(max(var(--tap),72*var(--px)) + 14*var(--px));right:0;display:grid;justify-items:center;gap:calc(8*var(--px));min-width:calc(214*var(--px));padding:calc(12*var(--px)) calc(16*var(--px)) calc(16*var(--px));background:rgba(16,26,60,.94);border-top:max(2px,calc(5*var(--px))) solid var(--gold);clip-path:polygon(0 0,100% 0,calc(100% - 12*var(--px)) 100%,calc(12*var(--px)) 100%);font:600 var(--t1)/1.1 Body,sans-serif;color:var(--white);white-space:nowrap}
+.sureBag span{display:flex;align-items:center;gap:.5em}
+.sureBag b{font:400 var(--t3)/1 Sport,sans-serif;color:var(--gold)}
+.sureBag span b{margin:-.12em 0;font-size:var(--t4)}
+.sureBag small{font:inherit}
+.sureBag i{justify-self:stretch;height:calc(10*var(--px));transform:skewX(-20deg);background:linear-gradient(90deg,var(--gold) calc(100%*var(--full)),#435379 0)}
+@media(prefers-reduced-motion:no-preference){.sureBag.pop b{animation:surePop .42s ease-out}@keyframes surePop{40%{scale:1.5}}}
 .zipBar{display:block;flex:none;align-self:center;width:calc(478*var(--px));height:calc(10*var(--px));margin:calc(4*var(--px)) 0;transform:skewX(-20deg);background:#435379}.zipBar u{display:block;width:0;height:100%;background:var(--tier)}
 .bagLine em{font-style:normal;color:var(--gold)}
 #setup .bagTab #zipper,#setup .bagTab:has(.bagChance) #zipper{position:relative;flex:1 1 0;min-height:0;max-height:calc(410*var(--px));height:auto;scale:none;transition:none;isolation:isolate}
@@ -445,11 +453,14 @@ body.unveiling #reward .strip{position:fixed;left:50%;top:calc(50dvh + 244*var(-
 #question.odds p>:first-child{grid-column:1/-1}
 #question.odds table{margin:0;font-size:max(11px,min(var(--t2),1.8vw))}
 #question.odds table+table{grid-area:2/2/4/3}
-#question.odds .newcomers{grid-area:4/1/5/3}
+/* The sure bag stands under the right table, where the long sentence on the left leaves room. */
+#question.odds table+table+span{grid-area:3/1/5/2}
+#question.odds .promise{grid-area:4/2/5/3;color:var(--gold)}
+#question.odds .newcomers{grid-area:5/1/6/3}
 .newcomers td:first-child{display:flex;align-items:center;gap:.6em;color:var(--white)}
 .newcomers .headshot{flex:none;width:2em;height:2em;border:max(1px,calc(2*var(--px))) solid var(--tint);border-radius:50%;overflow:hidden}
 .newcomers .headshot canvas{display:block;width:100%;height:100%}
-@media(max-height:330px){#question.odds{padding-block:6px}}
+@media(max-height:360px){#question.odds{padding-block:6px}#question.odds p{margin-block:0;row-gap:4px}}
 #question.odds button[value=yes]{position:absolute;top:calc(18*var(--px));right:calc(30*var(--px));margin:0}
 #question.odds h2{min-height:var(--tap);display:flex;align-items:center;margin:0}
 #question.odds i{font-style:normal}

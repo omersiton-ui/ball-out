@@ -14,7 +14,7 @@ const giveTime=ms=>new Promise(ok=>setTimeout(ok,ms))
 function loadSDK(part){
  return new Promise((resolve,reject)=>{
   const script=document.createElement('script')
-  script.src='firebase-'+part+'-compat.js?v=0954'
+  script.src='firebase-'+part+'-compat.js?v=0955'
   script.onload=resolve;script.onerror=reject
   document.head.append(script)
  })
@@ -65,7 +65,7 @@ async function initLive(){
  if(live.app||live.loading)return
  live.loading=true;live.error=''
  try{
-  const config=await fetch('court-config.json?v=0954',{cache:'no-store'}).then(r=>r.json())
+  const config=await fetch('court-config.json?v=0955',{cache:'no-store'}).then(r=>r.json())
   if(!config.databaseURL)throw Error('There are no online matches in this version.')
   if(!globalThis.firebase)await loadSDK('app')
   await Promise.all(['auth','database'].map(part=>firebase[part]?null:loadSDK(part)))
